@@ -54,7 +54,7 @@ public final class AdNotice {
     /** Hook (ReplaceCalls of the notice's setText): the line is hidden or shown again, then gets Twitch's text. */
     public static void text(TextView line, CharSequence text) {
         try {
-            Written written = new Written(text, System.currentTimeMillis());
+            Written written = new Written(text, StitchedAds.now());
             WRITTEN.put(line, written);
             show(line, !hides(text));
             line.post(() -> check(line, written));
@@ -73,7 +73,7 @@ public final class AdNotice {
         try {
             if (WRITTEN.get(line) != written) return;
             Object parent = line.getParent();
-            if (System.currentTimeMillis() - written.at > WATCH_MILLIS || !line.isAttachedToWindow()
+            if (StitchedAds.now() - written.at > WATCH_MILLIS || !line.isAttachedToWindow()
                     || !(parent instanceof View) || !((View) parent).isShown()) {
                 WRITTEN.remove(line);
                 return;

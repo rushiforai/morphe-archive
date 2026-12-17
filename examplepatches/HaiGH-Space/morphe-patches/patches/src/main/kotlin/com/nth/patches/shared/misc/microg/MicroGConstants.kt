@@ -1,8 +1,6 @@
 package com.nth.patches.shared.misc.microg
 
 import app.morphe.patcher.Fingerprint
-import com.nth.patches.mapswithme.fingerprints.MapsWithMePlayServicesUtilCheckFingerprint
-import com.nth.patches.mapswithme.fingerprints.MapsWithMePlayServicesUtilContextCheckFingerprint
 
 internal const val MICROG_PACKAGE = "app.revanced.android.gms"
 internal const val MICROG_VENDOR = "app.revanced"
@@ -16,7 +14,9 @@ internal val PLAY_SERVICES_PACKAGES = listOf(
 internal val DEFAULT_AVAILABILITY_FINGERPRINTS = listOf(
     ApiAvailabilityLightCheckFingerprint,
     ApiAvailabilityLightContextCheckFingerprint,
-    PlayServicesUtilLightCheckFingerprint
+    PlayServicesUtilLightCheckFingerprint,
+    ObfuscatedPlayServicesUtilCheckFingerprint,
+    ObfuscatedPlayServicesUtilContextCheckFingerprint
 )
 
 /**
@@ -45,11 +45,10 @@ internal val MICROG_APP_CONFIGS = mapOf(
         signerSha1 = "a4a976a849444b66cff0e393669d7909032f754e"
     ),
     "com.mapswithme.maps.pro" to MicroGAppConfig(
-        signerSha1 = "2faf8dff803f71eab7b3f935de0430b15684b10d",
-        availabilityFingerprints = listOf(
-            MapsWithMePlayServicesUtilCheckFingerprint,
-            MapsWithMePlayServicesUtilContextCheckFingerprint
-        )
+        signerSha1 = "2faf8dff803f71eab7b3f935de0430b15684b10d"
+    ),
+    "com.chesspatterns.app" to MicroGAppConfig(
+        signerSha1 = "4c96dfb30e71598b6f7b4461421f14cf1ba2b61c"
     ),
     "com.inverseai.video_converter" to MicroGAppConfig(
         signerSha1 = "2fdd8dd9ede14c23225ae557670070f7c6e8ee9d"

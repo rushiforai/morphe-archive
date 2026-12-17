@@ -1,0 +1,1328 @@
+{
+  "packageName": "com.facebook.orca",
+  "versionName": "590.0.0.61.199",
+  "versionCode": 348023597,
+  "sha256": "332b80b0de078f2cf3b500568a32f72cfccfd027da6b457ca31320debaa7ad1e",
+  "totalPatchFiles": 120,
+  "totalReferencedClasses": 115,
+  "matchedReferencedClasses": 103,
+  "missingUniqueClassesCount": 12,
+  "missingUniqueClasses": [
+    "OADER_PKG.AlarmBasedUploadService",
+    "OADER_PKG.Analytics2UploadService",
+    "OADER_PKG.HighPriUploadRetryReceiver",
+    "OADER_PKG.LollipopUploadService",
+    "OGGER_PKG.GooglePlayUploadService",
+    "OGGER_PKG.service.LollipopUploadSafeService",
+    "X.28X",
+    "X.6YH",
+    "X.9LB",
+    "X.A2m",
+    "X.xxx",
+    "org.json.JSONObject"
+  ],
+  "compatibilityRisk": "HIGH",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/ads/HideAiStickersPatch.kt",
+      "patchNames": [
+        "Strip AI sticker creation tools"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/ads/HideAiSummariesPatch.kt",
+      "patchNames": [
+        "Hide AI unread summaries"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/ads/HideGrowthPromptsPatch.kt",
+      "patchNames": [
+        "Hide growth & notes upsell prompts"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/ads/HideInboxAdsPatch.kt",
+      "patchNames": [
+        "Strip Messenger inbox sponsor units"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/ads/HidePromotionsPatch.kt",
+      "patchNames": [
+        "Strip inbox promo banners",
+        "Strip in-thread sponsor promos"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/ads/MessengerSupersetPatches.kt",
+      "patchNames": [
+        "Block Meta Audience Network SDK"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/ads/RemoveMetaAiPatch.kt",
+      "patchNames": [
+        "Purge Meta AI surfaces & KillSwitches"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/AmoledDarkThemePatch.kt",
+      "patchNames": [
+        "Messenger True Black OLED Surface"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/BlurBehindMenusPatch.kt",
+      "patchNames": [
+        "Blur behind menus (Android 12+)"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/CustomHomeHeaderPatch.kt",
+      "patchNames": [
+        "Custom home header"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/EnableChatHeadsAndSplitScreenPatch.kt",
+      "patchNames": [
+        "Enable chat heads & split screen"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/FloatingTabBarPatch.kt",
+      "patchNames": [
+        "Native floating tab bar"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/HideStoriesTabPatch.kt",
+      "patchNames": [
+        "Strip Stories bottom navigation tab"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/HideTabBadgesPatch.kt",
+      "patchNames": [
+        "Clear unread tab badge counters"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/HideTabBarWhileScrollingPatch.kt",
+      "patchNames": [
+        "Auto-collapse bottom bar on scroll"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/HideTabLabelsPatch.kt",
+      "patchNames": [
+        "Icon-only bottom navigation bar"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/MaterialYouThemePatch.kt",
+      "patchNames": [
+        "Material You dynamic theme"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/MessengerWaveGPatches.kt",
+      "patchNames": [
+        "Custom Messenger launcher icon",
+        "Custom Messenger app name (Standard or Clone)",
+        "Liquid Glass accent color studio",
+        "Suppress Reels & Watch tab badges",
+        "Compact inbox row density",
+        "Stealth contact avatar privacy mask",
+        "Pure OLED black system bars",
+        "Meta One custom app icons switcher",
+        "Meta One & hidden features unlocker",
+        "Quicksnap Daily Replay Vault & saver"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 4,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/MessengerWaveIPatches.kt",
+      "patchNames": [
+        "Bottom navigation tab layout studio",
+        "Stories & avatar geometry studio",
+        "Classic emoji drawer & caption studio"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/MessengerWaveOPatches.kt",
+      "patchNames": [
+        "iOS 27 Dynamic Island Live Activity suite",
+        "iOS 27 Liquid Glass bubbles & reactions",
+        "iOS 27 Liquid Glass PIN & recall guard",
+        "Smart call & group noise shield",
+        "Cross-app floating reference pin",
+        "On-device storage & chat insights"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/ScreenRefreshRatePatch.kt",
+      "patchNames": [
+        "Messenger 120Hz display refresh lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/SeeThroughTabBarPatch.kt",
+      "patchNames": [
+        "See-through floating tab bar"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/SlideChatTransitionsPatch.kt",
+      "patchNames": [
+        "Fluid horizontal chat slide transitions"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/SwipeBetweenTabsPatch.kt",
+      "patchNames": [
+        "Swipe between bottom tabs"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/TranslucentChatBarsPatch.kt",
+      "patchNames": [
+        "Translucent blurred chat bars"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/UseOwnFontPatch.kt",
+      "patchNames": [
+        "Use system or custom font"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/UseSystemEmojiPatch.kt",
+      "patchNames": [
+        "Native Android system emoji renderer"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/X0rCustomChatAudioPatch.kt",
+      "patchNames": [
+        "Custom chat audio studio"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/appearance/X0rFreeLandscapePatch.kt",
+      "patchNames": [
+        "Full-sensor landscape rotation"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/BoldItalicTextPatch.kt",
+      "patchNames": [
+        "Markdown bold & italic chat composer"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/ChatPreviewLongPressPatch.kt",
+      "patchNames": [
+        "Long-press peek thread preview",
+        "Expanded full-height peek preview"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/ConfirmBeforeLikePatch.kt",
+      "patchNames": [
+        "Confirm before quick reaction (Like 👍)"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 3,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/DisableDisappearingSwipePatch.kt",
+      "patchNames": [
+        "Disable disappearing messages swipe-up"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/ExactMessageTimestampPatch.kt",
+      "patchNames": [
+        "Exact message timestamps (HH:mm:ss & timezone)"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/InlineTranslatePatch.kt",
+      "patchNames": [
+        "Inline message translator"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/KeepTapsInChatPreviewPatch.kt",
+      "patchNames": [
+        "Keep taps in chat preview"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/MessengerWaveDPatches.kt",
+      "patchNames": [
+        "Send any file attachment",
+        "Quick macros & slash commands",
+        "Free voice playback speed (0.75x-3.0x)",
+        "Privacy anti-peep blur mode",
+        "Per-chat custom wallpaper",
+        "Avatar HD zoom & saver",
+        "Custom double-tap gesture",
+        "One-tap smart cache cleaner"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/MessengerWaveEPatches.kt",
+      "patchNames": [
+        "Per-contact private notes",
+        "Message follow-up reminder",
+        "Encrypted Vault backup (AES-256)",
+        "Independent Messenger font scale",
+        "Auto-mute inline chat videos",
+        "Liquid Glass chat quick-dock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/MessengerWaveFPatches.kt",
+      "patchNames": [
+        "Pre-send photo anti-fraud watermark",
+        "Sensitive data leak guard (CCCD / Card / OTP)",
+        "Vault HTML evidence exporter (Print PDF)"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/MessengerWaveLPatches.kt",
+      "patchNames": [
+        "Voice note offline transcriber",
+        "Smart 24MB video compressor",
+        "Smart bank & parcel extractor",
+        "Decoy PIN panic vault mode",
+        "Liquid Glass smart inbox filter",
+        "Group sticker flood collapser",
+        "Late-night send confirmation guard",
+        "Cellular media preload saver",
+        "Live outgoing composer translator",
+        "Wrong-chat send warning guard",
+        "Voice audio route lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/MessengerWaveMPatches.kt",
+      "patchNames": [
+        "Sender-folder media organizer",
+        "Unread mentions & links digest",
+        "Multi-photo to PDF bundler",
+        "Auto media cache hygiene",
+        "Custom location pin share",
+        "Anti-scam & spam message detector",
+        "Hands-free drive TTS reader",
+        "Local call duration ledger",
+        "Smart text formatter & splitter",
+        "Scroll-position anchor lock",
+        "MicroG & GmsCore push routing",
+        "Direct Gallery-to-Composer bridge"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/MessengerWaveVPatches.kt",
+      "patchNames": [
+        "Mini Chat rotation & detach guard",
+        "Strip photo GPS & EXIF before send"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/OpenLinksExternallyPatch.kt",
+      "patchNames": [
+        "Launch chat URLs in external browser"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/PinMoreChatsPatch.kt",
+      "patchNames": [
+        "Pin more chats locally"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/SmartAutoReplyPatch.kt",
+      "patchNames": [
+        "Smart auto-reply & quiet mode"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/TypingInChatListPatch.kt",
+      "patchNames": [
+        "Typing indicator in chat list"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 3,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/UnsendSeveralMessagesPatch.kt",
+      "patchNames": [
+        "Multi-select batch message unsend"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/WriteLongerNotesPatch.kt",
+      "patchNames": [
+        "Extended character limit for Notes"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/X0rActionMenuEditorPatch.kt",
+      "patchNames": [
+        "Message action menu editor"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/X0rBatchSelectRestrictedPatch.kt",
+      "patchNames": [
+        "Batch chat select & restricted alerts"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/X0rE2eePinnedBannerPatch.kt",
+      "patchNames": [
+        "E2EE pinned message banner"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/X0rInlineVideoPipPatch.kt",
+      "patchNames": [
+        "Inline floating video player"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/X0rKeywordShieldPatch.kt",
+      "patchNames": [
+        "Keyword message shield"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/X0rScheduledDispatchPatch.kt",
+      "patchNames": [
+        "Scheduled message dispatch queue"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/conversations/X0rThreadTimeJumpPatch.kt",
+      "patchNames": [
+        "Thread time-machine jump"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/declutter/HideChosenChatsPatch.kt",
+      "patchNames": [
+        "Hide chosen chats from list"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/declutter/HideCreateStoryTilePatch.kt",
+      "patchNames": [
+        "Hide Create story tile"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/declutter/HideFacebookButtonsPatch.kt",
+      "patchNames": [
+        "Hide Facebook buttons & shortcuts"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 7,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/declutter/HideInstantsButtonPatch.kt",
+      "patchNames": [
+        "Hide Instants + button"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/declutter/HidePymkPatch.kt",
+      "patchNames": [
+        "Declutter People You May Know cards",
+        "Declutter Friend Request prompts"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/declutter/HideSearchClutterPatch.kt",
+      "patchNames": [
+        "Declutter Search suggestion rows",
+        "Hide strangers in Search"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/declutter/HideStoriesTrayPatch.kt",
+      "patchNames": [
+        "Hide stories and notes tray"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/declutter/KeepSearchBarPatch.kt",
+      "patchNames": [
+        "Pin inbox search bar permanently"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/declutter/MessengerWaveJPatches.kt",
+      "patchNames": [
+        "Business & AI chat clutter surgeon",
+        "Inbox & Moments declutter suite",
+        "Chat & Profile menu declutter suite",
+        "Composer & blocked-list privacy tidy"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/declutter/X0rCleanInboxSubtabsPatch.kt",
+      "patchNames": [
+        "Clean inbox subtabs & anti-spinner guard"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/FixChatHeadVideoPatch.kt",
+      "patchNames": [
+        "Repair chat-head inline video playback"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/FixPhotosPickerPatch.kt",
+      "patchNames": [
+        "Direct external Gallery picker bridge"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/FixXheAudioVideoPatch.kt",
+      "patchNames": [
+        "Fix videos that won't send (xHE-AAC)"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/MediaViewHdSaverPatch.kt",
+      "patchNames": [
+        "MediaView one-tap HD saver"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/OriginalPhotoQualityPatch.kt",
+      "patchNames": [
+        "Lossless original-quality photo uploader"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/OriginalVideoPassthroughPatch.kt",
+      "patchNames": [
+        "Lossless zero-reencode video passthrough"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/SaveAnyStoryPatch.kt",
+      "patchNames": [
+        "Direct Story media saver"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/SaveVoiceButtonPatch.kt",
+      "patchNames": [
+        "Voice message quick-save button"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/SaveVoiceMessagesPatch.kt",
+      "patchNames": [
+        "Auto-archive played voice notes"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/X0rClipboardImagePastePatch.kt",
+      "patchNames": [
+        "Clipboard image paste bridge"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/X0rNativeCameraStoryPatch.kt",
+      "patchNames": [
+        "Native camera & longer Story bridge"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/X0rStoryFreezeEndPatch.kt",
+      "patchNames": [
+        "Story freeze at end"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/media/X0rUniversalViewOncePatch.kt",
+      "patchNames": [
+        "Universal view-once composer"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/AnonymousStoriesPatch.kt",
+      "patchNames": [
+        "Incognito Story viewer mode"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/AppearOfflinePatch.kt",
+      "patchNames": [
+        "Invisible online presence mode"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 4,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/BlockMetaAiChatsPatch.kt",
+      "patchNames": [
+        "Block Meta AI thread initiation"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/CleanTrackingUrlsPatch.kt",
+      "patchNames": [
+        "Clean tracking URLs"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/ConfirmBeforeCallPatch.kt",
+      "patchNames": [
+        "Accidental call confirmation prompt"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/HideDeliveryReceiptsPatch.kt",
+      "patchNames": [
+        "Silent delivery receipt blocker"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/HideReadReceiptsPatch.kt",
+      "patchNames": [
+        "Ghost read-receipt shield"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/HideTypingIndicatorPatch.kt",
+      "patchNames": [
+        "run",
+        "Stealth typing status blocker"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/LocalReadStatePatch.kt",
+      "patchNames": [
+        "On-device local read-state sync",
+        "Mark chats read locally when opened"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/MarkReadButtonPatch.kt",
+      "patchNames": [
+        "Mark as read button in chat"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/MessengerAppLockPatch.kt",
+      "patchNames": [
+        "Biometric & PIN app lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/MessengerWaveHPatches.kt",
+      "patchNames": [
+        "Hide Active Now green-dot carousel",
+        "Hide Broadcast Channel & Community suggestions",
+        "Hide Marketplace inbox banners",
+        "Disable rich URL link previews",
+        "Disable auto-playing GIFs & animated stickers",
+        "Clean copy (Strip invisible trackers & formatting)",
+        "Incognito keyboard (No keyboard learning)",
+        "Prevent accidental pocket voice recordings",
+        "Keep screen awake while reading chats",
+        "Strip Meta ad-attribution parameters",
+        "Vault retention & auto-prune policy",
+        "Live Messenger diagnostics cockpit (Zero PII)"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/MessengerWaveNPatches.kt",
+      "patchNames": [
+        "Chrome Custom Tabs link bridge",
+        "Shoulder-surf contact name mask",
+        "One-tap ghost eye switch",
+        "Story auto-loop replay",
+        "Tasker & automation broadcast bridge",
+        "Shake-to-lock emergency shield",
+        "Chat QR & VietQR instant bridge",
+        "Disguised direct-chat home shortcut",
+        "iOS Liquid Glass incoming call island"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/PhishingLinkGuardPatch.kt",
+      "patchNames": [
+        "Phishing & punycode link guard"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/RecalledMessageVaultPatch.kt",
+      "patchNames": [
+        "Recalled message vault (keep all unsent messages)"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 13,
+      "missingCount": 3,
+      "missingClasses": [
+        "X.6YH",
+        "X.9LB",
+        "X.A2m"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/RecordCallsPatch.kt",
+      "patchNames": [
+        "Local consent-based call audio recorder"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/SecureChatPatch.kt",
+      "patchNames": [
+        "Secure chat & hide in Recents"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/ShowRecoveryCodePatch.kt",
+      "patchNames": [
+        "Show 40-character recovery code"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/X0rEphemeralCapturePatch.kt",
+      "patchNames": [
+        "Ephemeral capture & stealth screenshot shield"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 9,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/X0rPerChatLockPatch.kt",
+      "patchNames": [
+        "Per-chat biometric vault lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/X0rSilentIncomingCallsPatch.kt",
+      "patchNames": [
+        "Silent incoming call shield"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/X0rStrangerSendGuardPatch.kt",
+      "patchNames": [
+        "Stranger first-send confirmation guard"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/privacy/X0rVipPresenceRadarPatch.kt",
+      "patchNames": [
+        "VIP contact presence radar"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/settings/MessengerMobileConfigLabPatch.kt",
+      "patchNames": [
+        "Messenger MobileConfig & Internal Developer Lab"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "X.xxx"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/settings/MessengerSettingsMenuPatch.kt",
+      "patchNames": [
+        "Messenger Aurora Settings Hub"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/setup/CloneCompatPatch.kt",
+      "patchNames": [
+        "Clone package authority & IPC shim"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/setup/CloneInstallPatch.kt",
+      "patchNames": [
+        "Messenger side-by-side clone package"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/setup/InstallBesideMetaAppsPatch.kt",
+      "patchNames": [
+        "Coexist beside official Meta suite"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/setup/KeepChatPopupsPatch.kt",
+      "patchNames": [
+        "Preserve classic floating chat heads"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/setup/OpenSettingsFromMenuPatch.kt",
+      "patchNames": [
+        "Open settings from logo & menu"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/setup/RestoreTrustPatch.kt",
+      "patchNames": [
+        "getApkContentsSigners",
+        "getSigningCertificateHistory",
+        "signatures",
+        "signatures",
+        "Re-signed Meta trust & family link bridge"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/setup/SkipPasskeyLoginPatch.kt",
+      "patchNames": [
+        "Bypass forced passkey login nag"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/setup/X0rBlockUpdateNagsPatch.kt",
+      "patchNames": [
+        "Silence Messenger in-app update prompts"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/setup/X0rCallCaptionsBridgePatch.kt",
+      "patchNames": [
+        "Live call subtitles & Android Auto bridge"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/shared/MessengerConstants.kt",
+      "patchNames": [
+        "Messenger"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 12,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/shared/MessengerHookEngine.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 6,
+      "missingCount": 1,
+      "missingClasses": [
+        "X.28X"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/shared/MessengerManifestUtils.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/tracking/BlockAnalyticsUploadsPatch.kt",
+      "patchNames": [
+        "Block Meta client analytics telemetry"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 2,
+      "missingCount": 6,
+      "missingClasses": [
+        "OADER_PKG.AlarmBasedUploadService",
+        "OADER_PKG.Analytics2UploadService",
+        "OADER_PKG.HighPriUploadRetryReceiver",
+        "OADER_PKG.LollipopUploadService",
+        "OGGER_PKG.GooglePlayUploadService",
+        "OGGER_PKG.service.LollipopUploadSafeService"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/tracking/BlockMqttPhoneIdPatch.kt",
+      "patchNames": [
+        "Stop MQTT telemetry",
+        "Stop Meta PhoneID sync"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/tracking/MessengerWaveKPatches.kt",
+      "patchNames": [
+        "Contacts & Secure Storage toolkit",
+        "In-app patch update checker",
+        "Custom Gallery picker package",
+        "Deep telemetry & dwell-time shield"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/tracking/SpoofPackageVersionPatch.kt",
+      "patchNames": [
+        "Anti-expiry version code guard"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/messenger/tracking/X0rDeepPrivacyFirewallPatch.kt",
+      "patchNames": [
+        "Deep telemetry & Wi-Fi scan firewall"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

@@ -574,13 +574,14 @@ public final class LocketOverlayFallback {
             JSONObject instant = data.getJSONObject("instant").getJSONObject("details");
 
             double tempC = instant.getDouble("air_temperature");
+            if (!Double.isFinite(tempC) || tempC < -100d || tempC > 70d) return null;
             double cloudPct = instant.optDouble("cloud_area_fraction", 50.0d);
             double cloudCover = clamp01(cloudPct / 100.0d);
             double rhPct = instant.optDouble("relative_humidity", 60.0d);
             double humidity = clamp01(rhPct / 100.0d);
             double pressure = instant.optDouble("air_pressure_at_sea_level", 1013.25d);
             double windDir = instant.optDouble("wind_from_direction", 0.0d);
-            double windSpeedKmh = instant.optDouble("wind_speed", 0.0d) * 3.6d;
+            double windSpeedKmh = safeWindKmh(instant.optDouble("wind_speed", 0.0d) * 3.6d);
 
             String symbol = "";
             double precip = 0.0d;
@@ -656,9 +657,7 @@ public final class LocketOverlayFallback {
             }
             JSONObject cc = ccArr.getJSONObject(0);
             double tempC = parseDoubleSafe(cc.optString("temp_C", ""), Double.NaN);
-            if (Double.isNaN(tempC)) {
-                return null;
-            }
+            if (!Double.isFinite(tempC) || tempC < -100d || tempC > 70d) return null;
             double feelsC = parseDoubleSafe(cc.optString("FeelsLikeC", ""), tempC);
             double cloudPct = parseDoubleSafe(cc.optString("cloudcover", ""), 50.0d);
             double cloudCover = clamp01(cloudPct / 100.0d);
@@ -669,7 +668,7 @@ public final class LocketOverlayFallback {
             double uv = parseDoubleSafe(cc.optString("uvIndex", ""), 0.0d);
             double visMeters = parseDoubleSafe(cc.optString("visibility", ""), 10.0d) * 1000.0d;
             double windDir = parseDoubleSafe(cc.optString("winddirDegree", ""), 0.0d);
-            double windSpeed = parseDoubleSafe(cc.optString("windspeedKmph", ""), 0.0d);
+            double windSpeed = safeWindKmh(parseDoubleSafe(cc.optString("windspeedKmph", ""), 0.0d));
             int wwoCode = (int) parseDoubleSafe(cc.optString("weatherCode", ""), 113.0d);
 
             boolean daylight = isDaylightHeuristic(lon, System.currentTimeMillis());
@@ -719,6 +718,7 @@ public final class LocketOverlayFallback {
             JSONObject root = new JSONObject(body);
             JSONObject cur = root.getJSONObject("current");
             double tempC = cur.getDouble("temperature_2m");
+            if (!Double.isFinite(tempC) || tempC < -100d || tempC > 70d) return null;
             double feelsC = cur.optDouble("apparent_temperature", tempC);
             double rhPct = cur.optDouble("relative_humidity_2m", 60.0d);
             double cloudPct = cur.optDouble("cloud_cover", 50.0d);
@@ -727,7 +727,7 @@ public final class LocketOverlayFallback {
             int wmoCode = cur.optInt("weather_code", 0);
             double precip = cur.optDouble("precipitation", 0.0d);
             double pressure = cur.optDouble("surface_pressure", 1013.25d);
-            double windSpeed = cur.optDouble("wind_speed_10m", 0.0d);
+            double windSpeed = safeWindKmh(cur.optDouble("wind_speed_10m", 0.0d));
             double windDir = cur.optDouble("wind_direction_10m", 0.0d);
             double windGust = cur.optDouble("wind_gusts_10m", windSpeed);
 
@@ -1109,7 +1109,8 @@ public final class LocketOverlayFallback {
 
     /** Approximates dew point (°C) using the Magnus formula. */
     public static double computeDewPointC(double tempC, double rhPct) {
-        double rh = Math.max(1.0d, Math.min(100.0d, rhPct));
+        tempC = Double.isFinite(tempC) ? Math.max(-100d, Math.min(70d, tempC)) : 0d;
+        double rh = Double.isFinite(rhPct) ? Math.max(1d, Math.min(100d, rhPct)) : 60d;
         double alpha = Math.log(rh / 100.0d) + (17.625d * tempC) / (243.04d + tempC);
         return (243.04d * alpha) / (17.625d - alpha);
     }
@@ -1350,12 +1351,17 @@ public final class LocketOverlayFallback {
         return null;
     }
 
+    static double safeWindKmh(double value) {
+        return Double.isFinite(value) && value >= 0d && value <= 500d ? value : 0d;
+    }
+
     private static double parseDoubleSafe(String raw, double fallback) {
         if (raw == null || raw.isEmpty()) {
             return fallback;
         }
         try {
-            return Double.parseDouble(raw.trim());
+            double value = Double.parseDouble(raw.trim());
+            return Double.isFinite(value) ? value : fallback;
         } catch (NumberFormatException ignored) {
             return fallback;
         }

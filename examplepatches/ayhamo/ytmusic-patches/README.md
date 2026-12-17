@@ -3,7 +3,7 @@
 A patch bundle for YouTube Music, applied next to the official Morphe bundle in Morphe Manager.
 It is not a fork of Morphe: it adds its own patches and calls into Morphe's where needed.
 
-Targets YouTube Music 9.35.54 with Morphe 2.6.0.
+Targets YouTube Music 9.35.54 with Morphe 2.6.0. The latest release, v0.3.0, was built for YouTube Music 9.30.53 with Morphe 2.5.0, where Morphe's artwork patch is called **Apple Music animated artwork**. The next release moves to 9.35.54.
 
 ## Install
 1. Add the source to Morphe Manager: [add-source link](https://morphe.software/add-source?github=ayhamo/ytmusic-patches), or add `https://github.com/ayhamo/ytmusic-patches` by hand.
@@ -19,13 +19,16 @@ Settings are in Morphe settings > Fork settings.
   - artist colours, and artist page images and videos
   - BitChord's lyric line: filled word by word when the lyrics have word timings, with its own lines while lyrics load and through intros and instrumentals
   - a Best part button that jumps to the most replayed part, or to one you set
+  - its own layout when the phone is turned sideways
   - ★ and … buttons, a volume row, and YT's own chips row underneath
   - audio stats and an equalizer (off by default)
 
   Also in this patch:
-  - automix: beat-matched transitions between songs, using BitChord's analysis engine on top of Morphe's crossfade
+  - automix: beat-matched transitions between songs, using BitChord's analysis engine on top of Morphe's crossfade. When Apple Music has its own analysis of a song (beats, key, vocals), automix uses it. A mix can jump within the next song or loop a short part of it (cue jumps).
+  - Best Mix: orders the upcoming songs so each one leads well into the next
   - a transition editor for each pair of songs (waveforms, placement, curves), and mix files: export and import a mix as `.json`, or import mixes exported from Spotify
   - addons: plays songs from BitChord-compatible lossless addons, lined up with YouTube's audio, including HLS and DASH streams and Dolby Atmos where the phone can decode it. Morphe's **Disable DRC audio** is turned on once on first launch so the levels match.
+- YouTube's **Don't play music videos** is turned on once per account. You can turn it off again in YouTube Music's settings.
 - **Automix libraries**: BitChord's native analyser, its loop-mix renderer, ONNX Runtime (arm64), and automix's beat and vocal models.
 - **Offline lyrics and art**: each download asks whether to take the lossless file from your addons or YouTube's, and saves lyrics, animated art and canvas with the song for offline play. Settings has rows to export or clear them. Needs Morphe's Downloads patch.
 - **Hello** (off by default): a toast that shows the bundle is applied.

@@ -264,6 +264,132 @@ So after any fingerprint change, verify *which* method was modified:
    sibling). The flip dropped the 1.91.10 target in the same change, together with its fingerprint
    branches (`Lmiq;->o/p`, the ad-slot accessors) and the `0x7f0b0a3e...` seek-bar id set.
 
+   At 1.94.08 (re-derived 2026-12-16) the bundle patches a 29-site set with default options (30
+   with diagnostics — the 30th is `Lorz;->l()`, the diagnostics-gated innertube route log),
+   verified with the full audit clean against the generated
+   `tools/dexaudit/roles/1.94.08.json` (29 sites, same set as 1.93.10), and the bare `check-apk`
+   gate green for all three APKs then supported (the flip below drops 1.92.11). The re-derivation
+   measured clean with the scratch
+   `Probe194` harness (`build/probe`, per-pass convention): every stable literal
+   (`MedialibPlayer.*`, `youtubei/v1`, `"ump"`, `developer_settings`, `Developer Settings`,
+   `skip-ad-button`, `SEEK_SOURCE_UNKNOWN`, the CISA and PlayerAds and AdBreakResponse log
+   templates, the playability logger) still occurs exactly where its fingerprint expects, so only
+   the four per-version anchors moved:
+
+   - **The ad-slot accessors renamed a fifth time, in place**: `Lmap;->h(Laaag;)Lwas;` /
+     `->i(Laaag;Ljava/util/List;)Lwas;`, both reading `Laaag;->n:Lxmw;`. `Laaag;` is the new
+     wrapper holding the generated StreamingData proto (at field `h` — the proto-holding wrapper
+     chain is `Lzmk;` → `Laaag;`), the slot-list type is `Lwas;`, and the renderer's empty-list
+     singleton is `Lwew;->a:Lwas;`. The caller pattern is unchanged a fifth time: `i` is called by
+     the neutered layout bootstrap (`Lmfe;->a`, which holds the `PlayerAds count` literal) and the
+     unhooked reader (`Lmle;->r`), plus its own sibling `l` (the CISA lookup, called by the
+     detector `Lmoo;->a(Loov;)Z`); `h` is the shorthand. Measured (`Probe194 placements`):
+     exactly one static method app-wide per shape. The patched dex carries the injected
+     `sget-object Lwew;->a:Lwas;` + `return-object` at instruction 0 of both.
+   - **The SABR decision renamed both halves again**: the enum became `Lqhy;` and the decision is
+     `Lbb;->ad(Lool;Looq;)Lqhy;` — again the app's only `Lqhy;`-returning method outside the enum
+     (measured, `Probe194 sabrenum`), with the documented body intact: `Lool;->as()Z` the
+     forced-SABR flag on parameter 0 first, `Looq;->C()Z` the premium test on parameter 1, then
+     `Lool;->an()Z` the disable branch, and the same `Optional.isEmpty()`/`Uri.getAuthority()`
+     noise calls. `Lbb;` is this release's shortest-name allocation for what `Lcfv;` was.
+   - **The seek-bar binder grew a seventh parameter**: `Lguo;-><init>(View, Lgto;, Lisl;, Z,
+     Lgmp;, Lfxm;, BooleanSupplier)` — the id window moved up ~0x5f (`0x7f0b0aa9` seekbar …
+     `0x7f0b0ab0` thumb; bg `0x7f0b0aaa` layout-only as always) and the ctor now also binds the
+     new `seekbar_hover_thumb` (`0x7f0b0aae`). `e(JJJJ)` remains the timeline (three
+     `setLayoutParams` calls) and the class no longer has a synthetic `(J J J J)V` bridge at all
+     (its `k` is `()V` now) — the layout call is still what separates the timeline, so nothing
+     keyed on the bridge. `Lguo;` is a *reused* name (it was the 1.89.09 binder — 1.90.05's
+     was `Lgum;`), the same recycling the DataSpec and skip-countdown names have shown.
+   - Also moved: the streaming-data ctor is `Looo;-><init>(Laaag;)` (the one-parameter ctor
+     writing the proto into its own field; the two-parameter sibling untouched in the patched
+     dex), the skip-card bridge host (`Lfuh;` → **`Lfvt;`**, the activity base —
+     `YtvrSbMakeSkipCard`/`YtvrSbSkipCardVisible` defined there in the patched dex), and the
+     settings stacks renamed wholesale with their roles **crossed relative to their 1.93.10
+     names' intuition** (the same trap 1.93.10 noted): the *live* handler is `Lful;` (reads its
+     own holder-typed field `ap:Lfur;`, opens `Lfty;`), the *parallel* handler is `Lflk;`
+     (reaches its holder through the peer `Lflm;->c:Lflk;`, opens `Lfiq;`). The Addendum-18
+     discriminator still picks the live stack by the route target's title method reading a
+     holder-typed field (`Lfty;->W` reads `Lfty;->aq:Lfur;`). The two back bridges stay on the
+     live holder (`Lfur;`, `YtvrSbScreenClass`/`YtvrSbGoBack`).
+
+   The 1.94.08 name map, where it differs from 1.93.10:
+
+   | 1.93.10 | 1.94.08 | hook |
+   |---|---|---|
+   | `Lahsl;` | `Laikb;` | user-agent spoof |
+   | `Lfhm;` | `Lfid;` | skip-ad countdown 1 (`b(I)` kept) |
+   | `Laur;` | `Laux;` | DataSpec build (method `a()` kept) |
+   | `Lcbx;` | `Lccg;` | the extension settings-bridge hide hook (`h()`) |
+   | `Lcfv;` | `Lbb;` | SABR decision (`Q(Lojv;Loka;)` → `ad(Lool;Looq;)`; enum `Lpyp;` → `Lqhy;`) |
+   | `Lfhw;` | `Lfiq;` | parallel settings-stack fragment (`W`, `aD`) |
+   | `Lfkp;` | `Lflk;` | parallel settings click handler (`aC`; peer `Lflm;->c:Lflk;`) |
+   | `Lfsq;` | `Lfty;` | live-stack fragment (`W` reads own holder field `aq:Lfur;`) |
+   | `Lftc;` | `Lful;` | live-stack settings click handler (`aC`; own holder field `ap:Lfur;`) |
+   | `Lftf;` | `Lfur;` | live-stack holder (`ad`/`onSettingsShown`) + the two back bridges |
+   | `Lfuh;` | `Lfvt;` | skip-card bridge host (the `youtubevrjni` activity base) |
+   | `Lgrn;` | `Lgul;` | skip-Ad-button ctor + skip-ad countdown 2 (`b(I)` kept) |
+   | `Lgrq;` | `Lguo;` | seek-bar binder (7-param ctor; `e` timeline; no `(J J J J)V` bridge this build) |
+   | `Llvb;` | `Lmap;` | ad-slot accessors `f`/`g` → `h`/`i` (fifth rename; wrapper `Laaag;`, list `Lwas;`) |
+   | `Lmbi;` | `Lmfe;` | PlayerBytes layout bootstrap |
+   | `Lmkt;` | `Lmoo;` | PlayerBytes slot detector |
+   | `Lmkx;` | `Lmos;` | ad-break renderer |
+   | `Lngf;` | `Lnki;` | QUIC engine gate |
+   | `Lnva;` | `Lnzp;` | version spoofs |
+   | `Lojy;` | `Looo;` | streaming-data ctor (`<init>(Laaag;)`) |
+   | `Lonh;` | `Lorz;` | innertube URI builder (`l()`, diagnostics-gated) |
+   | `Lplr;` | `Lpvb;` | media-data-source ctor (the `"ump"` literal) |
+   | `Lppj;` | `Lpyu;` | events delegator (`m`→`n` paused, `r`→`s` playing, `x`→`y` seeked, `z`→`A` stopped) |
+   | `Lppk;` | `Lpyv;` | player wrapper (`k` loadVideo, `p` seek, `f` snapshot — still `f(Ljava/lang/String;)` with the 12-interface-call cache shape) |
+   | `Lryj;` | `Lsie;` | video-quality ctor |
+   | `Lsdg;` | `Lsnb;` | playability |
+   | `Ltyv;` | `Lukp;` | ad-break request (`q` → `p`) |
+   | seek-bar ids `0x7f0b0a4a/4b/4c/4d/50/51` | `0x7f0b0aa9/aa/ab/ac/af/b0` | `SEEKBAR_SETS` |
+   | settings xml ids `0x7f180013` / `0x7f180011` | **unchanged** | `SETTINGS_PREFS_IDS` |
+   | `Lvsr;->a:Lvon;` | `Lwew;->a:Lwas;` | the renderer's empty-list singleton (mined) |
+
+   The 1.94.08 target was flipped to a **normal** (verified) target on 2026-12-16, the same day it
+   was re-derived: the device check passed on the first install of the fixed build — launch clean
+   with an empty crash buffer and no Guardian block, `SponsorBlock: playing` (onPlaying), the spoof
+   accepted (`player http=200 bytes=43712` → `augment: spoofed streamingData` → `ad slots: the
+   app's response carries none (size=0)`), **zero** `skip-ad countdown` lines, the SponsorBlock
+   fetch and seekbar markers working (`bridges resolved on pyv`), and the on-device seekbar dump
+   naming the new id set (0x7f0b0aac container / 0x7f0b0aa9 track / 0x7f0b0aaf position /
+   0x7f0b0aab buffered / 0x7f0b0ab0 thumb, with 0x7f0b0aaa as the played bar's first sibling).
+   The flip dropped the 1.92.11 target in the same change, together with its fingerprint
+   branches (`Lmhq;->i/j`, the ad-slot accessors; the readable `PlatypusEnablingManager` SABR
+   branch; the 8-parameter binder bound) and the `0x7f0b0a1f...` seek-bar id set.
+
+   **One extension-side fix shipped the same evening, for both supported versions**: the first
+   1.94.08 install passed every launch/playing/ad check, but a fast-forward looped on buffering --
+   the app implements a scrub as `MedialibPlayer.loadVideo(positionMs=…)`, a fresh prepare the
+   wrapper-**seek** funnel's cache drop never sees, so each retry re-assigned the cached,
+   already-read URL set (342 `loadVideo` retries in one capture). The drop moved to
+   `SpoofStreams.onPlaybackRestart()` (retiring the `onSeekTriggered` name) and is injected at
+   instruction 0 of BOTH funnels -- the seek method and the one-parameter loadVideo method (the
+   literal is now the shared `LOAD_VIDEO_LITERAL`, since SponsorBlockPatch mines the same method).
+   The site *count* stays 29 per version (the loadVideo site already carried SponsorBlock's
+   video-id capture; the inventory lists the restart drop last, which is what the roles files
+   record), and both roles files were regenerated from the fix build: `Lppk;#p` / `Lpyv;#p`
+   renamed calls, `Lppk;#k` / `Lpyv;#k` now recording the restart drop. Mechanism and device
+   evidence in docs/SPONSORBLOCK-NOTES.md's 403-storm section.
+
+   **One structural change shipped with 1.94.08 that was not a fingerprint**: the first patched
+   build **would not open at all** — `VerifyError: Verifier rejected class …Application:
+   onCreate(): [0xFFFFFFFF] register index out of range (2 >= 2)`. 1.94.08 slimmed
+   `Application.onCreate` to a **two-register frame** (one local + this); 1.93.10 and older
+   carried ten registers, which is why the SponsorBlock defaults block — a `const-string v1` and
+   five `const v2..v6` seekbar ids feeding two multi-argument invokes — had ever verified. On the
+   new frame the block named registers that did not exist *and* `const-string v1` clobbered
+   `this` (read two instructions later by the stock body). The fix restructured the emission to
+   **single-register instructions only**: eight `const`+`sput` pairs baking the values into
+   `SponsorBlockSettings`'s new `patch*` fields (every instruction names only `v0` or `p0`),
+   then one `invoke-static {p0}, …->installDefaults(Context)` — the fan-out runs in the
+   extension's own Java frame. Two follow-on traps hit on the way: the fields must be **public**
+   (the app class sputs into them — `IllegalAccessError` otherwise), and the fields live on
+   `SponsorBlockSettings` specifically because Spotless' ratchet is per-file: editing any other
+   extension file turns on that file's whole-format check and its committed-but-never-checked
+   violations fail the build. Both are recorded in the emission's comment.
+
    The patcher's other silent traps — `parameters` semantics, comparing opcodes by enum rather than by
    the smali mnemonic, and the rest — are listed in [INTERNALS.md](INTERNALS.md).
 

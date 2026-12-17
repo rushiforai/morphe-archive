@@ -138,8 +138,8 @@ val instagramVirtualGpsSpooferPatch = bytecodePatch(
 @Suppress("unused")
 val instagramCustomFontAppleEmojiPatch = bytecodePatch(
     name = "Instagram Custom Typeface & Apple Emoji Pack",
-    description = "Enables custom TTF font profiles, Story typography presets, and iOS-style emoji rendering preferences across Instagram text surfaces. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)

@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.google.android.apps.photos",
+  "baselineVersion": "8.4.0.1038368332",
+  "baselineSha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
+  "totalPatchFiles": 13,
+  "matchedReferencedClasses": 3,
+  "totalReferencedClasses": 3,
+  "missingUniqueClasses": []
+}

@@ -28,8 +28,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val ORIGINAL_CERT_SHA1 = "187A27D3D7364A044307F56E66230F973DCCD5B7"
+private const val ORIGINAL_LOCKET_PKG = "com.locket.Locket"
 private val SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
 private const val HEADER_ANDROID_CERT = "X-Android-Cert"
+private const val HEADER_ANDROID_PKG = "X-Android-Package"
 
 /**
  * Replaces every `URLConnection.setRequestProperty("X-Android-Cert", ...)` /
@@ -62,7 +64,7 @@ internal val spoofFirebaseCertPatch = patch {
                 val insns = method.implementation?.instructions?.toList() ?: continue
                 for (i in insns.indices) {
                     val str = ((insns[i] as? ReferenceInstruction)?.reference as? StringReference)?.string
-                    if (str != HEADER_ANDROID_CERT) continue
+                    if (str != HEADER_ANDROID_CERT && str != HEADER_ANDROID_PKG) continue
                     for (j in (i + 1) until minOf(i + 8, insns.size)) {
                         val ref = (insns[j] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
                         if (ref.definingClass == "Ljava/net/URLConnection;" &&
@@ -87,15 +89,20 @@ internal val spoofFirebaseCertPatch = patch {
             val mutableMethod = mutableClass.methods.firstOrNull { m ->
                 m.name == methodName &&
                     m.implementation?.instructions?.any {
-                        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == HEADER_ANDROID_CERT
+                        val s = ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
+                        s == HEADER_ANDROID_CERT || s == HEADER_ANDROID_PKG
                     } == true
             } ?: continue
             val insns = mutableMethod.implementation?.instructions?.toList() ?: continue
             // Patch in reverse order so earlier indices stay valid.
-            val indicesToPatch = mutableListOf<Pair<Int, Int>>()
+            val indicesToPatch = mutableListOf<Triple<Int, Int, String>>()
             for (i in insns.indices) {
                 val str = ((insns[i] as? ReferenceInstruction)?.reference as? StringReference)?.string
-                if (str != HEADER_ANDROID_CERT) continue
+                val replacementVal = when (str) {
+                    HEADER_ANDROID_CERT -> sha1
+                    HEADER_ANDROID_PKG -> ORIGINAL_LOCKET_PKG
+                    else -> continue
+                }
                 for (j in (i + 1) until minOf(i + 8, insns.size)) {
                     val ins = insns[j]
                     val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
@@ -109,13 +116,13 @@ internal val spoofFirebaseCertPatch = patch {
                             else -> -1
                         }
                         if (valueReg in 0..255) {
-                            indicesToPatch += j to valueReg
+                            indicesToPatch += Triple(j, valueReg, replacementVal)
                         }
                         break
                     }
                 }
             }
-            for ((invokeIdx, rawReg) in indicesToPatch.asReversed()) {
+            for ((invokeIdx, rawReg, replacementVal) in indicesToPatch.distinctBy { it.first }.sortedByDescending { it.first }) {
                 val locals = (mutableMethod.implementation!!.registerCount -
                     ((if (com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(mutableMethod.accessFlags)) 0 else 1) +
                         mutableMethod.parameterTypes.sumOf { p ->
@@ -125,9 +132,11 @@ internal val spoofFirebaseCertPatch = patch {
                 val regName = if (rawReg < locals) "v$rawReg" else "p${rawReg - locals}"
                 mutableMethod.addInstructions(
                     invokeIdx,
-                    "const-string $regName, \"$sha1\"",
+                    "const-string $regName, \"$replacementVal\"",
                 )
-                patchedCount++
+                if (replacementVal == sha1) {
+                    patchedCount++
+                }
             }
         }
         if (patchedCount == 0) {

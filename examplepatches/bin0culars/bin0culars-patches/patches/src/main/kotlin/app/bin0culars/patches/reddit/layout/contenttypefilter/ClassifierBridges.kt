@@ -129,4 +129,5 @@ internal fun fillClassifierBridges() {
     fillLeafKindBridge()
     fillIsPostContainerBridge()
     fillChildrenBridge()
+    fillLinkIdBridge()
 }

@@ -67,6 +67,16 @@ class DiagnosticProcessorTest(unittest.TestCase):
         self.assertNotIn("ghp_1234567890", clean)
         self.assertIn("[REDACTED]", clean)
 
+    def test_plain_headers_json_and_email_do_not_reach_report(self):
+        raw = ('Authorization: Bearer opaque-value\nCookie: sid=first; other=second\n'
+               '{"access_token": "sensitive", "email": "alice@example.org"}')
+        for secret in ("opaque-value", "first", "second", "sensitive", "alice@"):
+            self.assertNotIn(secret, redact_text(raw))
+        trace = "bundle: alice@example.org\njava.lang.VerifyError: token=opaque-value\n"
+        report = aggregate_events(parse_zaxor_bug_log(trace, "alice@example.org.txt"))
+        self.assertNotIn("alice@", json.dumps(report))
+        self.assertNotIn("opaque-value", json.dumps(report))
+
     def test_aurora_zip_export_parsing(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             zp = pathlib.Path(td) / "diag.zip"

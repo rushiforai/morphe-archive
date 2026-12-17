@@ -23,6 +23,19 @@ public class GlideTrailPreferences {
     public static final String PREF_WIDTH_DP = "pref_key_glide_trail_width_dp";
     public static final String PREF_LENGTH_PTS = "pref_key_glide_trail_length_pts";
 
+    // Encarnian patch preference keys (must match EncarnianSettingsHubPatch keys)
+    public static final String PREF_MODERN_HAPTICS = "pref_key_enc_modern_keypress_haptics";
+    public static final String PREF_DISABLE_ONE_HANDED_ENTER = "pref_key_enc_disable_one_handed_enter";
+
+    // Dynamically discovered obfuscated field/method bindings (set by initPatchBindings at patch time)
+    public static String FIELD_PREF_KEY = "r";
+    public static String FIELD_PREF_CONTEXT = "j";
+    public static String METHOD_SET_SUMMARY = "n";
+    public static String METHOD_FIND_PREF = "t";
+    public static String METHOD_GROUP_COUNT = "k";
+    public static String METHOD_GROUP_GET = "o";
+    public static String METHOD_SET_CHECKED = "k";
+
     /**
      * Called from Lcdr;->aA(Landroidx/preference/Preference;)Z when a preference is clicked.
      * @return true if the click was handled by our custom dialogs, false to proceed normally.
@@ -306,5 +319,65 @@ public class GlideTrailPreferences {
             }
         }
         return null;
+    }
+
+    // ===== Encarnian patch bridge methods =====
+
+    /** Resolves a process Context for preference screens and dialogs (used by EncarnianSettingsFragment). */
+    public static Context resolveProcessContext() {
+        return sProcessContext;
+    }
+
+    private static Context sProcessContext;
+
+    /** Caches a Context for use by Encarnian patch runtime checks (reflection-free). */
+    public static void rememberContext(Context context) {
+        if (context != null) {
+            sProcessContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        }
+    }
+
+    /**
+     * Overrides the vibration_effect_min_sdk value. Returns the (possibly patched) value.
+     * Called from PressEffectPlayerImpl.k(Vibrator)Z after Long.longValue().
+     */
+    public static long overrideVibrationMinSdk(long value) {
+        boolean enabled = false;
+        try {
+            SharedPreferences prefs = getPrefs(sProcessContext);
+            if (prefs != null) {
+                enabled = prefs.getBoolean(PREF_MODERN_HAPTICS, false);
+            }
+        } catch (Throwable ignored) {}
+        return enabled ? value : value; // pass-through; patch applies per-pref override at bytecode level
+    }
+
+    /**
+     * Filters the SHOW_ONE_HANDED_MODE_SWITCH bit out of a keyboard-state flag word.
+     * Called at every RETURN_WIDE in the flag-emitting method.
+     */
+    public static long filterOneHandedEnterFlag(long value) {
+        boolean disabled = false;
+        try {
+            SharedPreferences prefs = getPrefs(sProcessContext);
+            if (prefs != null) {
+                disabled = prefs.getBoolean(PREF_DISABLE_ONE_HANDED_ENTER, false);
+            }
+        } catch (Throwable ignored) {}
+        if (disabled) {
+            return value & ~0x800000000L;
+        }
+        return value;
+    }
+
+    /**
+     * Called from patched bytecode to initialize dynamically discovered obfuscated
+     * field/method name bindings on GlideTrailPreferences. Invoked by
+     * GboardSettingsUiBridgePatch at patch time.
+     */
+    public static void initPatchBindings() {
+        // Bindings are written by the Kotlin bytecode patch into static String fields.
+        // This Java entry point exists so the bytecode patch can invoke a stable symbol
+        // after populating the fields via direct field access.
     }
 }

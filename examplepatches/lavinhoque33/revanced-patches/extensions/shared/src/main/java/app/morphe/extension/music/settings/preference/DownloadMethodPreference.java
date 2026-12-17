@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-11.
  */
 
@@ -73,7 +74,6 @@ public class DownloadMethodPreference extends CustomDialogListPreference {
         );
 
         Dialog dialog = dialogPair.first;
-        dialog.setOnDismissListener(ignored -> clearHighlightedEntriesForDialog());
 
         LinearLayout mainLayout = dialogPair.second;
         mainLayout.addView(listView, mainLayout.getChildCount() - 1, new LinearLayout.LayoutParams(

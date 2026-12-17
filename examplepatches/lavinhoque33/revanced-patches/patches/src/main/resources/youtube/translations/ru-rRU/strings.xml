@@ -1654,19 +1654,9 @@
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Настройка принудительной задержки отображения пользовательского интерфейса
 
 Это может быть нужно при тестировании на MainThread"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Включение этого параметра отключит кнопку настроек на вкладке \"Вы\".
-Используйте следующий путь:
-   На страницу канала → Три точки → Настройки"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">Широкая панель поиска во вкладке \"Вы\" отключена</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Широкая панель поиска во вкладке \"Вы\" включена
-
-Настройки здесь:
-Вкладка \"Вы\" → Просмотр канала → Меню → Настройки"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Широкая панель поиска во вкладке \"Вы\" включена"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Широкая строка поиска во вкладке \"Вы\"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Включая эту функцию кнопка Настройки отключится во вкладке \"Вы\"
-
-Настройки здесь:
-Вкладка \"Вы\" → Просмотр канала → Меню → Настройки"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">Широкая строка поиска отключена</string>
     <string name="revanced_enable_wide_search_bar_summary_on">Широкая строка поиска включена</string>
     <string name="revanced_enable_wide_search_bar_title">Широкая строка поиска</string>
@@ -3773,11 +3763,6 @@ Shorts
     <string name="revanced_settings_search_recent_searches">Недавние поиски</string>
     <string name="revanced_settings_search_remove">Удалить из истории поиска</string>
     <string name="revanced_settings_search_remove_message">Удалить из истории поиска?</string>
-    <string name="revanced_settings_search_tips_summary">"• Нажмите на путь, чтобы перейти к нему
-• Длительно нажмите на настройку, чтобы перейти к ней
-• Нажмите Enter, чтобы сохранить поисковый запрос в историю
-• Поиск игнорирует регистр и знаки препинания
-• Родительские настройки отображаются над отключенными дочерними настройками"</string>
     <string name="revanced_settings_search_tips_title">Советы по поиску</string>
     <string name="revanced_settings_search_title">Искать %s</string>
     <string name="revanced_settings_section_app">Приложение</string>

@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.1.8
+
+Everything new since 1.0.0.
+
+**For Car info, also update BYD Destroyer Services to 1.1.2.**
+
+### New
+
+- **Car info card:** battery, fuel, range, fuel use, distance, doors, windows and tyres, right on the map. Swipe the Live card sideways to switch between music and Car info. Turn it on in Morphe BYD Settings → Live cards → Cards shown.
+- **Your car, drawn from above (BYD Destroyer 05):** doors, hood and trunk open on the drawing when they open on the car. Choose your colour (Cosmos Black, Arctic White, Harbour Grey or Quartz Blue) and sunroof.
+- **Headlights** on the drawing follow the car's lights.
+- **Tyre pressure** in psi with two decimals, and **tyre temperature** in °C.
+- **Fuel** in litres or percent on a BYD Destroyer 05, and fuel use in km/L.
+- Choose the order of the Live cards and, on a BYD Destroyer 05, what Car info shows and in which order.
+
+### Improved
+
+- New, more realistic car drawing, with visible wheels, seats behind the open doors, a deeper black and softer headlights.
+- Car info updates every 2 seconds.
+- The car stands out better in both light and dark mode.
+- Every fuel use number shows its unit.
+
+### Fixed
+
+- Missing text on the map on Android 10: street names, travel times and road signs show again.
+- Tyre temperatures showing on the wrong tyres (needs BYD Destroyer Services 1.1.1 or newer).
+- Open doors on the drawing covering the tyre numbers.
+- "psi" being cut off or moving to a second line.
+- The Live card's pull bar covering search results and panels.
+- A false Android 10 warning while patching.
+- Minor UI issues and other small improvements.
+
 ## 1.1.7
 
 - Car info on a BYD Destroyer 05: only the middle and rear pillars are black with the doors closed; the front pillars

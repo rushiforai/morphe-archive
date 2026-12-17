@@ -56,9 +56,14 @@ public final class MapIcons {
      * A screen whose diagonal is longer than this is zoomed too far out: no icons there, as Waze
      * hides its own alerts at that scale.
      */
-    private static final double MAX_DIAG_M = 60_000;
+    private static final double MAX_DIAG_M = 15_000;
     /** The icons cover the visible area grown by this share of its size on every side. */
     private static final double MARGIN = 0.5;
+    /**
+     * Zoomed out, icons closer than the screen's diagonal divided by this share one spot: only the
+     * one nearest the middle stays, so a wide view (a route overview) is not covered in signs.
+     */
+    private static final double SPACING_DIV = 10;
     /** Zooming in or out by more than this factor builds the icons again. */
     private static final double ZOOM_STEP = 2.5;
     /** Before Waze reports a visible area: icons within this distance of the car. */
@@ -75,7 +80,16 @@ public final class MapIcons {
     private static final String PREFIX = "radarmod|";
 
     private static final Object LOCK = new Object();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static volatile Handler mainHandler;
+
+    private static Handler main() {
+        Handler h = mainHandler;
+        if (h == null) {
+            h = new Handler(Looper.getMainLooper());
+            mainHandler = h;
+        }
+        return h;
+    }
 
     private static volatile boolean broken;
     private static boolean refsReady;
@@ -88,8 +102,17 @@ public final class MapIcons {
 
     // Reflection, filled once by ensureRefs().
     private static Class<?> cBe, cCb, cAc, cGl;
-    private static Constructor<?> kBe, kCb, kAs, kHb, kAj, kEn, kAc, kAm, kBv, kDi;
+    private static Constructor<?> kBe, kCb, kAs, kHb, kAj, kEn, kAc, kAm, kBv, kDi, kEl, kLine;
+    /** Waze's polyline style for our lines (com.waze.map.b.em ordinal). */
+    private static final int LINE_STYLE = 0; // PreviewPrimary
+    private static Object lineStyle;
+    /** Each group's lines {latE6, lonE6, ...}, and the map objects built from them (null: build again). */
+    private static final HashMap<String, List<int[]>> LINES = new HashMap<>();
+    private static volatile List<Object> lineObjects;
+    /** Every line object we made, to tell ours from Waze's own in a request. */
+    private static final Map<Object, Boolean> OWN_LINES = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     private static Object bdFirst;
+    private static Object clickProxy;
     private static Method mBeH, mBeD, mBeE, mBeG, mBeF, mBeB, mBeC, mBeA, mCbE, mAcC, mEgA;
     private static Object[] afValues, akValues, apValues;
     private static int cameraGlyph;
@@ -146,7 +169,7 @@ public final class MapIcons {
                 }
             }
             if (markers == null) markers = new ArrayList<>();
-            Object out = markers.isEmpty() ? request : merge(request, markers);
+            Object out = markers.isEmpty() && !hasLines() ? request : merge(request, markers);
             synchronized (requests) {
                 requests.put(controller, out);
             }
@@ -222,10 +245,18 @@ public final class MapIcons {
         synchronized (LOCK) {
             b = boxes.get(engine);
         }
+        return isAreaCovered(b, a, diagM(a), hasExtras());
+    }
+
+    /** Pure coverage check: zoomed-out pans still refresh when extra labels (stops/convoy) exist. */
+    public static boolean isAreaCovered(double[] b, double[] a, double diag, boolean extrasPresent) {
         if (b == null) return false;
-        double diag = diagM(a);
         boolean hidden = diag > MAX_DIAG_M, wasHidden = b[4] > MAX_DIAG_M;
-        if (hidden || wasHidden) return hidden && wasHidden;
+        if (hidden || wasHidden) {
+            if (!(hidden && wasHidden)) return false;
+            if (!extrasPresent) return true;
+            return a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3];
+        }
         return a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3]
                 && diag > b[4] / ZOOM_STEP && diag < b[4] * ZOOM_STEP;
     }
@@ -335,11 +366,15 @@ public final class MapIcons {
             for (List<Object> icons : built.values()) any |= !icons.isEmpty();
         }
         sentAny = any;
-        MAIN.post(() -> {
+        main().post(() -> {
             StringBuilder counts = new StringBuilder();
             for (Object[] send : sends) {
                 try {
-                    Object base = send[1] != null ? send[1] : emptyRequest();
+                    Object latest;
+                    synchronized (requests) {
+                        latest = requests.get(send[0]);
+                    }
+                    Object base = latest != null ? latest : (send[1] != null ? send[1] : emptyRequest());
                     @SuppressWarnings("unchecked") List<Object> icons = (List<Object>) send[2];
                     mEgA.invoke(send[0], merge(base, icons)); // goes through enhance, which keeps it as the base
                     counts.append(counts.length() == 0 ? "" : ", ").append(icons.size());
@@ -373,16 +408,29 @@ public final class MapIcons {
      */
     private static boolean showing() {
         Context context = Contexts.app();
-        if (context == null || !Radars.enabled(context) || !Radars.mapIcons(context)) return false;
+        boolean extras = hasExtras();
+        camsShown = context != null && Radars.enabled(context) && Radars.mapIcons(context);
+        if (!camsShown) return extras && (Radars.hasForeground() || CarCard.active());
         boolean hasArea;
         synchronized (areas) {
             hasArea = !areas.isEmpty();
         }
         if (!hasArea) {
             Location fix = Radars.lastFix();
-            if (fix == null || System.currentTimeMillis() - fix.getTime() > FIX_MAX_AGE_MS) return false;
+            boolean stale = fix == null;
+            if (!stale) {
+                long wallAgeMs = Math.abs(System.currentTimeMillis() - fix.getTime());
+                long ageMs = fix.getElapsedRealtimeNanos() > 0
+                        ? (SystemClock.elapsedRealtimeNanos() - fix.getElapsedRealtimeNanos()) / 1_000_000L
+                        : wallAgeMs;
+                stale = ageMs > FIX_MAX_AGE_MS && wallAgeMs > FIX_MAX_AGE_MS;
+            }
+            if (stale) {
+                camsShown = false;
+                if (!extras) return false;
+            }
         }
-        return Radars.foreground() != null || CarCard.active();
+        return Radars.hasForeground() || CarCard.active();
     }
 
     private static double movedM(double la1, double lo1, double la2, double lo2) {
@@ -456,9 +504,13 @@ public final class MapIcons {
             int d = depth.poll();
             List<Object> next = new ArrayList<>();
             if (o instanceof java.util.Collection) {
-                for (Object v : (java.util.Collection<?>) o) {
-                    if (next.size() >= FIND_LIST) break;
-                    next.add(v);
+                try {
+                    for (Object v : (java.util.Collection<?>) o) {
+                        if (next.size() >= FIND_LIST) break;
+                        next.add(v);
+                    }
+                } catch (Throwable ignored) {
+                    // live Waze collection mutated on another thread: skip it this tick
                 }
             } else {
                 for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
@@ -503,11 +555,15 @@ public final class MapIcons {
      */
     private static List<Object> markers(double[] box, double[] area) throws Exception {
         List<Object> out = new ArrayList<>();
-        if (box[4] <= MAX_DIAG_M) {
+        addExtras(out, box);
+        if (camsShown && box[4] <= MAX_DIAG_M) {
+            java.util.HashSet<Long> taken = new java.util.HashSet<>();
+            double cell = box[4] / SPACING_DIV;
             for (int[] cam : Radars.inBox(box[0], box[1], box[2], box[3],
                     (area[0] + area[2]) / 2, (area[1] + area[3]) / 2, CAP * 4)) {
                 if (out.size() >= CAP) break;
                 if (!Radars.forCars(cam) || !WazeCameras.missingInWaze(cam)) continue;
+                if (!taken.add(spotOf(cam[0] / 1e6, cam[1] / 1e6, cell))) continue;
                 out.add(marker(cam, PREFIX + cam[0] + "," + cam[1]));
             }
         }
@@ -518,14 +574,35 @@ public final class MapIcons {
         return out;
     }
 
+    /**
+     * The grid cell, {@code cellM} metres a side, a point falls in; every point is its own cell when
+     * {@code cellM} is not positive. Pure.
+     */
+    public static long spotOf(double lat, double lon, double cellM) {
+        if (!(cellM > 0)) return Double.doubleToLongBits(lat) * 31 + Double.doubleToLongBits(lon);
+        double dLat = cellM / 111_000.0;
+        double dLon = dLat / Math.max(0.1, Math.cos(Math.toRadians(lat)));
+        long row = (long) Math.floor(lat / dLat), col = (long) Math.floor(lon / dLon);
+        return row * 4_000_003L + col;
+    }
+
     /** Icons for a map that reported no visible area yet: the cameras around the car. */
     private static List<Object> aroundCar(Location fix) throws Exception {
-        if (fix == null) return new ArrayList<>();
+        if (fix == null) {
+            List<Object> out = new ArrayList<>();
+            addExtras(out, null);
+            return out;
+        }
         double dLat = RADIUS_M / 111_000.0;
         double dLon = dLat / Math.max(0.1, Math.cos(Math.toRadians(fix.getLatitude())));
         double[] area = {fix.getLatitude() - dLat, fix.getLongitude() - dLon,
                 fix.getLatitude() + dLat, fix.getLongitude() + dLon};
         return markers(new double[] {area[0], area[1], area[2], area[3], 0}, area);
+    }
+
+    /** Max markers we may append on top of Waze's existing markers without hitting Waze's 256 limit. Pure. */
+    public static int appendCap(int existingCount) {
+        return Math.max(0, 255 - Math.max(0, existingCount));
     }
 
     /** A copy of {@code request} whose markers are Waze's own plus {@code markers}. */
@@ -535,8 +612,19 @@ public final class MapIcons {
         for (Object o : existing) {
             if (!isOurs(o)) merged.add(o);
         }
-        merged.addAll(markers);
-        return kBe.newInstance(mBeH.invoke(request), mBeD.invoke(request), merged, mBeG.invoke(request),
+        int room = appendCap(merged.size());
+        if (markers.size() <= room) {
+            merged.addAll(markers);
+        } else if (room > 0) {
+            merged.addAll(markers.subList(0, room));
+        }
+        List<?> waze = (List<?>) mBeG.invoke(request);
+        List<Object> lines = new ArrayList<>(waze.size() + 4);
+        for (Object o : waze) {
+            if (!OWN_LINES.containsKey(o)) lines.add(o);
+        }
+        lines.addAll(lines());
+        return kBe.newInstance(mBeH.invoke(request), mBeD.invoke(request), merged, lines,
                 mBeF.invoke(request), mBeB.invoke(request), mBeC.invoke(request), mBeA.invoke(request));
     }
 
@@ -574,11 +662,213 @@ public final class MapIcons {
         Object zoom = kEn.newInstance(0f, 1f);
         Object rotation = kAj.newInstance(apValues[0], 0f); // RELATIVE_TO_SCREEN
         Object spec = kAs.newInstance(position, image, align, priority, zoom, 1.0f, null, null, null, rotation);
-        Object click = Proxy.newProxyInstance(cGl.getClassLoader(), new Class<?>[] {cGl}, new Click());
-        return kCb.newInstance(spec, kAc.newInstance(tag, click));
+        return kCb.newInstance(spec, kAc.newInstance(tag, clickProxy));
     }
 
     private static final HashMap<Integer, Bitmap> BADGES = new HashMap<>();
+
+    // region labels
+
+    /** True when the camera icons themselves are wanted (the last {@link #showing} check). */
+    private static volatile boolean camsShown;
+    /** Labels of the driving assistant by group (traffic speed, convoy): {latE6, lonE6, color, text}. */
+    private static final HashMap<String, List<Object[]>> EXTRAS = new HashMap<>();
+    private static final HashMap<String, Bitmap> PILLS = new HashMap<>();
+
+    interface LabelTap {
+        void onTap(String key);
+    }
+
+    private static volatile LabelTap labelTap;
+
+    static void setLabelTap(LabelTap listener) {
+        labelTap = listener;
+    }
+
+    /** Moves and zooms the phone map to frame {@code points} ({lat, lon} pairs). */
+    static void fitArea(List<double[]> points) {
+        if (broken || points == null || points.isEmpty()) return;
+        try {
+            ensureRefs();
+            Class<?> cMapBounds = Class.forName("com.waze.jni.protos.map.MapBounds");
+            Class<?> cFitArea = Class.forName("com.waze.jni.protos.map.MapBounds$MapFitArea");
+            Class<?> cConv = Class.forName("com.waze.jni.protos.ConversionExtensionsKt");
+            Method mToIntPos = cConv.getMethod("toIntPosition", kHb.getDeclaringClass());
+            List<Object> coords = new ArrayList<>();
+            for (double[] pt : points) {
+                if (pt == null || pt.length < 2 || Double.isNaN(pt[0]) || Double.isNaN(pt[1])) continue;
+                coords.add(mToIntPos.invoke(null, kHb.newInstance((int) Math.round(pt[0] * 1e6), (int) Math.round(pt[1] * 1e6))));
+            }
+            if (coords.isEmpty()) return;
+            if (coords.size() == 1) {
+                double[] p0 = points.get(0);
+                coords.add(mToIntPos.invoke(null, kHb.newInstance((int) Math.round((p0[0] + 0.12) * 1e6), (int) Math.round((p0[1] + 0.12) * 1e6))));
+                coords.add(mToIntPos.invoke(null, kHb.newInstance((int) Math.round((p0[0] - 0.12) * 1e6), (int) Math.round((p0[1] - 0.12) * 1e6))));
+            }
+            Object faB = cFitArea.getMethod("newBuilder").invoke(null);
+            faB.getClass().getMethod("addAllCoordinates", Iterable.class).invoke(faB, coords);
+            faB.getClass().getMethod("setBoundsFactor", float.class).invoke(faB, 1.4f);
+            Object mbB = cMapBounds.getMethod("newBuilder").invoke(null);
+            mbB.getClass().getMethod("setFitArea", faB.getClass()).invoke(mbB, faB);
+            Object bounds = mbB.getClass().getMethod("build").invoke(mbB);
+
+            List<Object> mgrs = new ArrayList<>();
+            synchronized (areas) {
+                mgrs.addAll(areas.keySet());
+            }
+            for (Object mgr : mgrs) {
+                Method mBounds = null;
+                for (Method m : mgr.getClass().getMethods()) {
+                    Class<?>[] pt = m.getParameterTypes();
+                    if (pt.length == 1 && pt[0] == cMapBounds) {
+                        mBounds = m;
+                        break;
+                    }
+                }
+                if (mBounds == null) continue;
+                mBounds.invoke(mgr, bounds);
+                Log.i(TAG, "map icons: fitArea -> " + coords.size() + " pt(s)");
+                break;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "map icons: fitArea failed", t);
+        }
+    }
+
+    /**
+     * Puts a group of labels on Waze's maps (phone and car), replacing that group's previous ones; an
+     * empty list takes them away. Shown even with the camera icons off.
+     */
+    static void setLines(String group, List<int[]> lines) {
+        synchronized (LINES) {
+            if (lines == null || lines.isEmpty()) {
+                if (LINES.remove(group) == null) return;
+            } else {
+                LINES.put(group, new ArrayList<>(lines));
+            }
+            lineObjects = null;
+        }
+        start();
+        invalidate();
+    }
+
+    private static boolean hasLines() {
+        synchronized (LINES) {
+            return !LINES.isEmpty();
+        }
+    }
+
+    /** Our lines as Waze map objects (com.waze.map.e.a), built once per change. */
+    private static List<Object> lines() throws Exception {
+        List<Object> built = lineObjects;
+        if (built != null) return built;
+        List<int[]> all = new ArrayList<>();
+        synchronized (LINES) {
+            for (List<int[]> l : LINES.values()) all.addAll(l);
+        }
+        built = new ArrayList<>();
+        if (lineStyle != null) {
+            for (int[] pts : all) {
+                List<Object> pos = new ArrayList<>(pts.length / 2);
+                for (int i = 0; i + 1 < pts.length; i += 2) pos.add(kHb.newInstance(pts[i], pts[i + 1]));
+                if (pos.size() < 2) continue;
+                Object line = kLine.newInstance(kEl.newInstance(pos, lineStyle, kEn.newInstance(0f, 1f)), null);
+                OWN_LINES.put(line, Boolean.TRUE);
+                built.add(line);
+            }
+        }
+        lineObjects = built;
+        return built;
+    }
+
+    static void setLabels(String group, List<Object[]> labels) {
+        synchronized (EXTRAS) {
+            if (labels == null || labels.isEmpty()) {
+                if (EXTRAS.remove(group) == null) return;
+            } else {
+                EXTRAS.put(group, new ArrayList<>(labels));
+            }
+        }
+        start();
+        invalidate();
+    }
+
+    private static boolean hasExtras() {
+        synchronized (EXTRAS) {
+            return !EXTRAS.isEmpty();
+        }
+    }
+
+    private static void addExtras(List<Object> out, double[] box) throws Exception {
+        List<Object[]> all = new ArrayList<>();
+        synchronized (EXTRAS) {
+            // the trip's stops first: the cap below must never hide one of them
+            List<Object[]> stops = EXTRAS.get("stops");
+            if (stops != null) all.addAll(stops);
+            for (java.util.Map.Entry<String, List<Object[]>> e : EXTRAS.entrySet()) {
+                if (!"stops".equals(e.getKey())) all.addAll(e.getValue());
+            }
+        }
+        int n = 0;
+        for (Object[] label : all) {
+            int la = (Integer) label[0], lo = (Integer) label[1];
+            if (box != null && (la / 1e6 < box[0] || la / 1e6 > box[2] || lo / 1e6 < box[1] || lo / 1e6 > box[3])) continue;
+            if (++n > 60) break;
+            Object position = kHb.newInstance(la, lo);
+            Object image = kAm.newInstance(pill((String) label[3], (Integer) label[2]));
+            Object spec = kAs.newInstance(position, image, afValues[4], akValues[0], kEn.newInstance(0f, 1f), 1.0f,
+                    null, null, null, kAj.newInstance(apValues[0], 0f));
+            // stable and unique: same place and text keep the same tag when the map moves
+            String markerTag = label.length > 4 && label[4] instanceof String
+                    ? PREFIX + "t|" + label[4]
+                    : PREFIX + "x" + la + "," + lo + "," + label[3].hashCode();
+            out.add(kCb.newInstance(spec, kAc.newInstance(markerTag, clickProxy)));
+        }
+    }
+
+    /** The image creator for a label: a rounded pill in {@code color} with white bold text. */
+    private static Object pill(final String text, final int color) {
+        return Proxy.newProxyInstance(cGl.getClassLoader(), new Class<?>[] {cGl}, new InvocationHandler() {
+            @Override
+            public Object invoke(Object proxy, Method method, Object[] args) {
+                String name = method.getName();
+                if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
+                if ("toString".equals(name)) return "radarmod-label";
+                if (!"invoke".equals(name) || args == null || args.length != 1 || !(args[0] instanceof Context)) {
+                    return null;
+                }
+                Context context = (Context) args[0];
+                float dp = context.getResources().getDisplayMetrics().density;
+                String key = text + "|" + color + "|" + Math.round(dp * 100) + "|" + Math.round(pinScale() * 100);
+                synchronized (PILLS) {
+                    Bitmap cached = PILLS.get(key);
+                    if (cached != null && !cached.isRecycled()) return cached;
+                }
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setTypeface(Typeface.DEFAULT_BOLD);
+                p.setTextSize(12 * dp * pinScale());
+                int w = Math.round(p.measureText(text) + 14 * dp), h = Math.round(22 * dp * pinScale());
+                Bitmap b = Bitmap.createBitmap(Math.max(w, h), h, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b);
+                p.setColor(Color.WHITE);
+                c.drawRoundRect(0, 0, b.getWidth(), h, h / 2f, h / 2f, p);
+                p.setColor(color);
+                c.drawRoundRect(1.5f * dp, 1.5f * dp, b.getWidth() - 1.5f * dp, h - 1.5f * dp, h / 2f, h / 2f, p);
+                p.setColor(Color.WHITE);
+                p.setTextAlign(Paint.Align.CENTER);
+                Paint.FontMetrics fm = p.getFontMetrics();
+                c.drawText(text, b.getWidth() / 2f, h / 2f - (fm.ascent + fm.descent) / 2, p);
+                synchronized (PILLS) {
+                    if (PILLS.size() > 200) PILLS.clear();
+                    PILLS.put(key, b);
+                }
+                return b;
+            }
+        });
+    }
+
+    // endregion
 
     /** The image creator (a Kotlin function: Context in, Bitmap out) for a camera's limit sign. */
     private static Object badge(final int limitKmh) {
@@ -659,11 +949,14 @@ public final class MapIcons {
             Paint.FontMetrics fm = p.getFontMetrics();
             c.drawText(text, r, r - (fm.ascent + fm.descent) / 2, p);
         } else if (cameraGlyph != 0) {
-            android.graphics.drawable.Drawable glyph = context.getResources().getDrawable(cameraGlyph, context.getTheme());
-            glyph.setTint(Color.BLACK);
-            int inset = Math.round(size * 0.3f);
-            glyph.setBounds(inset, inset, size - inset, size - inset);
-            glyph.draw(c);
+            android.graphics.drawable.Drawable raw = context.getResources().getDrawable(cameraGlyph, context.getTheme());
+            if (raw != null) {
+                android.graphics.drawable.Drawable glyph = raw.mutate();
+                glyph.setTint(Color.BLACK);
+                int inset = Math.round(size * 0.3f);
+                glyph.setBounds(inset, inset, size - inset, size - inset);
+                glyph.draw(c);
+            }
         }
         return b;
     }
@@ -675,7 +968,7 @@ public final class MapIcons {
             String name = method.getName();
             if ("invoke".equals(name) && args != null && args.length == 1 && args[0] instanceof String) {
                 String tag = (String) args[0];
-                MAIN.post(() -> popup(tag));
+                main().post(() -> popup(tag));
                 return null;
             }
             if ("hashCode".equals(name)) return System.identityHashCode(proxy);
@@ -693,6 +986,12 @@ public final class MapIcons {
     private static void popup(String tag) {
         try {
             // the tag holds the camera's position: find it there (the icons may have been rebuilt since)
+            if (tag.startsWith(PREFIX + "t|")) {
+                LabelTap l = labelTap;
+                if (l != null) l.onTap(tag.substring((PREFIX + "t|").length()));
+                return;
+            }
+            if (tag.startsWith(PREFIX + "x")) return; // a label of the driving assistant: nothing to open
             String[] at = tag.substring(PREFIX.length()).split(",");
             List<int[]> found = Radars.near(Integer.parseInt(at[0]) / 1e6, Integer.parseInt(at[1]) / 1e6, 5, 1);
             if (found.isEmpty()) return;
@@ -723,7 +1022,7 @@ public final class MapIcons {
             lp.bottomMargin = (insets == null ? 0 : insets.getSystemWindowInsetBottom()) + (int) (72 * dp);
             ((FrameLayout) decor).addView(box, lp);
             popup = box;
-            MAIN.postDelayed(() -> {
+            main().postDelayed(() -> {
                 if (popup == box) dismissPopup();
             }, POPUP_MS);
         } catch (Throwable t) {
@@ -781,6 +1080,12 @@ public final class MapIcons {
                     boolean.class, boolean.class, boolean.class, Class.forName("com.waze.map.b.dt"),
                     Class.forName("com.waze.map.b.dg"), boolean.class, boolean.class, boolean.class, int.class);
             kDi = cDi.getConstructor(byte[].class);
+            Class<?> cEl = Class.forName("com.waze.map.b.el");
+            Class<?> cEm = Class.forName("com.waze.map.b.em");
+            kEl = cEl.getConstructor(List.class, cEm, cEn);
+            kLine = Class.forName("com.waze.map.e.a").getConstructor(cEl, cAc);
+            Object[] em = cEm.getEnumConstants();
+            lineStyle = em != null && em.length > LINE_STYLE ? em[LINE_STYLE] : null;
             mBeH = cBe.getMethod("h"); // routes
             mBeD = cBe.getMethod("d"); // events on route
             mBeE = cBe.getMethod("e"); // markers
@@ -801,6 +1106,7 @@ public final class MapIcons {
                 throw new IllegalStateException("map enums changed");
             }
             bdFirst = bd[0];
+            clickProxy = Proxy.newProxyInstance(cGl.getClassLoader(), new Class<?>[] {cGl}, new Click());
             Context context = Contexts.app();
             if (context != null) {
                 cameraGlyph = context.getResources().getIdentifier("camera_fill_24px", "drawable", context.getPackageName());

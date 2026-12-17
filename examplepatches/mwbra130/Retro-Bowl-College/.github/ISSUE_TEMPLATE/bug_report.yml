@@ -1,69 +1,110 @@
-name: Bug report
-description: Report a reproducible patch problem.
+name: Bug Report
+description: Report a problem with an existing patch.
 title: "bug: "
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Tell us what went wrong and how to reproduce it. Logs and device details help, but are optional.
   - type: input
     id: app
-    attributes: { label: App name }
-    validations: { required: true }
+    attributes:
+      label: App name
+      placeholder: Google Maps
+    validations:
+      required: true
   - type: input
     id: package
-    attributes: { label: Android package name }
-    validations: { required: true }
+    attributes:
+      label: Android package name
+      description: Optional, but useful if you know it.
+      placeholder: com.google.android.apps.maps
+    validations:
+      required: false
   - type: input
     id: patch
-    attributes: { label: Morphe patch name }
-    validations: { required: true }
+    attributes:
+      label: Morphe patch name
+      placeholder: Hide bottom navigation
+    validations:
+      required: true
   - type: input
     id: app_version
-    attributes: { label: App version installed }
-    validations: { required: true }
+    attributes:
+      label: App version installed
+      placeholder: 26.48.00
+    validations:
+      required: false
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Describe the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps someone can follow to see the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened?
+    validations:
+      required: false
   - type: input
     id: patcher_version
-    attributes: { label: Morphe patcher version }
-    validations: { required: true }
+    attributes:
+      label: Morphe patcher version
+    validations:
+      required: false
   - type: input
     id: bundle_version
-    attributes: { label: Morphe patch bundle version }
-    validations: { required: true }
+    attributes:
+      label: Morphe patch bundle version
+    validations:
+      required: false
   - type: input
     id: apk_source
     attributes:
       label: APK download source and direct link
-      description: State where the APK came from and paste its exact URL.
-    validations: { required: true }
+      description: Paste the APK page or direct download URL if relevant.
+    validations:
+      required: false
   - type: input
     id: android
-    attributes: { label: Android version }
-    validations: { required: true }
+    attributes:
+      label: Android version
+    validations:
+      required: false
   - type: input
     id: device
-    attributes: { label: Device make and model }
-    validations: { required: true }
-  - type: textarea
-    id: actual
-    attributes: { label: 'What happened?' }
-    validations: { required: true }
-  - type: textarea
-    id: expected
-    attributes: { label: 'What should have happened?' }
-    validations: { required: true }
-  - type: textarea
-    id: steps
-    attributes: { label: Steps to reproduce }
-    validations: { required: true }
+    attributes:
+      label: Device make and model
+    validations:
+      required: false
   - type: textarea
     id: evidence
     attributes:
-      label: Screenshot or screen recording (required)
-      description: Attach the media or paste its GitHub attachment URL. The issue bot validates this.
-    validations: { required: true }
+      label: Screenshot or screen recording
+      description: Attach a screenshot or recording if it helps show the issue.
+    validations:
+      required: false
   - type: textarea
     id: logs
-    attributes: { label: Error logs (optional), description: Only include logs if available., render: shell }
-    validations: { required: false }
+    attributes:
+      label: Error logs
+      description: Include logs if available. Do not include private information.
+      render: shell
+    validations:
+      required: false
   - type: textarea
     id: extra
-    attributes: { label: Additional context }
-    validations: { required: false }
+    attributes:
+      label: Additional context
+    validations:
+      required: false

@@ -1,0 +1,11 @@
+{
+  "packageName": "com.lemon.lvoverseas",
+  "baselineVersion": "20.6.0",
+  "versionCode": 20601600,
+  "baseApkSha256": "9cad12ba2dafbeea9cd21e71dbf7038f747caa213dd8e920174e431ed08c934f",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

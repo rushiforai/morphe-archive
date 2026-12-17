@@ -29,7 +29,7 @@ internal const val SHARE_PROMPT_HOOK =
 
 /**
  * The method that loads "share_guide" (Hushfeed's Hide the share prompt after a like, upstream
- * #22). On TikTok Hushfeed returns from it early. On PineDrama 48.2.3 it is
+ * #22). On TikTok Hushfeed returns from it early. On PineDrama 48.2.4 it is
  * `FullFeedFragmentPanel.p3`, the second loop's trigger only, and it hands its trigger's name to
  * the method that shows the prompt (`j3`). A like hands that same method "like", so the hook goes
  * on it, found through this method because R8 names it.

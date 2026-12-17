@@ -1,19 +1,13 @@
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.Base64
-import java.util.Properties
-import java.util.zip.ZipFile
+import java.util.zip.CRC32
+import java.util.zip.Deflater
 import javax.xml.parsers.DocumentBuilderFactory
 import groovy.json.JsonSlurper
-import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
-import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.OutputFile
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
@@ -121,8 +115,58 @@ private fun escapeJavaString(value: String): String = decodeAndroidEscapes(value
     .replace("\r", "\\r")
     .replace("\n", "\\n")
 
-private fun localeMethodSuffix(languageTag: String): String =
-    languageTag.replace(Regex("[^A-Za-z0-9]"), "_")
+private val pluralQuantityBits = mapOf(
+    "zero" to 0,
+    "one" to 1,
+    "two" to 2,
+    "few" to 3,
+    "many" to 4,
+    "other" to 5,
+)
+
+private fun gzipLevel9Deterministic(input: ByteArray): ByteArray {
+    val out = ByteArrayOutputStream(maxOf(64, input.size / 2))
+    // RFC 1952 GZIP header with mtime = 0, xfl = 2 (best compression), os = 255 (unknown).
+    out.write(0x1f)
+    out.write(0x8b)
+    out.write(0x08)
+    out.write(0x00)
+    out.write(0x00)
+    out.write(0x00)
+    out.write(0x00)
+    out.write(0x00)
+    out.write(0x02)
+    out.write(0xff)
+
+    val deflater = Deflater(Deflater.BEST_COMPRESSION, true)
+    try {
+        deflater.setInput(input)
+        deflater.finish()
+        val buffer = ByteArray(16384)
+        while (!deflater.finished()) {
+            val count = deflater.deflate(buffer)
+            if (count > 0) {
+                out.write(buffer, 0, count)
+            } else if (deflater.needsInput()) {
+                break
+            }
+        }
+    } finally {
+        deflater.end()
+    }
+
+    val crc = CRC32().apply { update(input) }.value
+    out.write((crc and 0xff).toInt())
+    out.write(((crc ushr 8) and 0xff).toInt())
+    out.write(((crc ushr 16) and 0xff).toInt())
+    out.write(((crc ushr 24) and 0xff).toInt())
+    val size = input.size
+    out.write(size and 0xff)
+    out.write((size ushr 8) and 0xff)
+    out.write((size ushr 16) and 0xff)
+    out.write((size ushr 24) and 0xff)
+    return out.toByteArray()
+}
 
 extension {
     name = "extensions/gboard-patches.rve"
@@ -132,6 +176,7 @@ val quickJsPayloadSourceDir = layout.projectDirectory.dir("native-payload/arm64-
 val generatedQuickJsPayloadDir = layout.buildDirectory.dir(
     "generated/source/quickJsPayload/java"
 )
+val generatedQuickJsAssetsDir = layout.buildDirectory.dir("generated/quickJsAssets")
 val generatedSpacebarImageDir = layout.buildDirectory.dir("generated/source/spacebarImage/java")
 val settingsTextDir = layout.projectDirectory.dir("src/main/settings-text")
 val generatedSettingsTextResDir = layout.buildDirectory.dir(
@@ -140,9 +185,7 @@ val generatedSettingsTextResDir = layout.buildDirectory.dir(
 val generatedSettingsTextJavaDir = layout.buildDirectory.dir(
     "generated/source/settingsText/java"
 )
-val generatedLanFtpMessagesJavaDir = layout.buildDirectory.dir(
-    "generated/source/lanFtpMessages/java"
-)
+val generatedSettingsTextAssetsDir = layout.buildDirectory.dir("generated/settingsTextAssets")
 val generatedCustomThemeBindingsJavaDir = layout.buildDirectory.dir(
     "generated/source/customThemeBindings/java"
 )
@@ -179,9 +222,15 @@ android {
         java.directories.add(generatedQuickJsPayloadDir.get().asFile.absolutePath)
         java.directories.add(generatedSpacebarImageDir.get().asFile.absolutePath)
         java.directories.add(generatedSettingsTextJavaDir.get().asFile.absolutePath)
-        java.directories.add(generatedLanFtpMessagesJavaDir.get().asFile.absolutePath)
         java.directories.add(generatedCustomThemeBindingsJavaDir.get().asFile.absolutePath)
         res.directories.add(generatedSettingsTextResDir.get().asFile.absolutePath)
+        assets.directories.add(generatedQuickJsAssetsDir.get().asFile.absolutePath)
+        assets.directories.add(generatedSettingsTextAssetsDir.get().asFile.absolutePath)
+    }
+
+    sourceSets.named("test") {
+        resources.directories.add(generatedQuickJsAssetsDir.get().asFile.absolutePath)
+        resources.directories.add(generatedSettingsTextAssetsDir.get().asFile.absolutePath)
     }
 
     lint {
@@ -193,11 +242,16 @@ android {
 
 dependencies {
     compileOnly("androidx.annotation:annotation:1.9.1")
-    implementation(libs.apache.ftpserver.core)
-    implementation(libs.apache.mina.core)
     implementation(libs.hidden.api.bypass)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+}
+
+configurations.configureEach {
+    if (!name.contains("Test", ignoreCase = true) && !name.contains("Lint", ignoreCase = true)) {
+        exclude(group = "org.jetbrains.kotlin")
+        exclude(group = "org.jetbrains", module = "annotations")
+    }
 }
 
 val generateSpacebarImage = tasks.register("generateSpacebarImage") {
@@ -233,9 +287,14 @@ val generateQuickJsNativePayload = tasks.register("generateQuickJsNativePayload"
             "dev/jason/gboardpatches/extension/toprowswipe/quickjs/QuickJsNgNativePayload.java"
         )
     }
+    val assetRelativePath = "gboardpatches/libgboardpatches_quickjs.so.gz"
+    val assetOutputFile = generatedQuickJsAssetsDir.map { directory ->
+        directory.file(assetRelativePath)
+    }
 
     inputs.file(payloadFile)
     outputs.file(outputFile)
+    outputs.file(assetOutputFile)
 
     doLast {
         val sourceFile = payloadFile.asFile
@@ -247,19 +306,11 @@ val generateQuickJsNativePayload = tasks.register("generateQuickJsNativePayload"
         val sha256 = MessageDigest.getInstance("SHA-256")
             .digest(bytes)
             .joinToString("") { value -> "%02x".format(value) }
-        val base64 = Base64.getEncoder().encodeToString(bytes)
-        val chunkSize = 8192
-        val chunks = buildList {
-            var index = 0
-            while (index < base64.length) {
-                add(base64.substring(index, minOf(index + chunkSize, base64.length)))
-                index += chunkSize
-            }
-        }
 
-        val renderedChunks = chunks.joinToString(",\n") { chunk ->
-            "            \"$chunk\""
-        }
+        val assetOut = assetOutputFile.get().asFile
+        assetOut.parentFile.mkdirs()
+        assetOut.writeBytes(gzipLevel9Deterministic(bytes))
+
         val output = outputFile.get().asFile
         output.parentFile.mkdirs()
         output.writeText(
@@ -267,34 +318,23 @@ val generateQuickJsNativePayload = tasks.register("generateQuickJsNativePayload"
             package dev.jason.gboardpatches.extension.toprowswipe.quickjs;
 
             public final class QuickJsNgNativePayload {
-                private static final String ABI = "arm64-v8a";
-                private static final String LIBRARY_NAME = "libgboardpatches_quickjs.so";
-                private static final String SHA256 = "$sha256";
-                private static final String[] BASE64_CHUNKS = new String[] {
-$renderedChunks
-                };
-
                 private QuickJsNgNativePayload() {
                 }
 
                 public static String abi() {
-                    return ABI;
+                    return "arm64-v8a";
                 }
 
                 public static String libraryName() {
-                    return LIBRARY_NAME;
+                    return "libgboardpatches_quickjs.so";
                 }
 
                 public static String sha256() {
-                    return SHA256;
+                    return "$sha256";
                 }
 
-                public static String base64() {
-                    StringBuilder builder = new StringBuilder();
-                    for (String chunk : BASE64_CHUNKS) {
-                        builder.append(chunk);
-                    }
-                    return builder.toString();
+                public static String assetPath() {
+                    return "$assetRelativePath";
                 }
             }
             """.trimIndent()
@@ -307,6 +347,7 @@ val generateSettingsText = tasks.register("generateSettingsText") {
     inputs.property("namespace", extensionNamespace)
     outputs.dir(generatedSettingsTextResDir)
     outputs.dir(generatedSettingsTextJavaDir)
+    outputs.dir(generatedSettingsTextAssetsDir)
 
     doLast {
         val baseDir = settingsTextDir.asFile
@@ -356,8 +397,12 @@ val generateSettingsText = tasks.register("generateSettingsText") {
                 val quantities = linkedMapOf<String, String>()
                 for (item in entry.childElements("item")) {
                     val quantity = item.getAttribute("quantity")
-                    require(quantity.isNotBlank() && !quantities.containsKey(quantity)) {
-                        "$name must define non-blank unique plural quantities"
+                    require(
+                        quantity.isNotBlank() &&
+                            pluralQuantityBits.containsKey(quantity) &&
+                            !quantities.containsKey(quantity)
+                    ) {
+                        "$name must define valid unique plural quantities: $quantity"
                     }
                     quantities[quantity] = item.textContent
                 }
@@ -420,7 +465,11 @@ val generateSettingsText = tasks.register("generateSettingsText") {
                     val quantities = linkedMapOf<String, String>()
                     for (item in entry.childElements("item")) {
                         val quantity = item.getAttribute("quantity")
-                        require(quantity.isNotBlank() && !quantities.containsKey(quantity)) {
+                        require(
+                            quantity.isNotBlank() &&
+                                pluralQuantityBits.containsKey(quantity) &&
+                                !quantities.containsKey(quantity)
+                        ) {
                             "${dir.name}/${file.name} '$name' has invalid/duplicate plural quantity: $quantity"
                         }
                         val value = item.textContent
@@ -518,7 +567,80 @@ val generateSettingsText = tasks.register("generateSettingsText") {
             }, StandardCharsets.UTF_8)
         }
 
+        // Write compact deterministic GZIP binary locale files into assets.
+        val assetsRoot = generatedSettingsTextAssetsDir.get().asFile
+        if (assetsRoot.exists()) {
+            assetsRoot.deleteRecursively()
+        }
+        val localeAssetsDir = assetsRoot.resolve("gboard-settings-text")
+        localeAssetsDir.mkdirs()
+
+        val orderedQuantityNames = listOf("zero", "one", "two", "few", "many", "other")
+        fun writeLocaleBinaryAsset(
+            languageTag: String,
+            stringsByIndex: List<Pair<Int, String>>,
+            pluralsByIndex: List<Pair<Int, Map<String, String>>>,
+        ) {
+            val rawOut = ByteArrayOutputStream(16 * 1024)
+            DataOutputStream(rawOut).use { dos ->
+                dos.writeInt(0x47535431)
+                dos.writeInt(stringsByIndex.size)
+                for ((index, value) in stringsByIndex) {
+                    dos.writeInt(index)
+                    dos.writeUTF(decodeAndroidEscapes(value))
+                }
+                dos.writeInt(pluralsByIndex.size)
+                for ((index, quantities) in pluralsByIndex) {
+                    var qtyMask = 0
+                    for (key in quantities.keys) {
+                        qtyMask = qtyMask or (1 shl pluralQuantityBits.getValue(key))
+                    }
+                    dos.writeInt(index)
+                    dos.writeInt(qtyMask)
+                    for (qtyName in orderedQuantityNames) {
+                        val text = quantities[qtyName] ?: continue
+                        dos.writeUTF(decodeAndroidEscapes(text))
+                    }
+                }
+            }
+            localeAssetsDir.resolve("$languageTag.bin.gz")
+                .writeBytes(gzipLevel9Deterministic(rawOut.toByteArray()))
+        }
+
+        writeLocaleBinaryAsset(
+            languageTag = "en",
+            stringsByIndex = stringEntries.mapIndexed { index, entry -> index to entry.english },
+            pluralsByIndex = pluralEntries.mapIndexed { index, entry -> index to entry.englishQuantities },
+        )
+        translatedLocales.forEach { locale ->
+            val localizedStrings = buildList {
+                stringEntries.forEachIndexed { index, entry ->
+                    val text = locale.strings[entry.name] ?: return@forEachIndexed
+                    add(index to text)
+                }
+            }
+            val localizedPlurals = buildList {
+                pluralEntries.forEachIndexed { index, entry ->
+                    val quantities = locale.plurals[entry.name] ?: return@forEachIndexed
+                    add(index to quantities)
+                }
+            }
+            writeLocaleBinaryAsset(
+                languageTag = locale.languageTag,
+                stringsByIndex = localizedStrings,
+                pluralsByIndex = localizedPlurals,
+            )
+        }
+
         val allLanguageTags = listOf("en") + translatedLocales.map { it.languageTag }
+        var tableSize = 1
+        while (tableSize < stringEntries.size * 2) {
+            tableSize = tableSize shl 1
+        }
+        val tableMask = tableSize - 1
+        val chunkSize = 500
+        val chunkCount = (stringEntries.size + chunkSize - 1) / chunkSize
+
         val javaOutput = generatedSettingsTextJavaDir.get().asFile.resolve(
             "${extensionNamespace.replace('.', '/')}/settings/GboardSettingsTextCatalog.java"
         )
@@ -526,20 +648,58 @@ val generateSettingsText = tasks.register("generateSettingsText") {
         javaOutput.writeText(buildString {
             appendLine("package $extensionNamespace.settings;")
             appendLine()
-            appendLine("import java.util.Collections;")
-            appendLine("import java.util.HashMap;")
-            appendLine("import java.util.Map;")
+            appendLine("import android.content.Context;")
+            appendLine("import android.os.Build;")
+            appendLine()
+            appendLine("import java.io.BufferedInputStream;")
+            appendLine("import java.io.DataInputStream;")
+            appendLine("import java.io.IOException;")
+            appendLine("import java.io.InputStream;")
+            appendLine("import java.lang.reflect.Method;")
+            appendLine("import java.util.Arrays;")
             appendLine("import java.util.concurrent.ConcurrentHashMap;")
+            appendLine("import java.util.zip.GZIPInputStream;")
             appendLine()
             appendLine("import $extensionNamespace.R;")
             appendLine()
             appendLine("final class GboardSettingsTextCatalog {")
+            appendLine("    private static final int MAGIC = 0x47535431;")
+            appendLine("    private static final int PLURAL_CATEGORY_COUNT = 6;")
+            appendLine("    private static final int QTY_ONE = 1;")
+            appendLine("    private static final int QTY_FEW = 3;")
+            appendLine("    private static final int QTY_MANY = 4;")
+            appendLine("    private static final int QTY_OTHER = 5;")
+            appendLine("    private static final int STRING_COUNT = ${stringEntries.size};")
+            appendLine("    private static final int PLURAL_COUNT = ${pluralEntries.size};")
+            appendLine("    private static final int INDEX_TABLE_SIZE = $tableSize;")
+            appendLine("    private static final int INDEX_TABLE_MASK = $tableMask;")
+            appendLine("    private static final String ASSET_DIR = \"gboard-settings-text/\";")
+            appendLine("    private static final String ASSET_EXT = \".bin.gz\";")
             append("    private static final String[] SUPPORTED_LANGUAGE_TAGS = {")
             append(allLanguageTags.joinToString(", ") { "\"${escapeJavaString(it)}\"" })
             appendLine("};")
-            appendLine("    private static final Map<Integer, String> ENGLISH = createLocale_en();")
-            appendLine("    private static final Map<String, Map<Integer, String>> LOCALE_CACHE =")
-            appendLine("            new ConcurrentHashMap<String, Map<Integer, String>>();")
+            appendLine("    private static final int[] STRING_RES_IDS = createStringResIds();")
+            append("    private static final int[] PLURAL_RES_IDS = {")
+            append(pluralEntries.joinToString(", ") { "R.plurals.${it.name}" })
+            appendLine("};")
+            appendLine("    private static final ConcurrentHashMap<String, LocaleData> LOCALE_CACHE =")
+            appendLine("            new ConcurrentHashMap<String, LocaleData>();")
+            appendLine("    private static final Object NO_METHOD = new Object();")
+            appendLine("    private static volatile int[] stringIndexKeys;")
+            appendLine("    private static volatile int[] stringIndexValues;")
+            appendLine("    private static volatile Object activityThreadMethod;")
+            appendLine("    private static volatile Object appGlobalsMethod;")
+            appendLine("    private static volatile Context cachedApplicationContext;")
+            appendLine()
+            appendLine("    private static final class LocaleData {")
+            appendLine("        final String[] strings;")
+            appendLine("        final String[][] plurals;")
+            appendLine()
+            appendLine("        LocaleData(String[] strings, String[][] plurals) {")
+            appendLine("            this.strings = strings;")
+            appendLine("            this.plurals = plurals;")
+            appendLine("        }")
+            appendLine("    }")
             appendLine()
             appendLine("    private GboardSettingsTextCatalog() {")
             appendLine("    }")
@@ -561,80 +721,263 @@ val generateSettingsText = tasks.register("generateSettingsText") {
             appendLine("    }")
             appendLine()
             appendLine("    static String template(int resId, String languageTag) {")
+            appendLine("        int index = indexOfString(resId);")
+            appendLine("        if (index < 0) {")
+            appendLine("            return null;")
+            appendLine("        }")
             appendLine("        if (languageTag != null && !\"en\".equals(languageTag)) {")
-            appendLine("            Map<Integer, String> localized = templatesFor(languageTag);")
-            appendLine("            String value = localized.get(resId);")
-            appendLine("            if (value != null) {")
-            appendLine("                return value;")
+            appendLine("            LocaleData localized = localeFor(languageTag);")
+            appendLine("            if (localized != null) {")
+            appendLine("                String value = localized.strings[index];")
+            appendLine("                if (value != null) {")
+            appendLine("                    return value;")
+            appendLine("                }")
             appendLine("            }")
             appendLine("        }")
-            appendLine("        return ENGLISH.get(resId);")
-            appendLine("    }")
-            appendLine()
-            appendLine("    private static Map<Integer, String> templatesFor(String languageTag) {")
-            appendLine("        Map<Integer, String> cached = LOCALE_CACHE.get(languageTag);")
-            appendLine("        if (cached != null) {")
-            appendLine("            return cached;")
-            appendLine("        }")
-            appendLine("        Map<Integer, String> created;")
-            appendLine("        switch (languageTag) {")
-            translatedLocales.forEach { locale ->
-                val suffix = localeMethodSuffix(locale.languageTag)
-                appendLine("            case \"${escapeJavaString(locale.languageTag)}\":")
-                appendLine("                created = createLocale_$suffix();")
-                appendLine("                break;")
-            }
-            appendLine("            default:")
-            appendLine("                created = Collections.emptyMap();")
-            appendLine("                break;")
-            appendLine("        }")
-            appendLine("        Map<Integer, String> existing = LOCALE_CACHE.putIfAbsent(languageTag, created);")
-            appendLine("        return existing != null ? existing : created;")
+            appendLine("        LocaleData english = localeFor(\"en\");")
+            appendLine("        return english != null ? english.strings[index] : null;")
             appendLine("    }")
             appendLine()
             appendLine("    static String quantityTemplate(int resId, String languageTag, int quantity) {")
-            appendLine("        String category = pluralCategory(languageTag, quantity);")
-            pluralEntries.forEach { entry ->
-                append("        if (resId == R.plurals.")
-                append(entry.name)
-                appendLine(") {")
-                if (translatedLocales.any { it.plurals.containsKey(entry.name) }) {
-                    appendLine("            if (languageTag != null && !\"en\".equals(languageTag)) {")
-                    appendLine("                switch (languageTag) {")
-                    translatedLocales.forEach { locale ->
-                        val quantities = locale.plurals[entry.name] ?: return@forEach
-                        appendLine("                    case \"${escapeJavaString(locale.languageTag)}\":")
-                        quantities.forEach { (qtyKey, text) ->
-                            if (qtyKey != "other") {
-                                appendLine("                        if (\"$qtyKey\".equals(category)) {")
-                                appendLine("                            return \"${escapeJavaString(text)}\";")
-                                appendLine("                        }")
-                            }
-                        }
-                        val fallbackOther = quantities["other"] ?: quantities.values.first()
-                        appendLine("                        return \"${escapeJavaString(fallbackOther)}\";")
-                    }
-                    appendLine("                    default:")
-                    appendLine("                        break;")
-                    appendLine("                }")
-                    appendLine("            }")
-                }
-                val enOne = entry.englishQuantities["one"] ?: entry.englishQuantities.getValue("other")
-                val enOther = entry.englishQuantities.getValue("other")
-                append("            return quantity == 1 ? \"")
-                append(escapeJavaString(enOne))
-                append("\" : \"")
-                append(escapeJavaString(enOther))
-                appendLine("\";")
-                appendLine("        }")
-            }
-            appendLine("        return null;")
+            appendLine("        int index = indexOfPlural(resId);")
+            appendLine("        if (index < 0) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("        if (languageTag != null && !\"en\".equals(languageTag)) {")
+            appendLine("            LocaleData localized = localeFor(languageTag);")
+            appendLine("            if (localized != null) {")
+            appendLine("                String[] forms = localized.plurals[index];")
+            appendLine("                if (forms != null) {")
+            appendLine("                    int category = pluralCategoryIndex(languageTag, quantity);")
+            appendLine("                    if (category != QTY_OTHER && forms[category] != null) {")
+            appendLine("                        return forms[category];")
+            appendLine("                    }")
+            appendLine("                    if (forms[QTY_OTHER] != null) {")
+            appendLine("                        return forms[QTY_OTHER];")
+            appendLine("                    }")
+            appendLine("                    for (String form : forms) {")
+            appendLine("                        if (form != null) {")
+            appendLine("                            return form;")
+            appendLine("                        }")
+            appendLine("                    }")
+            appendLine("                }")
+            appendLine("            }")
+            appendLine("        }")
+            appendLine("        LocaleData english = localeFor(\"en\");")
+            appendLine("        if (english == null) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("        String[] forms = english.plurals[index];")
+            appendLine("        if (forms == null) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("        String enOther = forms[QTY_OTHER];")
+            appendLine("        String enOne = forms[QTY_ONE] != null ? forms[QTY_ONE] : enOther;")
+            appendLine("        return quantity == 1 ? enOne : enOther;")
             appendLine("    }")
             appendLine()
-            appendLine("    private static String pluralCategory(String languageTag, int quantity) {")
+            appendLine("    private static LocaleData localeFor(String languageTag) {")
+            appendLine("        if (!isSupportedLanguageTag(languageTag)) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("        LocaleData cached = LOCALE_CACHE.get(languageTag);")
+            appendLine("        if (cached != null) {")
+            appendLine("            return cached;")
+            appendLine("        }")
+            appendLine("        LocaleData loaded = loadLocale(languageTag);")
+            appendLine("        if (loaded == null) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("        LocaleData existing = LOCALE_CACHE.putIfAbsent(languageTag, loaded);")
+            appendLine("        return existing != null ? existing : loaded;")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static LocaleData loadLocale(String languageTag) {")
+            appendLine("        String relativePath = ASSET_DIR + languageTag + ASSET_EXT;")
+            appendLine("        try (InputStream stream = openLocaleStream(relativePath)) {")
+            appendLine("            if (stream == null) {")
+            appendLine("                return null;")
+            appendLine("            }")
+            appendLine("            return readLocaleBinary(stream);")
+            appendLine("        } catch (Throwable ignored) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static InputStream openLocaleStream(String relativePath) {")
+            appendLine("        InputStream resource = GboardSettingsTextCatalog.class")
+            appendLine("                .getResourceAsStream(\"/\" + relativePath);")
+            appendLine("        if (resource != null) {")
+            appendLine("            return resource;")
+            appendLine("        }")
+            appendLine("        Context context = applicationContext();")
+            appendLine("        if (context == null) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("        try {")
+            appendLine("            return context.getAssets().open(relativePath);")
+            appendLine("        } catch (Throwable ignored) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static LocaleData readLocaleBinary(InputStream raw) throws IOException {")
+            appendLine("        try (DataInputStream in = new DataInputStream(")
+            appendLine("                new BufferedInputStream(new GZIPInputStream(raw, 8192)))) {")
+            appendLine("            int magic = in.readInt();")
+            appendLine("            if (magic != MAGIC) {")
+            appendLine("                throw new IOException(\"Invalid settings text magic\");")
+            appendLine("            }")
+            appendLine("            int stringCount = in.readInt();")
+            appendLine("            if (stringCount < 0 || stringCount > STRING_COUNT) {")
+            appendLine("                throw new IOException(\"Invalid settings text string count\");")
+            appendLine("            }")
+            appendLine("            String[] strings = new String[STRING_COUNT];")
+            appendLine("            for (int i = 0; i < stringCount; i++) {")
+            appendLine("                int index = in.readInt();")
+            appendLine("                String value = in.readUTF();")
+            appendLine("                if (index >= 0 && index < STRING_COUNT) {")
+            appendLine("                    strings[index] = value;")
+            appendLine("                }")
+            appendLine("            }")
+            appendLine("            int pluralCount = in.readInt();")
+            appendLine("            if (pluralCount < 0 || pluralCount > PLURAL_COUNT) {")
+            appendLine("                throw new IOException(\"Invalid settings text plural count\");")
+            appendLine("            }")
+            appendLine("            String[][] plurals = new String[PLURAL_COUNT][];")
+            appendLine("            for (int i = 0; i < pluralCount; i++) {")
+            appendLine("                int index = in.readInt();")
+            appendLine("                int qtyMask = in.readInt();")
+            appendLine("                String[] forms = new String[PLURAL_CATEGORY_COUNT];")
+            appendLine("                for (int cat = 0; cat < PLURAL_CATEGORY_COUNT; cat++) {")
+            appendLine("                    if ((qtyMask & (1 << cat)) != 0) {")
+            appendLine("                        forms[cat] = in.readUTF();")
+            appendLine("                    }")
+            appendLine("                }")
+            appendLine("                if (index >= 0 && index < PLURAL_COUNT) {")
+            appendLine("                    plurals[index] = forms;")
+            appendLine("                }")
+            appendLine("            }")
+            appendLine("            return new LocaleData(strings, plurals);")
+            appendLine("        }")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static Context applicationContext() {")
+            appendLine("        Context cached = cachedApplicationContext;")
+            appendLine("        if (cached != null) {")
+            appendLine("            return cached;")
+            appendLine("        }")
+            appendLine("        Context resolved = invokeApplicationGetter(activityThreadCurrentApplicationMethod());")
+            appendLine("        if (resolved == null) {")
+            appendLine("            resolved = invokeApplicationGetter(appGlobalsInitialApplicationMethod());")
+            appendLine("        }")
+            appendLine("        if (resolved == null) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("        Context app = resolved.getApplicationContext();")
+            appendLine("        Context normalized = app != null ? app : resolved;")
+            appendLine("        if (Build.FINGERPRINT != null && !\"robolectric\".equals(Build.FINGERPRINT)) {")
+            appendLine("            cachedApplicationContext = normalized;")
+            appendLine("        }")
+            appendLine("        return normalized;")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static Method activityThreadCurrentApplicationMethod() {")
+            appendLine("        Object ref = activityThreadMethod;")
+            appendLine("        if (ref == null) {")
+            appendLine("            ref = resolveStaticMethod(\"android.app.ActivityThread\", \"currentApplication\");")
+            appendLine("            activityThreadMethod = ref;")
+            appendLine("        }")
+            appendLine("        return ref instanceof Method m ? m : null;")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static Method appGlobalsInitialApplicationMethod() {")
+            appendLine("        Object ref = appGlobalsMethod;")
+            appendLine("        if (ref == null) {")
+            appendLine("            ref = resolveStaticMethod(\"android.app.AppGlobals\", \"getInitialApplication\");")
+            appendLine("            appGlobalsMethod = ref;")
+            appendLine("        }")
+            appendLine("        return ref instanceof Method m ? m : null;")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static Object resolveStaticMethod(String className, String methodName) {")
+            appendLine("        try {")
+            appendLine("            return Class.forName(className).getDeclaredMethod(methodName);")
+            appendLine("        } catch (Throwable ignored) {")
+            appendLine("            return NO_METHOD;")
+            appendLine("        }")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static Context invokeApplicationGetter(Method method) {")
+            appendLine("        if (method == null) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("        try {")
+            appendLine("            Object value = method.invoke(null);")
+            appendLine("            return value instanceof Context c ? c : null;")
+            appendLine("        } catch (Throwable ignored) {")
+            appendLine("            return null;")
+            appendLine("        }")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static int indexOfString(int resId) {")
+            appendLine("        int[] values = stringIndexValues;")
+            appendLine("        if (values == null) {")
+            appendLine("            ensureStringIndexTable();")
+            appendLine("            values = stringIndexValues;")
+            appendLine("        }")
+            appendLine("        int[] keys = stringIndexKeys;")
+            appendLine("        int slot = mix32(resId) & INDEX_TABLE_MASK;")
+            appendLine("        while (true) {")
+            appendLine("            int index = values[slot];")
+            appendLine("            if (index < 0) {")
+            appendLine("                return -1;")
+            appendLine("            }")
+            appendLine("            if (keys[slot] == resId) {")
+            appendLine("                return index;")
+            appendLine("            }")
+            appendLine("            slot = (slot + 1) & INDEX_TABLE_MASK;")
+            appendLine("        }")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static synchronized void ensureStringIndexTable() {")
+            appendLine("        if (stringIndexValues != null) {")
+            appendLine("            return;")
+            appendLine("        }")
+            appendLine("        int[] keys = new int[INDEX_TABLE_SIZE];")
+            appendLine("        int[] values = new int[INDEX_TABLE_SIZE];")
+            appendLine("        Arrays.fill(values, -1);")
+            appendLine("        for (int index = 0; index < STRING_RES_IDS.length; index++) {")
+            appendLine("            int resId = STRING_RES_IDS[index];")
+            appendLine("            int slot = mix32(resId) & INDEX_TABLE_MASK;")
+            appendLine("            while (values[slot] >= 0) {")
+            appendLine("                slot = (slot + 1) & INDEX_TABLE_MASK;")
+            appendLine("            }")
+            appendLine("            keys[slot] = resId;")
+            appendLine("            values[slot] = index;")
+            appendLine("        }")
+            appendLine("        stringIndexKeys = keys;")
+            appendLine("        stringIndexValues = values;")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static int mix32(int value) {")
+            appendLine("        int h = value * 0x9E3779B9;")
+            appendLine("        return h ^ (h >>> 16);")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static int indexOfPlural(int resId) {")
+            appendLine("        for (int index = 0; index < PLURAL_RES_IDS.length; index++) {")
+            appendLine("            if (PLURAL_RES_IDS[index] == resId) {")
+            appendLine("                return index;")
+            appendLine("            }")
+            appendLine("        }")
+            appendLine("        return -1;")
+            appendLine("    }")
+            appendLine()
+            appendLine("    private static int pluralCategoryIndex(String languageTag, int quantity) {")
             appendLine("        int abs = quantity == Integer.MIN_VALUE ? 0 : Math.abs(quantity);")
             appendLine("        if (languageTag == null) {")
-            appendLine("            return abs == 1 ? \"one\" : \"other\";")
+            appendLine("            return abs == 1 ? QTY_ONE : QTY_OTHER;")
             appendLine("        }")
             appendLine("        String primary = languageTag;")
             appendLine("        int dash = primary.indexOf('-');")
@@ -643,61 +986,51 @@ val generateSettingsText = tasks.register("generateSettingsText") {
             appendLine("        }")
             appendLine("        if (\"zh\".equals(primary) || \"ja\".equals(primary) || \"ko\".equals(primary)")
             appendLine("                || \"vi\".equals(primary) || \"id\".equals(primary) || \"th\".equals(primary)) {")
-            appendLine("            return \"other\";")
+            appendLine("            return QTY_OTHER;")
             appendLine("        }")
             appendLine("        if (\"fr\".equals(primary) || \"pt\".equals(primary)) {")
-            appendLine("            return (abs == 0 || abs == 1) ? \"one\" : \"other\";")
+            appendLine("            return (abs == 0 || abs == 1) ? QTY_ONE : QTY_OTHER;")
             appendLine("        }")
             appendLine("        if (\"ru\".equals(primary) || \"uk\".equals(primary)) {")
             appendLine("            int mod10 = abs % 10;")
             appendLine("            int mod100 = abs % 100;")
             appendLine("            if (mod10 == 1 && mod100 != 11) {")
-            appendLine("                return \"one\";")
+            appendLine("                return QTY_ONE;")
             appendLine("            }")
             appendLine("            if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {")
-            appendLine("                return \"few\";")
+            appendLine("                return QTY_FEW;")
             appendLine("            }")
-            appendLine("            return \"many\";")
+            appendLine("            return QTY_MANY;")
             appendLine("        }")
             appendLine("        if (\"pl\".equals(primary)) {")
             appendLine("            if (abs == 1) {")
-            appendLine("                return \"one\";")
+            appendLine("                return QTY_ONE;")
             appendLine("            }")
             appendLine("            int mod10 = abs % 10;")
             appendLine("            int mod100 = abs % 100;")
             appendLine("            if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {")
-            appendLine("                return \"few\";")
+            appendLine("                return QTY_FEW;")
             appendLine("            }")
-            appendLine("            return \"many\";")
+            appendLine("            return QTY_MANY;")
             appendLine("        }")
-            appendLine("        return abs == 1 ? \"one\" : \"other\";")
+            appendLine("        return abs == 1 ? QTY_ONE : QTY_OTHER;")
             appendLine("    }")
             appendLine()
-            appendLine("    private static Map<Integer, String> createLocale_en() {")
-            appendLine("        Map<Integer, String> templates = new HashMap<Integer, String>(${stringEntries.size * 2});")
-            stringEntries.forEach { entry ->
-                append("        templates.put(R.string.")
-                append(entry.name)
-                append(", \"")
-                append(escapeJavaString(entry.english))
-                appendLine("\");")
+            appendLine("    private static int[] createStringResIds() {")
+            appendLine("        int[] ids = new int[STRING_COUNT];")
+            for (chunkIndex in 0 until chunkCount) {
+                appendLine("        initStringResIds$chunkIndex(ids);")
             }
-            appendLine("        return templates;")
+            appendLine("        return ids;")
             appendLine("    }")
-            translatedLocales.forEach { locale ->
-                val suffix = localeMethodSuffix(locale.languageTag)
+            for (chunkIndex in 0 until chunkCount) {
+                val start = chunkIndex * chunkSize
+                val end = minOf(start + chunkSize, stringEntries.size)
                 appendLine()
-                appendLine("    private static Map<Integer, String> createLocale_$suffix() {")
-                appendLine("        Map<Integer, String> templates = new HashMap<Integer, String>(${(locale.strings.size.coerceAtLeast(1)) * 2});")
-                stringEntries.forEach { entry ->
-                    val translated = locale.strings[entry.name] ?: return@forEach
-                    append("        templates.put(R.string.")
-                    append(entry.name)
-                    append(", \"")
-                    append(escapeJavaString(translated))
-                    appendLine("\");")
+                appendLine("    private static void initStringResIds$chunkIndex(int[] ids) {")
+                for (idx in start until end) {
+                    appendLine("        ids[$idx] = R.string.${stringEntries[idx].name};")
                 }
-                appendLine("        return templates;")
                 appendLine("    }")
             }
             appendLine("}")
@@ -728,90 +1061,6 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
             .orElse("https://maven-central.storage-download.googleapis.com/maven2")
             .get(),
     )
-}
-
-val generateLanFtpMessageResource = tasks.register("generateLanFtpMessageResource") {
-    val runtimeClasspathFiles = objects.fileCollection().from(
-        configurations.named("releaseRuntimeClasspath")
-    )
-    val outputFile = generatedLanFtpMessagesJavaDir.map { directory ->
-        directory.file(
-            "dev/jason/gboardpatches/extension/lanftp/runtime/LanFtpMessageResource.java"
-        )
-    }
-    inputs.files(runtimeClasspathFiles)
-    outputs.file(outputFile)
-
-    doLast {
-        val ftpServerJar = runtimeClasspathFiles.files.singleOrNull { file ->
-            file.name.startsWith("ftpserver-core-") && file.extension == "jar"
-        } ?: throw GradleException("Apache FTPServer core dependency was not resolved exactly once")
-        val messages = Properties()
-        ZipFile(ftpServerJar).use { archive ->
-            val entry = archive.getEntry("org/apache/ftpserver/message/FtpStatus.properties")
-                ?: throw GradleException("Apache FTPServer status messages are missing")
-            archive.getInputStream(entry).use(messages::load)
-        }
-        val renderedMessages = messages.stringPropertyNames().sorted().joinToString("\n") { key ->
-            val value = messages.getProperty(key)
-            "        messages.put(\"${escapeJavaString(key)}\", " +
-                "\"${escapeJavaString(value)}\");"
-        }
-        val output = outputFile.get().asFile
-        output.parentFile.mkdirs()
-        output.writeText(
-            """
-            package dev.jason.gboardpatches.extension.lanftp.runtime;
-
-            import java.util.Collections;
-            import java.util.HashMap;
-            import java.util.List;
-            import java.util.Map;
-
-            import org.apache.ftpserver.message.MessageResource;
-
-            /** Message table embedded in dex because Morphe extensions carry classes, not JAR resources. */
-            public final class LanFtpMessageResource implements MessageResource {
-                private static final Map<String, String> MESSAGES = createMessages();
-
-                private LanFtpMessageResource() {
-                }
-
-                public static MessageResource create() {
-                    return new LanFtpMessageResource();
-                }
-
-                @Override
-                public List<String> getAvailableLanguages() {
-                    return Collections.emptyList();
-                }
-
-                @Override
-                public String getMessage(int code, String subId, String language) {
-                    String key = Integer.toString(code);
-                    if (subId != null) {
-                        String specific = MESSAGES.get(key + "." + subId);
-                        if (specific != null) {
-                            return specific;
-                        }
-                    }
-                    return MESSAGES.get(key);
-                }
-
-                @Override
-                public Map<String, String> getMessages(String language) {
-                    return MESSAGES;
-                }
-
-                private static Map<String, String> createMessages() {
-                    Map<String, String> messages = new HashMap<String, String>();
-$renderedMessages
-                    return Collections.unmodifiableMap(messages);
-                }
-            }
-            """.trimIndent()
-        )
-    }
 }
 
 val generateCustomThemeVersionBindings = tasks.register("generateCustomThemeVersionBindings") {
@@ -935,49 +1184,19 @@ tasks.named("preBuild") {
     dependsOn(generateSpacebarImage)
     dependsOn(generateQuickJsNativePayload)
     dependsOn(generateSettingsText)
-    dependsOn(generateLanFtpMessageResource)
     dependsOn(generateCustomThemeVersionBindings)
 }
 
-abstract class ExtractLanFtpStatusPropertiesTask : DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.NAME_ONLY)
-    abstract val runtimeClasspath: ConfigurableFileCollection
-
-    @get:OutputFile
-    abstract val outputFile: RegularFileProperty
-
-    @TaskAction
-    fun extract() {
-        val ftpServerJar = runtimeClasspath.files.singleOrNull { file ->
-            file.name.startsWith("ftpserver-core-") && file.extension == "jar"
-        } ?: throw GradleException(
-            "Apache FTPServer core dependency was not resolved exactly once"
-        )
-        val messageOutput = outputFile.get().asFile
-        messageOutput.parentFile.mkdirs()
-        ZipFile(ftpServerJar).use { archive ->
-            val entry = archive.getEntry("org/apache/ftpserver/message/FtpStatus.properties")
-                ?: throw GradleException("Apache FTPServer status messages are missing")
-            archive.getInputStream(entry).use { input ->
-                messageOutput.outputStream().use(input::copyTo)
-            }
-        }
+tasks.configureEach {
+    if ((name.startsWith("merge") && name.endsWith("Assets")) ||
+        (name.startsWith("process") && name.endsWith("UnitTestJavaRes"))
+    ) {
+        dependsOn(generateQuickJsNativePayload, generateSettingsText)
     }
-}
-
-val extractLanFtpStatusProperties = tasks.register<ExtractLanFtpStatusPropertiesTask>(
-    "extractLanFtpStatusProperties"
-) {
-    runtimeClasspath.from(
-        objects.fileCollection().from(configurations.named("releaseRuntimeClasspath"))
-    )
-    outputFile.set(layout.buildDirectory.file("morphe/lan-ftp-res/FtpStatus.properties"))
 }
 
 tasks.named("syncExtension") {
     dependsOn("lintDebug")
-    dependsOn(extractLanFtpStatusProperties)
     val extensionDexFile = layout.buildDirectory.file("morphe/extensions/gboard-patches.rve")
     doLast {
         val extensionDex = extensionDexFile.get().asFile

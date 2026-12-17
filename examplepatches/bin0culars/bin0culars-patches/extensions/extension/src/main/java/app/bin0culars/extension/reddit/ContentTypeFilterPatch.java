@@ -18,8 +18,10 @@ import java.util.WeakHashMap;
 public final class ContentTypeFilterPatch {
 
     private static final String PREF_KEY_FILTER = "content_type_filter";
+    private static final String PREF_KEY_VIEWED = "hide_viewed_posts";
 
     private static final String CHOICE_ALL = "all";
+    private static final String CHOICE_OFF = "off";
     private static final String CHOICE_VIDEOS = "videos";
     private static final String CHOICE_IMAGES = "images";
     private static final String CHOICE_TEXT = "text";
@@ -34,6 +36,7 @@ public final class ContentTypeFilterPatch {
 
     private static final String HOME_FEED_SCREEN = "com.reddit.feeds.home.impl.ui.HomeFeedScreen";
     private static final String POPULAR_FEED_SCREEN = "com.reddit.feeds.popular.impl.ui.PopularFeedScreen";
+    private static final String FOLLOWING_FEED_SCREEN = "com.reddit.feeds.following.impl.ui.FollowingFeedScreen";
 
     private static final Set<Object> FEED_SCREENS =
             Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
@@ -49,7 +52,7 @@ public final class ContentTypeFilterPatch {
     private static boolean reflectionInitialized;
     private static boolean reflectionFailed;
 
-    private static Context getApplicationContext() {
+    static Context getApplicationContext() {
         if (appContext != null) {
             return appContext;
         }
@@ -82,7 +85,13 @@ public final class ContentTypeFilterPatch {
             prefChangeListener = (sharedPreferences, key) -> {
                 if (PREF_KEY_FILTER.equals(key)) {
                     emptyPagesInARow = 0;
-                    new Handler(Looper.getMainLooper()).post(ContentTypeFilterPatch::refreshLiveScreens);
+                    new Handler(Looper.getMainLooper()).post(() -> refreshLiveScreens(false));
+                } else if (PREF_KEY_VIEWED.equals(key)) {
+                    if (CHOICE_OFF.equals(BinocularsMods.getChoice(PREF_KEY_VIEWED))) {
+                        ViewedPosts.clear();
+                    }
+                    emptyPagesInARow = 0;
+                    new Handler(Looper.getMainLooper()).post(() -> refreshLiveScreens(true));
                 }
             };
             prefs.registerOnSharedPreferenceChangeListener(prefChangeListener);
@@ -118,6 +127,16 @@ public final class ContentTypeFilterPatch {
     private static boolean isFirstPage(Object request, int scratch) {
         // Modified during patching.
         return false;
+    }
+
+    private static String linkId(Object element) {
+        // Modified during patching.
+        return null;
+    }
+
+    private static boolean isPost(Object element) {
+        // Classic view posts can sit at top level without a PostElement container.
+        return isPostContainer(element, 0) || leafKind(element, 0) == KIND_UNKNOWN;
     }
 
     private static int choiceToKind(String choice) {
@@ -186,8 +205,10 @@ public final class ContentTypeFilterPatch {
             if (page == null || page.isEmpty() || dataSource == null) {
                 return page;
             }
-            String choice = BinocularsMods.getChoice(PREF_KEY_FILTER);
-            if (choice == null || choice.isEmpty() || CHOICE_ALL.equals(choice)) {
+            int targetKind = choiceToKind(BinocularsMods.getChoice(PREF_KEY_FILTER));
+            boolean filterByKind = targetKind != KIND_NONE;
+            boolean filterViewed = ViewedPosts.isActive();
+            if (!filterByKind && !filterViewed) {
                 return page;
             }
             Object ft = feedType(dataSource);
@@ -195,12 +216,31 @@ public final class ContentTypeFilterPatch {
                 return page;
             }
             String feedName = ((Enum<?>) ft).name();
-            if (!"HOME".equals(feedName) && !"POPULAR".equals(feedName)) {
+            boolean isFollowing = "FOLLOWING".equals(feedName);
+            if (!"HOME".equals(feedName) && !"POPULAR".equals(feedName) && !isFollowing) {
                 return page;
             }
-            int targetKind = choiceToKind(choice);
-            if (targetKind == KIND_NONE) {
-                return page;
+            if (isFollowing) {
+                filterByKind = false;
+                if (!filterViewed) {
+                    return page;
+                }
+            }
+
+            Set<String> viewedIds = Collections.emptySet();
+            if (filterViewed) {
+                List<String> postIds = new ArrayList<>(page.size());
+                for (Object element : page) {
+                    if (element != null && isPost(element)) {
+                        String id = ViewedPosts.normaliseId(linkId(element));
+                        if (id != null && !id.isEmpty()) {
+                            postIds.add(id);
+                        }
+                    }
+                }
+                if (!postIds.isEmpty()) {
+                    viewedIds = ViewedPosts.findViewed(postIds);
+                }
             }
 
             int totalPostContainers = 0;
@@ -212,7 +252,7 @@ public final class ContentTypeFilterPatch {
                 if (element == null) {
                     continue;
                 }
-                if (!isPostContainer(element, 0)) {
+                if (!isPost(element)) {
                     result.add(element);
                 } else {
                     if (totalPostContainers == 0) {
@@ -220,10 +260,21 @@ public final class ContentTypeFilterPatch {
                         firstPostContainerResultIndex = result.size();
                     }
                     totalPostContainers++;
-                    int kind = determinePostKind(element, 0);
-                    if (kind == targetKind || kind == KIND_UNKNOWN) {
-                        result.add(element);
-                        keptPostContainers++;
+                    boolean viewed = false;
+                    if (!viewedIds.isEmpty()) {
+                        String id = ViewedPosts.normaliseId(linkId(element));
+                        viewed = id != null && viewedIds.contains(id);
+                    }
+                    if (!viewed) {
+                        boolean kindMatches = !filterByKind;
+                        if (!kindMatches) {
+                            int kind = determinePostKind(element, 0);
+                            kindMatches = kind == targetKind || kind == KIND_UNKNOWN;
+                        }
+                        if (kindMatches) {
+                            result.add(element);
+                            keptPostContainers++;
+                        }
                     }
                 }
             }
@@ -291,7 +342,19 @@ public final class ContentTypeFilterPatch {
         }
     }
 
-    private static void sendEventToScreens(Object event, String targetClassName) {
+    private static boolean matchesTarget(String className, String[] targetClassNames) {
+        if (targetClassNames == null || targetClassNames.length == 0) {
+            return true;
+        }
+        for (String target : targetClassNames) {
+            if (target.equals(className)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void sendEventToScreens(Object event, String... targetClassNames) {
         if (event == null || onEventMethod == null) {
             return;
         }
@@ -300,10 +363,7 @@ public final class ContentTypeFilterPatch {
             screens = new ArrayList<>(FEED_SCREENS);
         }
         for (Object screen : screens) {
-            if (screen == null) {
-                continue;
-            }
-            if (targetClassName != null && !targetClassName.equals(screen.getClass().getName())) {
+            if (screen == null || !matchesTarget(screen.getClass().getName(), targetClassNames)) {
                 continue;
             }
             try {
@@ -316,14 +376,18 @@ public final class ContentTypeFilterPatch {
         }
     }
 
-    public static void refreshLiveScreens() {
+    private static void refreshLiveScreens(boolean includeFollowing) {
         try {
             initReflection();
             if (onFeedRefreshConstructor == null || refreshTypePull == null || refreshInteractionModeManual == null) {
                 return;
             }
             Object event = onFeedRefreshConstructor.newInstance(refreshTypePull, refreshInteractionModeManual, false);
-            sendEventToScreens(event, null);
+            if (includeFollowing) {
+                sendEventToScreens(event);
+            } else {
+                sendEventToScreens(event, HOME_FEED_SCREEN, POPULAR_FEED_SCREEN);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -339,6 +403,8 @@ public final class ContentTypeFilterPatch {
                 targetClassName = HOME_FEED_SCREEN;
             } else if ("POPULAR".equals(feedName)) {
                 targetClassName = POPULAR_FEED_SCREEN;
+            } else if ("FOLLOWING".equals(feedName)) {
+                targetClassName = FOLLOWING_FEED_SCREEN;
             } else {
                 return;
             }

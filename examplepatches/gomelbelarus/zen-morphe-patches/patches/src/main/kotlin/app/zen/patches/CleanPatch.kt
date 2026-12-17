@@ -15,9 +15,14 @@ private const val MONETIZATION_PREFIX = "monetization_ads_"
 /** Папки/файлы, удаляемые целиком. */
 private val DELETED_PATHS = listOf(
     "kotlin/",          // *.kotlin_builtins — нужны только kotlin-reflect, которого в приложении нет
-    "assets/dexopt/",   // baseline profile (см. примечание в README)
     "lib/x86/",
     "lib/x86_64/",
+    // Профайлер Systrace из Tracer (OK.ru) вырезан R8: класс SystraceHook, к которому привязаны
+    // JNI-функции libtrhook2 (и её зависимость libxhook), в dex отсутствует, библиотеки никто не загружает.
+    "lib/arm64-v8a/libtrhook2.so",
+    "lib/arm64-v8a/libxhook.so",
+    "lib/armeabi-v7a/libtrhook2.so",
+    "lib/armeabi-v7a/libxhook.so",
 )
 
 /** Служебные файлы в корне APK (версии библиотек, proto-схемы, данные отладчика корутин). */
@@ -26,6 +31,19 @@ private val ROOT_FILE_PATTERNS = listOf(
     Regex("""[^/]+\.proto"""),
     Regex("""DebugProbesKt\.bin"""),
     Regex("""kotlin-tooling-metadata\.json"""),
+)
+
+/**
+ * Служебные файлы в META-INF и других папках: версии библиотек androidx (*.version), лицензии,
+ * метаданные сборки. Приложение их не читает. META-INF/services (ServiceLoader) не трогаются.
+ */
+private val META_FILE_PATTERNS = listOf(
+    Regex("""META-INF/[^/]+\.version"""),
+    Regex("""META-INF/(.+/)?[^/]*(LICENSE|NOTICE)[^/]*"""),
+    Regex("""META-INF/version-control-info\.textproto"""),
+    Regex("""META-INF/.+/[^/]+\.properties"""),
+    Regex("""META-INF/versions/.+"""),
+    Regex("""okhttp3/.+/NOTICE"""),
 )
 
 /**
@@ -73,8 +91,10 @@ private val VALUES_FILES = listOf("strings", "colors", "dimens", "integers", "bo
 @Suppress("unused")
 val cleanPatch = patch(
     name = "Clean",
-    description = "Удаляет из APK лишнее: папку kotlin, библиотеки x86/x86_64, " +
-        "служебные файлы в корне (*.properties, *.proto, DebugProbesKt.bin, kotlin-tooling-metadata.json), " +
+    description = "Удаляет из APK лишнее: папку kotlin, папку assets/dexopt (baseline-профиль), " +
+        "библиотеки x86/x86_64 и неиспользуемые libtrhook2/libxhook, " +
+        "служебные файлы в корне (*.properties, *.proto, DebugProbesKt.bin, kotlin-tooling-metadata.json) " +
+        "и в META-INF (*.version, лицензии, метаданные сборки), " +
         "переводы на все языки, кроме русского и английского, " +
         "все ресурсы monetization_ads_* (файлы и записи) и компоненты SDK рекламы из манифеста. " +
         "Включает патч Remove ads.",
@@ -91,10 +111,16 @@ val cleanPatch = patch(
         // 1. Папки и библиотеки.
         DELETED_PATHS.forEach(::deleteResource)
 
+        // 1a. assets/dexopt (baseline-профиль ART), который патчер иначе переносит в APK заново.
+        removeBaselineProfile(logger)
+
         // 2. Служебные файлы в корне APK.
         val rootFiles = listApkEntries().filter { name -> ROOT_FILE_PATTERNS.any { it.matches(name) } }
         rootFiles.forEach(::deleteResource)
         logger.info("Clean: removed ${rootFiles.size} root files")
+        val metaFiles = listApkEntries().filter { name -> META_FILE_PATTERNS.any { it.matches(name) } }
+        metaFiles.forEach(::deleteResource)
+        logger.info("Clean: removed ${metaFiles.size} META-INF files")
 
         // 3. Переводы на все языки, кроме русского и английского: папки values-uk, values-de,
         //    drawable-kk ... Удаление values-файла очищает записи этой конфигурации в resources.arsc.

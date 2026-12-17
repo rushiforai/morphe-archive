@@ -1,7 +1,9 @@
 package app.ayham.extension.music.automix;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -16,5 +18,29 @@ public class MorpheCrossfadeHooksTest {
     public void noMixLeavesThePauseFadeAndTheSeekCrossfadeToMorphe() {
         assertFalse(Automix.mixRunning());
         assertNull(Automix.seekCrossfadeBlocker());
+    }
+
+    /** While a mix runs, both are held off (audit TEST-02): an engine not finished, made without its constructor. */
+    @Test
+    public void aRunningMixHoldsThemOff() throws Exception {
+        java.lang.reflect.Field f = Automix.class.getDeclaredField("engine");
+        f.setAccessible(true);
+        Object was = f.get(null);
+        try {
+            java.lang.reflect.Field u = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
+            u.setAccessible(true);
+            Object unsafe = u.get(null);
+            Object e = unsafe.getClass().getMethod("allocateInstance", Class.class).invoke(unsafe, Engine.class);
+            f.set(null, e);
+            assertTrue(Automix.mixRunning());
+            assertNotNull(Automix.seekCrossfadeBlocker());
+            java.lang.reflect.Field fin = Engine.class.getDeclaredField("finished");
+            fin.setAccessible(true);
+            fin.set(e, true);
+            assertFalse(Automix.mixRunning());
+            assertNull(Automix.seekCrossfadeBlocker());
+        } finally {
+            f.set(null, was);
+        }
     }
 }

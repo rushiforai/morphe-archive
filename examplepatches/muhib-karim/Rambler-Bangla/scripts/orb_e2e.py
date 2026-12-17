@@ -41,7 +41,11 @@ ART_ERROR_RE = re.compile(
     r"(VerifyError|Verifier rejected class|Rejecting class|Verification error|Hard fail|"
     r"LinkageError|IllegalAccessError|AbstractMethodError|NoSuchMethodError|NoSuchFieldError|ClassNotFoundException)"
 )
-ART_SCOPE_RE = re.compile(r"(rambler|gboardpatches|pixelboard|inputmethod|dex2oat|Verifier rejected class|Rejecting class)")
+LOGCAT_PID_RE = re.compile(r"^\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+\s+(\d+)\s+\d+\s+[VDIWEFA]\s+")
+ART_SCOPE_RE = re.compile(
+    r"(rambler|gboardpatches|pixelboard|abotmaker|"
+    r"com\.google\.android\.(?:inputmethod|libraries\.inputmethod)|dex2oat)"
+)
 STRIP_EXCLUDED_RE = re.compile(
     r"^(open|close)\s+features\s+menu$|^voice\s+(typing|input|toolbar)$|dictat|use\s+voice|"
     r"back\s+to\s+keyboard|close\s+menu|hide\s+keyboard|^(back|done|edit|dismiss|close|search)$", re.I,
@@ -150,11 +154,24 @@ def extract_mode_pills(ns, pkg=PKG):
 def scan_logcat_errors(logcat_text, pkg=PKG):
     lines = logcat_text.splitlines()
     fatal = bool(re.search(r"FATAL EXCEPTION[^\n]*\n(?:[^\n]*\n){0,5}[^\n]*Process:\s*" + re.escape(pkg), logcat_text))
-    art_hits = [
-        line.strip() for idx, line in enumerate(lines)
-        if ART_ERROR_RE.search(line)
-        and (pkg in (w := "\n".join(lines[max(0, idx - 1) : min(len(lines), idx + 6)])) or ART_SCOPE_RE.search(w))
-    ]
+    pkg_pids = set(re.findall(r"Start proc (\d+):" + re.escape(pkg) + r"\b", logcat_text))
+    pkg_pids.update(re.findall(r"Process:\s*" + re.escape(pkg) + r",\s*PID:\s*(\d+)", logcat_text))
+    art_hits = []
+    for idx, line in enumerate(lines):
+        if not ART_ERROR_RE.search(line):
+            continue
+        m = LOGCAT_PID_RE.match(line)
+        pid = m.group(1) if m else None
+        if pid is not None:
+            raw_window = lines[max(0, idx - 2) : min(len(lines), idx + 8)]
+            w = "\n".join(
+                wl for wl in raw_window
+                if (m2 := LOGCAT_PID_RE.match(wl)) is None or m2.group(1) == pid
+            )
+        else:
+            w = "\n".join(lines[max(0, idx - 1) : min(len(lines), idx + 6)])
+        if (pid is not None and pid in pkg_pids) or pkg in w or ART_SCOPE_RE.search(w):
+            art_hits.append(line.strip())
     return {"fatal": fatal, "anr": ("ANR in " + pkg) in logcat_text, "art_errors": art_hits[:10]}
 
 
@@ -319,15 +336,21 @@ def configure_orb_settings():
         adb(launch); time.sleep(2.5)
         ns = _snap_ns("orb-settings-relaunch", "orb-settings-anr2")
 
+    grid_node = find_node(ns, r"Full-Area Studio animation style grid", ("desc",), PKG)
+    _check(
+        "full_area_studio_grid_visible",
+        bool(grid_node and grid_node["w"] > 0 and grid_node["h"] > 0 and find_node(ns, r"Full-Area Studio \(15 live animations\)", pkg=PKG)),
+        "v40.19.0 'Full-Area Studio' 3x5 live grid not visible in voice_orb settings",
+    )
     _check("ai_brand_studio_visible",
            all(find_node(ns, p, pkg=PKG) for p in (r"1-Tap AI Brand Themes", r"Perplexity", r"Gemini", r"Claude", r"Siri Aura", r"Liquid Glass")),
            "v40.10.0 '1-Tap AI Brand Themes' not visible in voice_orb settings")
 
     ns, mid = _scroll_collect(
-        ns, {"glow": r"Full-bar toolbar glow", "target": r"Settings button opens", "gboard": r"^Gboard Settings$", "chips": r"Orb quick chips"},
+        ns, {"glow": r"Full-(?:bar toolbar|area animation & toolbar) glow", "target": r"Settings button opens", "gboard": r"^Gboard Settings$", "chips": r"Orb quick chips"},
         label="orb-settings-scrolled", max_scrolls=8, y1_frac=0.72, y2_frac=0.42, dur_ms=650, wait=0.85,
     )
-    _check("full_bar_glow_toggle_visible", mid["glow"], "v40.10.0 'Full-bar toolbar glow' toggle not found")
+    _check("full_bar_glow_toggle_visible", mid["glow"], "v40.19.0 'Full-area animation & toolbar glow' toggle not found")
     _check("orb_settings_target_visible", mid["target"], "v40.10.0 'Settings button opens' not found")
     _check("orb_settings_target_default_gboard", mid["gboard"], "v40.10.0 'Settings button opens' default Gboard Settings not found")
     _check("orb_settings_controls_visible", mid["chips"], "v40.9.0 'Orb quick chips' control not found")

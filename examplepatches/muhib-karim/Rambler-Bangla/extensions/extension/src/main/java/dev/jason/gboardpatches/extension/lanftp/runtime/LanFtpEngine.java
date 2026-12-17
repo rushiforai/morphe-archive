@@ -1,146 +1,182 @@
 package dev.jason.gboardpatches.extension.lanftp.runtime;
 
-import java.util.Collections;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.nio.channels.ClosedSelectorException;
+import java.nio.channels.SelectionKey;
+import java.nio.channels.Selector;
+import java.nio.channels.ServerSocketChannel;
+import java.nio.channels.SocketChannel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.List;
-import java.util.ArrayList;
-import java.net.InetSocketAddress;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
-import org.apache.ftpserver.ConnectionConfigFactory;
-import org.apache.ftpserver.command.CommandFactoryFactory;
-import org.apache.ftpserver.command.CommandFactory;
-import org.apache.ftpserver.DataConnectionConfigurationFactory;
-import org.apache.ftpserver.FtpServer;
-import org.apache.ftpserver.FtpServerFactory;
-import org.apache.ftpserver.ftplet.FileSystemFactory;
-import org.apache.ftpserver.ftplet.FtpException;
-import org.apache.ftpserver.impl.FtpIoSession;
-import org.apache.ftpserver.impl.DefaultFtpServer;
-import org.apache.ftpserver.impl.DefaultFtpServerContext;
-import org.apache.ftpserver.listener.Listener;
-import org.apache.ftpserver.listener.ListenerFactory;
+import dev.jason.gboardpatches.extension.lanftp.runtime.fs.FtpFileSystemFactory;
 
+/** Zero-dependency pure-Java RFC 959/2428/3659 passive-only LAN FTP server engine. */
 public final class LanFtpEngine implements AutoCloseable {
-    private static final int MAX_LOGIN_FAILURES = 3;
-    private static final int LOGIN_FAILURE_DELAY_MILLIS = 500;
-    private static final int DATA_CONNECTION_IDLE_SECONDS = 60;
     private static final int MAX_ACTIVE_TRANSFERS = 2;
-    private static final int MAX_PENDING_CONTROL_EVENTS = 64;
     private static final int MAX_PEER_LOGIN_FAILURES_PER_MINUTE = 5;
     private static final int MAX_GLOBAL_LOGIN_FAILURES_PER_MINUTE = 20;
-    private static final String LISTENER_NAME = "lan-ftp";
-    private static final String[] REVIEWED_STANDARD_COMMANDS = {
-            "USER", "PASS", "QUIT", "PWD", "CWD", "CDUP",
-            "PASV", "EPSV", "LIST", "NLST", "MLST", "MLSD",
-            "SIZE", "MDTM", "MFMT", "REST", "DELE", "MKD", "RMD",
-            "RNFR", "RNTO", "NOOP", "SYST", "STRU", "OPTS"
-    };
 
     private final LanFtpServerConfig config;
     private final String bindAddress;
-    private final FileSystemFactory fileSystemFactory;
+    private final FtpFileSystemFactory fileSystemFactory;
     private final LanFtpActivityObserver activityObserver;
     private final Object lifecycleLock = new Object();
     private final AtomicBoolean startAllowed = new AtomicBoolean(true);
     private final AtomicLong quiesceEpoch = new AtomicLong();
+    private final AtomicInteger passivePortCursor = new AtomicInteger();
 
-    private volatile FtpServer server;
-    private volatile Listener listener;
+    private volatile ServerSocketChannel controlServerChannel;
+    private volatile Selector controlSelector;
+    private volatile Thread acceptThread;
+    private volatile Set<LanFtpSession> activeSessions;
+    private volatile Set<UUID> loggedInSessions;
     private volatile LanFtpTransferCoordinator transferCoordinator;
     private volatile ThreadPoolExecutor sessionExecutor;
 
     public LanFtpEngine(LanFtpServerConfig config, String bindAddress,
-            FileSystemFactory fileSystemFactory) {
+            FtpFileSystemFactory fileSystemFactory) {
         this(config, bindAddress, fileSystemFactory, LanFtpActivityObserver.NONE);
     }
 
     public LanFtpEngine(LanFtpServerConfig config, String bindAddress,
-            FileSystemFactory fileSystemFactory, LanFtpActivityObserver activityObserver) {
-        this.config = java.util.Objects.requireNonNull(config, "config");
+            FtpFileSystemFactory fileSystemFactory, LanFtpActivityObserver activityObserver) {
+        this.config = Objects.requireNonNull(config, "config");
         this.bindAddress = requireAddress(bindAddress);
-        this.fileSystemFactory = java.util.Objects.requireNonNull(
+        this.fileSystemFactory = Objects.requireNonNull(
                 fileSystemFactory, "fileSystemFactory");
         this.activityObserver = activityObserver == null
                 ? LanFtpActivityObserver.NONE
                 : activityObserver;
     }
 
-    public void start() throws FtpException {
+    public void start() throws IOException {
         synchronized (lifecycleLock) {
             if (!startAllowed.get()) {
-                throw new FtpException("LAN FTP engine generation was quiesced");
+                throw new IOException("LAN FTP engine generation was quiesced");
             }
-            if (server != null && !server.isStopped()) {
+            if (controlServerChannel != null && controlServerChannel.isOpen()) {
                 return;
             }
-            FtpServerFactory serverFactory = new FtpServerFactory();
-            serverFactory.setMessageResource(LanFtpMessageResource.create());
+            InetAddress bindInetAddress = InetAddress.getByName(bindAddress);
+            if (bindInetAddress.isAnyLocalAddress()) {
+                throw new IllegalArgumentException(
+                        "Wildcard LAN FTP bindAddress is not allowed: " + bindAddress);
+            }
             LanFtpTransferCoordinator configuredTransfers =
                     new LanFtpTransferCoordinator(activityObserver, MAX_ACTIVE_TRANSFERS);
-            serverFactory.setConnectionConfig(buildConnectionConfig());
-            serverFactory.setUserManager(new LanFtpUserManager(
+            LanFtpUserManager userManager = new LanFtpUserManager(
                     config.username(),
                     config.password(),
                     config.allowAnonymous(),
                     config.readOnly(),
                     config.idleTimeoutSeconds(),
-                    config.maxSessions()));
-            serverFactory.setCommandFactory(buildCommandFactory(configuredTransfers));
-            serverFactory.setFileSystem(fileSystemFactory);
-            serverFactory.setFtplets(Collections.singletonMap(
-                    "lan-ftp-activity",
-                    new LanFtpActivityFtplet(
-                            activityObserver,
-                            new LanFtpLoginRateLimiter(
-                                    MAX_PEER_LOGIN_FAILURES_PER_MINUTE,
-                                    MAX_GLOBAL_LOGIN_FAILURES_PER_MINUTE,
-                                    60_000L),
-                            configuredTransfers)));
-
-            Listener configuredListener = buildListener();
-            // FtpServerFactory starts with a wildcard default listener on port 21. Replace the
-            // entire map so the configured Wi-Fi address/control port is the only socket.
-            serverFactory.setListeners(Collections.singletonMap(
-                    LISTENER_NAME, configuredListener));
-            DefaultFtpServer factoryServer =
-                    (DefaultFtpServer) serverFactory.createServer();
-            LanFtpBoundedServerContext boundedContext = new LanFtpBoundedServerContext(
-                    (DefaultFtpServerContext) factoryServer.getServerContext(),
-                    sessionThreadCount(),
-                    MAX_PENDING_CONTROL_EVENTS,
                     config.maxSessions());
-            DefaultFtpServer configuredServer = new DefaultFtpServer(boundedContext);
+            LanFtpLoginRateLimiter loginRateLimiter = new LanFtpLoginRateLimiter(
+                    MAX_PEER_LOGIN_FAILURES_PER_MINUTE,
+                    MAX_GLOBAL_LOGIN_FAILURES_PER_MINUTE,
+                    60_000L);
+            LanFtpConnectionAdmissionFilter admissionFilter =
+                    new LanFtpConnectionAdmissionFilter(config.maxSessions());
+            LanFtpCommandDispatcher dispatcher =
+                    new LanFtpCommandDispatcher(configuredTransfers);
             ThreadPoolExecutor configuredSessionExecutor =
-                    configuredServer.getServerContext().getThreadPoolExecutor();
+                    new LanFtpSessionExecutor(sessionThreadCount());
+            Set<LanFtpSession> configuredSessions = ConcurrentHashMap.newKeySet();
+            Set<UUID> configuredLoggedIn = ConcurrentHashMap.newKeySet();
+            ServerSocketChannel configuredChannel = null;
+            Selector configuredSelector = null;
+            Thread configuredAcceptThread = null;
             try {
-                configuredServer.start();
-                listener = configuredListener;
+                configuredChannel = ServerSocketChannel.open();
+                configuredChannel.configureBlocking(false);
+                configuredChannel.socket().setReuseAddress(true);
+                configuredChannel.socket().bind(
+                        new InetSocketAddress(bindInetAddress, config.controlPort()),
+                        Math.max(8, config.maxSessions() * 2));
+                configuredSelector = Selector.open();
+                configuredChannel.register(configuredSelector, SelectionKey.OP_ACCEPT);
+
+                controlServerChannel = configuredChannel;
+                controlSelector = configuredSelector;
+                activeSessions = configuredSessions;
+                loggedInSessions = configuredLoggedIn;
                 transferCoordinator = configuredTransfers;
                 sessionExecutor = configuredSessionExecutor;
-                server = configuredServer;
+                final ServerSocketChannel loopChannel = configuredChannel;
+                final Selector loopSelector = configuredSelector;
+                configuredAcceptThread = new Thread(
+                        () -> acceptLoop(
+                                loopChannel,
+                                loopSelector,
+                                bindInetAddress,
+                                userManager,
+                                loginRateLimiter,
+                                admissionFilter,
+                                dispatcher,
+                                configuredTransfers,
+                                configuredSessionExecutor,
+                                configuredSessions,
+                                configuredLoggedIn),
+                        "LanFtpAcceptor");
+                configuredAcceptThread.setDaemon(true);
+                acceptThread = configuredAcceptThread;
+                configuredAcceptThread.start();
                 if (!startAllowed.get()) {
-                    listener = null;
+                    controlServerChannel = null;
+                    controlSelector = null;
+                    acceptThread = null;
+                    activeSessions = null;
+                    loggedInSessions = null;
                     transferCoordinator = null;
                     sessionExecutor = null;
-                    server = null;
                     quiesceResources(
-                            configuredListener, configuredTransfers, configuredSessionExecutor);
+                            configuredChannel,
+                            configuredSelector,
+                            configuredSessions,
+                            configuredTransfers,
+                            configuredSessionExecutor);
                     closeTransfers(configuredTransfers);
-                    stopServer(configuredServer, configuredSessionExecutor);
-                    throw new FtpException("LAN FTP engine generation was quiesced");
+                    stopServer(
+                            configuredChannel,
+                            configuredSelector,
+                            configuredSessions,
+                            configuredSessionExecutor,
+                            configuredAcceptThread);
+                    throw new IOException("LAN FTP engine generation was quiesced");
                 }
             } catch (Throwable throwable) {
+                controlServerChannel = null;
+                controlSelector = null;
+                acceptThread = null;
+                activeSessions = null;
+                loggedInSessions = null;
+                transferCoordinator = null;
+                sessionExecutor = null;
                 closeTransfers(configuredTransfers);
-                stopServer(configuredServer, configuredSessionExecutor);
-                if (throwable instanceof FtpException ftpException) {
-                    throw ftpException;
+                stopServer(
+                        configuredChannel,
+                        configuredSelector,
+                        configuredSessions,
+                        configuredSessionExecutor,
+                        configuredAcceptThread);
+                if (throwable instanceof IOException ioException) {
+                    throw ioException;
                 }
-                throw new FtpException(
+                throw new IOException(
                         "Could not start LAN FTP server: "
                                 + throwable.getClass().getSimpleName()
                                 + ": " + throwable.getMessage(),
@@ -153,17 +189,41 @@ public final class LanFtpEngine implements AutoCloseable {
         synchronized (lifecycleLock) {
             long observedQuiesceEpoch = quiesceEpoch.get();
             boolean restoreStart = startAllowed.compareAndSet(true, false);
-            FtpServer current = server;
-            Listener currentListener = listener;
+            ServerSocketChannel currentChannel = controlServerChannel;
+            Selector currentSelector = controlSelector;
+            Thread currentAcceptThread = acceptThread;
+            Set<LanFtpSession> currentSessions = activeSessions;
+            Set<UUID> currentLoggedIn = loggedInSessions;
             LanFtpTransferCoordinator currentTransfers = transferCoordinator;
             ThreadPoolExecutor currentSessionExecutor = sessionExecutor;
-            server = null;
-            listener = null;
+            controlServerChannel = null;
+            controlSelector = null;
+            acceptThread = null;
+            activeSessions = null;
+            loggedInSessions = null;
             transferCoordinator = null;
             sessionExecutor = null;
-            quiesceResources(currentListener, currentTransfers, currentSessionExecutor);
+            quiesceResources(
+                    currentChannel,
+                    currentSelector,
+                    currentSessions,
+                    currentTransfers,
+                    currentSessionExecutor);
             closeTransfers(currentTransfers);
-            stopServer(current, currentSessionExecutor);
+            stopServer(
+                    currentChannel,
+                    currentSelector,
+                    currentSessions,
+                    currentSessionExecutor,
+                    currentAcceptThread);
+            if (currentLoggedIn != null && !currentLoggedIn.isEmpty()) {
+                currentLoggedIn.clear();
+                try {
+                    activityObserver.onSessionCountChanged(0);
+                } catch (Throwable ignored) {
+                    // Teardown observer containment.
+                }
+            }
             if (restoreStart && quiesceEpoch.get() == observedQuiesceEpoch) {
                 startAllowed.set(true);
             }
@@ -174,30 +234,38 @@ public final class LanFtpEngine implements AutoCloseable {
     public void quiesce() {
         quiesceEpoch.incrementAndGet();
         startAllowed.set(false);
-        quiesceResources(listener, transferCoordinator, sessionExecutor);
+        quiesceResources(
+                controlServerChannel,
+                controlSelector,
+                activeSessions,
+                transferCoordinator,
+                sessionExecutor);
     }
 
     public boolean isStopped() {
-        FtpServer current = server;
-        return current == null || current.isStopped();
+        ServerSocketChannel current = controlServerChannel;
+        return current == null || !current.isOpen();
     }
 
     public int connectedClientCount() {
-        return activeSessions().size();
+        Set<LanFtpSession> sessions = activeSessions;
+        if (sessions == null || isStopped()) {
+            return 0;
+        }
+        return sessions.size();
     }
 
     public boolean kickSession(UUID sessionId) {
         if (sessionId == null) {
             return false;
         }
-        for (FtpIoSession session : activeSessions()) {
+        Set<LanFtpSession> sessions = activeSessions;
+        if (sessions == null) {
+            return false;
+        }
+        for (LanFtpSession session : sessions) {
             if (!sessionId.equals(session.getSessionId())) {
                 continue;
-            }
-            try {
-                session.getDataConnection().closeDataConnection();
-            } catch (Throwable ignored) {
-                // Closing the control connection below remains authoritative.
             }
             try {
                 session.closeNow();
@@ -210,42 +278,17 @@ public final class LanFtpEngine implements AutoCloseable {
     }
 
     public List<LanFtpSessionInfo> sessionInfos() {
+        Set<LanFtpSession> sessions = activeSessions;
+        if (sessions == null || isStopped()) {
+            return List.of();
+        }
         List<LanFtpSessionInfo> result = new ArrayList<>();
-        for (FtpIoSession session : activeSessions()) {
-            if (!session.isLoggedIn()) {
-                continue;
+        for (LanFtpSession session : sessions) {
+            if (session.isLoggedIn()) {
+                result.add(session.toSessionInfo());
             }
-            String peer = "unknown";
-            try {
-                if (session.getRemoteAddress() instanceof InetSocketAddress address
-                        && address.getAddress() != null) {
-                    peer = address.getAddress().getHostAddress();
-                }
-            } catch (Throwable ignored) {
-                // An opaque session id still permits safe kick when peer metadata is unavailable.
-            }
-            result.add(new LanFtpSessionInfo(
-                    session.getSessionId().toString(),
-                    peer,
-                    session.getLoginTime() == null ? 0L : session.getLoginTime().getTime(),
-                    session.getLastAccessTime() == null ? 0L : session.getLastAccessTime().getTime(),
-                    attributeText(session, LanFtpSessionInfo.ATTRIBUTE_COMMAND, "IDLE"),
-                    attributeText(session, LanFtpSessionInfo.ATTRIBUTE_PATH, ""),
-                    attributeText(session, LanFtpSessionInfo.ATTRIBUTE_DIRECTION, "idle"),
-                    attributeLong(session, LanFtpSessionInfo.ATTRIBUTE_BYTES),
-                    attributeLong(session, LanFtpSessionInfo.ATTRIBUTE_TOTAL_BYTES, -1L),
-                    currentBytesPerSecond(session)));
         }
         return List.copyOf(result);
-    }
-
-    private static long currentBytesPerSecond(FtpIoSession session) {
-        long sampleNanos = attributeLong(
-                session, LanFtpSessionInfo.ATTRIBUTE_SPEED_SAMPLE_NANOS, -1L);
-        if (sampleNanos < 0L || System.nanoTime() - sampleNanos > 2_000_000_000L) {
-            return 0L;
-        }
-        return attributeLong(session, LanFtpSessionInfo.ATTRIBUTE_BYTES_PER_SECOND);
     }
 
     @Override
@@ -253,167 +296,152 @@ public final class LanFtpEngine implements AutoCloseable {
         stop();
     }
 
-    static CommandFactory buildCommandFactory(LanFtpTransferCoordinator transfers) {
-        CommandFactory defaults = new CommandFactoryFactory().createCommandFactory();
-        CommandFactoryFactory reviewed = new CommandFactoryFactory();
-        reviewed.setUseDefaultCommands(false);
-        for (String name : REVIEWED_STANDARD_COMMANDS) {
-            org.apache.ftpserver.command.Command command = defaults.getCommand(name);
-            if (command == null) {
-                throw new IllegalStateException("Apache FTP command is unavailable: " + name);
-            }
-            reviewed.addCommand(name, command);
-        }
-        reviewed.addCommand("STOR", new LanFtpStorCommand(transfers));
-        reviewed.addCommand("RETR", new LanFtpRetrCommand(transfers));
-        reviewed.addCommand("ABOR", new LanFtpAborCommand(transfers));
-        reviewed.addCommand("PASV", new LanFtpPasvCommand());
-        reviewed.addCommand("APPE", new LanFtpRejectedCommand("APPE"));
-        reviewed.addCommand("STOU", new LanFtpRejectedCommand("STOU"));
-        reviewed.addCommand("PORT", new LanFtpRejectedCommand("PORT"));
-        reviewed.addCommand("EPRT", new LanFtpRejectedCommand("EPRT"));
-        reviewed.addCommand("TYPE", new LanFtpTypeCommand());
-        reviewed.addCommand("MODE", new LanFtpModeCommand());
-        reviewed.addCommand("FEAT", new LanFtpFeatCommand());
-        return reviewed.createCommandFactory();
-    }
-
-    private org.apache.ftpserver.ConnectionConfig buildConnectionConfig() {
-        ConnectionConfigFactory factory = new ConnectionConfigFactory();
-        factory.setAnonymousLoginEnabled(config.allowAnonymous());
-        factory.setMaxAnonymousLogins(config.allowAnonymous() ? config.maxSessions() : 0);
-        factory.setMaxLogins(config.maxSessions());
-        factory.setMaxLoginFailures(MAX_LOGIN_FAILURES);
-        factory.setLoginFailureDelay(LOGIN_FAILURE_DELAY_MILLIS);
-        factory.setMaxThreads(sessionThreadCount());
-        return factory.createConnectionConfig();
+    static LanFtpCommandDispatcher buildCommandDispatcher(LanFtpTransferCoordinator transfers) {
+        return new LanFtpCommandDispatcher(transfers);
     }
 
     private int sessionThreadCount() {
         return Math.max(4, config.maxSessions() * 2);
     }
 
-    private Listener buildListener() {
-        DataConnectionConfigurationFactory dataFactory =
-                new DataConnectionConfigurationFactory();
-        dataFactory.setActiveEnabled(false);
-        dataFactory.setActiveIpCheck(true);
-        dataFactory.setPassiveIpCheck(true);
-        dataFactory.setPassiveAddress(bindAddress);
-        dataFactory.setPassiveExternalAddress(bindAddress);
-        dataFactory.setPassivePorts(passivePortRange());
-        dataFactory.setIdleTime(DATA_CONNECTION_IDLE_SECONDS);
-
-        ListenerFactory listenerFactory = new ListenerFactory();
-        listenerFactory.setPort(config.controlPort());
-        listenerFactory.setServerAddress(bindAddress);
-        listenerFactory.setIdleTimeout(config.idleTimeoutSeconds());
-        listenerFactory.setSessionFilter(
-                new LanFtpConnectionAdmissionFilter(config.maxSessions()));
-        listenerFactory.setDataConnectionConfiguration(
-                dataFactory.createDataConnectionConfiguration());
-        return listenerFactory.createListener();
-    }
-
-    private String passivePortRange() {
-        if (config.passivePortStart() == config.passivePortEnd()) {
-            return Integer.toString(config.passivePortStart());
-        }
-        return config.passivePortStart() + "-" + config.passivePortEnd();
-    }
-
-    private Set<FtpIoSession> activeSessions() {
-        Listener current = listener;
-        if (current == null || current.isStopped()) {
-            return Collections.emptySet();
-        }
-        try {
-            return current.getActiveSessions();
-        } catch (Throwable ignored) {
-            return Collections.emptySet();
-        }
-    }
-
-    private static void closeSessions(Listener currentListener) {
-        if (currentListener == null) {
-            return;
-        }
-        Set<FtpIoSession> sessions;
-        try {
-            sessions = Set.copyOf(currentListener.getActiveSessions());
-        } catch (Throwable ignored) {
-            return;
-        }
-        for (FtpIoSession session : sessions) {
+    private void acceptLoop(
+            ServerSocketChannel serverChannel,
+            Selector selector,
+            InetAddress bindInetAddress,
+            LanFtpUserManager userManager,
+            LanFtpLoginRateLimiter loginRateLimiter,
+            LanFtpConnectionAdmissionFilter admissionFilter,
+            LanFtpCommandDispatcher dispatcher,
+            LanFtpTransferCoordinator transfers,
+            ThreadPoolExecutor executor,
+            Set<LanFtpSession> sessions,
+            Set<UUID> loggedIn) {
+        while (startAllowed.get() && serverChannel.isOpen() && selector.isOpen()
+                && !Thread.currentThread().isInterrupted()) {
             try {
-                session.getDataConnection().closeDataConnection();
-            } catch (Throwable ignored) {
-                // Closing the control socket below is still authoritative.
+                selector.select();
+                selector.selectedKeys().clear();
+            } catch (ClosedSelectorException | IOException closedOrFailed) {
+                break;
             }
+            while (startAllowed.get() && serverChannel.isOpen()) {
+                SocketChannel clientChannel;
+                try {
+                    clientChannel = serverChannel.accept();
+                } catch (IOException closedOrFailed) {
+                    return;
+                }
+                if (clientChannel == null) {
+                    break;
+                }
+                if (!startAllowed.get() || !serverChannel.isOpen()) {
+                    closeChannelQuietly(clientChannel);
+                    return;
+                }
+                try {
+                    clientChannel.configureBlocking(true);
+                } catch (IOException failed) {
+                    closeChannelQuietly(clientChannel);
+                    continue;
+                }
+                Socket clientSocket = clientChannel.socket();
+                LanFtpSession session = new LanFtpSession(
+                        clientSocket,
+                        bindInetAddress,
+                        config,
+                        userManager,
+                        fileSystemFactory,
+                        transfers,
+                        loginRateLimiter,
+                        activityObserver,
+                        dispatcher,
+                        passivePortCursor,
+                        sessions,
+                        loggedIn);
+                if (!admissionFilter.accept(session)) {
+                    closeSocketQuietly(clientSocket);
+                    continue;
+                }
+                sessions.add(session);
+                try {
+                    executor.execute(session);
+                } catch (RejectedExecutionException rejected) {
+                    sessions.remove(session);
+                    LanFtpConnectionAdmissionFilter.release(session);
+                    closeSocketQuietly(clientSocket);
+                }
+            }
+        }
+    }
+
+    private static void closeSessions(Set<LanFtpSession> currentSessions) {
+        if (currentSessions == null) {
+            return;
+        }
+        for (LanFtpSession session : Set.copyOf(currentSessions)) {
             try {
                 session.closeNow();
             } catch (Throwable ignored) {
-                // The listener and executor shutdown below remain fail-closed.
+                // Listener and executor shutdown remain fail-closed.
             }
         }
     }
 
-    private static void stopServer(FtpServer current,
-            ThreadPoolExecutor currentSessionExecutor) {
-        if (current != null) {
-            try {
-                current.stop();
-            } catch (Throwable ignored) {
-                // Continue into the owned executor shutdown.
-            }
-        }
+    private static void stopServer(
+            ServerSocketChannel currentChannel,
+            Selector currentSelector,
+            Set<LanFtpSession> currentSessions,
+            ThreadPoolExecutor currentSessionExecutor,
+            Thread currentAcceptThread) {
+        closeChannelQuietly(currentChannel);
+        closeSelectorQuietly(currentSelector);
+        closeSessions(currentSessions);
         if (currentSessionExecutor != null) {
             try {
                 currentSessionExecutor.shutdownNow();
             } catch (Throwable ignored) {
-                // Continue into the bounded executor termination wait.
+                // Continue into bounded executor termination wait.
+            }
+            try {
+                currentSessionExecutor.awaitTermination(5L, TimeUnit.SECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (Throwable ignored) {
+                // Service shutdown is fail-closed and idempotent.
             }
         }
-        if (currentSessionExecutor == null) {
-            return;
-        }
-        try {
-            currentSessionExecutor.awaitTermination(5L, TimeUnit.SECONDS);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-        } catch (Throwable ignored) {
-            // Service shutdown is fail-closed and idempotent.
-        }
-    }
-
-    private static void stopListener(Listener currentListener) {
-        if (currentListener == null) {
-            return;
-        }
-        try {
-            currentListener.stop();
-        } catch (Throwable ignored) {
-            // The server-level stop repeats this idempotently.
+        if (currentAcceptThread != null && currentAcceptThread != Thread.currentThread()) {
+            try {
+                currentAcceptThread.join(5_000L);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (Throwable ignored) {
+                // Accept thread teardown is bounded and fail-closed.
+            }
         }
     }
 
-    private static void quiesceResources(Listener currentListener,
+    private static void quiesceResources(
+            ServerSocketChannel currentChannel,
+            Selector currentSelector,
+            Set<LanFtpSession> currentSessions,
             LanFtpTransferCoordinator currentTransfers,
             ThreadPoolExecutor currentSessionExecutor) {
-        closeSessions(currentListener);
-        stopListener(currentListener);
-        if (currentTransfers != null) {
-            try {
-                currentTransfers.quiesce();
-            } catch (Throwable ignored) {
-                // Continue closing the independently owned control executor.
-            }
-        }
+        closeChannelQuietly(currentChannel);
+        closeSelectorQuietly(currentSelector);
         if (currentSessionExecutor != null) {
             try {
                 currentSessionExecutor.shutdownNow();
             } catch (Throwable ignored) {
                 // stopServer repeats both server and executor teardown.
+            }
+        }
+        closeSessions(currentSessions);
+        if (currentTransfers != null) {
+            try {
+                currentTransfers.quiesce();
+            } catch (Throwable ignored) {
+                // Continue closing the independently owned control executor.
             }
         }
     }
@@ -429,18 +457,48 @@ public final class LanFtpEngine implements AutoCloseable {
         }
     }
 
-    private static String attributeText(FtpIoSession session, String key, String fallback) {
-        Object value = session.getAttribute(key);
-        return value instanceof String ? (String) value : fallback;
+    private static void closeChannelQuietly(ServerSocketChannel channel) {
+        if (channel == null) {
+            return;
+        }
+        try {
+            channel.close();
+        } catch (Throwable ignored) {
+            // Fail-closed cleanup.
+        }
     }
 
-    private static long attributeLong(FtpIoSession session, String key) {
-        return attributeLong(session, key, 0L);
+    private static void closeChannelQuietly(SocketChannel channel) {
+        if (channel == null) {
+            return;
+        }
+        try {
+            channel.close();
+        } catch (Throwable ignored) {
+            // Fail-closed cleanup.
+        }
     }
 
-    private static long attributeLong(FtpIoSession session, String key, long fallback) {
-        Object value = session.getAttribute(key);
-        return value instanceof Number ? ((Number) value).longValue() : fallback;
+    private static void closeSelectorQuietly(Selector selector) {
+        if (selector == null) {
+            return;
+        }
+        try {
+            selector.close();
+        } catch (Throwable ignored) {
+            // Fail-closed cleanup.
+        }
+    }
+
+    private static void closeSocketQuietly(Socket socket) {
+        if (socket == null) {
+            return;
+        }
+        try {
+            socket.close();
+        } catch (Throwable ignored) {
+            // Fail-closed cleanup.
+        }
     }
 
     private static String requireAddress(String value) {

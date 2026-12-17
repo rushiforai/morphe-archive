@@ -74,7 +74,7 @@ class CaptchaMemberContractsTest {
 
     @Test
     fun `a callback whose onFail R8 renamed refuses the request through its one int method`() {
-        // PineDrama 48.2.3: the callback interface keeps onSuccess but its onFail is LIZ(I)V.
+        // PineDrama 48.2.4: the callback interface keeps onSuccess but its onFail is LIZ(I)V.
         val callback = interfaceDef(
             "Ltest/RenamedCallback;",
             methods = listOf(

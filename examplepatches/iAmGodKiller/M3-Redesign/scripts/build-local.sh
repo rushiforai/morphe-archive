@@ -35,18 +35,18 @@ rm -rf \
   "$WORK_DIR/extensions/brave" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/music/layout/miniplayer/m3navigation" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/youtube/layout/fullscreen" \
-  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout/savedtab" \
+  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/brave/layout/hidestatusbar" \
   "$WORK_DIR/patches/src/main/resources"
 
 mkdir -p \
   "$WORK_DIR/extensions/music/src/main/java/app/morphe/extension/music/patches/miniplayer" \
   "$WORK_DIR/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/fullscreen" \
-  "$WORK_DIR/extensions/instagram/src/main/java/app/morphe/extension/instagram/patches/savedtab" \
+  "$WORK_DIR/extensions/instagram/src/main/java/app/morphe/extension/instagram/patches/layout" \
   "$WORK_DIR/extensions/brave/src/main/java/app/morphe/extension/brave/patches/hidestatusbar" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/music/layout/miniplayer/m3navigation" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/youtube/layout/fullscreen" \
-  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout/savedtab" \
+  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout" \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/brave/layout/hidestatusbar" \
   "$WORK_DIR/patches/src/main/resources"
 
@@ -59,9 +59,9 @@ cp -r "$ROOT_DIR/youtube/extension/." \
 cp -r "$ROOT_DIR/youtube/patch/." \
   "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/youtube/layout/fullscreen/"
 cp -r "$ROOT_DIR/instagram/extension/." \
-  "$WORK_DIR/extensions/instagram/src/main/java/app/morphe/extension/instagram/patches/savedtab/"
+  "$WORK_DIR/extensions/instagram/src/main/java/app/morphe/extension/instagram/patches/layout/"
 cp -r "$ROOT_DIR/instagram/patch/." \
-  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout/savedtab/"
+  "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/instagram/layout/"
 cp -r "$ROOT_DIR/brave/extension/." \
   "$WORK_DIR/extensions/brave/src/main/java/app/morphe/extension/brave/patches/hidestatusbar/"
 cp -r "$ROOT_DIR/brave/patch/." \
@@ -196,16 +196,18 @@ for cand in candidates:
     has_root_dex = "classes.dex" in names
     has_ext = "extensions/m3navigation.mpe" in names
     has_yt_ext = "extensions/ytfullscreen.mpe" in names
-    has_ig_ext = "extensions/igsavedtab.mpe" in names
+    has_ig_ext = "extensions/iglayout.mpe" in names
     has_brave_ext = "extensions/bravehidestatusbar.mpe" in names
     has_patch_cls = any("M3NavigationPatch" in n and n.endswith(".class") for n in names)
     has_yt_patch_cls = any("YouTubeFullscreenPatch" in n and n.endswith(".class") for n in names)
     has_yt_nav_cls = any("YouTubeNavigationPatches" in n and n.endswith(".class") for n in names)
     has_yt_tab_cls = any("YouTubeTabletWatchPatch" in n and n.endswith(".class") for n in names)
     has_yt_actionbar_cls = any("YouTubeTabletActionBarPatch" in n and n.endswith(".class") for n in names)
-    has_yt_sleep_cls = any("YouTubeSleepTimerPatch" in n and n.endswith(".class") for n in names)
     has_yt_unified_cls = any("YouTubeUnifiedMenusPatch" in n and n.endswith(".class") for n in names)
-    has_ig_patch_cls = any("InstagramSavedTabPatch" in n and n.endswith(".class") for n in names)
+    has_yt_aspect_cls = any("YouTubePlayerAspectRatioPatch" in n and n.endswith(".class") for n in names)
+    has_yt_fs_layout_cls = any("YouTubeFullscreenLayoutPatch" in n and n.endswith(".class") for n in names)
+    has_ig_profile_cls = any("InstagramProfileIconPatch" in n and n.endswith(".class") for n in names)
+    has_ig_reels_cls = any("InstagramReelsTopHandlePatch" in n and n.endswith(".class") for n in names)
     has_brave_patch_cls = any("BraveHideStatusBarPatch" in n and n.endswith(".class") for n in names)
     has_tsb_cls = any("TransparentStatusBarPatch" in n and n.endswith(".class") for n in names)
     has_asi_cls = any("AudioStreamInfoPatch" in n and n.endswith(".class") for n in names)
@@ -214,15 +216,17 @@ for cand in candidates:
         f"Candidate: {cand.name} (size={cand.stat().st_size}, "
         f"root_classes_dex={has_root_dex}, m3_ext={has_ext}, yt_ext={has_yt_ext}, ig_ext={has_ig_ext}, brave_ext={has_brave_ext}, "
         f"m3_patch_cls={has_patch_cls}, yt_patch_cls={has_yt_patch_cls}, yt_nav_cls={has_yt_nav_cls}, "
-        f"yt_tab_cls={has_yt_tab_cls}, yt_actionbar_cls={has_yt_actionbar_cls}, yt_sleep_cls={has_yt_sleep_cls}, yt_unified_cls={has_yt_unified_cls}, "
-        f"ig_patch_cls={has_ig_patch_cls}, brave_patch_cls={has_brave_patch_cls}, tsb_patch_cls={has_tsb_cls}, asi_patch_cls={has_asi_cls}, "
-        f"plb_patch_cls={has_plb_cls}, prerelease={include_prerelease})",
+        f"yt_tab_cls={has_yt_tab_cls}, yt_actionbar_cls={has_yt_actionbar_cls}, yt_unified_cls={has_yt_unified_cls}, "
+        f"yt_aspect_cls={has_yt_aspect_cls}, yt_fs_layout_cls={has_yt_fs_layout_cls}, "
+        f"ig_profile_cls={has_ig_profile_cls}, ig_reels_cls={has_ig_reels_cls}, brave_patch_cls={has_brave_patch_cls}, "
+        f"tsb_patch_cls={has_tsb_cls}, asi_patch_cls={has_asi_cls}, plb_patch_cls={has_plb_cls}, prerelease={include_prerelease})",
         file=sys.stderr,
     )
     if (
         has_root_dex and has_ext and has_yt_ext and has_ig_ext and has_brave_ext
         and has_patch_cls and has_yt_patch_cls and has_yt_nav_cls and has_yt_tab_cls and has_yt_actionbar_cls
-        and has_yt_sleep_cls and has_yt_unified_cls and has_ig_patch_cls and has_brave_patch_cls and has_tsb_cls and has_asi_cls and has_plb_cls
+        and has_yt_unified_cls and has_yt_aspect_cls and has_yt_fs_layout_cls and has_ig_profile_cls and has_ig_reels_cls
+        and has_brave_patch_cls and has_tsb_cls and has_asi_cls and has_plb_cls
     ):
         chosen = cand
         break

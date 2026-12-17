@@ -54,13 +54,22 @@ jobs:
       - name: Prepare Release Notes
         run: |
           cat << 'EOF' > release-notes.md
-          ### Gboard Enhancement Patches Suite
+          ### Encarnian Gboard Patches Suite (`v2.1.2`)
 
-          #### ✨ Features
-          - **Backspace Repeat Haptic Feedback**: Delivers continuous tactile pulses on each repeated character deletion when holding down the backspace key (with empty text suppression and settings toggle).
-          - **Enter Key Tasker Event**: Dispatches a high-priority Android Intent broadcast (`dev.custom.gboard.ENTER_PRESSED`) to Tasker whenever the Enter or IME action key is pressed, including active package, action type, and cursor text.
-          - **Glide Trail Customization**: Samsung Keyboard / Good Lock (Keys Cafe) style glide typing trail customization (fade speed, dynamic Rainbow RGB, color presets, stroke thickness, and tail length decay).
-          - **Morphe Independent Selection**: All patches can be individually enabled or combined together in Morphe Manager.
+          #### 🛡️ Stability Fixes in `v2.1.2`
+          - **Read-Only `KeyboardHolder.onMeasure()` (Coalesced `post()` Updates)**: Eliminated all synchronous `setPadding()` (`requestLayout()`), `setOutlineProvider()`, `setClipToOutline()`, and `invalidateOutline()` calls from inside `KeyboardHolder.onMeasure()`, deferring changes via a single coalesced `View.post()` runnable so `ViewRootImpl` / OEM layout passes never hit re-entrant measure/layout crashes.
+          - **Frosted Glass & Theme Drawable Compatibility**: Stopped mutating ancestor `GradientDrawable` instances (`gd.mutate()` / `setCornerRadii()`) and calling `outlineContainer.invalidate()` inside measure so stacked `Frosted Glass` (`ThemeBlurBackground`) and theme backgrounds never clash with panel rounding.
+          - **Hardened Outline & Style-Sheet Hooks**: Wrapped `EncarnianOutlineProvider.getOutline()` and `StylePropertyManager.encarnianApplyRoundedRadii()` in full `try/catch (Throwable)` guards (with explicit `outline.setEmpty()` on zero-sized views and safe fallback on `outline.setPath()`), and stopped appending synthetic `RadiiWrapper` items to style lists that don't carry one.
+          - **Constructor Hook Placement Fix**: Fixed `ModernKeypressHapticsPatch` and `DisableOneHandedEnterPatch` to inject `rememberContext()` strictly after `super.<init>()` rather than after the first `invoke-direct` in constructors.
+
+          #### 🧩 Included Patches (All Independently Selectable)
+          - **Dedicated "Encarnian Patches" Settings Hub** in Gboard's main settings menu
+          - **Modern Keypress Haptics** (live-toggleable `PRIMITIVE_CLICK`, conflict-free)
+          - **Backspace Repeat Haptic Feedback** (all styles working at any Gboard slider value)
+          - **Glide Trail Customization** (Color Wheel + Hex, Rainbow RGB, Opacity, Fade, Width, Length)
+          - **Rounded Keyboard Panel + Toolbar Clearance** (`0–80 dp` corners + auto/manual clearance)
+          - **Disable One-Handed Mode on Long-Press Enter**
+          - **Enter Key Tasker Event**
 
           #### 📱 Add to Morphe App
           1. Open the **Morphe** app on your Android device.
@@ -69,7 +78,7 @@ jobs:
              ```
              https://github.com/${{ github.repository }}
              ```
-          4. Return to **Patcher**, select Gboard, select your patches, and patch!
+          4. Return to **Patcher**, select Gboard (`18.8.3` / `18.0.3`), pick your patches, and patch!
           EOF
 
       - name: Publish GitHub Release

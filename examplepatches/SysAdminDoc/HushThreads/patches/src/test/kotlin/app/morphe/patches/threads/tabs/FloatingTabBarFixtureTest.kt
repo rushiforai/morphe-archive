@@ -48,7 +48,7 @@ import java.io.File
  * right before checking it, the overlaid bar's color and modifier go through the extension right
  * before Threads uses them, each tab's modifier goes through it with whether it's the tab you're on,
  * and the extension's four stubs are written to call Threads' own padding, graphics layer,
- * background and rounded shape. What 512814873 holds was read off by hand.
+ * background and rounded shape. What 512908289 holds was read off by hand.
  */
 class FloatingTabBarFixtureTest {
     @Test
@@ -203,9 +203,9 @@ class FloatingTabBarFixtureTest {
 
     /**
      * The compose button Threads keeps under the overlaid bar: its modifier goes through the
-     * extension with how far the bar has slid away, and the extension's fade stub is written to call
-     * Threads' own graphics layer with both scales and the alpha. What 512708508 and 512814873 hold
-     * was read off by hand.
+     * extension with what the lambda Threads hands it for how far the bar has slid away answers, and
+     * the extension's fade stub is written to call Threads' own graphics layer with both scales and
+     * the alpha. What 512908288 holds was read off by hand.
      */
     @Test
     fun `each declared build fades the compose button through the extension`() {
@@ -221,42 +221,68 @@ class FloatingTabBarFixtureTest {
             composeByHand[where.substringAfterLast('-').substringBefore('.')]?.let { hand ->
                 assertEquals(where, hand.call, compose.call)
                 assertEquals(where, hand.modifierRegister, compose.modifierRegister)
-                assertEquals(where, hand.hiddenRegister, compose.hiddenRegister)
+                assertEquals(where, hand.slideRegister, compose.slideRegister)
                 assertEquals(where, hand.button, content[compose.call].getReference<MethodReference>().toString())
             }
             assertEquals(where, "$TDS_SHAPE->none:${sites.shape}", compose.noneShape)
             // Read apart from the search: a call answering nothing before the overlaid bar is painted,
-            // handed a size last read from the getter of the state the screen makes at its check.
+            // handed a lambda last made, by layout, as a class whose invoke boxes what the getter of
+            // the state the screen makes at its check answers.
             val button = content[compose.call].getReference<MethodReference>()!!
             assertEquals(where, "V", button.returnType)
             assertTrue(where, compose.call < sites.background)
             val state = sites.screen.body()[sites.gate - 3].getReference<MethodReference>()!!.returnType
-            val read = (compose.call - 1 downTo 0).first { content[it].writesRegister(compose.hiddenRegister) }
-            assertEquals(where, Opcode.MOVE_RESULT, content[read].opcode)
-            val getter = content[read - 1].getReference<MethodReference>()!!
-            assertEquals(where, listOf(state, "F", 0), listOf(getter.definingClass, getter.returnType, getter.parameterTypes.size))
+            val getter = FixtureDex.classes(build, setOf(state)).values.single().methods
+                .single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "F" }
+            var register = compose.slideRegister
+            var made: String? = null
+            var from = compose.call
+            while (made == null) {
+                from = (from - 1 downTo 0).first { content[it].writesRegister(register) || content[it].opcode == Opcode.NEW_INSTANCE &&
+                    (content[it] as OneRegisterInstruction).registerA == register }
+                val write = content[from]
+                when (write.opcode) {
+                    Opcode.NEW_INSTANCE -> made = write.getReference<TypeReference>()!!.type
+                    Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 -> register = (write as TwoRegisterInstruction).registerB
+                    Opcode.CHECK_CAST -> Unit
+                    else -> throw AssertionError("$where: the slide's lambda is last written by ${write.opcode} at $from")
+                }
+            }
+            val invoke = FixtureDex.classes(build, setOf(made)).values.single().methods
+                .single { it.name == "invoke" && it.parameterTypes.isEmpty() }.body()
+            assertTrue("$where: $made boxes ${getter.definingClass}->${getter.name}", invoke.indices.any { at ->
+                invoke[at].getReference<MethodReference>()?.let { it.definingClass == state && it.name == getter.name && it.returnType == "F" } == true &&
+                    invoke.getOrNull(at + 2)?.getReference<MethodReference>()?.toString() == "Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"
+            })
 
             floatingTabBarPatch.execute(context)
 
-            // The button's modifier and the bar's slide copied low, the hook, then the button's own call.
+            // The button's modifier and the slide's lambda copied low, the lambda asked, the hook,
+            // then the button's own call.
             val patched = context.patched(sites.content)
             val at = compose.call
             val (heldModifier, heldHidden) = compose.locals
             assertEquals(where, content.take(at).kinds(), patched.take(at).kinds())
             assertEquals(where, Opcode.MOVE_OBJECT_FROM16, patched[at].opcode)
             assertEquals(where, listOf(heldModifier, compose.modifierRegister), (patched[at] as TwoRegisterInstruction).pair())
-            assertEquals(where, Opcode.MOVE_FROM16, patched[at + 1].opcode)
-            assertEquals(where, listOf(heldHidden, compose.hiddenRegister), (patched[at + 1] as TwoRegisterInstruction).pair())
-            val call = patched[at + 2] as FiveRegisterInstruction
+            assertEquals(where, Opcode.MOVE_OBJECT_FROM16, patched[at + 1].opcode)
+            assertEquals(where, listOf(heldHidden, compose.slideRegister), (patched[at + 1] as TwoRegisterInstruction).pair())
+            val asked = patched[at + 2] as FiveRegisterInstruction
+            assertEquals(where, Opcode.INVOKE_INTERFACE, asked.opcode)
+            assertEquals(where, "Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;", asked.getReference<MethodReference>().toString())
+            assertEquals(where, listOf(heldHidden), listOf(asked.registerC).take(asked.registerCount))
+            assertEquals(where, Opcode.MOVE_RESULT_OBJECT, patched[at + 3].opcode)
+            assertEquals(where, heldHidden, (patched[at + 3] as OneRegisterInstruction).registerA)
+            val call = patched[at + 4] as FiveRegisterInstruction
             assertEquals(where, Opcode.INVOKE_STATIC, call.opcode)
             assertEquals(where, BUTTON_HOOK, call.getReference<MethodReference>().toString())
             assertEquals(where, listOf(heldModifier, heldHidden), listOf(call.registerC, call.registerD).take(call.registerCount))
-            assertEquals(where, Opcode.MOVE_RESULT_OBJECT, patched[at + 3].opcode)
-            assertEquals(where, compose.modifierRegister, (patched[at + 3] as OneRegisterInstruction).registerA)
-            assertEquals(where, Opcode.CHECK_CAST, patched[at + 4].opcode)
-            assertEquals(where, sites.modifier, patched[at + 4].getReference<TypeReference>()!!.type)
-            assertEquals(where, button.toString(), patched[at + 5].getReference<MethodReference>().toString())
-            assertEquals(where, content.subList(at, sites.background).kinds(), patched.subList(at + 5, sites.background + 5).kinds())
+            assertEquals(where, Opcode.MOVE_RESULT_OBJECT, patched[at + 5].opcode)
+            assertEquals(where, compose.modifierRegister, (patched[at + 5] as OneRegisterInstruction).registerA)
+            assertEquals(where, Opcode.CHECK_CAST, patched[at + 6].opcode)
+            assertEquals(where, sites.modifier, patched[at + 6].getReference<TypeReference>()!!.type)
+            assertEquals(where, button.toString(), patched[at + 7].getReference<MethodReference>().toString())
+            assertEquals(where, content.subList(at, sites.background).kinds(), patched.subList(at + 7, sites.background + 7).kinds())
 
             // The fade: the clip's graphics layer, both scales and the alpha passed, TdsShape.none's outline unclipped.
             val fade = context.stub("fade")
@@ -307,17 +333,20 @@ class FloatingTabBarFixtureTest {
         assertEquals("$where fade", shipped.map { it.opcode }, context.stub("fade").map { it.opcode })
     }
 
-    /** The patched content without the compose button's hook, the five instructions its own test reads. */
-    private fun List<Instruction>.withoutComposeHook(call: Int) = take(call) + drop(call + 5)
+    /** The patched content without the compose button's hook, the seven instructions its own test reads. */
+    private fun List<Instruction>.withoutComposeHook(call: Int) = take(call) + drop(call + 7)
 
     private fun Instruction.writesRegister(register: Int) = opcode.setsRegister() && (this as? OneRegisterInstruction)?.registerA == register
 
-    private class ComposeHand(val call: Int, val modifierRegister: Int, val hiddenRegister: Int, val button: String)
+    private class ComposeHand(val call: Int, val modifierRegister: Int, val slideRegister: Int, val button: String)
 
-    /** What 512708508 and 512814873 hold for the compose button, read off by hand from their dex. */
+    /**
+     * What 512908288 holds for the compose button, read off by hand from its dex: `LX/8vT;->invoke`
+     * hands the button the lambda `LX/9nU;` makes for its case 0x17, which boxes `LX/1tR;->A01()F`.
+     */
     private val composeByHand = mapOf(
-        "512708508" to ComposeHand(1014, 51, 54, "LX/4lO;->A00(LX/6hR;LX/4uC;LX/4uC;Lkotlin/jvm/functions/Function0;FIIJ)V"),
-        "512814873" to ComposeHand(1089, 48, 51, "LX/05mF;->A00(LX/00ZG;LX/00QR;LX/00QR;Lkotlin/jvm/functions/Function0;FIIJ)V"),
+        "512908288" to ComposeHand(1204, 49, 51,
+            "LX/5aX;->A00(LX/0LM;LX/0CE;LX/0CE;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;IIJ)V"),
     )
 
     /** No method calls a hook, the stubs are as the extension ships them, and the status is still off. */
@@ -364,10 +393,17 @@ class FloatingTabBarFixtureTest {
         val sized = methods.flatMap { it.body() }.filter { it.opcode == Opcode.INVOKE_VIRTUAL }
             .mapNotNull { it.getReference<MethodReference>() }
             .filter { it.parameterTypes.isEmpty() && it.returnType == "F" }.map { it.definingClass }
-        val second = FixtureDex.classes(build, clips + made + sized + TDS_SHAPE).values
+        // Since 459 the compose button gets the slide as a lambda the screen's content makes, and
+        // that lambda reads the bar's hiding state, so the lambdas those methods make come along too.
+        val lambdas = methods.flatMap { it.body() }.filter { it.opcode == Opcode.NEW_INSTANCE }
+            .mapNotNull { it.getReference<TypeReference>()?.type }.toSet()
+        val second = FixtureDex.classes(build, clips + made + sized + lambdas + TDS_SHAPE).values
         val layers = second.filter { it.type in clips }.flatMap { it.methods }.flatMap { it.body() }
             .filter { it.opcode == Opcode.INVOKE_STATIC_RANGE }.mapNotNull { it.getReference<MethodReference>()?.definingClass }.toSet()
-        val third = FixtureDex.classes(build, layers).values
+        val slid = second.filter { it.type in lambdas }.flatMap { it.methods }.flatMap { it.body() }
+            .filter { it.opcode == Opcode.INVOKE_VIRTUAL }.mapNotNull { it.getReference<MethodReference>() }
+            .filter { it.parameterTypes.isEmpty() && it.returnType == "F" }.map { it.definingClass }
+        val third = FixtureDex.classes(build, layers + slid).values
         Fixture((first + second + third).distinctBy { it.type })
     }
 
@@ -428,17 +464,17 @@ class FloatingTabBarFixtureTest {
     )
 
     private companion object {
-        /** What 512814873 holds, read off by hand from its dex. */
+        /** What 512908289 holds, read off by hand from its dex. */
         val BY_HAND = mapOf(
-            "512814873" to Hand(
-                screen = "LX/02hC;", gate = 878, gateRegister = 119,
-                content = "LX/08jq;", background = 1133, colorRegister = 6, barCall = 1230, barModifierRegister = 48,
-                loop = "LX/02vZ;", buttonCall = 290, tabModifierRegister = 22, selectedRegister = 31,
-                modifier = "LX/00QR;", shape = "LX/00UT;",
-                padding = "LX/02vV;->A0J(LX/00QR;FF)LX/00QR;",
-                layer = "LX/00nH;->A02(LX/00QR;LX/00UT;FFFFFFFIIJZ)LX/00QR;",
+            "512908289" to Hand(
+                screen = "LX/1cW;", gate = 1210, gateRegister = 130,
+                content = "LX/8hF;", background = 1247, colorRegister = 6, barCall = 1330, barModifierRegister = 49,
+                loop = "LX/1tN;", buttonCall = 290, tabModifierRegister = 22, selectedRegister = 31,
+                modifier = "LX/Bfm;", shape = "LX/03O;",
+                padding = "LX/1tK;->A0J(LX/Bfm;FF)LX/Bfm;",
+                layer = "LX/0TB;->A02(LX/Bfm;LX/03O;FFFFFFFIIJZ)LX/Bfm;",
                 layerMask = 0xfe7df,
-                paint = "LX/00mz;->A01(LX/00QR;LX/00UT;J)LX/00QR;",
+                paint = "LX/0SV;->A01(LX/Bfm;LX/03O;J)LX/Bfm;",
             ),
         )
 

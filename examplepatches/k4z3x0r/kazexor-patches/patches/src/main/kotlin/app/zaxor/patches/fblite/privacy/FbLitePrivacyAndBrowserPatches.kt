@@ -20,6 +20,7 @@ import app.zaxor.patches.fblite.shared.FbLiteConstants.COMPATIBILITY_FBLITE
 import app.zaxor.patches.fblite.shared.FbLiteConstants.EXTENSION_FILE
 import app.zaxor.patches.fblite.shared.FbLiteFeatureId
 import app.zaxor.patches.fblite.shared.ensureFbLiteComponentFactoryHook
+import app.zaxor.patches.fblite.shared.ensureFbLitePrimaryTelemetryHook
 import app.zaxor.patches.fblite.shared.markFbLiteFeatureApplied
 import org.w3c.dom.Element
 
@@ -118,6 +119,7 @@ val fbLiteTelemetryAndOxygenShieldPatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         markFbLiteFeatureApplied(FbLiteFeatureId.TELEMETRY_OXYGEN_SHIELD)
+        ensureFbLitePrimaryTelemetryHook()
     }
 }
 

@@ -1,4 +1,4 @@
-package app.morphe.extension.instagram.patches.savedtab;
+package app.morphe.extension.instagram.patches.layout;
 
 import android.app.Activity;
 import android.content.Context;
@@ -64,7 +64,7 @@ final class InstagramReelsTopHandle {
         }
         if (attachment != null) {
             attachment.syncFrame();
-        } else if (InstagramSavedTabFilter.isReelsHandleOnTopEnabled(activity)) {
+        } else if (InstagramLayoutCoordinator.isReelsHandleOnTopEnabled(activity)) {
             ensureReelsHandleAttached(activity);
         }
     }
@@ -114,7 +114,7 @@ final class InstagramReelsTopHandle {
                     cleanup();
                     return;
                 }
-                if (!InstagramSavedTabFilter.isReelsHandleOnTopEnabled(act)) {
+                if (!InstagramLayoutCoordinator.isReelsHandleOnTopEnabled(act)) {
                     restoreAll();
                     return;
                 }
@@ -129,14 +129,14 @@ final class InstagramReelsTopHandle {
                     return;
                 }
 
-                int authorId = InstagramSavedTabFilter.resolveId(act, ID_CLIPS_AUTHOR_ROW);
+                int authorId = InstagramLayoutCoordinator.resolveId(act, ID_CLIPS_AUTHOR_ROW);
                 if (authorId == 0) return;
 
-                int ufiId = InstagramSavedTabFilter.resolveId(act, ID_CLIPS_UFI_COLUMN);
-                int mediaId = InstagramSavedTabFilter.resolveId(act, ID_CLIPS_MEDIA);
-                int actionBarId = InstagramSavedTabFilter.resolveId(act, ID_CLIPS_ACTION_BAR);
+                int ufiId = InstagramLayoutCoordinator.resolveId(act, ID_CLIPS_UFI_COLUMN);
+                int mediaId = InstagramLayoutCoordinator.resolveId(act, ID_CLIPS_MEDIA);
+                int actionBarId = InstagramLayoutCoordinator.resolveId(act, ID_CLIPS_ACTION_BAR);
 
-                int safeTop = InstagramSavedTabFilter.getTopSafeInset(decor);
+                int safeTop = InstagramLayoutCoordinator.getTopSafeInset(decor);
                 float density = act.getResources().getDisplayMetrics().density;
 
                 for (ViewGroup pager : pagers) {
@@ -227,7 +227,7 @@ final class InstagramReelsTopHandle {
                     return active;
                 }
                 lastPagerScanMs = now;
-                int pagerId = InstagramSavedTabFilter.resolveId(act, ID_CLIPS_PAGER);
+                int pagerId = InstagramLayoutCoordinator.resolveId(act, ID_CLIPS_PAGER);
                 if (pagerId == 0) return active;
 
                 List<ViewGroup> found = new ArrayList<>(4);
@@ -250,8 +250,7 @@ final class InstagramReelsTopHandle {
         ) {
             if (depth > 30 || out.size() >= limit) return;
             if (v.getVisibility() != View.VISIBLE) return;
-            Object tag = v.getTag();
-            if (InstagramSavedTabFilter.SAVED_TAB_TAG.equals(tag) || REELS_TOP_HANDLE_TAG.equals(tag)) return;
+            if (REELS_TOP_HANDLE_TAG.equals(v.getTag())) return;
 
             if (v.getId() == targetId && v instanceof ViewGroup) {
                 if (v.getWidth() > 0 && v.getHeight() > 0) {
@@ -547,8 +546,8 @@ final class InstagramReelsTopHandle {
             int maxGapX = Math.round(96f * density);
             int maxSibW = Math.round(host.getWidth() * 0.65f);
             boolean rtl = host.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            int infoId = InstagramSavedTabFilter.resolveId(host.getContext(), "clips_media_info_component");
-            int scrubberId = InstagramSavedTabFilter.resolveId(host.getContext(), "scrubber");
+            int infoId = InstagramLayoutCoordinator.resolveId(host.getContext(), "clips_media_info_component");
+            int scrubberId = InstagramLayoutCoordinator.resolveId(host.getContext(), "scrubber");
 
             // Walk up to 2 ancestor levels (author.getParent() and its parent if tightly wrapping)
             // to pick up Follow / Subscribe buttons sitting right beside clips_author_info_component.

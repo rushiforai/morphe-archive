@@ -57,9 +57,20 @@ signals are outside the client's control.
 | :--- | :--- | :--- |
 | **Reels playback speed menu** | `109947::0`, `109947::2` | Playback speed menu |
 | **Reels double-tap seek** | `118405::1`, `118405::5`, `118405::6` | Double-tap seek |
+| **Reels flirty comment picker** | Bytecode hook (`ComposerAutoCompleteTextView`) | Reels flirty comment picker / Flirty line tone |
 
 Instagram applies these flags at the next feed/Reels start; a restart may be
 needed after toggling.
+
+### Reels flirty comment picker
+
+**Reels flirty comment picker** is opt-in (`default = false`). It hooks
+`ComposerAutoCompleteTextView.<init>` and attaches a `✨ Flirt` trigger in the
+comment composer. Tapping it inspects visible reel text (caption, hashtags,
+audio title, and `@username` handles) to match the reel's topic and opens a
+multi-option picker of flirty comment lines from a girl's POV. Users can also
+browse other categories or filter by tone (`All vibes`, `Sweet`, `Playful`,
+`Bold`) in Proteus settings.
 
 ## Change like animation
 

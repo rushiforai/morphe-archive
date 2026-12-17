@@ -32,7 +32,7 @@ public final class SpendingHistoryCapture {
     private static Object call(Object obj,String name)throws ReflectiveOperationException{return obj.getClass().getMethod(name).invoke(obj);}
     private static boolean accountCurrent(){
         try{
-            Object prefs=Class.forName("com.blinkit.preferences.b").getMethod("c").invoke(null);
+            Object prefs=Class.forName("com.blinkit.preferences.a").getMethod("c").invoke(null);
             Object raw=prefs.getClass().getMethod("d",String.class,String.class).invoke(prefs,"cell","");
             if(!(raw instanceof String)||((String)raw).isEmpty()){clear();account=null;return false;}
             MessageDigest md=MessageDigest.getInstance("SHA-256");md.update(SALT);
@@ -68,13 +68,13 @@ public final class SpendingHistoryCapture {
             String v=vm.getClass().getName(),p=page.getClass().getName();
             boolean compose=COMPOSE.equals(v);
             if(!(compose&&PAGE_V2.equals(p))&&!(!compose&&LEGACY.equals(v)&&PAGE_V1.equals(p)))return;
-            // Y0/t1 are the VM's base params, unlike e1/w1 pagination overrides.
-            if(!route(field(vm,compose?"Z0":"t1")))return;
+            // Z0/u1 are the VM's base route parameters, not pagination overrides.
+            if(!route(field(vm,compose?"Z0":"u1")))return;
             if(!accountCurrent())return;
             String mode=((Enum<?>)request).name();
             boolean next="PAGINATED".equals(mode);
             if(!next&&!"DEFAULT".equals(mode)&&!"REFRESH".equals(mode))return;
-            if(Boolean.FALSE.equals(call(page,"dx")))return;
+            if(Boolean.FALSE.equals(call(page,"jx")))return;
             Object response=call(page,compose?"b":"d");
             if(response==null)return;
             Object items=call(response,compose?"d":"q");
@@ -112,7 +112,7 @@ public final class SpendingHistoryCapture {
         String p=page.getClass().getName();
         boolean compose=PAGE_V2.equals(p);
         if(!compose&&!PAGE_V1.equals(p))return null;
-        if(Boolean.FALSE.equals(call(page,"dx")))return null;
+        if(Boolean.FALSE.equals(call(page,"jx")))return null;
         Object response=call(page,compose?"b":"d");
         Object items=response==null?null:call(response,compose?"d":"q");
         if(!(items instanceof List))return null;
@@ -129,7 +129,7 @@ public final class SpendingHistoryCapture {
             if(old!=null&&(!Objects.equals(old.monthDay,row.monthDay)||!Objects.equals(old.date,row.date)||!sameAmount(old.amount,row.amount)))conflicts.add(row.id);
         }
         for(String id:conflicts)unique.remove(id);
-        return new ParsedPage(new ArrayList<>(unique.values()),source,scan.unknown+conflicts.size(),scan.shapes,call(page,"N4"));
+        return new ParsedPage(new ArrayList<>(unique.values()),source,scan.unknown+conflicts.size(),scan.shapes,call(page,"R4"));
     }
     private static boolean sameAmount(java.math.BigDecimal a,java.math.BigDecimal b){
         return a==null?b==null:b!=null&&a.compareTo(b)==0;

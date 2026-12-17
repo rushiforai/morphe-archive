@@ -38,6 +38,21 @@ public final class RamblerBorderWaveformRendererTest {
             RamblerWaveformSettings.LISTENING_GEMINI_STARLIGHT,
             RamblerWaveformSettings.LISTENING_SIRI_AURA,
             RamblerWaveformSettings.LISTENING_LIQUID_GLASS,
+            RamblerWaveformSettings.LISTENING_MATRIX_WAVE,
+            RamblerWaveformSettings.LISTENING_MATRIX_CORNER,
+            RamblerWaveformSettings.LISTENING_MATRIX_FRAME,
+            RamblerWaveformSettings.LISTENING_MATRIX_DIAMOND,
+            RamblerWaveformSettings.LISTENING_MATRIX_SPARKLE,
+            RamblerWaveformSettings.LISTENING_PLASMA_FILAMENT,
+            RamblerWaveformSettings.LISTENING_PLASMA_RIPPLES,
+            RamblerWaveformSettings.LISTENING_PLASMA_HALO,
+            RamblerWaveformSettings.LISTENING_PLASMA_VORTEX,
+            RamblerWaveformSettings.LISTENING_PLASMA_FLARE,
+            RamblerWaveformSettings.LISTENING_SPHERE_FIBONACCI,
+            RamblerWaveformSettings.LISTENING_SPHERE_MORPH,
+            RamblerWaveformSettings.LISTENING_SPHERE_MERIDIAN,
+            RamblerWaveformSettings.LISTENING_SPHERE_SWARM,
+            RamblerWaveformSettings.LISTENING_SPHERE_GYRO,
             RamblerWaveformSettings.LISTENING_STOCK,
             RamblerWaveformSettings.LISTENING_STOCK_GRADIENT,
     };
@@ -55,6 +70,21 @@ public final class RamblerBorderWaveformRendererTest {
             RamblerWaveformSettings.PROCESSING_GEMINI_STARLIGHT,
             RamblerWaveformSettings.PROCESSING_SIRI_AURA,
             RamblerWaveformSettings.PROCESSING_LIQUID_GLASS,
+            RamblerWaveformSettings.PROCESSING_MATRIX_WAVE,
+            RamblerWaveformSettings.PROCESSING_MATRIX_CORNER,
+            RamblerWaveformSettings.PROCESSING_MATRIX_FRAME,
+            RamblerWaveformSettings.PROCESSING_MATRIX_DIAMOND,
+            RamblerWaveformSettings.PROCESSING_MATRIX_SPARKLE,
+            RamblerWaveformSettings.PROCESSING_PLASMA_FILAMENT,
+            RamblerWaveformSettings.PROCESSING_PLASMA_RIPPLES,
+            RamblerWaveformSettings.PROCESSING_PLASMA_HALO,
+            RamblerWaveformSettings.PROCESSING_PLASMA_VORTEX,
+            RamblerWaveformSettings.PROCESSING_PLASMA_FLARE,
+            RamblerWaveformSettings.PROCESSING_SPHERE_FIBONACCI,
+            RamblerWaveformSettings.PROCESSING_SPHERE_MORPH,
+            RamblerWaveformSettings.PROCESSING_SPHERE_MERIDIAN,
+            RamblerWaveformSettings.PROCESSING_SPHERE_SWARM,
+            RamblerWaveformSettings.PROCESSING_SPHERE_GYRO,
     };
 
     private static final RectF HORIZONTAL_PILL = new RectF(16f, 16f, 576f, 128f);
@@ -75,7 +105,7 @@ public final class RamblerBorderWaveformRendererTest {
         String[] contourNames = {"horizontal_pill", "vertical_pill", "circle"};
         boolean[] darkModes = {true, false};
 
-        assertEquals(14, ALL_LISTENING_STYLES.length);
+        assertEquals(29, ALL_LISTENING_STYLES.length);
 
         for (String style : ALL_LISTENING_STYLES) {
             for (int c = 0; c < contours.length; c++) {
@@ -126,7 +156,7 @@ public final class RamblerBorderWaveformRendererTest {
         String[] contourNames = {"horizontal_pill", "vertical_pill", "circle"};
         boolean[] darkModes = {true, false};
 
-        assertEquals(12, ALL_PROCESSING_STYLES.length);
+        assertEquals(27, ALL_PROCESSING_STYLES.length);
 
         for (String style : ALL_PROCESSING_STYLES) {
             for (int c = 0; c < contours.length; c++) {
@@ -818,6 +848,88 @@ public final class RamblerBorderWaveformRendererTest {
             }
             assertEquals("Expected zero gradient rebuilds during remaining 19 processing frames for " + pair[0],
                     afterFirstProc, renderer.getGradientRebuildCountForTesting());
+        }
+    }
+
+    @Test
+    public void fullAreaBorderStylesCacheGradientsAndRespectColorsAndReduceMotion() {
+        String[] plasmaStyles = {
+                RamblerWaveformSettings.LISTENING_PLASMA_FILAMENT,
+                RamblerWaveformSettings.LISTENING_PLASMA_RIPPLES,
+                RamblerWaveformSettings.LISTENING_PLASMA_HALO,
+                RamblerWaveformSettings.LISTENING_PLASMA_VORTEX,
+                RamblerWaveformSettings.LISTENING_PLASMA_FLARE,
+        };
+        for (String style : plasmaStyles) {
+            RamblerBorderWaveformRenderer renderer = new RamblerBorderWaveformRenderer();
+            RamblerWaveformSettings.SettingsSnapshot snap = snapshot(
+                    style, style,
+                    RamblerWaveformSettings.COLOR_HEX_DEFAULT,
+                    RamblerWaveformSettings.COLOR_HEX_DEFAULT,
+                    RamblerWaveformSettings.GLOW_LOOK_IOS_HALO, 3.2f, 1.3f, 1.1f);
+            RecordingCanvas canvas = new RecordingCanvas();
+            long t = 4000L;
+            for (int f = 0; f < 20; f++) {
+                t += 16L;
+                assertTrue(renderer.drawBorder(
+                        canvas, CIRCULAR_ORB, CIRCULAR_ORB_RADIUS, 2.0f, true, THEME_ACCENT, snap,
+                        RamblerBorderWaveformRenderer.STAGE_LISTENING, 1f / 60f, 0.7f, false, t));
+            }
+            assertEquals("Expected single SweepGradient build for plasma style " + style,
+                    1, renderer.getGradientRebuildCountForTesting());
+            assertTrue(canvas.sweepGradientOps > 0);
+
+            int beforeProc = renderer.getGradientRebuildCountForTesting();
+            for (int f = 0; f < 20; f++) {
+                t += 16L;
+                assertTrue(renderer.drawBorder(
+                        canvas, CIRCULAR_ORB, CIRCULAR_ORB_RADIUS, 2.0f, true, THEME_ACCENT, snap,
+                        RamblerBorderWaveformRenderer.STAGE_PROCESSING, 1f / 60f, 0.0f, false, t));
+            }
+            assertTrue("Expected at most 1 rebuild switching to processing for " + style,
+                    renderer.getGradientRebuildCountForTesting() <= beforeProc + 1);
+        }
+
+        // Custom color + AUTO + reduceMotion checks across representative styles from each family
+        String emerald = "#34D399";
+        int expectedEmeraldRgb = Color.parseColor(emerald) & 0x00FFFFFF;
+        String[] reps = {
+                RamblerWaveformSettings.LISTENING_MATRIX_WAVE,
+                RamblerWaveformSettings.LISTENING_PLASMA_VORTEX,
+                RamblerWaveformSettings.LISTENING_SPHERE_GYRO,
+        };
+        for (String rep : reps) {
+            RamblerBorderWaveformRenderer renderer = new RamblerBorderWaveformRenderer();
+            RamblerWaveformSettings.SettingsSnapshot customSnap = snapshot(
+                    rep, rep, emerald, emerald, RamblerWaveformSettings.GLOW_LOOK_STRIP, 3.2f, 1.2f, 1.0f);
+            RecordingCanvas customCanvas = new RecordingCanvas();
+            for (int f = 0; f < 10; f++) {
+                assertTrue(renderer.drawBorder(
+                        customCanvas, HORIZONTAL_PILL, HORIZONTAL_PILL_RADIUS, 2.0f, true, THEME_ACCENT,
+                        customSnap, RamblerBorderWaveformRenderer.STAGE_LISTENING, 1f / 60f, 0.7f, false, 1000L + f * 16L));
+            }
+            assertTrue("Expected custom emerald RGB in border for " + rep,
+                    customCanvas.observedRgbColors.contains(expectedEmeraldRgb));
+
+            RamblerWaveformSettings.SettingsSnapshot autoSnap = snapshot(
+                    rep, rep, RamblerWaveformSettings.COLOR_THEME_AUTO, RamblerWaveformSettings.COLOR_THEME_AUTO,
+                    RamblerWaveformSettings.GLOW_LOOK_STRIP, 3.2f, 1.2f, 1.0f);
+            RecordingCanvas autoCanvas = new RecordingCanvas();
+            for (int f = 0; f < 10; f++) {
+                assertTrue(renderer.drawBorder(
+                        autoCanvas, HORIZONTAL_PILL, HORIZONTAL_PILL_RADIUS, 2.0f, false, THEME_ACCENT,
+                        autoSnap, RamblerBorderWaveformRenderer.STAGE_LISTENING, 1f / 60f, 0.7f, false, 1100L + f * 16L));
+            }
+            assertTrue("Expected AUTO themeAccent RGB in border for " + rep,
+                    autoCanvas.observedRgbColors.contains(THEME_ACCENT & 0x00FFFFFF));
+
+            RecordingCanvas rmCanvas = new RecordingCanvas();
+            assertFalse("reduceMotion must not spin for " + rep,
+                    renderer.drawBorder(rmCanvas, HORIZONTAL_PILL, HORIZONTAL_PILL_RADIUS, 2.0f, true,
+                            THEME_ACCENT, customSnap, RamblerBorderWaveformRenderer.STAGE_PROCESSING,
+                            1f / 60f, 0.0f, true, 1200L));
+            assertTrue(rmCanvas.drawOps > 0);
+            assertFalse(renderer.isAnimating(RamblerBorderWaveformRenderer.STAGE_PROCESSING, 1200L));
         }
     }
 

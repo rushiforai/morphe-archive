@@ -1,5 +1,5 @@
 {
-  "version": "v1.69.2",
+  "version": "v1.70.0",
   "patches": [
     {
       "name": "Add to queue",
@@ -280,6 +280,53 @@
       "options": []
     },
     {
+      "name": "Casting",
+      "description": "Adds an option to cast without ads to Google Cast devices and stream to Sonos or other UPnP speakers.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.50.51",
+          "9.45.51",
+          "9.40.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Casting",
+      "description": "Adds options to keep the Cast session connected when selecting a different video or, on YouTube 21.28 and newer, when closing the player. Casting without ads requires YouTube 21.23 or newer.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Certificate spoof",
       "description": "Enables YouTube Music to work with Android Auto by spoofing the YouTube Music certificate.",
       "use": true,
@@ -468,6 +515,23 @@
           "21.39.525",
           "21.13.164",
           "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Classic channel header",
+      "description": "Adds an option to show subscribers and videos below the channel handle, with a smaller, bold channel name.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128"
         ]
       },
       "options": []
@@ -1391,7 +1455,7 @@
     {
       "name": "Disable music video in album",
       "description": "Adds option to redirect music videos from albums for non-premium users.",
-      "use": false,
+      "use": true,
       "dependencies": [
         "ResourcePatch",
         "ResourcePatch",
@@ -1937,7 +2001,9 @@
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch",
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": {
         "com.google.android.youtube": [
@@ -2102,6 +2168,26 @@
           "8.30.54",
           "8.28.54",
           "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Glass thumbnail badges",
+      "description": "Adds an option to draw the badges on the thumbnails of feed videos as frosted glass.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
         ]
       },
       "options": []
@@ -3583,7 +3669,8 @@
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch",
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": {
         "com.google.android.youtube": [
@@ -3890,6 +3977,46 @@
       "options": []
     },
     {
+      "name": "Settings assistant",
+      "description": "Adds optional on-device AI to settings search using Gemini Nano or a downloadable model.",
+      "use": false,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.50.51",
+          "9.45.51",
+          "9.40.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Settings assistant",
+      "description": "Adds optional on-device AI to settings search using Gemini Nano or a downloadable model.",
+      "use": false,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Settings for YouTube",
       "description": "Applies mandatory patches to implement ReVanced Extended settings into the application.",
       "use": true,
@@ -4010,7 +4137,7 @@
     },
     {
       "name": "Settings sections",
-      "description": "Organizes RVX settings into sections, with dedicated screens and a search bar. Exclude to keep the classic layout.",
+      "description": "Organizes RVX settings into sections with dedicated screens. Exclude to keep the classic layout.",
       "use": true,
       "dependencies": [
         "ResourcePatch"
@@ -4030,7 +4157,7 @@
     },
     {
       "name": "Settings sections",
-      "description": "Organizes RVX settings into sections, with dedicated screens and a search bar. Exclude to keep the classic layout.",
+      "description": "Organizes RVX settings into sections with dedicated screens. Exclude to keep the classic layout.",
       "use": true,
       "dependencies": [
         "ResourcePatch"

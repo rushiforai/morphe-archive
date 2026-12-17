@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.lemon.lvoverseas",
+  "baselineVersion": "20.6.0",
+  "baselineSha256": "9cad12ba2dafbeea9cd21e71dbf7038f747caa213dd8e920174e431ed08c934f",
+  "totalPatchFiles": 3,
+  "matchedReferencedClasses": 10,
+  "totalReferencedClasses": 10,
+  "missingUniqueClasses": []
+}

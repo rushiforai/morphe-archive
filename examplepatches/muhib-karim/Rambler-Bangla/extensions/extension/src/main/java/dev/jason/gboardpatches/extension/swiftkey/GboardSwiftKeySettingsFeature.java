@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.keyboard.GboardRamblerKeyboardPrefs;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -44,7 +45,8 @@ public final class GboardSwiftKeySettingsFeature
     @Override
     public boolean isAvailable(Context context) {
         return GboardPatchesFeatureAvailability.hasFeature(
-                context, GboardPatchesFeatureAvailability.FEATURE_SHIFT_FORWARD_DELETE);
+                context, GboardPatchesFeatureAvailability.FEATURE_SHIFT_FORWARD_DELETE)
+                || GboardRamblerKeyboardPrefs.isAtMentionFeatureAvailable();
     }
 
     @Override
@@ -53,8 +55,12 @@ public final class GboardSwiftKeySettingsFeature
         Context ctx = host == null ? textContext : host.getContext();
         boolean enabled = GboardSwiftKeySettings.readEnabled(ctx);
         boolean stripCase = GboardSwiftKeySettings.readShiftCaseEnabled(ctx);
+        boolean quickPredictSpace = GboardSwiftKeySettings.readQuickPredictSpaceEnabled(ctx);
+        boolean backspaceUndo = GboardSwiftKeySettings.readBackspaceUndoSuggestionEnabled(ctx);
         boolean punctTrim = GboardSwiftKeySettings.readPunctTrimEnabled(ctx);
+        boolean autoCapI = GboardSwiftKeySettings.readAutoCapIEnabled(ctx);
         boolean shortcutsEnabled = GboardSwiftKeySettings.readShortcutsEnabled(ctx);
+        boolean shortcutSpaceExpand = GboardSwiftKeySettings.readShortcutSpaceExpandEnabled(ctx);
         boolean statsEnabled = GboardSwiftKeySettings.readTypingStatsEnabled(ctx);
 
         String title = text(R.string.gboard_patches_swiftkey_mode_title);
@@ -83,6 +89,22 @@ public final class GboardSwiftKeySettingsFeature
 
         List<GboardPatchesSettingsContract.Row> typingRows = new ArrayList<>();
         typingRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_swiftkey_quick_predict_space_title),
+                text(R.string.gboard_patches_swiftkey_quick_predict_space_summary),
+                enabled, quickPredictSpace,
+                value -> {
+                    GboardSwiftKeySettings.writeQuickPredictSpaceEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
+        typingRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_swiftkey_backspace_undo_title),
+                text(R.string.gboard_patches_swiftkey_backspace_undo_summary),
+                enabled, backspaceUndo,
+                value -> {
+                    GboardSwiftKeySettings.writeBackspaceUndoSuggestionEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
+        typingRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 text(R.string.gboard_patches_swiftkey_auto_space_title),
                 text(R.string.gboard_patches_swiftkey_auto_space_summary),
                 enabled, GboardSwiftKeySettings.readAutoSpaceEnabled(ctx),
@@ -98,6 +120,14 @@ public final class GboardSwiftKeySettingsFeature
                     GboardSwiftKeySettings.writePunctTrimEnabled(ctx, value);
                     GboardPatchesSettingsContract.refresh(host);
                 }));
+        typingRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_swiftkey_auto_cap_i_title),
+                text(R.string.gboard_patches_swiftkey_auto_cap_i_summary),
+                enabled, autoCapI,
+                value -> {
+                    GboardSwiftKeySettings.writeAutoCapIEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
 
         List<GboardPatchesSettingsContract.Row> shortcutRows = new ArrayList<>();
         shortcutRows.add(new GboardPatchesSettingsContract.ToggleRow(
@@ -106,6 +136,14 @@ public final class GboardSwiftKeySettingsFeature
                 enabled, shortcutsEnabled,
                 value -> {
                     GboardSwiftKeySettings.writeShortcutsEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
+        shortcutRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_swiftkey_shortcuts_space_expand_title),
+                text(R.string.gboard_patches_swiftkey_shortcuts_space_expand_summary),
+                enabled && shortcutsEnabled, shortcutSpaceExpand,
+                value -> {
+                    GboardSwiftKeySettings.writeShortcutSpaceExpandEnabled(ctx, value);
                     GboardPatchesSettingsContract.refresh(host);
                 }));
         shortcutRows.add(new GboardPatchesSettingsContract.CommandRow(
@@ -127,6 +165,26 @@ public final class GboardSwiftKeySettingsFeature
                             GboardPatchesSettingsContract.refresh(host);
                         })));
         int shortcutCount = GboardSwiftKeySettings.readShortcutsCount(ctx);
+        shortcutRows.add(new GboardPatchesSettingsContract.CommandRow(
+                text(R.string.gboard_patches_swiftkey_shortcuts_remove_title),
+                text(R.string.gboard_patches_swiftkey_shortcuts_remove_summary),
+                enabled && shortcutsEnabled && shortcutCount > 0,
+                () -> GboardPatchesSettingsContract.showTextInputDialog(
+                        host,
+                        text(R.string.gboard_patches_swiftkey_shortcuts_remove_dialog_title),
+                        text(R.string.gboard_patches_swiftkey_shortcuts_remove_dialog_hint),
+                        "",
+                        raw -> {
+                            String trimmed = raw == null ? "" : raw.trim();
+                            boolean removed = !trimmed.isEmpty()
+                                    && GboardSwiftKeySettings.removeShortcut(ctx, trimmed);
+                            GboardPatchesSettingsContract.showMessage(
+                                    host, removed
+                                            ? GboardSettingsText.format(textContext,
+                                                    R.string.gboard_patches_swiftkey_shortcuts_removed_toast, trimmed)
+                                            : text(R.string.gboard_patches_swiftkey_shortcuts_remove_missing_toast));
+                            GboardPatchesSettingsContract.refresh(host);
+                        })));
         String savedSummary = shortcutCount == 0
                 ? text(R.string.gboard_patches_swiftkey_shortcuts_saved_empty)
                 : GboardSettingsText.format(textContext,

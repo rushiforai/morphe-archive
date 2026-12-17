@@ -1,0 +1,47 @@
+{
+  "packageName": "com.soundcloud.android",
+  "versionName": "2026.12.04-release",
+  "versionCode": 384070,
+  "sha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
+  "totalPatchFiles": 3,
+  "totalReferencedClasses": 11,
+  "matchedReferencedClasses": 11,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/soundcloud/shared/SoundCloudConstants.kt",
+      "patchNames": [
+        "SoundCloud"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/soundcloud/shared/SoundCloudHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 10,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/soundcloud/SoundCloudPatches.kt",
+      "patchNames": [
+        "SoundCloud Command Hub & Declutter Suite",
+        "SoundCloud Privacy, Telemetry & Ad Shield",
+        "SoundCloud Media, Browser & Power Tools",
+        "SoundCloud OLED Display & Hardware Studio",
+        "SoundCloud Side-by-Side Clone Package",
+        "SoundCloud Custom App Label & Update Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

@@ -38,8 +38,8 @@ val instagramVp9CodecQualityLockPatch = bytecodePatch(
 @Suppress("unused")
 val instagramReelsMiniPlayerResumeSleepPatch = bytecodePatch(
     name = "Instagram Reels Mini-Player, Resume & Smart Sleep",
-    description = "Controls the mini Reel above comments, opens Reel links on that exact Reel, resumes long videos/Reels/Home position, swipes saved Reels, and lets the screen sleep when paused. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -53,8 +53,8 @@ val instagramReelsMiniPlayerResumeSleepPatch = bytecodePatch(
 @Suppress("unused")
 val instagramStoryBarRingLayoutStudioPatch = bytecodePatch(
     name = "Instagram Story Progress Bar, Ring Size & Layout Studio",
-    description = "Thickens the story progress bar, customizes story ring size & timestamp format, smooths story opening, places story buttons below media, and shows story rings on saved posts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)
@@ -83,8 +83,8 @@ val instagramStoryPriorityZoomPlaybackPatch = bytecodePatch(
 @Suppress("unused")
 val instagramReelsAmbientGlowBlurPatch = bytecodePatch(
     name = "Instagram Reels Ambient Glow & Blur Borders",
-    description = "Applies subtle dynamic ambient glow around Reels and soft blurred letterbox borders for comfortable edge-to-edge playback. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)

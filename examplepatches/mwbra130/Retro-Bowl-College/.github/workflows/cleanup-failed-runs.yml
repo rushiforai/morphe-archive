@@ -1,0 +1,45 @@
+name: Clean failed workflow runs
+
+on:
+  workflow_dispatch:
+    inputs:
+      delete_failed:
+        description: "Delete all completed failed workflow runs in this repository"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find failed runs
+        id: failed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api --paginate --jq '.workflow_runs[] | select(.status == "completed" and .conclusion == "failure") | .id' "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100" > failed-runs.txt
+          echo "count=$(wc -l < failed-runs.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          cat failed-runs.txt
+      - name: Delete failed runs
+        if: inputs.delete_failed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          deleted=0
+          while IFS= read -r run_id; do
+            [ -n "$run_id" ] || continue
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/$run_id"
+            echo "Deleted failed run $run_id"
+            deleted=$((deleted + 1))
+          done < failed-runs.txt
+          echo "Deleted $deleted failed workflow runs."
+      - name: Report dry run
+        if: ${{ !inputs.delete_failed }}
+        run: echo "Found ${{ steps.failed.outputs.count }} failed runs; none were deleted."

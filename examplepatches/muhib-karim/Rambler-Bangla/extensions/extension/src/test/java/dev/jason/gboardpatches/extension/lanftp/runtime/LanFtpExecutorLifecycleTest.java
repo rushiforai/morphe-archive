@@ -1,16 +1,11 @@
 package dev.jason.gboardpatches.extension.lanftp.runtime;
 
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 
-import org.apache.ftpserver.impl.DefaultFtpServerContext;
-import org.apache.mina.core.session.DummySession;
-import org.apache.mina.core.session.IoEvent;
-import org.apache.mina.core.session.IoEventType;
-import org.apache.mina.core.session.IoSession;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -26,32 +21,27 @@ public final class LanFtpExecutorLifecycleTest {
     }
 
     private void assertShutdownCannotMissAWorker(boolean immediate) throws Exception {
-        ThreadPoolExecutor executor = new LanFtpBoundedServerContext(
-                new DefaultFtpServerContext(), 4, 64, 4).getThreadPoolExecutor();
         CountDownLatch accepted = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         CountDownLatch stopping = new CountDownLatch(1);
         AtomicReference<Throwable> failure = new AtomicReference<>();
-        IoEvent event = new IoEvent(IoEventType.MESSAGE_RECEIVED, new DummySession(), null) {
-            @Override public IoSession getSession() {
-                accepted.countDown();
-                try {
-                    if (!release.await(5, TimeUnit.SECONDS)) {
-                        throw new AssertionError("Submission gate timed out");
-                    }
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    throw new AssertionError(interrupted);
+        ThreadFactory gatingFactory = runnable -> {
+            accepted.countDown();
+            try {
+                if (!release.await(5, TimeUnit.SECONDS)) {
+                    throw new AssertionError("Submission gate timed out");
                 }
-                return super.getSession();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(interrupted);
             }
-
-            @Override public void run() {
-                // Only event admission and worker lifetime matter in this reproduction.
-            }
+            Thread thread = new Thread(runnable, "ftp-worker-test");
+            thread.setDaemon(true);
+            return thread;
         };
+        LanFtpSessionExecutor executor = new LanFtpSessionExecutor(4, gatingFactory);
         Thread sender = new Thread(() -> {
-            try { executor.execute(event); }
+            try { executor.execute(() -> { }); }
             catch (Throwable error) { failure.compareAndSet(null, error); }
         }, "ftp-submit-test");
         Thread stopper = new Thread(() -> {
@@ -86,9 +76,6 @@ public final class LanFtpExecutorLifecycleTest {
             release.countDown();
             sender.join(5_000);
             stopper.join(5_000);
-            // Retire a stranded baseline worker too, so a failing test cannot leak threads.
-            executor.setCorePoolSize(1);
-            executor.setCorePoolSize(0);
             executor.shutdownNow();
             executor.awaitTermination(5, TimeUnit.SECONDS);
         }

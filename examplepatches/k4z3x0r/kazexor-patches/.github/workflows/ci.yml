@@ -18,6 +18,7 @@ on:
       - 'patches-list.json'
       - 'patches-bundle.json'
       - 'scripts/**'
+      - 'tools/device-coordinator/**'
       - 'gradle/**'
       - '.nvmrc'
       - 'package.json'
@@ -70,18 +71,22 @@ jobs:
           python3 scripts/test_patch_health_report.py
           python3 scripts/support_center_gate.py --root . --strict
           python3 scripts/feature_gap_gate.py --root . --strict
+          python3 scripts/omega_deep_patch_audit.py --strict
           python3 scripts/verify_return_hooks_audit.py --root . --strict
           python3 scripts/bytecode_safety_gate.py --strict
           python3 scripts/test_bytecode_safety_gate.py
           python3 scripts/provenance_attribution_gate.py --root . --strict
           python3 scripts/test_provenance_attribution_gate.py
           python3 scripts/test_device_coordinator.py
+          python3 tools/device-coordinator/test_device_coordinator.py
           python3 scripts/test_crash_triage_engine.py
           python3 scripts/test_diagnostic_processor.py
+          python3 scripts/test_verify_apk_matrix.py
           python3 scripts/test_apk_device_smoke.py
           python3 scripts/test_workflow_dispatch_security.py
           python3 scripts/test_npm_security_gate.py
           python3 scripts/test_downstream_reuse_watch.py
+          python3 scripts/test_portfolio_report.py
       - name: Check compatibility watcher syntax
         run: node --check scripts/upstream_version_watch.mjs
       - name: Audit release tooling and publish machine-readable status

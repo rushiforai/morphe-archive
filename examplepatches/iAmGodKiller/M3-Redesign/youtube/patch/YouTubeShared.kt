@@ -26,11 +26,14 @@ internal const val EXTENSION_CLASS =
 internal const val TABLET_WATCH_EXTENSION_CLASS =
     "Lapp/morphe/extension/youtube/patches/fullscreen/YouTubeTabletWatchLayout;"
 
-internal const val SLEEP_TIMER_EXTENSION_CLASS =
-    "Lapp/morphe/extension/youtube/patches/fullscreen/YouTubeSleepTimerHelper;"
-
 internal const val UNIFIED_MENUS_EXTENSION_CLASS =
     "Lapp/morphe/extension/youtube/patches/fullscreen/YouTubeUnifiedMenusHelper;"
+
+internal const val PLAYER_ASPECT_RATIO_EXTENSION_CLASS =
+    "Lapp/morphe/extension/youtube/patches/fullscreen/YouTubePlayerAspectRatioHelper;"
+
+internal const val FULLSCREEN_LAYOUT_EXTENSION_CLASS =
+    "Lapp/morphe/extension/youtube/patches/fullscreen/YouTubeFullscreenLayoutHelper;"
 
 internal const val YOUTUBE_ADDON_SETTINGS_CLASS =
     "Lapp/morphe/extension/youtube/patches/fullscreen/YouTubeAddonSettings;"
@@ -61,6 +64,9 @@ internal const val YOUTUBE_ADDON_RESET_PREF_TAG =
 
 internal const val YOUTUBE_GLASS_BLUR_PREF_TAG =
     "app.morphe.extension.youtube.patches.fullscreen.YouTubeGlassBlurPreference"
+
+internal const val YOUTUBE_FULLSCREEN_LAYOUT_PREF_TAG =
+    "app.morphe.extension.youtube.patches.fullscreen.YouTubeFullscreenLayoutPreference"
 
 /**
  * YouTube compatibility targeting YouTube v21.49.127-SECONDARY and v21.49.124 alongside upstream Morphe targets.

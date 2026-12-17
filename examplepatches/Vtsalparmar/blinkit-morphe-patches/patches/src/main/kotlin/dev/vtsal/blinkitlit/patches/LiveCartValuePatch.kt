@@ -29,19 +29,19 @@ private const val BVIEW = "Lcom/blinkit/blink/elements/ui/atoms/text/BlinkitText
 private object V2Title : Fingerprint(definingClass = LEGACY + "cartStripV2/CartStripV2;",
     name = "setData", parameters = listOf(LEGACY + "cartStripV2/CartStripSnippetV2Data;"), returnType = "V")
 private object V3Title : Fingerprint(definingClass = LEGACY + "cartStripV3/CartStripV3;",
-    name = "x", parameters = emptyList(), returnType = "V")
+    name = "v", parameters = emptyList(), returnType = "V")
 private object V3Restore : Fingerprint(definingClass = LEGACY + "cartStripV3/CartStripV3;",
-    name = "u", parameters = emptyList(), returnType = "V")
+    name = "e", parameters = emptyList(), returnType = "V")
 private object ThreeDTitle : Fingerprint(definingClass = LEGACY + "cartStrip3D/CartStrip3D;",
     name = "v", parameters = emptyList(), returnType = "V")
-private object ComposeTitle : Fingerprint(definingClass = COMPOSE + "composable/n;",
+private object ComposeTitle : Fingerprint(definingClass = COMPOSE + "composable/a;",
     name = "G", parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
 private object ThreeDCount : Fingerprint(definingClass = LEGACY + "cartStrip3D/CartStrip3D;",
     name = "t", parameters = emptyList(), returnType = "V")
 private object V3Count : Fingerprint(definingClass = LEGACY + "cartStripV3/CartStripV3;",
-    name = "f", parameters = emptyList(), returnType = "V")
+    name = "t", parameters = emptyList(), returnType = "V")
 private object V3Update : Fingerprint(definingClass = LEGACY + "cartStripV3/CartStripV3;",
-    name = "z", parameters = listOf(LEGACY + "cartStripV3/CartStripUpdateData;"), returnType = "V")
+    name = "y", parameters = listOf(LEGACY + "cartStripV3/CartStripUpdateData;"), returnType = "V")
 private object CartChange : Fingerprint(
     definingClass = "Lcom/blinkit/quickdelivery/service/store/cart/modifiers/CartStateModifier;",
     name = "c", parameters = listOf("Ljava/util/LinkedHashMap;", "Lcom/blinkit/droidflux/interfaces/a;"),
@@ -55,8 +55,8 @@ val liveCartValue = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit Lit", packageName = "com.grofers.customerapp.lit",
         apkFileType = ApkFileType.APK, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.43.0",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180430), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.45.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
     dependsOn(inAppIconPicker)
     extendWith("extensions/extension.mpe")
     execute {
@@ -67,10 +67,10 @@ val liveCartValue = patch(
             Triple(V2Title.method, 39, listOf(10, 1)),
             Triple(ThreeDTitle.method, 11, listOf(6)),
             Triple(ThreeDCount.method, 4, listOf(0)),
-            Triple(V3Title.method, 37, listOf(1, 2)),
-            Triple(V3Restore.method, 5, listOf(0)),
-            Triple(V3Count.method, 7, listOf(1)),
-            Triple(V3Update.method, 12, listOf(8, 2))
+            Triple(V3Title.method, 42, listOf(14, 11)),
+            Triple(V3Restore.method, 35, listOf(7)),
+            Triple(V3Count.method, 39, listOf(2)),
+            Triple(V3Update.method, 37, listOf(7, 4))
         )
         binds.forEach { (m, regs, viewRegs) ->
             check(m.implementation?.registerCount == regs)
@@ -78,7 +78,7 @@ val liveCartValue = patch(
             val sites = code.withIndex().filter { (_, ins) ->
                 val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
                 ref?.returnType == "V" &&
-                    ((ref.definingClass == "Lcom/zomato/ui/atomiclib/utils/v0;" && ref.name == "C2" &&
+                    ((ref.definingClass == "Lcom/zomato/ui/atomiclib/utils/u0;" && ref.name == "C2" &&
                         ref.parameterTypes.firstOrNull()?.toString() == ZVIEW) ||
                      (ref.definingClass == "Lcom/blinkit/blink/elements/ui/atoms/text/b;" && ref.name == "j" &&
                         ref.parameterTypes.firstOrNull()?.toString() == BVIEW)) &&
@@ -101,28 +101,28 @@ val liveCartValue = patch(
                 m.addInstructions(site.index + 1, "invoke-static/range {v$viewReg .. v$viewReg}, $HELPER->bind(Landroid/view/View;)V")
             }
         }
-        // Lit's Compose renderer converges on the subtitle in v19.
+        // Lit's Compose renderer converges on the subtitle in v22.
         val render = ComposeTitle.method
         val compose = checkNotNull(render.implementation).instructions.toList()
-        check(render.accessFlags == 17 && render.implementation?.registerCount == 37)
+        check(render.accessFlags == 17 && render.implementation?.registerCount == 39)
         fun methodAt(index: Int) = (compose[index] as ReferenceInstruction).reference as MethodReference
-        val padding = compose[180] as FiveRegisterInstruction
-        check(padding.opcode == Opcode.INVOKE_STATIC && padding.registerC == 9 && padding.registerD == 5 &&
-            methodAt(180).definingClass == "Lcom/blinkit/blink/elements/compose/extensions/d;" &&
-            methodAt(180).name == "j" && compose[181].opcode == Opcode.MOVE_RESULT_OBJECT &&
-            (compose[181] as OneRegisterInstruction).registerA == 17)
-        val clip = compose[249] as FiveRegisterInstruction
-        check(clip.opcode == Opcode.INVOKE_STATIC && clip.registerC == 0 && clip.registerD == 10 &&
-            methodAt(249).definingClass == "Landroidx/compose/ui/draw/h;" && methodAt(249).name == "b")
-        val subtitle = (compose[451] as ReferenceInstruction).reference as FieldReference
-        check(compose[451].opcode == Opcode.IGET_BOOLEAN &&
-            subtitle.definingClass == COMPOSE + "composable/n;" && subtitle.name == "g" && subtitle.type == "Z")
-        render.addInstructions(452, """
-            invoke-static/range {v19 .. v19}, $HELPER->composeSubtitle(Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v19
-            check-cast v19, $TEXT
+        val padding = compose[183] as FiveRegisterInstruction
+        check(padding.opcode == Opcode.INVOKE_STATIC && padding.registerC == 4 && padding.registerD == 3 &&
+            methodAt(183).definingClass == "Lcom/blinkit/blink/elements/compose/extensions/e;" &&
+            methodAt(183).name == "j" && compose[184].opcode == Opcode.MOVE_RESULT_OBJECT &&
+            (compose[184] as OneRegisterInstruction).registerA == 17)
+        val clip = compose[252] as FiveRegisterInstruction
+        check(clip.opcode == Opcode.INVOKE_STATIC && clip.registerC == 3 && clip.registerD == 8 &&
+            methodAt(252).definingClass == "Landroidx/compose/ui/draw/h;" && methodAt(252).name == "b")
+        val subtitle = (compose[444] as ReferenceInstruction).reference as FieldReference
+        check(compose[444].opcode == Opcode.IGET_BOOLEAN &&
+            subtitle.definingClass == COMPOSE + "composable/a;" && subtitle.name == "g" && subtitle.type == "Z")
+        render.addInstructions(445, """
+            invoke-static/range {v22 .. v22}, $HELPER->composeSubtitle(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v22
+            check-cast v22, $TEXT
         """.trimIndent())
-        render.addInstructions(182, """
+        render.addInstructions(185, """
             invoke-static/range {v17 .. v17}, Ldev/vtsal/blinkitlit/extension/CartPillGlow;->composeOuterModifier(Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object v17
             check-cast v17, Landroidx/compose/ui/n;

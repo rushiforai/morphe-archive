@@ -1,0 +1,44 @@
+{
+  "classification": "Active Baseline",
+  "slug": "spotify",
+  "appName": "Spotify",
+  "packageName": "com.spotify.music",
+  "versionName": "9.2.8.2987",
+  "versionCode": 149442989,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+  "splitCount": 3,
+  "totalDexCount": 14,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "CN=Spotify, OU=Android, O=Spotify, L=Stockholm, ST=Stockholm, C=SE",
+      "sha256": "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd",
+      "sha1": "d6a6dced4a85f24204bf9505ccc1fce114cadb32"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 113986,
+    "methods": 528891,
+    "fields": 431545,
+    "strings": 7147,
+    "resources": 26312,
+    "xrefs": 114,
+    "native_libs": 12,
+    "entry_points": 177,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.8763,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

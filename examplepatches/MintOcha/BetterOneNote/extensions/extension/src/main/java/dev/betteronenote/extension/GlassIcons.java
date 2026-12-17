@@ -40,11 +40,7 @@ public final class GlassIcons {
         NEW_PAGE,
         SHARE_TEXT,
         CHEVRON_UP,
-        CHEVRON_DOWN,
-        SYNC_OK,
-        SYNC_PENDING,
-        SYNC_ACTIVE,
-        SYNC_ERROR
+        CHEVRON_DOWN
     }
 
     private GlassIcons() {}
@@ -393,75 +389,9 @@ public final class GlassIcons {
                     c.drawPath(p, stroke);
                     break;
                 }
-                case SYNC_OK: {
-                    // Clean cloud silhouette with emerald green checkmark inside (stationary)
-                    drawCloudPath(c, s, stroke);
-                    Paint check = new Paint(stroke);
-                    check.setColor(darkMode ? 0xFF34C759 : 0xFF248A3D);
-                    check.setStrokeWidth(s * 0.095f);
-                    Path ck = new Path();
-                    ck.moveTo(s * 0.36f, s * 0.58f);
-                    ck.lineTo(s * 0.47f, s * 0.69f);
-                    ck.lineTo(s * 0.66f, s * 0.47f);
-                    c.drawPath(ck, check);
-                    break;
-                }
-                case SYNC_PENDING: {
-                    // Clean cloud silhouette with warm amber upload arrow (unsynced local edits)
-                    drawCloudPath(c, s, stroke);
-                    Paint amber = new Paint(stroke);
-                    amber.setColor(darkMode ? 0xFFFFB340 : 0xFFD97706);
-                    amber.setStrokeWidth(s * 0.095f);
-                    c.drawLine(s * 0.50f, s * 0.70f, s * 0.50f, s * 0.45f, amber);
-                    c.drawLine(s * 0.39f, s * 0.55f, s * 0.50f, s * 0.44f, amber);
-                    c.drawLine(s * 0.61f, s * 0.55f, s * 0.50f, s * 0.44f, amber);
-                    break;
-                }
-                case SYNC_ACTIVE: {
-                    // Clean dual circular arrows (designed to rotate smoothly while syncing!)
-                    Paint active = new Paint(stroke);
-                    active.setColor(accentColor);
-                    active.setStrokeWidth(s * 0.09f);
-                    RectF arc = new RectF(s * 0.18f, s * 0.18f, s * 0.82f, s * 0.82f);
-                    c.drawArc(arc, -70f, 130f, false, active);
-                    c.drawArc(arc, 110f, 130f, false, active);
-                    // Top-right arrowhead
-                    c.drawLine(s * 0.78f, s * 0.24f, s * 0.82f, s * 0.40f, active);
-                    c.drawLine(s * 0.78f, s * 0.24f, s * 0.64f, s * 0.31f, active);
-                    // Bottom-left arrowhead
-                    c.drawLine(s * 0.22f, s * 0.76f, s * 0.18f, s * 0.60f, active);
-                    c.drawLine(s * 0.22f, s * 0.76f, s * 0.36f, s * 0.69f, active);
-                    break;
-                }
-                case SYNC_ERROR: {
-                    // Clean cloud silhouette with warm coral/amber exclamation badge
-                    drawCloudPath(c, s, stroke);
-                    Paint warn = new Paint(stroke);
-                    warn.setColor(0xFFFF6B57);
-                    warn.setStrokeWidth(s * 0.095f);
-                    c.drawLine(s * 0.50f, s * 0.44f, s * 0.50f, s * 0.60f, warn);
-                    Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    dot.setColor(0xFFFF6B57);
-                    c.drawCircle(s * 0.50f, s * 0.70f, s * 0.048f, dot);
-                    break;
-                }
             }
 
             c.restore();
-        }
-
-        private static void drawCloudPath(Canvas c, float s, Paint stroke) {
-            Path cloud = new Path();
-            cloud.moveTo(s * 0.28f, s * 0.78f);
-            cloud.lineTo(s * 0.74f, s * 0.78f);
-            cloud.cubicTo(s * 0.86f, s * 0.78f, s * 0.90f, s * 0.65f, s * 0.86f, s * 0.55f);
-            cloud.cubicTo(s * 0.84f, s * 0.47f, s * 0.76f, s * 0.44f, s * 0.70f, s * 0.44f);
-            cloud.cubicTo(s * 0.68f, s * 0.28f, s * 0.54f, s * 0.20f, s * 0.42f, s * 0.24f);
-            cloud.cubicTo(s * 0.31f, s * 0.28f, s * 0.27f, s * 0.38f, s * 0.27f, s * 0.46f);
-            cloud.cubicTo(s * 0.16f, s * 0.47f, s * 0.11f, s * 0.56f, s * 0.13f, s * 0.66f);
-            cloud.cubicTo(s * 0.15f, s * 0.74f, s * 0.21f, s * 0.78f, s * 0.28f, s * 0.78f);
-            cloud.close();
-            c.drawPath(cloud, stroke);
         }
 
         @Override public void setAlpha(int alpha) {}

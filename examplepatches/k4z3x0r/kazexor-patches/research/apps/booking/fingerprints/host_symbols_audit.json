@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.booking",
+  "baselineVersion": "71.8",
+  "baselineSha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
+  "totalPatchFiles": 3,
+  "matchedReferencedClasses": 7,
+  "totalReferencedClasses": 7,
+  "missingUniqueClasses": []
+}

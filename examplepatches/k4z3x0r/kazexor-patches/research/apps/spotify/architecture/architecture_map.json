@@ -1,0 +1,125 @@
+{
+  "slug": "spotify",
+  "appName": "Spotify",
+  "packageName": "com.spotify.music",
+  "versionName": "9.2.8.2987",
+  "versionCode": 149442989,
+  "sha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+  "applicationClass": "com.spotify.music.SpotifyApplication",
+  "launchableActivity": null,
+  "obfuscationRatio": 0.8763,
+  "topPackages": [
+    {
+      "package": "p",
+      "classCount": 98775
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 1347
+    },
+    {
+      "package": "io.reactivex.rxjava3",
+      "classCount": 1225
+    },
+    {
+      "package": "com.spotify.campfire",
+      "classCount": 763
+    },
+    {
+      "package": "com.spotify.messaging",
+      "classCount": 731
+    },
+    {
+      "package": "com.fasterxml.jackson",
+      "classCount": 352
+    },
+    {
+      "package": "androidx.car.app",
+      "classCount": 313
+    },
+    {
+      "package": "app.rive.runtime",
+      "classCount": 295
+    },
+    {
+      "package": "com.spotify.player",
+      "classCount": 277
+    },
+    {
+      "package": "com.spotify.wrapped",
+      "classCount": 260
+    },
+    {
+      "package": "com.spotify.extendedmetadata",
+      "classCount": 255
+    },
+    {
+      "package": "app.rive.core",
+      "classCount": 231
+    },
+    {
+      "package": "com.google.gson",
+      "classCount": 195
+    },
+    {
+      "package": "com.spotify.playlist",
+      "classCount": 194
+    },
+    {
+      "package": "com.spotify.playlist4",
+      "classCount": 184
+    },
+    {
+      "package": "com.spotify.mobius",
+      "classCount": 183
+    },
+    {
+      "package": "com.spotify.checkout",
+      "classCount": 182
+    },
+    {
+      "package": "app.rive",
+      "classCount": 179
+    },
+    {
+      "package": "com.spotify.messages",
+      "classCount": 179
+    },
+    {
+      "package": "com.spotify.watchfeed",
+      "classCount": 159
+    },
+    {
+      "package": "androidx.media3.session",
+      "classCount": 146
+    },
+    {
+      "package": "com.spotify.kidsview",
+      "classCount": 130
+    },
+    {
+      "package": "com.spotify.payment",
+      "classCount": 126
+    },
+    {
+      "package": "com.spotify.connectivity",
+      "classCount": 122
+    },
+    {
+      "package": "com.spotify.widgets",
+      "classCount": 111
+    }
+  ],
+  "counts": {
+    "classes": 113986,
+    "methods": 528891,
+    "fields": 431545,
+    "strings": 7147,
+    "resources": 26312,
+    "xrefs": 114,
+    "native_libs": 12,
+    "entry_points": 177,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

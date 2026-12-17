@@ -1,0 +1,47 @@
+{
+  "packageName": "com.tinder",
+  "versionName": "17.47.0",
+  "versionCode": 17470025,
+  "sha256": "264b4d8503c8f6c3b02859362c888300451f9223f802b022b37e017adb2d5be0",
+  "totalPatchFiles": 3,
+  "totalReferencedClasses": 5,
+  "matchedReferencedClasses": 5,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/tinder/shared/TinderConstants.kt",
+      "patchNames": [
+        "Tinder"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/tinder/shared/TinderHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 4,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/tinder/TinderPatches.kt",
+      "patchNames": [
+        "Tinder Command Hub & Declutter Suite",
+        "Tinder Privacy, Telemetry & Ad Shield",
+        "Tinder Media, Browser & Power Tools",
+        "Tinder OLED Display & Hardware Studio",
+        "Tinder Side-by-Side Clone Package",
+        "Tinder Custom App Label & Update Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

@@ -23,6 +23,10 @@ internal object FbLiteConstants {
     const val SETTINGS_ACTIVITY_CLASS = "app.zaxor.extension.fblite.FbLiteSettingsActivity"
     const val APP_SHELL_TYPE = "Lcom/facebook/lite/ClientApplicationSplittedShell;"
     const val COMPONENT_FACTORY_TYPE = "Lcom/facebook/lite/splitdex/StartupAppComponentFactory;"
+    const val CLASS_TRACING_LOGGER_FBLITE_TYPE =
+        "Lcom/facebook/common/dextricks/classtracing/logger/ClassTracingLoggerFbLite;"
+    const val CLASS_COVERAGE_LOGGER_TYPE =
+        "Lcom/facebook/common/dextricks/coverage/logger/ClassCoverageLogger;"
 
     const val CATEGORY_SETTINGS = "00 · Core Settings Hub"
     const val CATEGORY_PRIVACY = "01 · Privacy & Ghost Mode"

@@ -12,8 +12,8 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-private const val CELL_RIGHTS = "LlIllIIIIIlllIII;"
-private const val TRACK_RIGHTS = "LlIllIlIIllIIIll;"
+private const val CELL_RIGHTS = "LlIIlIlllIlIlI;"
+private const val TRACK_RIGHTS = "LIIIllIlIIlIIIlI;"
 private const val CELL_DISPLAY_RIGHTS = "morpheTrackCellDisplayRights"
 
 private fun cellDisplayRights(): MutableMethod {
@@ -28,11 +28,11 @@ private fun cellDisplayRights(): MutableMethod {
     method.addInstructionsWithLabels(
         0,
         """
-            iget-object v0, p0, LlIllIIIIIlllIII;->lIIlllIllIll:$TRACK_RIGHTS
-            sget-object v1, LlIllIlIIllIIIll;->IlIIllllllIIIl:$TRACK_RIGHTS
+            iget-object v0, p0, LlIIlIlllIlIlI;->IlllIlIllIIIlIII:$TRACK_RIGHTS
+            sget-object v1, LIIIllIlIIlIIIlI;->IIlIIlllllllIIll:$TRACK_RIGHTS
             if-ne v0, v1, :keep_rights
-            iget-boolean v0, p0, LlIllIIIIIlllIII;->lIIIIIlIllIIlIll:Z
-            sget-object v1, LlIllIlIIllIIIll;->llllIIIIlIIIlI:$TRACK_RIGHTS
+            iget-boolean v0, p0, LlIIlIlllIlIlI;->IllllIlIIlIllIll:Z
+            sget-object v1, LIIIllIlIIlIIIlI;->IIIIIIllIlIlIlI:$TRACK_RIGHTS
             new-instance v2, $CELL_RIGHTS
             invoke-direct {v2, v0, v1}, $CELL_RIGHTS-><init>(Z$TRACK_RIGHTS)V
             return-object v2
@@ -53,7 +53,7 @@ internal val trackCellDisplayRightsPatch = patch {
 internal fun MutableMethod.showSelectableTrackCell(bind: Int) {
     val formatter = checkNotNull(implementation).instructions[bind] as RegisterRangeInstruction
     check(formatter.registerCount == 9 && (formatter as ReferenceInstruction).reference.toString().startsWith(
-        "LIIIlllIlllIIlII;->IllIIlllllllllI(LIIIIllllIIIll;",
+        "LIlIlllIIlIllIlll;->IIllllIIllIIlll(LIIlIlIllIIlIII;",
     ))
     val rights = formatter.startRegister + 6
     addInstructionsWithLabels(
@@ -70,10 +70,10 @@ internal fun MutableMethod.showSelectableTrackCellsBeforeMapping(expectedCount: 
     val formatters = instructions.indices.filter { index ->
         instructions[index].opcode == Opcode.INVOKE_STATIC_RANGE &&
             (instructions[index] as ReferenceInstruction).reference.toString().startsWith(
-                "LIIIlllIlllIIlII;->IllIIlllllllllI(LIIIIllllIIIll;",
+                "LIlIlllIIlIllIlll;->IIllllIIllIIlll(LIIlIlIllIIlIII;",
             ) &&
             (instructions.getOrNull(index + 2) as? ReferenceInstruction)?.reference.toString() ==
-                "LIlIlIllllIIllllI;->llIllIIlIlI(LIIIlIlllIIlIIIl;)LIlIIIIIlIllllllI;"
+                "LIIllllIIllIIIIII;->IIIlIIIIllIIlIl(LIllllIIIIllllIl;)LIIIlIlIlIIlIllII;"
     }
     check(formatters.size == expectedCount)
     formatters.asReversed().forEach { showSelectableTrackCell(it) }

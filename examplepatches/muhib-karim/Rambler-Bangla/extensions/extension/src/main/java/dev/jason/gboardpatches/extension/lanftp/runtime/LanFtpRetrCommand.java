@@ -4,19 +4,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.SocketException;
 
-import org.apache.ftpserver.command.AbstractCommand;
-import org.apache.ftpserver.ftplet.DataConnection;
-import org.apache.ftpserver.ftplet.DataType;
-import org.apache.ftpserver.ftplet.FtpException;
-import org.apache.ftpserver.ftplet.FtpFile;
-import org.apache.ftpserver.ftplet.FtpRequest;
-import org.apache.ftpserver.impl.FtpIoSession;
-import org.apache.ftpserver.impl.FtpServerContext;
-
+import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpTransferCoordinator.TransferReply;
+import dev.jason.gboardpatches.extension.lanftp.runtime.fs.FtpFile;
 import dev.jason.gboardpatches.extension.lanftp.runtime.fs.LanFtpFile;
 
 /** Binary RETR with long-offset seek and throttled in-flight byte publication. */
-final class LanFtpRetrCommand extends AbstractCommand {
+final class LanFtpRetrCommand implements LanFtpCommand {
     private final LanFtpTransferCoordinator transfers;
 
     LanFtpRetrCommand(LanFtpTransferCoordinator transfers) {
@@ -24,10 +17,8 @@ final class LanFtpRetrCommand extends AbstractCommand {
     }
 
     @Override
-    public void execute(FtpIoSession session, FtpServerContext context, FtpRequest request)
-            throws IOException, FtpException {
+    public void execute(LanFtpSession session, String requestedPath) {
         long offset = session.getFileOffset();
-        String requestedPath = request.getArgument();
         boolean handedOff = false;
         try {
             if (requestedPath == null || requestedPath.isBlank()) {
@@ -62,7 +53,7 @@ final class LanFtpRetrCommand extends AbstractCommand {
                 return;
             }
 
-            DataConnection dataConnection =
+            LanFtpDataConnection dataConnection =
                     LanFtpDataCommandSupport.openPassiveConnection(session, "RETR");
             if (dataConnection == null) {
                 return;
@@ -70,6 +61,7 @@ final class LanFtpRetrCommand extends AbstractCommand {
             if (!transfers.submit(session, "RETR", requestedPath, "download",
                     file.getSize() - offset,
                     () -> transfer(session, file, dataConnection, offset))) {
+                dataConnection.close();
                 LanFtpDataCommandSupport.reply(
                         session, 450, "Too many active LAN FTP transfers; retry later.");
                 return;
@@ -82,28 +74,24 @@ final class LanFtpRetrCommand extends AbstractCommand {
         }
     }
 
-    private void transfer(FtpIoSession session, FtpFile file,
-            DataConnection dataConnection, long offset) {
+    private TransferReply transfer(LanFtpSession session, FtpFile file,
+            LanFtpDataConnection dataConnection, long offset) {
         try {
             long transferred;
-            session.setDataType(DataType.BINARY);
             try (InputStream input = LanFtpTransferProgress.input(
                     session, file.createInputStream(offset))) {
-                transferred = dataConnection.transferToClient(session.getFtpletSession(), input);
+                transferred = dataConnection.transferToClient(input);
             }
-            session.setAttribute(LanFtpSessionInfo.ATTRIBUTE_BYTES, transferred);
-            LanFtpDataCommandSupport.reply(
-                    session, 226, "Transfer complete (" + transferred + " bytes).");
+            session.publishTransferredBytes(transferred);
+            return new TransferReply(226, "Transfer complete (" + transferred + " bytes).");
         } catch (SocketException exception) {
-            LanFtpDataCommandSupport.reply(
-                    session, 426, "Data connection closed during download.");
+            return new TransferReply(426, "Data connection closed during download.");
         } catch (IOException exception) {
             int code = transfers.isCancellationRequested(session) ? 426 : 551;
-            LanFtpDataCommandSupport.reply(
-                    session, code, "Download failed: "
-                            + LanFtpDataCommandSupport.safeReason(exception));
-        } finally {
-            LanFtpDataCommandSupport.finish(session);
+            return new TransferReply(code, "Download failed: "
+                    + LanFtpDataCommandSupport.safeReason(exception));
+        } catch (Throwable throwable) {
+            return new TransferReply(451, "Download failed safely.");
         }
     }
 }

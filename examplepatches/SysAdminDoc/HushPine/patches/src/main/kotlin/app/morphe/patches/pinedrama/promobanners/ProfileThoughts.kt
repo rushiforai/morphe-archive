@@ -155,7 +155,7 @@ internal fun MutableMethod.hideThoughtBubble(store: ThoughtBubbleStore) = addIns
  * whether the bubble shows, becomes false before anything reads it, so the spacer above the
  * picture stays closed and the header keeps its place. That argument is p3 in both of the
  * callback's shapes. The question lands in v0, a local here (the lambda's own invoke has six,
- * 48.2.3's group body seventeen), and requireLocals checks that before anything is written.
+ * 48.2.4's group body seventeen), and requireLocals checks that before anything is written.
  */
 internal fun MutableMethod.keepThoughtSpaceClosed(patch: String) {
     requireLocals(patch, 1)

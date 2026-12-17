@@ -203,7 +203,23 @@ public enum FacebookPatchFeature {
     COMMENT_PHISHING_LINK_GUARD("fb_comment_phishing_guard", "fb_comment_phishing_guard_on", true, Section.PRIVACY,
             "Chống link lừa đảo trong bình luận", "Facebook Comment & Live Link Phishing Shield",
             "Cảnh báo liên kết giả mạo trong phần bình luận bài viết & livestream.",
-            "Protects against suspicious shortened and Punycode scam URLs posted in comments.");
+            "Protects against suspicious shortened and Punycode scam URLs posted in comments."),
+    META_FAMILY_COEXISTENCE("fb_meta_family_coexistence", "fb_meta_family_coexistence_on", false, Section.SETUP,
+            "Tương thích cài cùng hệ sinh thái Meta", "Facebook Meta Family Coexistence",
+            "Đổi không gian tên quyền chữ ký dùng chung giúp cài Facebook đã ký lại cùng Messenger, Instagram và Threads không cần đổi tên gói.",
+            "Namespaces shared Meta signature permissions so re-signed Facebook installs alongside Messenger, Instagram, and Threads."),
+    VIVO_LAUNCHER_BADGE_SYNC("fb_vivo_launcher_badge_sync", "fb_vivo_launcher_badge_sync_on", false, Section.FEED,
+            "Đồng bộ & xóa chấm đỏ Vivo / iQOO", "Vivo & OEM Launcher Badge Sync",
+            "Đồng bộ và xóa số thông báo treo trên biểu tượng màn hình chính Vivo OriginOS, iQOO mà không làm mất thông báo trên thanh trạng thái.",
+            "Clears stale Vivo OriginOS, iQOO, and OEM launcher icon badge counts without dismissing system notifications."),
+    HD_MEDIA_REELS_SAVER("fb_hd_media_reels_saver", "fb_hd_media_reels_saver_on", false, Section.MEDIA_UX,
+            "Kho tải Video, Reels, Story & Ảnh HD", "HD Video, Reels, Story & Photo Saver",
+            "Bắt luồng CDN gốc từ Tigon giúp tải nhanh video, Reels, Story và ảnh độ phân giải cao về Thư viện máy.",
+            "Captures progressive HD video, Reels, Story, and original photo streams via Tigon for one-tap gallery downloads."),
+    LIVE_ICON_NATIVE_LABS("fb_live_icon_native_labs", "fb_live_icon_native_labs_on", false, Section.MEDIA_UX,
+            "Đổi 10 biểu tượng có sẵn & Chống chói HDR", "Built-In 10-Icon Studio & Anti-HDR Eye Shield",
+            "Chuyển trực tiếp 10 biểu tượng Facebook có sẵn, mở phòng thí nghiệm MobileConfig/Tab ẩn và ép hiển thị SDR chống chói HDR ban đêm.",
+            "Unlocks live switching across 10 built-in LoginActivity icons, dormant native MobileConfig/Tab labs, and Force SDR anti-HDR protection.");
 
     public enum Section {
         PRIVACY("Quyền riêng tư & Bảo mật", "Privacy & Security"),
@@ -217,6 +233,12 @@ public enum FacebookPatchFeature {
         Section(String vi, String en) {
             this.vi = vi;
             this.en = en;
+        }
+
+        public String label(boolean viMode) {
+            return app.zaxor.aurora.AuroraI18n.localize(
+                    viMode ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                    en, vi);
         }
     }
 
@@ -242,10 +264,14 @@ public enum FacebookPatchFeature {
     }
 
     public String title(boolean vi) {
-        return vi ? titleVi : titleEn;
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                titleEn, titleVi);
     }
 
     public String description(boolean vi) {
-        return vi ? descVi : descEn;
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                descEn, descVi);
     }
 }

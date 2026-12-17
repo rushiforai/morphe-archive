@@ -3,8 +3,17 @@ package io.github.sabopura.violatv.ads;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.HttpURLConnection;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -16,32 +25,45 @@ import io.github.sabopura.violatv.core.Settings;
  * Feature A6. Twitch serves a live stream's playlist (where its ads are stitched in) from its usher server, as
  * seen from the viewer's country. While the switch is on, the players (Android and React Native, and their
  * preloads, which all fetch through IVS's network client) fetch a live stream's master playlist from the proxy
- * the viewer picked instead: one of [PRESETS] (the proxies Sabopura's stream proxy offers), or their own address.
+ * the viewer picked instead: one of [PRESETS] (automatically failing over across the healthy leading presets when
+ * the picked preset is down or also gets ads), or their own address.
  * An address may hold {channel} (only the channel's name goes to the proxy), {url} (Twitch's whole address, with
  * its playback token), or neither (the proxy's address stands in for Twitch's server, with the same path and
- * query). A proxy that can't be reached or answers with an error is left out for [DOWN_MILLIS], so the stream
- * plays from Twitch meanwhile.
+ * query). A proxy that can't be reached or answers with an error is left out for [DOWN_MILLIS], so another preset
+ * or Twitch serves the stream meanwhile.
  */
 public final class PlaylistProxy {
     private static final int FEATURE = Features.ADS_PLAYLIST_PROXY;
     static final long DOWN_MILLIS = 5 * 60_000;
     static final long UP_MILLIS = 60_000;
     static final int CHECK_MILLIS = 3_000;
+    static final String WHEN_ALWAYS = "always";
+    static final String CUSTOM = "custom";
+    static final String TWITCH_PLAYLIST_HOST = "playlist.ttvnw.net";
+    /** Number of leading presets in [PRESETS] tried as automatic fallbacks when any built-in preset is selected. */
+    static final int FALLBACK_PRESETS = 3;
+    private static final int KEPT_HOSTS = 32;
+    private static final int KEPT_ORIGINS = 32;
     /** What the presets ask for besides the channel, as Sabopura's stream proxy does. */
     static final String QUERY = "?allow_source=true&allow_audio_only=true&fast_bread=true&type=any&player=twitchweb";
-    /** Each preset's option value and address. Their hosts are the feature's destinations in the registry. */
+    /** Each preset's option value and address, healthy ad-free regions first. Their hosts are the feature's destinations in the registry. */
     static final String[][] PRESETS = {
+            {"luminous_asia", "https://as.luminous.dev/live/{channel}" + QUERY},
+            {"luminous_europe", "https://eu.luminous.dev/live/{channel}" + QUERY},
             {"perfprod_asia", "https://lb-as.cdn-perfprod.com/live/{channel}" + QUERY},
             {"perfprod_europe", "https://lb-eu.cdn-perfprod.com/live/{channel}" + QUERY},
             {"perfprod_north_america", "https://lb-na.cdn-perfprod.com/live/{channel}" + QUERY},
-            {"luminous_asia", "https://as.luminous.dev/live/{channel}" + QUERY},
-            {"luminous_europe", "https://eu.luminous.dev/live/{channel}" + QUERY},
     };
     static final Pattern USHER = Pattern.compile("^https://usher\\.ttvnw\\.net(/api/(?:v2/)?channel/hls/([^/?#.]+)\\.m3u8.*)$");
-    /** When the proxy was last found down (or up), on the wall clock, and which address that was. */
-    private static long downAt = -DOWN_MILLIS;
-    private static long upAt = -UP_MILLIS;
-    private static String checked;
+    /** Per-host monotonic timestamps of when each proxy host was last found down or up. */
+    private static final Map<String, Long> DOWN_AT = new HashMap<>();
+    private static final Map<String, Long> UP_AT = new HashMap<>();
+    /** Original usher master URLs for master requests rewritten at stream open ("always" mode), so A1 still guards them. */
+    static final Map<String, String> ORIGINS = Collections.synchronizedMap(new LinkedHashMap<String, String>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > KEPT_ORIGINS;
+        }
+    });
 
     private PlaylistProxy() {
     }
@@ -57,9 +79,16 @@ public final class PlaylistProxy {
             url = urlOf(request);
             read = true;
             // A channel the viewer supports (A8) plays from Twitch, with its ads.
-            if (!on() || url != null && Support.watches(StitchedAds.channelOf(url))) return url;
-            String proxied = proxied(url, address());
-            if (proxied != null && reachable(proxied, System.currentTimeMillis())) return proxied;
+            // With "Only during ads" while A1 works, normal opens stay on Twitch and A1 asks the proxy only during ads.
+            if (!on() || !atOpen() || url != null && Support.watches(StitchedAds.channelOf(url))) return url;
+            long now = StitchedAds.now();
+            for (String candidate : addresses()) {
+                String proxied = proxied(url, candidate);
+                if (proxied != null && reachable(proxied, now)) {
+                    ORIGINS.put(proxied, url);
+                    return proxied;
+                }
+            }
         } catch (Throwable error) {
             // Before [read] only the bridge ran, which throws nothing checked.
             if (!read && error instanceof Error) throw (Error) error;
@@ -67,6 +96,57 @@ public final class PlaylistProxy {
             Guard.failed(FEATURE, error);
         }
         return url;
+    }
+
+    /** Whether live streams open through the proxy from the start ("always", or when A1 is off and cannot switch mid-stream). */
+    static boolean atOpen() {
+        return WHEN_ALWAYS.equals(Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN)) || !StitchedAds.on();
+    }
+
+    /** Twitch's original usher master URL when [url] was rewritten by this proxy at open, else [url]. */
+    static String usherOf(String url) {
+        String origin = url == null ? null : ORIGINS.get(url);
+        return origin != null ? origin : url;
+    }
+
+    /**
+     * Ordered healthy proxied master playlist addresses to try during an ad break on [masterUrl], starting with the
+     * viewer's picked preset and failing over across the other healthy leading presets (skipping [openedUrl] if the
+     * stream already opened through that proxy in "always" mode). For a custom URL, only that custom URL is ever used.
+     */
+    static List<String> forBreakCandidates(String masterUrl, String openedUrl) {
+        try {
+            if (!on() || !StitchedAds.on() || atOpen() && openedUrl == null) return Collections.emptyList();
+            long now = StitchedAds.now();
+            List<String> out = new ArrayList<>(FALLBACK_PRESETS + 1);
+            for (String candidate : addresses()) {
+                String proxied = proxied(masterUrl, candidate);
+                if (proxied != null && !proxied.equals(openedUrl) && !down(proxied, now)) out.add(proxied);
+            }
+            return out;
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * [url], a media playlist address inside a proxy's master playlist ([masterUrl]), or null when it is not https
+     * without userinfo on Twitch's own playlist domain (no custom port) or, for a custom proxy, on [masterUrl]'s host.
+     */
+    static String variantUrl(String url, String masterUrl) {
+        if (url == null) return null;
+        try {
+            URI uri = new URI(url);
+            String host = uri.getHost();
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null || uri.getRawUserInfo() != null) return null;
+            String lower = host.toLowerCase(Locale.ROOT);
+            if ((lower.equals(TWITCH_PLAYLIST_HOST) || lower.endsWith("." + TWITCH_PLAYLIST_HOST)) && uri.getPort() == -1) return url;
+            return CUSTOM.equals(Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER))
+                    && masterUrl != null && hostOf(url).equalsIgnoreCase(hostOf(masterUrl)) ? url : null;
+        } catch (URISyntaxException invalid) {
+            return null;
+        }
     }
 
     /** The address of the proxy the viewer picked (for their own, its first https line), or null. */
@@ -80,6 +160,21 @@ public final class PlaylistProxy {
         return null;
     }
 
+    /** Ordered proxy templates to try: the viewer's choice first, plus healthy leading preset fallbacks (never for custom). */
+    static List<String> addresses() {
+        String first = address();
+        if (first == null) return Collections.emptyList();
+        List<String> list = new ArrayList<>(FALLBACK_PRESETS + 1);
+        list.add(first);
+        if (!CUSTOM.equals(Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER))) {
+            for (int i = 0; i < FALLBACK_PRESETS; i++) {
+                String preset = PRESETS[i][1];
+                if (!list.contains(preset)) list.add(preset);
+            }
+        }
+        return list;
+    }
+
     /** [url] through the proxy at [address], or null for anything but a live stream's master playlist. */
     static String proxied(String url, String address) throws UnsupportedEncodingException {
         if (url == null || address == null) return null;
@@ -91,21 +186,41 @@ public final class PlaylistProxy {
         return base + usher.group(1);
     }
 
-    /** Whether the proxy answers without an error, checked at most once every [UP_MILLIS] (and not again for [DOWN_MILLIS] when down). */
-    static synchronized boolean reachable(String proxied, long now) {
+    /** Whether the proxy at [proxied]'s host was found down within the last [DOWN_MILLIS]. */
+    static synchronized boolean down(String proxied, long now) {
+        Long at = DOWN_AT.get(hostOf(proxied));
+        return at != null && now - at < DOWN_MILLIS;
+    }
+
+    /** Records whether a fetch against [proxied] answered, so a dead proxy host rests for [DOWN_MILLIS] and a live one for [UP_MILLIS]. */
+    static synchronized void note(String proxied, boolean ok, long now) {
         String host = hostOf(proxied);
-        if (host.equals(checked)) {
-            if (now - downAt < DOWN_MILLIS) return false;
-            if (now - upAt < UP_MILLIS) return true;
+        if (DOWN_AT.size() + UP_AT.size() >= KEPT_HOSTS) {
+            DOWN_AT.clear();
+            UP_AT.clear();
         }
-        checked = host;
-        if (answers(proxied)) {
-            upAt = now;
-            downAt = -DOWN_MILLIS;
-            return true;
+        if (ok) {
+            UP_AT.put(host, now);
+            DOWN_AT.remove(host);
+        } else {
+            DOWN_AT.put(host, now);
+            UP_AT.remove(host);
         }
-        downAt = now;
-        return false;
+    }
+
+    static synchronized Boolean cachedReachable(String proxied, long now) {
+        if (down(proxied, now)) return Boolean.FALSE;
+        Long up = UP_AT.get(hostOf(proxied));
+        return up != null && now - up < UP_MILLIS ? Boolean.TRUE : null;
+    }
+
+    /** Whether the proxy answers without an error, checked at most once every [UP_MILLIS] (and not again for [DOWN_MILLIS] when down). */
+    static boolean reachable(String proxied, long now) {
+        Boolean cached = cachedReachable(proxied, now);
+        if (cached != null) return cached;
+        boolean ok = answers(proxied);
+        note(proxied, ok, now);
+        return ok;
     }
 
     static String hostOf(String url) {

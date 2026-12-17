@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -29,6 +30,8 @@ import io.github.joancomasfdz.patches.shared.Constants.COMPATIBILITY_BACONREADER
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
     "$EXTENSION_PACKAGE/embedcommentimages/EmbedCommentImagesPatch;"
+private const val GALLERY_LONG_PRESS_CLASS_DESCRIPTOR =
+    "$EXTENSION_PACKAGE/embedcommentimages/GalleryLongPress;"
 
 /**
  * The views the images and videos are shown in are made in code: these ids, added to the app's ids, name them, a GIF's
@@ -149,6 +152,22 @@ val embedCommentImagesPatch = bytecodePatch(
         // Image, GIF and video posts show their text under the media, in a scroll that leaves the media most of the
         // height.
         PostMediaHandlerConstructorFingerprint.embedAfterSetText()
+
+        // A Reddit gallery's and an Imgur album's long press, which offers to download what they show, follows "Long
+        // press to download", and a pinch to zoom is no long press.
+        listOf(
+            RedditGalleryViewerHandleCurrentItemSavingFingerprint,
+            ImgurGalleryViewerHandleCurrentItemSavingFingerprint,
+        ).forEach { fingerprint ->
+            val index = fingerprint.instructionMatches.first().index
+            val call = fingerprint.method.getInstruction<FiveRegisterInstruction>(index)
+            fingerprint.method.replaceInstruction(
+                index,
+                "invoke-static { v${call.registerC}, v${call.registerD} }, " +
+                    "$GALLERY_LONG_PRESS_CLASS_DESCRIPTOR->setOnLongClickListener(" +
+                    "Landroid/view/View;Landroid/view/View\$OnLongClickListener;)V",
+            )
+        }
     }
 }
 

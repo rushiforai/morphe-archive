@@ -14,6 +14,7 @@ package app.zaxor.patches.duolingo
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
+import app.zaxor.patches.duolingo.shared.DuolingoConstants.CATEGORY_DECLUTTER
 import app.zaxor.patches.duolingo.shared.DuolingoConstants.CATEGORY_PRIVACY
 import app.zaxor.patches.duolingo.shared.DuolingoConstants.CATEGORY_SETTINGS
 import app.zaxor.patches.duolingo.shared.DuolingoConstants.CATEGORY_SETUP
@@ -26,7 +27,12 @@ import app.zaxor.patches.duolingo.shared.DuolingoConstants.SETTINGS_ACTIVITY_CLA
 import app.zaxor.patches.duolingo.shared.DuolingoFeatureId
 import app.zaxor.patches.duolingo.shared.ensureDuolingoAdActivityHook
 import app.zaxor.patches.duolingo.shared.ensureDuolingoAppCreateHook
+import app.zaxor.patches.duolingo.shared.ensureDuolingoLeagueAndVideoCallHook
+import app.zaxor.patches.duolingo.shared.ensureDuolingoLearnerErgonomicsHook
+import app.zaxor.patches.duolingo.shared.ensureDuolingoProgressBarHook
+import app.zaxor.patches.duolingo.shared.ensureDuolingoRampUpAndSessionEndHook
 import app.zaxor.patches.duolingo.shared.ensureDuolingoSdkTelemetryAndAdShieldHook
+import app.zaxor.patches.duolingo.shared.ensureDuolingoStaticIconAndScreenshotShieldHook
 import app.zaxor.patches.duolingo.shared.markDuolingoFeatureApplied
 import org.w3c.dom.Element
 
@@ -139,12 +145,12 @@ val dlMediaPowerToolsSuitePatch = bytecodePatch(
     }
 }
 
-// ── 4 / 6 · OLED Display & Hardware Studio ───────────────────────────────────
+// ── 4 / 8 · OLED Display & Hardware Studio ───────────────────────────────────
 
 @Suppress("unused")
 val dlOledHardwareStudioPatch = bytecodePatch(
     name = "Duolingo OLED Display & Hardware Studio",
-    description = "Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting.",
+    description = "Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and Double-Back Exit controls inside k4z3x0r Setting.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY)
@@ -161,6 +167,134 @@ val dlOledHardwareStudioPatch = bytecodePatch(
         markDuolingoFeatureApplied(DuolingoFeatureId.COMPACT_SMALL_SCREEN_CARDS)
         markDuolingoFeatureApplied(DuolingoFeatureId.GUIDEBOOK_SCREEN_AWAKE)
         markDuolingoFeatureApplied(DuolingoFeatureId.NIGHT_STUDY_OLED_SYNC)
+    }
+}
+
+// ── 5 / 8 · Multi-Network Ad, Promo Interstitial & Update-Wall Shield ────────
+
+@Suppress("unused")
+val dlMultiNetworkAdAndPromoShieldPatch = bytecodePatch(
+    name = "Duolingo Multi-Network Ad & Promo Interstitial Shield",
+    description = "Cleanly dismisses post-lesson commercial ad Activities across Pangle, AdMob, IronSource, Moloco, and Meta Audience Network plus unprompted PlusPromoVideoActivity upsell interstitials, SentryAndroid session replay, and forced update walls (zero Super/Max/Hearts entitlement spoofing).",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_PRIVACY)
+    dependsOn(dlCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureDuolingoAdActivityHook()
+        ensureDuolingoSdkTelemetryAndAdShieldHook()
+        markDuolingoFeatureApplied(DuolingoFeatureId.SILENCE_POST_LESSON_ADS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.HIDE_SUPER_MAX_PROMOS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.UPDATE_WALL_SILENCER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.PANGLE_AD_BLOCKER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.POST_LESSON_NAG_HIDER)
+    }
+}
+
+// ── 6 / 8 · Script Magnifier, Audio Clarity Booster & Pomodoro Focus Studio ──
+
+@Suppress("unused")
+val dlLearnerErgonomicsStudioPatch = bytecodePatch(
+    name = "Duolingo Script Magnifier, Audio Booster & Pomodoro Studio",
+    description = "Adds per-lesson CJK/Arabic/Devanagari script magnification (100%–145%) on SessionActivity, Rive/Lottie mascot motion comfort tamer, ChallengeDisplaySettings keyboard typing toggle, LoudnessEnhancer listening speech clarity booster, and a live Pomodoro Study Focus Timer HUD.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(dlCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureDuolingoLearnerErgonomicsHook()
+        markDuolingoFeatureApplied(DuolingoFeatureId.REDUCE_MASCOT_ANIMATIONS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.LISTENING_CLARITY_BOOSTER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.HIGH_CONTRAST_SCRIPT_READER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.STUDY_POMODORO_TIMER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.AUTO_FOCUS_KEYBOARD_STUDY)
+        markDuolingoFeatureApplied(DuolingoFeatureId.REDUCE_CELEBRATION_LAG)
+    }
+}
+
+// ── 7 / 12 · Timed Ramp-Up & Session-End Studio ──────────────────────────────
+
+@Suppress("unused")
+val dlTimedRampUpAndSessionEndPatch = bytecodePatch(
+    name = "Duolingo Timed Ramp-Up & Session-End Studio",
+    description = "Extends Ramp-Up & Match Madness timers, enables instant Continue/action buttons on lesson-end screens, and skips non-essential post-lesson promo screens.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(dlCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureDuolingoRampUpAndSessionEndHook()
+        markDuolingoFeatureApplied(DuolingoFeatureId.UNLIMITED_RAMPUP_TIME)
+        markDuolingoFeatureApplied(DuolingoFeatureId.INSTANT_LESSON_END_BUTTONS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.SKIP_SESSION_END_SCREENS)
+    }
+}
+
+// ── 8 / 12 · Linear & Non-Rive Progress Bar ──────────────────────────────────
+
+@Suppress("unused")
+val dlLinearNonRiveProgressBarPatch = bytecodePatch(
+    name = "Duolingo Linear & Non-Rive Progress Bar",
+    description = "Replaces the Rive animated lesson progress bar with the lightweight Android bar, forces linear interpolation, and normalizes constant-speed progress transitions.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(dlCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureDuolingoProgressBarHook()
+        markDuolingoFeatureApplied(DuolingoFeatureId.DISABLE_RIVE_PROGRESS_BAR)
+        markDuolingoFeatureApplied(DuolingoFeatureId.LINEAR_LESSON_PROGRESS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.CONSTANT_SPEED_LESSON_PROGRESS)
+    }
+}
+
+// ── 9 / 12 · League & Video Call Declutter ───────────────────────────────────
+
+@Suppress("unused")
+val dlLeagueAndVideoCallDeclutterPatch = bytecodePatch(
+    name = "Duolingo League & Video Call Declutter",
+    description = "Hides Leagues/leaderboards, suppresses League notifications, and removes Video Call quests, path nodes, and Max video call promo interruptions.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_DECLUTTER)
+    dependsOn(dlCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureDuolingoLeagueAndVideoCallHook()
+        markDuolingoFeatureApplied(DuolingoFeatureId.REMOVE_LEAGUES)
+        markDuolingoFeatureApplied(DuolingoFeatureId.BLOCK_LEAGUES_NOTIFICATIONS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.HIDE_VIDEO_CALL_QUESTS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.REMOVE_VIDEO_CALL_PATH_NODES)
+        markDuolingoFeatureApplied(DuolingoFeatureId.REMOVE_VIDEO_CALLS)
+    }
+}
+
+// ── 10 / 12 · Static Icon, Debug & Screenshot Shield ─────────────────────────
+
+@Suppress("unused")
+val dlStaticIconDebugAndScreenshotPatch = bytecodePatch(
+    name = "Duolingo Static Icon, Debug & Screenshot Shield",
+    description = "Locks the launcher app icon against dynamic streak-guilt swaps, blocks Android 14+ screenshot detection callbacks, and unlocks Duolingo's internal Debug Menu launcher.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_PRIVACY)
+    dependsOn(dlCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureDuolingoStaticIconAndScreenshotShieldHook()
+        markDuolingoFeatureApplied(DuolingoFeatureId.DISABLE_DYNAMIC_APP_ICON)
+        markDuolingoFeatureApplied(DuolingoFeatureId.PREVENT_SCREENSHOT_DETECTION)
+        markDuolingoFeatureApplied(DuolingoFeatureId.ENABLE_DEBUG_MODE)
     }
 }
 

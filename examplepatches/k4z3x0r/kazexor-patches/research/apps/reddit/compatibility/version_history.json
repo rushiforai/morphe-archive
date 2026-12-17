@@ -1,0 +1,9 @@
+{
+  "packageName": "com.reddit.frontpage",
+  "activeBaseline": "2026.50.0",
+  "historicalVersions": [
+    "2026.49.0"
+  ],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/reddit/shared/RedditConstants.kt",
+  "livePatchCount": 6
+}

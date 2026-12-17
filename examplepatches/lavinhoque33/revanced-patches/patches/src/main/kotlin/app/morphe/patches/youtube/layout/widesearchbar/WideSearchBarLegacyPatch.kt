@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -51,16 +52,12 @@ import app.morphe.patches.youtube.general.toolbar.actionBarRingoConstructorFinge
 import app.morphe.patches.youtube.general.toolbar.actionBarRingoTextFingerprint
 import app.morphe.patches.youtube.general.toolbar.indexOfActionBarRingoBackgroundTabletInstruction
 import app.morphe.patches.youtube.general.toolbar.indexOfActionBarRingoTextTabletInstructions
-import app.morphe.patches.youtube.general.toolbar.setActionBarRingoFingerprint
-import app.morphe.patches.youtube.general.toolbar.youActionBarFingerprint
 import app.morphe.patches.youtube.utils.resourceid.actionBarRingoBackground
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.getContext
 import app.morphe.util.doRecursively
-import app.morphe.util.fingerprint.matchOrThrow
 import app.morphe.util.fingerprint.methodOrThrow
 import app.morphe.util.getWalkerMethod
 import app.morphe.util.indexOfFirstLiteralInstructionOrThrow
-import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -90,20 +87,6 @@ private fun MutableMethod.injectSearchBarHook(
         getInstruction<OneRegisterInstruction>(insertIndex).registerA,
         descriptor
     )
-
-context(_: BytecodePatchContext)
-internal fun applyYouTabWideSearchBar2031() {
-    YouActionBarViewFingerprint2031.apply {
-        val index = method.indexOfFirstInstructionReversedOrThrow(Opcode.IF_NEZ)
-        val register = method.getInstruction<OneRegisterInstruction>(index).registerA
-
-        method.injectSearchBarHook(
-            index,
-            register,
-            "enableWideSearchBarInYouTab"
-        )
-    }
-}
 
 /**
  * Applies the previous wide-search implementation required by YouTube versions below 20.31.
@@ -167,15 +150,6 @@ internal fun applyLegacyWideSearchBar() {
                     descriptor
                 )
             }
-        }
-    }
-
-    youActionBarFingerprint.matchOrThrow(setActionBarRingoFingerprint).let {
-        it.method.apply {
-            injectSearchBarHook(
-                it.instructionMatches.last().index,
-                "enableWideSearchBarInYouTab"
-            )
         }
     }
 

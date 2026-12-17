@@ -122,3 +122,51 @@ internal object PlayerListenerOnPlayerErrorFingerprint : Fingerprint(
         )
     )
 )
+
+internal object PlayerSetPlayWhenReadyFingerprint : Fingerprint(
+    definingClass = "Lq41;",
+    name = "P",
+    returnType = "V",
+    parameters = listOf("Z")
+)
+
+internal object ChannelOpenFingerprint : Fingerprint(
+    definingClass = "Ln43;",
+    name = "e",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Lvu1;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lc33;",
+            name = "b"
+        )
+    )
+)
+
+internal object M3uParserFingerprint : Fingerprint(
+    definingClass = "Lfh1;",
+    name = "j",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Lo43;",
+    parameters = listOf("Ljava/io/InputStream;", "Ljava/lang/String;", "Ljava/lang/String;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lt24;",
+            name = "L0"
+        )
+    )
+)
+
+internal object HttpDataSourceOpenConnectionFingerprint : Fingerprint(
+    definingClass = "Lso0;",
+    name = "w",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Ljava/net/HttpURLConnection;",
+    filters = listOf(
+        methodCall(
+            definingClass = "Ljava/net/HttpURLConnection;",
+            name = "setInstanceFollowRedirects"
+        )
+    )
+)

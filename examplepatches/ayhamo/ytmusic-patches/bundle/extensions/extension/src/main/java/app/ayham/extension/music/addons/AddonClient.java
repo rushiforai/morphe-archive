@@ -516,6 +516,9 @@ public final class AddonClient {
             head.contentRange = r.headers.get("content-range");
             head.contentLength = r.headers.get("content-length");
             return Pick.probeVerdict(head, tier, kbps, songSec, slackSec);
+        } catch (StreamManifest.Refused e) {
+            // a redirect refused (off https, onto this device): refused like the row's link (PC audit 2026-12-16)
+            return new Pick.Verdict(false, "redirect refused", null);
         } catch (IOException e) {
             return new Pick.Verdict(true, null, null);
         }

@@ -1,0 +1,47 @@
+{
+  "packageName": "com.booking",
+  "versionName": "71.8",
+  "versionCode": 32253,
+  "sha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
+  "totalPatchFiles": 3,
+  "totalReferencedClasses": 7,
+  "matchedReferencedClasses": 7,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/booking/BookingPatches.kt",
+      "patchNames": [
+        "Booking Command Hub & Declutter Suite",
+        "Booking Privacy, Telemetry & Ad Shield",
+        "Booking Media, Browser & Power Tools",
+        "Booking OLED Display & Hardware Studio",
+        "Booking Side-by-Side Clone Package",
+        "Booking Custom App Label & Update Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/booking/shared/BookingConstants.kt",
+      "patchNames": [
+        "Booking"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/booking/shared/BookingHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 6,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

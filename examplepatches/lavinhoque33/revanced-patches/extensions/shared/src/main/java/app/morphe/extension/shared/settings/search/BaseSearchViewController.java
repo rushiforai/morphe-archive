@@ -23,6 +23,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-12-02.
@@ -64,24 +65,31 @@ import app.morphe.extension.shared.settings.BaseActivityHook;
 
 import static app.morphe.extension.shared.utils.ResourceUtils.getDrawableIdentifier;
 import static app.morphe.extension.shared.utils.ResourceUtils.getIdIdentifier;
-import static app.morphe.extension.shared.utils.ResourceUtils.getMenuIdentifier;
+import static app.morphe.extension.shared.utils.ResourceUtils.getLayoutIdentifier;
 import static app.morphe.extension.shared.utils.ResourceUtils.getStringIdentifier;
 import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
-import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.IBinder;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -90,16 +98,18 @@ import android.widget.FrameLayout;
 import android.widget.ListView;
 import android.widget.SearchView;
 import android.widget.Toolbar;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.ColorInt;
+import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -112,6 +122,7 @@ import app.morphe.extension.shared.settings.preference.ColorPickerPreference;
 import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
 import app.morphe.extension.shared.settings.preference.NoTitlePreferenceCategory;
 import app.morphe.extension.shared.settings.preference.RvxSectionPreferenceCategory;
+import app.morphe.extension.shared.settings.preference.ToolbarPreferenceFragment;
 import app.morphe.extension.shared.ui.ShimmerTextView;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
@@ -124,13 +135,21 @@ import app.morphe.extension.shared.utils.Utils;
  */
 @SuppressWarnings("deprecation")
 public abstract class BaseSearchViewController {
-    protected SearchView searchView;
-    protected FrameLayout searchContainer;
+    protected final SearchView searchView;
+    private final EditText searchEditText;
+    private final Runnable showKeyboard = this::showKeyboardIfActive;
+    protected final FrameLayout searchContainer;
     protected FrameLayout overlayContainer;
     protected final Toolbar toolbar;
     protected final Activity activity;
-    protected final BasePreferenceFragment fragment;
-    protected final CharSequence originalTitle;
+    protected final ToolbarPreferenceFragment fragment;
+    private final Window window;
+    private final List<PreferenceScreen> pagePath;
+    @Nullable
+    private final Dialog pageDialog;
+    private int originalSoftInputMode;
+    @Nullable
+    private Object nativeBackCallback;
     protected BaseSearchResultsAdapter searchResultsAdapter;
     private ListView searchResultsListView;
     private ShimmerTextView searchStatusView;
@@ -141,7 +160,16 @@ public abstract class BaseSearchViewController {
     protected SearchHistoryManager searchHistoryManager;
     protected boolean isSearchActive;
     protected boolean isShowingSearchHistory;
-    private RvxSettingsSearchToolbar groupedToolbar;
+    private final SearchQueryPrivacy queryPrivacy = new SearchQueryPrivacy();
+    private final RvxSettingsSearchToolbar searchToolbar;
+    @Nullable
+    private final Drawable searchIcon;
+    private final AssistantQuerySession assistantQuery = new AssistantQuerySession();
+    @Nullable
+    private SearchAssistant searchAssistant;
+    @Nullable
+    private AiSearchIconDrawable assistantIcon;
+    private List<SearchAssistant.Row> assistantRows = List.of();
 
     protected static final int MAX_SEARCH_RESULTS = 50; // Maximum number of search results displayed.
     private static final String GENERAL_SETTINGS_KEY = "revanced_preference_screen_general";
@@ -149,12 +177,10 @@ public abstract class BaseSearchViewController {
 
     protected static final int ID_REVANCED_SEARCH_VIEW = getIdIdentifier("revanced_search_view");
     protected static final int ID_REVANCED_SEARCH_VIEW_CONTAINER = getIdIdentifier("revanced_search_view_container");
-    protected static final int ID_ACTION_SEARCH = getIdIdentifier("action_search");
     protected static final int ID_REVANCED_SETTINGS_FRAGMENTS = getIdIdentifier("revanced_settings_fragments");
     public static final int DRAWABLE_REVANCED_SETTINGS_SEARCH_ICON =
             getDrawableIdentifier("revanced_settings_search_icon");
-    protected static final int MENU_REVANCED_SEARCH_MENU =
-            getMenuIdentifier("revanced_search_menu");
+    private static final int LAYOUT_REVANCED_SETTINGS_SEARCH_BAR = getLayoutIdentifier("revanced_settings_search_bar");
 
     public static Drawable getSearchIconDrawable() {
         Drawable icon = ResourceUtils.getDrawable("revanced_settings_search_icon");
@@ -164,75 +190,71 @@ public abstract class BaseSearchViewController {
         return mutated;
     }
 
-    /**
-     * Constructs a new BaseSearchViewController instance.
-     *
-     * @param activity The activity hosting the search view.
-     * @param toolbar  The toolbar containing the search action.
-     * @param fragment The preference fragment to manage search preferences.
-     */
-    protected BaseSearchViewController(Activity activity, Toolbar toolbar, BasePreferenceFragment fragment) {
+    /** Puts the same search field over a dialog toolbar that is included in the activity layout. */
+    public static FrameLayout wrapToolbarWithSearchBar(Toolbar toolbar) {
+        FrameLayout frame = new FrameLayout(toolbar.getContext());
+        ViewGroup.LayoutParams toolbarParams = toolbar.getLayoutParams();
+        if (toolbarParams != null) frame.setLayoutParams(toolbarParams);
+
+        frame.addView(toolbar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                toolbarParams == null ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT));
+        LayoutInflater.from(toolbar.getContext()).inflate(LAYOUT_REVANCED_SETTINGS_SEARCH_BAR, frame);
+        return frame;
+    }
+
+    @SuppressLint("DiscouragedApi")
+    protected BaseSearchViewController(Activity activity, Toolbar toolbar, ToolbarPreferenceFragment fragment,
+                                       List<PreferenceScreen> pagePath, @Nullable Dialog pageDialog,
+                                       @Nullable BaseSearchViewController rootController) {
         this.activity = activity;
         this.toolbar = toolbar;
         this.fragment = fragment;
-        this.originalTitle = toolbar.getTitle();
-        this.allSearchItems = new ArrayList<>();
+        this.pagePath = pagePath;
+        this.pageDialog = pageDialog;
+        this.window = pageDialog == null ? activity.getWindow() : pageDialog.getWindow();
+        this.allSearchItems = rootController == null ? new ArrayList<>() : rootController.allSearchItems;
+        this.keyToSearchItem = rootController == null ? new HashMap<>() : rootController.keyToSearchItem;
         this.filteredSearchItems = new ArrayList<>();
-        this.keyToSearchItem = new HashMap<>();
         this.inputMethodManager = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-        this.isShowingSearchHistory = false;
 
-        // Initialize components
+        View searchParent = pageDialog == null ? window.getDecorView() : (View) toolbar.getParent();
+        searchContainer = searchParent.findViewById(ID_REVANCED_SEARCH_VIEW_CONTAINER);
+        searchView = searchContainer.findViewById(ID_REVANCED_SEARCH_VIEW);
+        searchEditText = searchView.findViewById(searchView.getResources().getIdentifier(
+                "android:id/search_src_text", null, null));
         initializeSearchView();
-        initializeOverlayContainer();
-        initializeSearchHistoryManager();
-        setupToolbarMenu();
+
+        CharSequence title = toolbar.getTitle();
+        if (TextUtils.isEmpty(title)) title = SettingsNamePatch.getSettingsName();
+        searchIcon = createSearchIcon();
+        searchToolbar = new RvxSettingsSearchToolbar(
+                toolbar, title, formatSearchHint(title), BaseThemeUtils.getAppForegroundColor(),
+                searchIcon, this::openSearch
+        );
+        searchToolbar.sizeSearchField(searchView);
+        addToolbarShortcuts();
+        if (pageDialog != null) searchContainer.setTag(this);
         setupListeners();
+        if (toolbar.isAttachedToWindow()) {
+            SettingsAssistantBridge.attach(activity, this);
+        }
     }
 
-    private String getString(String str) {
-        Activity mActivity = Utils.getActivity();
-        if (mActivity != null) {
-            AppLanguage language = BaseSettings.REVANCED_LANGUAGE.get();
-            Configuration configuration = mActivity.getResources().getConfiguration();
+    private String formatSearchHint(CharSequence title) {
+        return String.format(getString("revanced_settings_search_title"), title);
+    }
 
-            // Locale of Application.
-            Locale applicationLocale = language == AppLanguage.DEFAULT
-                    ? configuration.locale
-                    : language.getLocale();
-
-            configuration = new Configuration(configuration);
-            configuration.setLocale(applicationLocale);
-            mActivity.createConfigurationContext(configuration);
-
-            return mActivity.getResources().getString(getStringIdentifier(str));
-        }
-
-        return str(str);
+    private String getString(String name) {
+        return toolbar.getResources().getString(getStringIdentifier(name));
     }
 
     /**
      * Initializes the search view with proper configurations, such as background, query hint, and RTL support.
      */
-    @SuppressLint("DiscouragedApi")
     private void initializeSearchView() {
-        // Retrieve SearchView and container from XML.
-        searchView = activity.findViewById(ID_REVANCED_SEARCH_VIEW);
-        EditText searchEditText = searchView.findViewById(
-                searchView.getContext().getResources().getIdentifier(
-                        "android:id/search_src_text", null, null));
-        // Disable fullscreen keyboard mode.
         searchEditText.setImeOptions(searchEditText.getImeOptions() | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-
-        searchContainer = activity.findViewById(ID_REVANCED_SEARCH_VIEW_CONTAINER);
-
-        String rvxSettingsLabel = SettingsNamePatch.getSettingsName();
-        String searchLabel = getString("revanced_settings_search_title");
-        String searchHint = String.format(searchLabel, rvxSettingsLabel);
-
-        // Set background and query hint.
         searchView.setBackground(createBackgroundDrawable());
-        searchView.setQueryHint(searchHint);
+        searchView.setQueryHint(formatSearchHint(SettingsNamePatch.getSettingsName()));
 
         // Configure RTL support based on app language.
         AppLanguage appLanguage = BaseSettings.REVANCED_LANGUAGE.get();
@@ -242,25 +264,28 @@ public abstract class BaseSearchViewController {
         }
     }
 
-    /**
-     * Initializes the overlay container for displaying search results and history.
-     */
+    /** Build the results and history only when this page first searches. */
     private void initializeOverlayContainer() {
-        // Create overlay container for search results and history.
-        overlayContainer = new FrameLayout(activity);
+        FrameLayout mainContainer = window.findViewById(
+                pageDialog == null ? ID_REVANCED_SETTINGS_FRAGMENTS : android.R.id.content);
+        // Use the current window's theme, especially for the Music settings dialog.
+        Context context = mainContainer.getContext();
+        overlayContainer = new FrameLayout(context);
         overlayContainer.setVisibility(View.GONE);
+        overlayContainer.setClickable(true);
         overlayContainer.setBackgroundColor(BaseThemeUtils.getAppBackgroundColor());
         overlayContainer.setElevation(Utils.dipToPixels(8));
 
         // Container for search results.
-        FrameLayout searchResultsContainer = new FrameLayout(activity);
+        FrameLayout searchResultsContainer = new FrameLayout(context);
         searchResultsContainer.setVisibility(View.VISIBLE);
 
         // Create a ListView for the results.
-        searchResultsListView = new ListView(activity);
+        searchResultsListView = new ListView(context);
+        searchResultsListView.setItemsCanFocus(true);
         searchResultsListView.setDivider(null);
         searchResultsListView.setDividerHeight(0);
-        searchResultsAdapter = createSearchResultsAdapter();
+        searchResultsAdapter = new BaseSearchResultsAdapter(context, filteredSearchItems, fragment, this);
         searchResultsListView.setAdapter(searchResultsAdapter);
 
         // Add results list into container.
@@ -268,7 +293,7 @@ public abstract class BaseSearchViewController {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
 
-        searchStatusView = new ShimmerTextView(activity);
+        searchStatusView = new ShimmerTextView(context);
         searchStatusView.setTextColor(BaseThemeUtils.getAppForegroundColor());
         searchStatusView.setTextSize(16);
         searchStatusView.setGravity(Gravity.CENTER);
@@ -286,34 +311,23 @@ public abstract class BaseSearchViewController {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
 
-        // Add overlay to the main content container.
-        FrameLayout mainContainer = activity.findViewById(ID_REVANCED_SETTINGS_FRAGMENTS);
-        if (mainContainer != null) {
-            FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT);
-            overlayParams.gravity = Gravity.TOP;
-            mainContainer.addView(overlayContainer, overlayParams);
-        }
+        mainContainer.addView(overlayContainer, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
 
     /**
      * Initializes the search history manager with the specified overlay container and listener.
      */
     private void initializeSearchHistoryManager() {
-        searchHistoryManager = new SearchHistoryManager(activity, overlayContainer, query -> {
-            searchView.setQuery(query, true);
+        searchHistoryManager = new SearchHistoryManager(overlayContainer.getContext(), overlayContainer, query -> {
+            setSavedQuery(query, true);
             hideSearchHistory();
         });
     }
 
-    // Abstract methods that subclasses must implement.
-    protected abstract BaseSearchResultsAdapter createSearchResultsAdapter();
-
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    protected abstract boolean isSpecialPreferenceGroup(Preference preference);
-
-    protected abstract void setupSpecialPreferenceListeners(BaseSearchResultItem item);
+    protected boolean isSpecialPreferenceGroup(Preference preference) {
+        return false;
+    }
 
     // Abstract interface for preference fragments.
     public interface BasePreferenceFragment {
@@ -339,68 +353,25 @@ public abstract class BaseSearchViewController {
                 && !(preference instanceof PreferenceScreen);
     }
 
-    /**
-     * Sets up the toolbar menu for the search action.
-     */
-    protected void setupToolbarMenu() {
-        if (RvxSectionPreferenceCategory.isInstalled()) {
-            setupGroupedToolbar();
-            return;
-        }
-
-        toolbar.inflateMenu(MENU_REVANCED_SEARCH_MENU);
-        toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == ID_ACTION_SEARCH && !isSearchActive) {
-                openSearch();
-                return true;
-            }
-            return false;
-        });
-
-        MenuItem search = toolbar.getMenu().findItem(ID_ACTION_SEARCH);
-        search.setIcon(createSearchIcon());
-        search.setContentDescription(String.format(
-                getString("revanced_settings_search_title"),
-                SettingsNamePatch.getSettingsName()
-        ));
+    @Nullable
+    public PreferenceScreen getSubPage() {
+        return pagePath.isEmpty() ? null : pagePath.get(pagePath.size() - 1);
     }
 
-    private void setupGroupedToolbar() {
-        String name = SettingsNamePatch.getSettingsName();
-        groupedToolbar = new RvxSettingsSearchToolbar(
-                toolbar, name, String.format(getString("revanced_settings_search_title"), name),
-                BaseThemeUtils.getAppForegroundColor(), createSearchIcon(), this::openSearch
-        );
-        groupedToolbar.sizeSearchField(searchView);
-        addGroupedToolbarShortcuts();
+    public boolean openSearchResultPage(List<PreferenceScreen> targetPath) {
+        return fragment.openSearchResultPage(pagePath, targetPath);
     }
 
     /** Add shortcuts to the app's existing preference actions, not copies of the preferences. */
-    protected void addGroupedToolbarShortcuts() {
+    protected void addToolbarShortcuts() {
     }
 
-    protected final void addGroupedToolbarShortcut(String key, String title, String drawableName) {
+    protected final void addToolbarShortcut(String key, String title, String drawableName) {
         Drawable icon = ResourceUtils.getDrawable(drawableName).mutate();
         icon.setTint(BaseThemeUtils.getAppForegroundColor());
         MenuItem menuItem = toolbar.getMenu().add(getString(title)).setIcon(icon);
         menuItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-        menuItem.setOnMenuItemClickListener(item -> {
-            PreferenceScreen root = fragment.getPreferenceScreenForSearch();
-            Preference preference = root == null ? null : root.findPreference(key);
-            if (preference == null) return false;
-
-            searchResultsAdapter.handlePreferenceClick(preference);
-            return true;
-        });
-    }
-
-    private void setToolbarSearching(boolean searching) {
-        if (groupedToolbar != null) {
-            groupedToolbar.setSearching(searching);
-        } else {
-            toolbar.getMenu().findItem(ID_ACTION_SEARCH).setVisible(!searching);
-            toolbar.setTitle(searching ? "" : originalTitle);
-        }
+        menuItem.setOnMenuItemClickListener(item -> fragment.activateSearchShortcut(pagePath, key));
     }
 
     /**
@@ -413,14 +384,17 @@ public abstract class BaseSearchViewController {
     /**
      * Configures listeners for the search view and toolbar navigation.
      */
+    @SuppressLint("GestureBackNavigation") // Legacy dialogs also need a key listener.
     protected void setupListeners() {
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
             public boolean onQueryTextSubmit(String query) {
                 try {
                     String queryTrimmed = query.trim();
-                    if (!queryTrimmed.isEmpty()) {
-                        searchHistoryManager.saveSearchQuery(queryTrimmed);
+                    if (isSearchActive && !queryTrimmed.isEmpty()) {
+                        queryPrivacy.onQueryChanged(queryTrimmed, isOnDeviceSearchSelected());
+                        if (queryPrivacy.mayShare()) searchHistoryManager.saveSearchQuery(queryTrimmed);
+                        submitAssistantQuery(queryTrimmed);
                     }
                 } catch (Exception ex) {
                     Logger.printException(() -> "onQueryTextSubmit failure", ex);
@@ -431,14 +405,11 @@ public abstract class BaseSearchViewController {
             @Override
             public boolean onQueryTextChange(String newText) {
                 try {
-                    Logger.printDebug(() -> "Search query: " + newText);
+                    if (!isSearchActive) return true;
 
+                    clearAssistantQuery();
                     String trimmedText = newText.trim();
-                    if (!isSearchActive) {
-                        Logger.printDebug(() -> "Search is not active, skipping query processing");
-                        return true;
-                    }
-
+                    queryPrivacy.onQueryChanged(trimmedText, isOnDeviceSearchSelected());
                     if (trimmedText.isEmpty()) {
                         // If empty query: show history.
                         hideSearchResults();
@@ -448,18 +419,50 @@ public abstract class BaseSearchViewController {
                         hideSearchHistory();
                         filterAndShowResults(newText);
                     }
+                    if (searchAssistant != null) {
+                        searchAssistant.onQueryChanged(trimmedText, false);
+                    }
                 } catch (Exception ex) {
                     Logger.printException(() -> "onQueryTextChange failure", ex);
                 }
                 return true;
             }
         });
-        // Set navigation click listener.
         toolbar.setNavigationOnClickListener(view -> {
             if (isSearchActive) {
                 closeSearch();
+            } else if (pageDialog != null) {
+                pageDialog.dismiss();
             } else {
                 BaseActivityHook.closeSettings(activity);
+            }
+        });
+
+        if (pageDialog != null) {
+            pageDialog.setOnKeyListener((dialog, keyCode, event) -> {
+                if (keyCode != KeyEvent.KEYCODE_BACK || !isSearchActive) return false;
+
+                if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                    handleBackPress();
+                }
+                return true;
+            });
+        }
+
+        toolbar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                SettingsAssistantBridge.attach(activity, BaseSearchViewController.this);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                if (isSearchActive) closeSearch();
+                if (searchAssistant != null) {
+                    searchAssistant.onControllerDetached();
+                    searchAssistant = null;
+                    updateSearchIcon(false);
+                }
             }
         });
     }
@@ -470,29 +473,106 @@ public abstract class BaseSearchViewController {
      * Runs on the UI thread to ensure proper access to preference components.
      */
     public void initializeSearchData() {
+        PreferenceScreen screen = fragment.getPreferenceScreenForSearch();
+        if (screen == null) return;
+
         allSearchItems.clear();
         keyToSearchItem.clear();
-        // Wait until fragment is properly initialized.
-        activity.runOnUiThread(() -> {
-            try {
-                PreferenceScreen screen = fragment.getPreferenceScreenForSearch();
-                if (screen != null) {
-                    collectSearchablePreferences(screen);
-                    for (BaseSearchResultItem item : allSearchItems) {
-                        if (item instanceof BaseSearchResultItem.PreferenceSearchItem prefItem) {
-                            String key = prefItem.preference.getKey();
-                            if (key != null) {
-                                keyToSearchItem.put(key, item);
-                            }
-                        }
-                    }
-                    setupPreferenceListeners();
-                    Logger.printDebug(() -> "Collected " + allSearchItems.size() + " searchable preferences");
-                }
-            } catch (Exception ex) {
-                Logger.printException(() -> "Failed to initialize search data", ex);
+        collectSearchablePreferences(screen);
+        for (BaseSearchResultItem item : allSearchItems) {
+            if (item instanceof BaseSearchResultItem.PreferenceSearchItem prefItem) {
+                String key = prefItem.preference.getKey();
+                if (key != null) keyToSearchItem.put(key, item);
             }
-        });
+        }
+        setupPreferenceListeners();
+    }
+
+    /** Returns the searchable settings across all pages of the current app. Call on the UI thread. */
+    public List<BaseSearchResultItem> getSearchItems() {
+        return List.copyOf(allSearchItems);
+    }
+
+    public void setSearchAssistant(SearchAssistant assistant) {
+        searchAssistant = assistant;
+        updateSearchIcon(true);
+    }
+
+    /** Updates the toolbar and clears work belonging to a previously selected model. */
+    public void updateSearchIcon(boolean animate) {
+        clearAssistantQuery();
+
+        if (isAssistantEnabled() && searchIcon != null) {
+            if (assistantIcon == null) {
+                assistantIcon = new AiSearchIconDrawable(searchIcon);
+                searchToolbar.setIcon(assistantIcon);
+            }
+            if (animate && !isSearchActive && !searchAssistant.isGuideDismissed()) {
+                assistantIcon.startPulse();
+            }
+        } else if (assistantIcon != null) {
+            assistantIcon.cancelPulse();
+            assistantIcon = null;
+            searchToolbar.setIcon(searchIcon);
+        }
+
+        if (isSearchActive) {
+            String query = getCurrentQuery();
+            queryPrivacy.onQueryChanged(query, isOnDeviceSearchSelected());
+            if (query.isEmpty()) {
+                showSearchHistory();
+            } else {
+                onSearchDataChanged();
+            }
+        }
+    }
+
+    private boolean isAssistantEnabled() {
+        return searchAssistant != null && searchAssistant.isEnabled();
+    }
+
+    /** Includes selected models that are not currently available or ready to run. */
+    protected abstract boolean isOnDeviceSearchSelected();
+
+    protected final boolean mayShareSearchQuery() {
+        return queryPrivacy.mayShare();
+    }
+
+    private void submitAssistantQuery(String query) {
+        if (!isAssistantEnabled()) return;
+
+        if (!assistantRows.isEmpty()) {
+            assistantRows = List.of();
+            filterLocalResults(query);
+        }
+        assistantQuery.submit();
+        searchAssistant.onQueryChanged(query, true);
+    }
+
+    private void clearAssistantQuery() {
+        assistantQuery.invalidate();
+        assistantRows = List.of();
+    }
+
+    /** Capture at submission and retain with asynchronous results; the query text alone can repeat. */
+    public long getAssistantQueryToken() {
+        return assistantQuery.token();
+    }
+
+    /** Updates the assistant section without invoking a semantic fallback or replacing ordinary matches. */
+    public void setAssistantRows(long token, List<SearchAssistant.Row> rows) {
+        if (!isSearchActive || !assistantQuery.accepts(token) || !isAssistantEnabled()) return;
+
+        assistantRows = List.copyOf(rows);
+        filterLocalResults(getCurrentQuery());
+    }
+
+    /** Refreshes the active page after a preference enters or leaves the shared index. */
+    public void onSearchDataChanged() {
+        if (!isSearchActive || isShowingSearchHistory) return;
+
+        String query = getQuery();
+        if (!query.trim().isEmpty()) filterLocalResults(query);
     }
 
     /**
@@ -510,7 +590,7 @@ public abstract class BaseSearchViewController {
                             (BaseSearchResultItem.PreferenceSearchItem) keyToSearchItem.get(prefKey);
                     if (searchItem != null) {
                         searchItem.setColor(newColor);
-                        refreshSearchResults();
+                        fragment.refreshActiveSettingsSearch();
                     }
                 });
             } else if (pref instanceof CustomDialogListPreference listPref) {
@@ -530,15 +610,11 @@ public abstract class BaseSearchViewController {
                         }
                     }
 
-                    listPref.clearHighlightedEntriesForDialog();
                     searchItem.refreshHighlighting();
-                    refreshSearchResults();
+                    fragment.refreshActiveSettingsSearch();
                     return true;
                 });
             }
-
-            // Let subclasses handle special preferences.
-            setupSpecialPreferenceListeners(item);
         }
     }
 
@@ -546,41 +622,32 @@ public abstract class BaseSearchViewController {
      * Collects searchable preferences from a preference group.
      */
     protected void collectSearchablePreferences(PreferenceGroup group) {
-        collectSearchablePreferencesWithKeys(group, "", new ArrayList<>(), 1, 0);
+        collectSearchablePreferences(group, "", List.of(), 0);
     }
 
     /**
-     * Collects searchable preferences with their navigation paths and keys.
-     *
-     * @param group        The preference group to collect from.
-     * @param parentPath   The navigation path of the parent group.
-     * @param parentKeys   The keys of parent preferences.
-     * @param includeDepth The maximum depth to include in the search index.
-     * @param currentDepth The current depth in the preference hierarchy.
+     * Collects searchable preferences with separate display labels and actual screen identities.
      */
-    protected void collectSearchablePreferencesWithKeys(PreferenceGroup group, String parentPath,
-                                                        List<String> parentKeys, int includeDepth, int currentDepth) {
-        if (group == null) return;
-
+    private void collectSearchablePreferences(PreferenceGroup group, String parentPath,
+                                              List<PreferenceScreen> parentScreens, int currentDepth) {
         for (int i = 0, count = group.getPreferenceCount(); i < count; i++) {
             Preference preference = group.getPreference(i);
 
             // Add to search results only if it is not a category, special group, or PreferenceScreen.
-            if (shouldIncludePreference(preference, currentDepth, includeDepth)) {
+            if (shouldIncludePreference(preference, currentDepth, 1)) {
                 allSearchItems.add(new BaseSearchResultItem.PreferenceSearchItem(
-                        preference, parentPath, parentKeys));
+                        preference, parentPath, parentScreens));
             }
 
-            // If the preference is a group, recurse into it.
             if (preference instanceof RvxSectionPreferenceCategory section) {
-                collectSearchablePreferencesWithKeys(section, parentPath, parentKeys, includeDepth, currentDepth);
+                collectSearchablePreferences(section, parentPath, parentScreens, currentDepth);
                 continue;
             }
             if (preference instanceof PreferenceGroup subGroup) {
                 String newPath = parentPath;
-                List<String> newKeys = new ArrayList<>(parentKeys);
+                List<PreferenceScreen> newScreens = parentScreens;
 
-                // Append the group title to the path and save key for navigation.
+                // Decorative groups affect the display label, never which dialog should open.
                 if (!isSpecialPreferenceGroup(preference)
                         && !(preference instanceof NoTitlePreferenceCategory)) {
                     CharSequence title = NewIndicatorSpan.removeFrom(preference.getTitle());
@@ -589,16 +656,16 @@ public abstract class BaseSearchViewController {
                                 ? title.toString()
                                 : parentPath + " > " + title;
                     }
-
-                    // Add key for navigation if this is a PreferenceScreen or group with navigation capability.
-                    String key = preference.getKey();
-                    if (!TextUtils.isEmpty(key) && (preference instanceof PreferenceScreen
-                            || searchResultsAdapter.hasNavigationCapability(preference))) {
-                        newKeys.add(key);
-                    }
                 }
 
-                collectSearchablePreferencesWithKeys(subGroup, newPath, newKeys, includeDepth, currentDepth + 1);
+                if (preference instanceof PreferenceScreen screen) {
+                    newScreens = new ArrayList<>(parentScreens.size() + 1);
+                    newScreens.addAll(parentScreens);
+                    newScreens.add(screen);
+                    newScreens = List.copyOf(newScreens);
+                }
+
+                collectSearchablePreferences(subGroup, newPath, newScreens, currentDepth + 1);
             }
         }
     }
@@ -608,21 +675,33 @@ public abstract class BaseSearchViewController {
      * Applies highlighting to matching text and shows a "no results" message if nothing matches.
      */
     protected void filterAndShowResults(String query) {
+        filterLocalResults(query);
+    }
+
+    /** Recomputes local matches without treating a rebuild or restored query as user input. */
+    protected final boolean filterLocalResults(String query) {
         hideSearchHistory();
         String queryLower = Utils.normalizeTextToLowercase(query);
 
-        // Collect matched items first.
         List<BaseSearchResultItem> matched = new ArrayList<>();
-        int matchCount = 0;
+        PreferenceScreen subPage = getSubPage();
+        addMatches(matched, queryLower, subPage, 0);
+        if (subPage != null) {
+            addMatches(matched, queryLower, subPage, 1);
+            addMatches(matched, queryLower, subPage, 2);
+        }
+        showMatchedResults(query, matched, null);
+        return !matched.isEmpty();
+    }
+
+    private void addMatches(List<BaseSearchResultItem> matched, String queryLower,
+                            @Nullable PreferenceScreen subPage, int priority) {
         for (BaseSearchResultItem item : allSearchItems) {
-            if (matchCount >= MAX_SEARCH_RESULTS) break; // Stop after collecting max results.
-            if (item.matchesQuery(queryLower)) {
+            if (matched.size() == MAX_SEARCH_RESULTS) break;
+            if (SettingsSearchRanking.pagePriority(item, subPage) == priority && item.matchesQuery(queryLower)) {
                 matched.add(item);
-                matchCount++;
             }
         }
-
-        showMatchedResults(query, matched, null);
     }
 
     /**
@@ -657,18 +736,14 @@ public abstract class BaseSearchViewController {
                                     CharSequence sectionTitle) {
         hideSearchStatus();
 
-        // Keep track of the previously displayed items to clear their highlights.
-        List<BaseSearchResultItem> previouslyDisplayedItems = new ArrayList<>(filteredSearchItems);
+        // Clear only previously visible items, not the entire settings catalog.
+        for (BaseSearchResultItem item : filteredSearchItems) {
+            item.clearHighlighting();
+        }
         filteredSearchItems.clear();
 
         String queryLower = Utils.normalizeTextToLowercase(query);
         Pattern queryPattern = Pattern.compile(Pattern.quote(queryLower), Pattern.CASE_INSENSITIVE);
-
-        // Clear highlighting only for items that were previously visible.
-        // This avoids iterating through all items on every keystroke during filtering.
-        for (BaseSearchResultItem item : previouslyDisplayedItems) {
-            item.clearHighlighting();
-        }
 
         for (BaseSearchResultItem item : matched) {
             item.applyHighlighting(queryPattern);
@@ -703,24 +778,30 @@ public abstract class BaseSearchViewController {
         }
 
         if (!filteredSearchItems.isEmpty()) {
-            filteredSearchItems.sort(Comparator.comparingInt(BaseSearchViewController::getCategorySortOrder).thenComparing(o -> o.navigationPath));
+            filteredSearchItems.sort(Comparator.comparingInt(BaseSearchViewController::getCategorySortOrder)
+                    .thenComparing(item -> item.navigationPath));
+            SettingsSearchRanking.currentPageFirst(filteredSearchItems, getSubPage());
+
             List<BaseSearchResultItem> displayItems = new ArrayList<>();
             if (!TextUtils.isEmpty(sectionTitle)) {
-                displayItems.add(new BaseSearchResultItem.GroupHeaderItem(
-                        sectionTitle.toString(), Collections.emptyList()));
+                displayItems.add(new BaseSearchResultItem.GroupHeaderItem(sectionTitle.toString()));
             }
-            String currentPath = null;
+            BaseSearchResultItem currentGroup = null;
             for (BaseSearchResultItem item : filteredSearchItems) {
-                if (!item.navigationPath.equals(currentPath)) {
-                    BaseSearchResultItem header = new BaseSearchResultItem.GroupHeaderItem(item.navigationPath, item.navigationKeys);
-                    displayItems.add(header);
-                    currentPath = item.navigationPath;
+                if (currentGroup == null || !item.navigationPath.equals(currentGroup.navigationPath)
+                        || !item.screenPath.equals(currentGroup.screenPath)) {
+                    displayItems.add(new BaseSearchResultItem.GroupHeaderItem(item.navigationPath, item.screenPath));
+                    currentGroup = item;
                 }
                 displayItems.add(item);
             }
             filteredSearchItems.clear();
             filteredSearchItems.addAll(displayItems);
         }
+        if (isAssistantEnabled()) {
+            AssistantResultRows.prepend(filteredSearchItems, allSearchItems, assistantRows, queryPattern);
+        }
+
         // Show "No results found" if search results are empty.
         if (filteredSearchItems.isEmpty()) {
             addNoResultsItem(
@@ -744,7 +825,7 @@ public abstract class BaseSearchViewController {
             statusPreference.setIcon(statusIcon);
         }
         filteredSearchItems.add(new BaseSearchResultItem.PreferenceSearchItem(
-                statusPreference, "", Collections.emptyList()));
+                statusPreference, "", List.of()));
     }
 
     /**
@@ -767,8 +848,8 @@ public abstract class BaseSearchViewController {
      * Keeps General first and Miscellaneous last without depending on their localized titles.
      */
     private static int getCategorySortOrder(BaseSearchResultItem item) {
-        if (item.navigationKeys.contains(GENERAL_SETTINGS_KEY)) return 0;
-        if (item.navigationKeys.contains(MISC_SETTINGS_KEY)) return 2;
+        if (item.hasScreenKey(GENERAL_SETTINGS_KEY)) return 0;
+        if (item.hasScreenKey(MISC_SETTINGS_KEY)) return 2;
         return 1;
     }
 
@@ -777,15 +858,32 @@ public abstract class BaseSearchViewController {
      * Configures the UI for search mode, shows the keyboard, and displays search suggestions.
      */
     protected void openSearch() {
+        openSearch(true);
+    }
+
+    private void openSearch(boolean showIme) {
+        if (isSearchActive) return;
+
+        SettingsSearchNavigation.clearPendingEntryHighlight();
+        if (overlayContainer == null) {
+            initializeOverlayContainer();
+            initializeSearchHistoryManager();
+        }
+        fragment.setActiveSettingsSearch(this);
         isSearchActive = true;
-        setToolbarSearching(true);
+        if (assistantIcon != null) assistantIcon.cancelPulse();
+        originalSoftInputMode = window.getAttributes().softInputMode;
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            nativeBackCallback = PredictiveBackHandler.register(window, this::handleBackPress);
+        }
+
+        searchToolbar.setSearching(true);
         searchContainer.setVisibility(View.VISIBLE);
-        searchView.requestFocus();
-        // Configure soft input mode to adjust layout and show keyboard.
-        activity.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
-                | WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
-        inputMethodManager.showSoftInput(searchView, InputMethodManager.SHOW_IMPLICIT);
-        // Always show search history when opening search.
+        if (showIme) {
+            searchEditText.requestFocus();
+            searchEditText.post(showKeyboard);
+        }
         showSearchHistory();
     }
 
@@ -794,36 +892,101 @@ public abstract class BaseSearchViewController {
      * Hides the overlay, clears search results, dismisses the keyboard, and removes highlighting.
      */
     public void closeSearch() {
+        if (!isSearchActive) return;
+
         isSearchActive = false;
-        isShowingSearchHistory = false;
-
-        searchHistoryManager.hideSearchHistoryContainer();
-        hideSearchStatus();
-        overlayContainer.setVisibility(View.GONE);
-
-        filteredSearchItems.clear();
-
-        searchContainer.setVisibility(View.GONE);
-        setToolbarSearching(false);
-        searchView.setQuery("", false);
-        // Hide keyboard and reset soft input mode.
-        inputMethodManager.hideSoftInputFromWindow(searchView.getWindowToken(), 0);
-        activity.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
-        // Clear highlighting for all search items.
-        for (BaseSearchResultItem item : allSearchItems) {
-            item.clearHighlighting();
+        fragment.clearActiveSettingsSearch(this);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && nativeBackCallback != null) {
+            PredictiveBackHandler.unregister(window, nativeBackCallback);
+            nativeBackCallback = null;
         }
 
-        searchResultsAdapter.notifyDataSetChanged();
+        searchEditText.removeCallbacks(showKeyboard);
+        hideKeyboard();
+        searchView.setQuery("", false);
+        searchView.clearFocus();
+        searchContainer.setVisibility(View.GONE);
+        searchToolbar.setSearching(false);
+        // Window.setSoftInputMode(0) leaves the previously set mode when the native window
+        // originally used the default, so restore the actual attributes.
+        WindowManager.LayoutParams attributes = window.getAttributes();
+        attributes.softInputMode = originalSoftInputMode;
+        window.setAttributes(attributes);
+
+        hideAllOverlays();
+        clearAssistantQuery();
+        queryPrivacy.reset();
+        if (searchAssistant != null) {
+            searchAssistant.onSearchClosed();
+        }
+    }
+
+    @Nullable
+    public static BaseSearchViewController getDialogSearchController(Dialog dialog) {
+        View searchContainer = dialog.findViewById(ID_REVANCED_SEARCH_VIEW_CONTAINER);
+        return searchContainer == null ? null : (BaseSearchViewController) searchContainer.getTag();
+    }
+
+    public String getQuery() {
+        return searchView.getQuery().toString();
+    }
+
+    public String getCurrentQuery() {
+        return getQuery().trim();
+    }
+
+    /** Restores the visible overlay without automatically reopening the keyboard or calling Gemini. */
+    public void restoreSearch(String query) {
+        openSearch(false);
+        setSavedQuery(query, false);
+    }
+
+    private void setSavedQuery(String query, boolean submit) {
+        // Old history and saved Activity state contain text without model provenance.
+        // Do not send it remotely even if the user now has on-device search turned off.
+        if (!query.trim().isEmpty()) queryPrivacy.protect();
+        searchView.setQuery(query, submit);
+    }
+
+    private void showKeyboardIfActive() {
+        if (isSearchActive && searchEditText.hasFocus()) {
+            inputMethodManager.showSoftInput(searchEditText, InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private void hideKeyboard() {
+        IBinder token = searchEditText.getWindowToken();
+        if (token != null) inputMethodManager.hideSoftInputFromWindow(token, 0);
+    }
+
+    /** The first system Back dismisses the IME; the next leaves search, not the settings page. */
+    public boolean handleBackPress() {
+        if (!isSearchActive) return false;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsets insets = searchEditText.getRootWindowInsets();
+            if (insets != null && insets.isVisible(WindowInsets.Type.ime())) {
+                hideKeyboard();
+                return true;
+            }
+        }
+        closeSearch();
+        return true;
     }
 
     /**
      * Shows the search history if enabled.
      */
     protected void showSearchHistory() {
-        if (searchHistoryManager.isSearchHistoryEnabled()) {
+        setAssistantHistoryHeader(isAssistantEnabled() ? searchAssistant.getHistoryHeaderView() : null);
+    }
+
+    /** Refreshes a guide while the empty search is open, independently of recent search history. */
+    public void setAssistantHistoryHeader(@Nullable View header) {
+        if (!isSearchActive || !getCurrentQuery().isEmpty()) return;
+
+        if (searchHistoryManager.showSearchHistory(header)) {
             overlayContainer.setVisibility(View.VISIBLE);
-            searchHistoryManager.showSearchHistory();
             isShowingSearchHistory = true;
         } else {
             hideAllOverlays();
@@ -852,47 +1015,20 @@ public abstract class BaseSearchViewController {
     protected void hideSearchResults() {
         hideSearchStatus();
         overlayContainer.setVisibility(View.GONE);
-        filteredSearchItems.clear();
-        searchResultsAdapter.notifyDataSetChanged();
-        for (BaseSearchResultItem item : allSearchItems) {
+        for (BaseSearchResultItem item : filteredSearchItems) {
             item.clearHighlighting();
         }
+        filteredSearchItems.clear();
+        searchResultsAdapter.notifyDataSetChanged();
     }
 
     /**
      * Refreshes the search results display if the search is active and history is not shown.
      */
-    protected void refreshSearchResults() {
+    public void refreshSearchResults() {
         if (isSearchActive && !isShowingSearchHistory) {
             searchResultsAdapter.notifyDataSetChanged();
         }
-    }
-
-    /**
-     * Finds a search item corresponding to the given preference.
-     *
-     * @param preference The preference to find a search item for.
-     * @return The corresponding PreferenceSearchItem, or null if not found.
-     */
-    public BaseSearchResultItem.PreferenceSearchItem findSearchItemByPreference(Preference preference) {
-        // First, search in filtered results.
-        for (BaseSearchResultItem item : filteredSearchItems) {
-            if (item instanceof BaseSearchResultItem.PreferenceSearchItem prefItem) {
-                if (prefItem.preference == preference) {
-                    return prefItem;
-                }
-            }
-        }
-        // If not found, search in all items.
-        for (BaseSearchResultItem item : allSearchItems) {
-            if (item instanceof BaseSearchResultItem.PreferenceSearchItem prefItem) {
-                if (prefItem.preference == preference) {
-                    return prefItem;
-                }
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -922,5 +1058,19 @@ public abstract class BaseSearchViewController {
      */
     public boolean isSearchActive() {
         return isSearchActive;
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private static final class PredictiveBackHandler {
+        static Object register(Window window, Runnable onBack) {
+            OnBackInvokedCallback callback = onBack::run;
+            window.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback);
+            return callback;
+        }
+
+        static void unregister(Window window, Object callback) {
+            window.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) callback);
+        }
     }
 }

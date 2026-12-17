@@ -88,8 +88,7 @@ private val firebaseOffPatch = resourcePatch(
 @Suppress("unused")
 val removeTelemetryPatch = bytecodePatch(
     name = "Remove telemetry",
-    description = "Stops crash reports, usage analytics and performance data leaving the app. " +
-        "Traffic reporting and alerts keep working.",
+    description = "Stops crash reports and analytics leaving the app. Traffic and alerts still work.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)

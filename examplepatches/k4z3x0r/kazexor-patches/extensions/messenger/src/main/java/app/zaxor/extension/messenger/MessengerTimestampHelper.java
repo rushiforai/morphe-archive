@@ -117,11 +117,18 @@ public final class MessengerTimestampHelper {
         int devOff = dev.getOffset(sentMs);
         int targetOff = target.getOffset(sentMs);
         if (devOff == targetOff) {
-            return "🕒 " + localStr;
+            return "◷ " + localStr;
         }
         String contactStr = formatWithTz(sentMs, "HH:mm:ss", target);
         String tag = formatUtcOffsetTag(targetOff);
-        return "🕒 " + localStr + " · " + tag + ": " + contactStr;
+        return "◷ " + localStr + " · " + tag + ": " + contactStr;
+    }
+
+    /** Formats a single exact timestamp as {@code HH:mm:ss} in the device local timezone. */
+    public static String formatSingleExactTime(long tsMs, String threadKey) {
+        if (tsMs <= 0L) return "";
+        TimeZone dev = TimeZone.getDefault();
+        return formatWithTz(tsMs, "HH:mm:ss", dev);
     }
 
     /**
@@ -203,7 +210,7 @@ public final class MessengerTimestampHelper {
     }
 
     static boolean containsTimestampBadge(String s) {
-        return s != null && s.startsWith("🕒 ");
+        return s != null && (s.startsWith("◷ ") || s.startsWith("🕒 "));
     }
 
     private static String formatWithTz(long tsMs, String pattern, TimeZone tz) {

@@ -890,7 +890,9 @@ public final class LocketPhotoProcessor {
      * both land 100% unmirrored with readable text, badges, and frames.
      */
     private static volatile String lastGradedDraftKey;
-    private static volatile long lastNative241CompressGradedMs;
+    private static volatile long lastPreviewGradedMs;
+    private static volatile long lastCaptureCompressGradedMs;
+    public static final long MAX_SAFE_DRAFT_BYTES = 1_350 * 1024L;
 
     /**
     /**
@@ -954,10 +956,85 @@ public final class LocketPhotoProcessor {
      * Grades the newly captured JPEG atomically with safe payload caps so concurrent upload
      * readers never observe a truncated file or oversized >1.5 MB JPEG (LOCKET-NEW-03).
      */
+    /**
+     * Pre-flight upload payload guard invoked before Firebase/Locket storage upload (including retries).
+     * If a still image exceeds {@link #MAX_SAFE_DRAFT_BYTES} (e.g. 2160px/3072px JPEG), downscales
+     * and atomically re-encodes it within safe upload bounds so retries succeed reliably (Issue #49).
+     */
+    public static boolean ensureSafeUploadPayloadFile(Context ctx, String localPath) {
+        if (localPath == null || localPath.trim().isEmpty()) {
+            return false;
+        }
+        try {
+            String cleanPath = localPath.startsWith("file://") ? localPath.substring(7) : localPath;
+            File file = new File(cleanPath);
+            if (!file.isFile() || file.length() <= MAX_SAFE_DRAFT_BYTES) {
+                return false;
+            }
+            boolean meteredGuard = ctx != null && LocketWave14ApexEngine.isOnMeteredCellularForHdGuard(ctx);
+            int maxDim = resolveSafeDraftMaxDimensionPx(meteredGuard);
+            int quality = Math.min(88, resolveSafeDraftJpegQuality(meteredGuard));
+            Bitmap decoded = BitmapFactory.decodeFile(file.getAbsolutePath());
+            if (decoded == null || decoded.isRecycled()) {
+                return false;
+            }
+            Bitmap scaled = null;
+            try {
+                Bitmap target = decoded;
+                int w = decoded.getWidth();
+                int h = decoded.getHeight();
+                int maxSide = Math.max(w, h);
+                if (maxSide > maxDim && maxSide > 0) {
+                    float ratio = maxDim / (float) maxSide;
+                    int tw = Math.max(1, Math.round(w * ratio));
+                    int th = Math.max(1, Math.round(h * ratio));
+                    scaled = Bitmap.createScaledBitmap(decoded, tw, th, true);
+                    if (scaled != null && !scaled.isRecycled()) {
+                        target = scaled;
+                    }
+                }
+                java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream(196 * 1024);
+                if (target.compress(Bitmap.CompressFormat.JPEG, quality, baos)) {
+                    byte[] bytes = baos.toByteArray();
+                    if (bytes.length > 0 && bytes.length < file.length() && writeFileAtomically(file, bytes)) {
+                        LocketPatchesLogger.info("PhotoProcessor",
+                                "Pre-flight capped oversized upload " + target.getWidth() + "x" + target.getHeight()
+                                        + " (" + (bytes.length / 1024L) + " KB)");
+                        return true;
+                    }
+                }
+            } finally {
+                if (scaled != null && scaled != decoded && !scaled.isRecycled()) {
+                    scaled.recycle();
+                }
+                if (!decoded.isRecycled()) {
+                    decoded.recycle();
+                }
+            }
+        } catch (Throwable t) {
+            LocketPatchesLogger.warn("PhotoProcessor", "Pre-flight upload cap skipped: " + t.getMessage());
+        }
+        return false;
+    }
+
+    public static boolean shouldSkipDraftRegrade(
+            int width,
+            int height,
+            long fileBytes,
+            int maxDim,
+            boolean recentlyCompressed
+    ) {
+        return recentlyCompressed
+                && width > 0
+                && height > 0
+                && Math.max(width, height) <= maxDim
+                && fileBytes > 0L
+                && fileBytes <= MAX_SAFE_DRAFT_BYTES;
+    }
+
     public static void gradeLatestNative241DraftImage() {
         if (LocketPatchesSettings.isPaused()
-                || Boolean.TRUE.equals(NATIVE241_COMPRESS_IN_FLIGHT.get())
-                || (System.currentTimeMillis() - lastNative241CompressGradedMs) < 5_000L) {
+                || Boolean.TRUE.equals(NATIVE241_COMPRESS_IN_FLIGHT.get())) {
             return;
         }
         Context ctx = LocketPatchesSettings.getAppContext();
@@ -965,9 +1042,6 @@ public final class LocketPhotoProcessor {
             return;
         }
         synchronized (DRAFT_GRADE_LOCK) {
-            if ((System.currentTimeMillis() - lastNative241CompressGradedMs) < 5_000L) {
-                return;
-            }
             try {
                 File draftsDir = new File(ctx.getFilesDir(), "drafts");
                 if (!draftsDir.isDirectory()) {
@@ -996,8 +1070,19 @@ public final class LocketPhotoProcessor {
                 if (newestImg == null) {
                     return;
                 }
-                String key = newestImg.getAbsolutePath() + ":" + newestMod;
+                String key = newestImg.getAbsolutePath() + ":" + newestMod + ":" + newestImg.length();
                 if (key.equals(lastGradedDraftKey)) {
+                    return;
+                }
+                boolean meteredGuard = LocketWave14ApexEngine.isOnMeteredCellularForHdGuard(ctx);
+                int maxDim = resolveSafeDraftMaxDimensionPx(meteredGuard);
+                int quality = resolveSafeDraftJpegQuality(meteredGuard);
+                BitmapFactory.Options boundsOpts = new BitmapFactory.Options();
+                boundsOpts.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(newestImg.getAbsolutePath(), boundsOpts);
+                boolean recentlyCompressed = (System.currentTimeMillis() - lastCaptureCompressGradedMs) < 5_000L;
+                if (shouldSkipDraftRegrade(boundsOpts.outWidth, boundsOpts.outHeight, newestImg.length(), maxDim, recentlyCompressed)) {
+                    lastGradedDraftKey = key;
                     return;
                 }
                 Bitmap decoded = BitmapFactory.decodeFile(newestImg.getAbsolutePath());
@@ -1008,37 +1093,37 @@ public final class LocketPhotoProcessor {
                 Bitmap scaled = null;
                 try {
                     graded = processCameraSnapshot(decoded, newestImg.getAbsolutePath());
-                    if (graded != null && graded != decoded && !graded.isRecycled()) {
-                        boolean meteredGuard = LocketWave14ApexEngine.isOnMeteredCellularForHdGuard(ctx);
-                        int maxDim = resolveSafeDraftMaxDimensionPx(meteredGuard);
-                        int quality = resolveSafeDraftJpegQuality(meteredGuard);
-                        Bitmap toEncode = graded;
-                        int gw = graded.getWidth();
-                        int gh = graded.getHeight();
-                        int maxSide = Math.max(gw, gh);
-                        if (maxSide > maxDim && maxSide > 0) {
-                            float ratio = maxDim / (float) maxSide;
-                            int tw = Math.max(1, Math.round(gw * ratio));
-                            int th = Math.max(1, Math.round(gh * ratio));
-                            scaled = Bitmap.createScaledBitmap(graded, tw, th, true);
-                            if (scaled != null && !scaled.isRecycled()) {
-                                toEncode = scaled;
-                            }
+                    Bitmap target = (graded != null && !graded.isRecycled()) ? graded : decoded;
+                    int gw = target.getWidth();
+                    int gh = target.getHeight();
+                    int maxSide = Math.max(gw, gh);
+                    Bitmap toEncode = target;
+                    if (maxSide > maxDim && maxSide > 0) {
+                        float ratio = maxDim / (float) maxSide;
+                        int tw = Math.max(1, Math.round(gw * ratio));
+                        int th = Math.max(1, Math.round(gh * ratio));
+                        scaled = Bitmap.createScaledBitmap(target, tw, th, true);
+                        if (scaled != null && !scaled.isRecycled()) {
+                            toEncode = scaled;
                         }
+                    }
+                    if (toEncode != decoded || newestImg.length() > MAX_SAFE_DRAFT_BYTES || maxSide > maxDim) {
                         java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream(196 * 1024);
                         if (toEncode.compress(Bitmap.CompressFormat.JPEG, quality, baos)) {
                             byte[] jpegBytes = baos.toByteArray();
                             if (writeFileAtomically(newestImg, jpegBytes)) {
-                                lastGradedDraftKey = newestImg.getAbsolutePath() + ":" + newestImg.lastModified();
-                                lastNative241CompressGradedMs = System.currentTimeMillis();
+                                lastGradedDraftKey = newestImg.getAbsolutePath() + ":" + newestImg.lastModified() + ":" + jpegBytes.length;
+                                lastCaptureCompressGradedMs = System.currentTimeMillis();
                                 LocketPatchesLogger.info("PhotoProcessor",
                                         "Native 2.4.1 atomically graded draft image.jpg " + toEncode.getWidth() + "x"
                                                 + toEncode.getHeight() + " (" + (jpegBytes.length / 1024L) + " KB, q=" + quality + ")");
                             }
                         }
+                    } else {
+                        lastGradedDraftKey = key;
                     }
                 } finally {
-                    if (scaled != null && scaled != graded && !scaled.isRecycled()) {
+                    if (scaled != null && scaled != graded && scaled != decoded && !scaled.isRecycled()) {
                         scaled.recycle();
                     }
                     if (graded != null && graded != decoded && !graded.isRecycled()) {
@@ -1090,7 +1175,7 @@ public final class LocketPhotoProcessor {
             if (processed != null && !processed.isRecycled()) {
                 NATIVE241_GRADED_BITMAPS.add(processed);
                 if (processed != created) {
-                    lastNative241CompressGradedMs = System.currentTimeMillis();
+                    lastPreviewGradedMs = System.currentTimeMillis();
                     if (!created.isRecycled()) {
                         created.recycle();
                     }
@@ -1123,8 +1208,6 @@ public final class LocketPhotoProcessor {
             return false;
         }
         if (Boolean.TRUE.equals(NATIVE241_COMPRESS_IN_FLIGHT.get())
-                || NATIVE241_GRADED_BITMAPS.contains(bitmap)
-                || (System.currentTimeMillis() - lastNative241CompressGradedMs) < 5_000L
                 || LocketPatchesSettings.isPaused()
                 || format != Bitmap.CompressFormat.JPEG
                 || bitmap.getWidth() < 480
@@ -1133,19 +1216,44 @@ public final class LocketPhotoProcessor {
         }
         NATIVE241_COMPRESS_IN_FLIGHT.set(Boolean.TRUE);
         Bitmap processed = null;
+        Bitmap scaled = null;
         try {
-            processed = processCameraSnapshot(bitmap, "native241_capture");
-            Bitmap target = (processed != null && !processed.isRecycled()) ? processed : bitmap;
-            if (target != bitmap) {
-                lastNative241CompressGradedMs = System.currentTimeMillis();
-                LocketPatchesLogger.info("PhotoProcessor",
-                        "Native 2.4.1 graded captured photo " + target.getWidth() + "x" + target.getHeight());
+            Bitmap target = bitmap;
+            if (!NATIVE241_GRADED_BITMAPS.contains(bitmap)) {
+                processed = processCameraSnapshot(bitmap, "native241_capture");
+                if (processed != null && !processed.isRecycled()) {
+                    target = processed;
+                }
             }
-            return target.compress(format, quality, out);
+            Context ctx = LocketPatchesSettings.getAppContext();
+            boolean meteredGuard = ctx != null && LocketWave14ApexEngine.isOnMeteredCellularForHdGuard(ctx);
+            int maxDim = resolveSafeDraftMaxDimensionPx(meteredGuard);
+            int maxSide = Math.max(target.getWidth(), target.getHeight());
+            int effectiveQuality = quality;
+            if (maxSide > maxDim && Math.abs(target.getWidth() - target.getHeight()) <= 32) {
+                float ratio = maxDim / (float) maxSide;
+                int tw = Math.max(1, Math.round(target.getWidth() * ratio));
+                int th = Math.max(1, Math.round(target.getHeight() * ratio));
+                scaled = Bitmap.createScaledBitmap(target, tw, th, true);
+                if (scaled != null && !scaled.isRecycled()) {
+                    target = scaled;
+                }
+                effectiveQuality = Math.min(quality, resolveSafeDraftJpegQuality(meteredGuard));
+            }
+            if (target != bitmap) {
+                lastCaptureCompressGradedMs = System.currentTimeMillis();
+                LocketPatchesLogger.info("PhotoProcessor",
+                        "Native 2.4.1 graded captured photo " + target.getWidth() + "x" + target.getHeight()
+                                + " (q=" + effectiveQuality + ")");
+            }
+            return target.compress(format, effectiveQuality, out);
         } catch (Throwable t) {
             LocketPatchesLogger.warn("PhotoProcessor", "Native 2.4.1 compress hook fallback: " + t.getMessage());
             return bitmap.compress(format, quality, out);
         } finally {
+            if (scaled != null && scaled != processed && scaled != bitmap && !scaled.isRecycled()) {
+                scaled.recycle();
+            }
             if (processed != null && processed != bitmap && !processed.isRecycled()) {
                 processed.recycle();
             }
@@ -1777,7 +1885,11 @@ public final class LocketPhotoProcessor {
         if (!hasArchivalFrame && !stampActive && !signatureActive && !badgesActive) {
             return src;
         }
-        Bitmap readable = ensureSoftwareReadable(src);
+        Bitmap styled = LocketWave15NativeEngine.applyCameraStyle(src);
+        Bitmap readable = ensureSoftwareReadable(styled != null ? styled : src);
+        if (styled != null && styled != src && styled != readable && !styled.isRecycled()) {
+            styled.recycle();
+        }
         Bitmap out = null;
         try {
             int w = readable.getWidth();
@@ -1795,7 +1907,8 @@ public final class LocketPhotoProcessor {
                     String stampStyle = LocketPatchesSettings.getOptionString(LocketPatchOption.DATE_STAMP_STYLE);
                     String stampPos = LocketPatchesSettings.getOptionString(LocketPatchOption.DATE_STAMP_POSITION);
                     String stampColor = LocketPatchesSettings.getOptionString(LocketPatchOption.DATE_STAMP_COLOR);
-                    drawRetroDateStamp(canvas, w, h, stampStyle, stampPos, stampColor, System.currentTimeMillis());
+                    long stampEpoch = LocketWave15NativeEngine.resolveEffectiveDate(new java.util.Date()).getTime();
+                    drawRetroDateStamp(canvas, w, h, stampStyle, stampPos, stampColor, stampEpoch);
                 }
                 if (signatureActive) {
                     LocketExifMetadata.drawSignatureOverlayIfEnabled(canvas, w, h);

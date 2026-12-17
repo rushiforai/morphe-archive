@@ -12,6 +12,9 @@ links point to.
 - An Imgur album shows its images, one at a time: swipe to the next one, with a counter such as "1 / 3".
 - Tap an image to switch between full width and 200×200, double tap it to open it in full screen, where you can pinch
   to zoom, and long press it to save it to Downloads/BaconReader.
+- In a Reddit gallery or an Imgur album, a long press asks "Download this media file?", as in BaconReader. A pinch to
+  zoom, there or in the full screen, never saves: a long press acts when the finger lifts, unless a second finger
+  landed first.
 - Videos uploaded in comments, which BaconReader couldn't play, and links to video files play in the comment. A video
   grows to the comment's full width when it plays. While its controls show, a "<" button shrinks it to 200×200 and a
   ">" button enlarges it again, and a full screen button shows it over the whole screen, turned sideways when it's wider
@@ -26,7 +29,8 @@ links point to.
 **Settings** (BaconReader → Settings → Patches, under "Images and videos"):
 - **Show images** (on by default): shows GIFs, image links and Imgur albums as images. Emotes show either way.
 - **Full width by default** (off by default): images in comments start at full width instead of up to 200×200.
-- **Long press to download** (on by default): a long press on an image saves it to Downloads/BaconReader.
+- **Long press to download** (on by default): a long press on an image saves it to Downloads/BaconReader. Off, a long
+  press does nothing, in comments, Reddit galleries and Imgur albums.
 - **Load images only on Wi-Fi** (off by default): on mobile data, images and video previews wait for a tap.
 - **Load images only when tapped** (off by default): images and video previews wait for a tap on every network, with
   "Tap to load image".

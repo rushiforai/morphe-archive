@@ -218,7 +218,9 @@ A scenario never repeats any of that.
   `TouchAsync` does the same for any other touch (a double tap, a long press), and `PressBackAsync` for Android's Back,
   with an arrow at the screen's right side. A swipe goes through `OnScreen.PerformSwipe`, and a scroll through
   `OnScreen.ScrollGesture`, never straight to `PerformActions` or `mobile: scrollGesture`: the ring then follows the
-  finger, from where it lands to where it lifts. Waits don't go through it (`Waiting`).
+  finger, from where it lands to where it lifts. A pinch whose first finger rests before the second lands goes through
+  `OnScreen.PerformSlowPinch` (`Device/TouchInjector`, from adb's shell): UiAutomator2 can't play it, and the touches it
+  leaves half done make Android drop every touch after them. Waits don't go through it (`Waiting`).
 - Snapshots don't retry: a scenario waits for what it expects before it reads.
 - Locators are private to their class and use only `Locate`: a resource id (`Locate.AppId("toolbarTitle")`, Android's
   own `Locate.AndroidId("button1")`), a content description, or the exact text. Never XPath or a position. A view a patch

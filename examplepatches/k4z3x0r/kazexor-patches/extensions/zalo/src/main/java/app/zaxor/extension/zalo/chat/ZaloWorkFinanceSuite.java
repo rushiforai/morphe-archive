@@ -340,7 +340,8 @@ public final class ZaloWorkFinanceSuite {
             (ZaxorPrefs.bool(activity, ZaxorPrefs.CONTACT_MILESTONES, false) ? "[B\u1eacT] " : "[T\u1eaeT] ")
                 + (vi ? "Nh\u1eafc ng\u00e0y k\u1ef7 ni\u1ec7m / h\u1ea1n h\u1ee3p \u0111\u1ed3ng c\u1ee5c b\u1ed9" : "Local Contact Milestones & Birthdays")
         };
-        new AlertDialog.Builder(activity)
+        new AlertDialog.Builder(activity, app.zaxor.extension.zalo.ui.ZaloUi.dialogTheme(
+                app.zaxor.extension.zalo.ui.ZaloUi.auroraPalette(activity, darkMode).dark))
             .setTitle(vi ? "C\u00f4ng Vi\u1ec7c, S\u1ed5 Bill OCR & CRM" : "Work, Bank Ledger & CRM Suite")
             .setItems(items, (dlg, which) -> {
                 SharedPreferences sp = ZaxorPrefs.of(activity);

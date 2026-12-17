@@ -120,6 +120,8 @@ private val EDITOR_STRINGS = listOf(
     "bin0culars_nav_shortcut_custom_feed_hint" to "Or paste a custom feed link",
     "bin0culars_nav_shortcut_custom_feed_empty" to "Your custom feeds show up here after you open Custom Feeds from Reddit's side menu once. You can also paste a feed link, e.g. reddit.com/user/name/m/feed.",
     "bin0culars_nav_shortcut_custom_feed_forget" to "Remove from list",
+    "bin0culars_nav_shortcut_auto_scroll" to "Scroll",
+    "bin0culars_nav_shortcut_auto_scroll_editor" to "Feed auto-scroll (play/pause)",
 )
 
 private fun registerEditorSettingsAndStrings() {

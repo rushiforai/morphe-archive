@@ -137,10 +137,13 @@ public final class Features {
                 Log.w(TAG, "props read failed", e);
             }
         }
-        for (String key : broken) {
-            if (key.equals("ui")) p.remove("ui");
-            else if (key.equals("eq")) p.remove("eq");
-            else p.setProperty(key, "0");
+        // (a synchronized set is iterated under its own lock: audit B1-5)
+        synchronized (broken) {
+            for (String key : broken) {
+                if (key.equals("ui")) p.remove("ui");
+                else if (key.equals("eq")) p.remove("eq");
+                else p.setProperty(key, "0");
+            }
         }
         return p;
     }

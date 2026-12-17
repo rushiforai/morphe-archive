@@ -21,6 +21,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-29.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -447,19 +448,6 @@ internal val yoodlesImageViewFingerprint = legacyFingerprint(
     parameters = listOf("L", "L"),
     returnType = "Landroid/view/View;",
     literals = listOf(youTubeLogo)
-)
-
-internal val youActionBarFingerprint = legacyFingerprint(
-    name = "youActionBarFingerprint",
-    returnType = "V",
-    accessFlags = AccessFlags.PRIVATE or AccessFlags.FINAL,
-    parameters = listOf("L"),
-    opcodes = listOf(
-        Opcode.IGET_OBJECT,
-        Opcode.INVOKE_VIRTUAL,
-        Opcode.MOVE_RESULT,
-        Opcode.IF_EQZ,
-    )
 )
 
 internal object TopBarRendererSecondaryFilterFingerprint : Fingerprint(

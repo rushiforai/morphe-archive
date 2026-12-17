@@ -1,0 +1,7 @@
+{
+  "packageName": "com.cloudflare.onedotonedotonedotone",
+  "activeBaseline": "6.38.12",
+  "historicalVersions": [],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/warp1111/shared/Warp1111Constants.kt",
+  "livePatchCount": 5
+}

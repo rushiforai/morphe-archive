@@ -11,10 +11,22 @@ android {
         minSdk = 26
     }
 
+    sourceSets.named("main") {
+        // Hosts rambler_ml/*.bin.gz for JVM/Robolectric tests and patches module resource bundling.
+        resources.setSrcDirs(listOf("src/main/resources"))
+    }
+
     lint {
         abortOnError = true
         checkReleaseBuilds = false
         checkOnly += "NewApi"
+    }
+}
+
+configurations.configureEach {
+    if (!name.contains("Test", ignoreCase = true) && !name.contains("Lint", ignoreCase = true)) {
+        exclude(group = "org.jetbrains.kotlin")
+        exclude(group = "org.jetbrains", module = "annotations")
     }
 }
 

@@ -9,12 +9,14 @@ import android.graphics.Matrix;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.GestureDetector;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.widget.ImageView;
 
 /**
- * ImageView with pinch to zoom, drag to pan and double tap to zoom in/out.
+ * ImageView with pinch to zoom, drag to pan and double tap to zoom in/out. A long press acts when the finger lifts, and
+ * a second finger landing first cancels it: Android takes a finger that rests before a pinch for a long press.
  */
 final class ZoomImageView extends ImageView {
     private static final float MAX_ZOOM = 5f;
@@ -26,6 +28,8 @@ final class ZoomImageView extends ImageView {
     private float zoom = 1f;
     private Runnable onTap;
     private Runnable onLongPress;
+    /** A long press waiting for its finger to lift. */
+    private boolean longPressed;
 
     ZoomImageView(Context context) {
         super(context);
@@ -66,7 +70,9 @@ final class ZoomImageView extends ImageView {
 
             @Override
             public void onLongPress(MotionEvent e) {
-                if (onLongPress != null) onLongPress.run();
+                if (onLongPress == null) return;
+                longPressed = true;
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             }
         });
     }
@@ -93,8 +99,17 @@ final class ZoomImageView extends ImageView {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN
+                || action == MotionEvent.ACTION_CANCEL) {
+            longPressed = false;
+        }
         scaleDetector.onTouchEvent(event);
         gestureDetector.onTouchEvent(event);
+        if (action == MotionEvent.ACTION_UP && longPressed) {
+            longPressed = false;
+            onLongPress.run();
+        }
         return true;
     }
 

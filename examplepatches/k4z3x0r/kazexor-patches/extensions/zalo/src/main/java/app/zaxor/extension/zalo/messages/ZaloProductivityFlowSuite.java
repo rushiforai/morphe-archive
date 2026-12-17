@@ -184,7 +184,8 @@ public final class ZaloProductivityFlowSuite {
             (isAutoHideStaleOtpEnabled(activity) ? "[B\u1eacT] " : "[T\u1eaeT] ")
                 + (vi ? "T\u1ef1 \u1ea9n tin r\u00e1c OTP & OA qu\u00e1 h\u1ea1n (> 7 ng\u00e0y)" : "Auto-Hide Stale OTP & OA (> 7 days)")
         };
-        new AlertDialog.Builder(activity)
+        new AlertDialog.Builder(activity, app.zaxor.extension.zalo.ui.ZaloUi.dialogTheme(
+                app.zaxor.extension.zalo.ui.ZaloUi.auroraPalette(activity, darkMode).dark))
             .setTitle(vi ? "Hi\u1ec7u Su\u1ea5t Nh\u00f3m, Cu\u1ed9c G\u1ecdi & Ti\u1ebft Ki\u1ec7m Pin" : "Group Flow, Call Memo & Saver Suite")
             .setItems(items, (dlg, which) -> {
                 String[] keys = {

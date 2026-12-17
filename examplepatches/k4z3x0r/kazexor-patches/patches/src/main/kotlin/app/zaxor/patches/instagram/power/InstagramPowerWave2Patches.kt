@@ -39,8 +39,8 @@ val instagramReelsAutoMutePatch = bytecodePatch(
 @Suppress("unused")
 val instagramHighResUploadBoostPatch = bytecodePatch(
     name = "Instagram High-Res Media Upload Enabler",
-    description = "Unlocks high-bitrate Reels, Story, and 20-item carousel MobileConfig presets inside Instagram X0R Hub. [Off by default, toggle live in Aurora X0R]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -81,8 +81,8 @@ val instagramExploreSearchPurgePatch = bytecodePatch(
 @Suppress("unused")
 val instagramHardwareAv1DecodePatch = bytecodePatch(
     name = "Instagram Hardware AV1 & HEVC Reels Decode",
-    description = "Exposes hardware AV1/HEVC video decoding presets to reduce heat and battery drain during long Reels sessions. [Off by default, toggle live in Aurora X0R]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)

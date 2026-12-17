@@ -82,6 +82,19 @@ public final class InstagramSettingsDialog {
                 "Double-tap seek",
                 "Enables double-tap skip/rewind controls in Reels.",
                 InstagramSettings.KEY_REELS_SEEK_CONTROLS);
+        addSwitch(activity, root,
+                "Reels flirty comment picker",
+                "Shows a quick-picker in Reels comments with flirty lines tailored to the reel.",
+                InstagramSettings.KEY_REELS_FLIRTY_COMMENTS);
+        addButton(activity, root,
+                "Flirty line tone: " + formatFlirtyTone(InstagramSettings.getFlirtyTone()),
+                "Filter suggested flirty comment lines by vibe.",
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        showFlirtyTonePicker(activity);
+                    }
+                });
 
         addHeader(activity, root, "Like animation");
         if (InstagramLikeAnimation.isAvailable()) {
@@ -182,6 +195,57 @@ public final class InstagramSettingsDialog {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private static void showFlirtyTonePicker(final Activity activity) {
+        final String[] values = {
+            InstagramReelsFlirtyLines.TONE_ALL,
+            InstagramReelsFlirtyLines.TONE_SWEET,
+            InstagramReelsFlirtyLines.TONE_PLAYFUL,
+            InstagramReelsFlirtyLines.TONE_BOLD
+        };
+        final String[] labels = {
+            "All vibes",
+            "Sweet",
+            "Playful",
+            "Bold"
+        };
+        String current = InstagramSettings.getFlirtyTone();
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(current)) {
+                checked = i;
+                break;
+            }
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle("Flirty line tone")
+                .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        InstagramSettings.setString(
+                                InstagramSettings.KEY_FLIRTY_TONE, values[which]);
+                        dialog.dismiss();
+                        Toast.makeText(activity,
+                                "Flirty tone: " + labels[which],
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static String formatFlirtyTone(String tone) {
+        if (InstagramReelsFlirtyLines.TONE_SWEET.equals(tone)) {
+            return "Sweet";
+        }
+        if (InstagramReelsFlirtyLines.TONE_PLAYFUL.equals(tone)) {
+            return "Playful";
+        }
+        if (InstagramReelsFlirtyLines.TONE_BOLD.equals(tone)) {
+            return "Bold";
+        }
+        return "All vibes";
     }
 
     private static void addHeader(Activity activity, LinearLayout root, String text) {

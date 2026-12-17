@@ -2,7 +2,8 @@
 # and optionally installs it on the emulator.
 #
 # Patch selection:
-# - Morphe bundle: all 51 YouTube Music patches (Morphe's defaults + "Network proxy", which is off by default).
+# - Morphe bundle: its YouTube Music patches (Morphe's defaults + "Network proxy", which is off by default),
+#   without "Animated artwork" (-d): our animated covers replace it.
 #   The 5 universal patches (Clone app, Change installer source, Override certificate pinning,
 #   Spoof signature, Disable Play Store updates) stay off, as they are by default.
 # - Our bundle: its defaults.

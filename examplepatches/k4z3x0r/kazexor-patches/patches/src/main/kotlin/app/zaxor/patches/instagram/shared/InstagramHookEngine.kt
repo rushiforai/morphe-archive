@@ -180,7 +180,7 @@ internal fun BytecodePatchContext.ensureInstagramLocationSpoofHook() {
 
 /**
  * Intercepts {@code SQLiteDatabase.delete(String, String, String[])I} calls across Instagram DEX
- * (including R8-minified {@code LX/} and {@code com.instagram.direct.}, zero hardcoded R8 names)
+ * (including R8-minified Direct stores and {@code com.instagram.direct.}, zero hardcoded R8 names)
  * and routes them through {@code InstagramRecalledDmKeeper.guardedSqliteDelete(...)} so single-message
  * unsends remain preserved in SQLite and render inline with {@code [Đã thu hồi • HH:mm]}.
  */

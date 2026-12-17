@@ -111,16 +111,16 @@ public final class RichTextParser {
      * Minimal JSON reader: objects ({@link Map}), arrays ({@link List}), strings, numbers ({@link Double}),
      * booleans and null. Throws {@link IllegalArgumentException} on malformed input.
      */
-    static final class JsonReader {
+    public static final class JsonReader {
         private static final int MAX_DEPTH = 32;
         private final String source;
         private int position;
 
-        JsonReader(String source) {
+        public JsonReader(String source) {
             this.source = source;
         }
 
-        Object readDocument() {
+        public Object readDocument() {
             Object value = readValue(0);
             skipWhitespace();
             if (position != source.length()) throw error("trailing data");

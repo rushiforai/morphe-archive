@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0 or later.
  * Modified by lavinhoque33, 2026-11-14.
  * Modified by lavinhoque33, 2026-12-03.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-12.
  */
 package app.morphe.extension.music.patches.crossfade;
@@ -96,6 +97,39 @@ public class CrossfadeEngineTest {
         assertSame(in.identity, h.selected);
         assertEquals(CrossfadeEngine.State.PREPARING, h.engine.state());
         assertTrue(h.envelopes.isEmpty());
+    }
+
+    @Test public void speakerHandoffKeepsSelectedPlayerAndReleasesOutgoingTail() {
+        Harness h = new Harness();
+        CrossfadeEngine.Player outgoing = h.engine.current();
+        CrossfadeEngine.Player incoming = h.overlap();
+        h.frames(incoming, 1, 1024, 512, 0.5f);
+        h.engine.pause(true);
+
+        h.engine.finishOverlap();
+        h.frames(outgoing, 1, 2048, 1024, 0.5f);
+        h.frames(incoming, 1, 2048, 1024, 1f);
+
+        assertSame(incoming, h.engine.current());
+        assertSame(incoming.identity, h.selected);
+        assertEquals(1f, h.anchors.get(incoming.identity), 0f);
+        assertEquals(Integer.valueOf(1), h.releases.get(outgoing.identity));
+        assertFalse(h.releases.containsKey(incoming.identity));
+        assertFalse(h.engine.transitioning());
+        assertEquals(CrossfadeEngine.State.PAUSED, h.engine.state());
+        assertEquals(Boolean.FALSE, h.playing.get(incoming.identity));
+    }
+
+    @Test public void speakerHandoffRejectsAnAllocationReservedByTheLocalCrossfade() {
+        Harness h = new Harness();
+        long transition = h.engine.reserve(CrossfadeEngine.Kind.MANUAL_SKIP, 1000, 0);
+
+        h.engine.finishOverlap();
+
+        assertFalse(h.engine.prepared(transition, new Object(), 0.8f));
+        assertSame(h.first, h.engine.current().identity);
+        assertTrue(h.releases.isEmpty());
+        assertFalse(h.engine.transitioning());
     }
 
     @Test public void autoAdvanceWaitsForNegotiatedPcmFramesNotReadyTime() {

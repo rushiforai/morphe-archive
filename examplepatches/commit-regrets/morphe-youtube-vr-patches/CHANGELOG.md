@@ -1,3 +1,20 @@
+## [1.34.0](https://github.com/commit-regrets/morphe-youtube-vr-patches/compare/v1.33.0...v1.34.0) (2026-12-16)
+
+### ✨ New Features
+
+* **YouTube VR:** support YouTube VR 1.94.08
+  - Re-derived the four per-version anchors against the store build (Probe194, the per-pass harness): the ad-slot accessors renamed a fifth time (Llvb;->f/g -> Lmap;->h/i on the new StreamingData wrapper Laaag;), the SABR … ([8bbac61](https://github.com/commit-regrets/morphe-youtube-vr-patches/commit/8bbac61b29fd25117f5435a6c12866cf6fb6bce8))
+
+### 🐛 Bug Fixes
+
+* **YouTube VR:** drop the stream-URL cache on fast-forward too, not only on drags
+  - Reported on the 1.94.08 build and present on 1.93.10 alike: fast-forward kept buffering forever. The capture named it -- the app implements a scrub as MedialibPlayer.loadVideo(positionMs=...), a fresh prepare the … ([95e3fda](https://github.com/commit-regrets/morphe-youtube-vr-patches/commit/95e3fdaff24831c6957d774fda8dec6e6ecfdd4e))
+
+
+### 📱 Supported app versions
+
+This release patches **YouTube VR 1.94.08** and **1.93.10** (Meta Quest). Any other app version is skipped by the patcher, not failed -- see docs/VERSIONING.md in the repository.
+
 ## [1.33.0](https://github.com/commit-regrets/morphe-youtube-vr-patches/compare/v1.32.0...v1.33.0) (2026-12-14)
 
 ### ✨ New Features

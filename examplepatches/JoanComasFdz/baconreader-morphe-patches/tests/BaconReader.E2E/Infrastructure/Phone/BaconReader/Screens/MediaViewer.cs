@@ -95,6 +95,16 @@ public sealed class MediaViewer(AndroidDriver driver)
     /// <summary>Zooms in on the gallery's image, two fingers moving apart.</summary>
     public Task ZoomInOnTheImageAsync() => OnScreen.DoAsync(driver, () => AlbumGestures.ZoomIn(driver, GalleryImage()));
 
+    /// <summary>
+    /// Zooms in on the gallery's image as a slow pinch does: one finger rests first, which Android takes for a long
+    /// press, then a second lands and the two move apart.
+    /// </summary>
+    public Task ZoomInOnTheImageRestingOneFingerFirstAsync() =>
+        OnScreen.DoAsync(driver, () => AlbumGestures.ZoomInRestingOneFingerFirst(driver, GalleryImage()));
+
+    /// <summary>Long presses the gallery's image, which offers to download it ("Download this media file?").</summary>
+    public Task LongClickTheImageAsync() => AlbumGestures.LongPressAsync(driver, GalleryImage);
+
     /// <summary>Waits until a video plays in the media's player.</summary>
     public Task WaitUntilVideoPlaysAsync() =>
         Waiting.UntilShownAsync(driver, Video, TimeSpan.FromSeconds(15), "The video playing");

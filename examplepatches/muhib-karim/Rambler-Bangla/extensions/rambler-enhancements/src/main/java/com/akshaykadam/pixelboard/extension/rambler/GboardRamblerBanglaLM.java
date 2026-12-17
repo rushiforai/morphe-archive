@@ -2,6 +2,11 @@ package com.akshaykadam.pixelboard.extension.rambler;
 
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.MappedByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,6 +34,9 @@ public final class GboardRamblerBanglaLM {
     private static final int MAX_TOKEN_LEN = 48;
     private static final double TRIGRAM_BONUS_CAP = 0.85;
     private static final double COMMON_VALID_UNIGRAM_FLOOR = -5.80;
+    private static final int LM_CACHE_MAGIC = 0x52424C4D; // "RBLM"
+    private static final int LM_CACHE_VERSION = 1;
+    private static final String LM_CACHE_FILE = "rblm_idx_v1.bin";
 
     private static final HashMap<String, String[]> CONFUSABLE_GROUPS = buildConfusableGroups();
     private static final HashMap<String, String> CURATED_SPLIT_COMPOUNDS = buildCuratedSplitCompounds();
@@ -1102,19 +1110,130 @@ public final class GboardRamblerBanglaLM {
         if (tryBeginLoad()) loadNow();
     }
 
+    private static int cacheSchemaHash() {
+        int h = GboardRamblerBanglaLMData.VOCAB_COUNT;
+        h = h * 31 + GboardRamblerBanglaLMData.BIGRAM_COUNT;
+        h = h * 31 + GboardRamblerBanglaLMData.SKIP_BIGRAM_COUNT;
+        h = h * 31 + GboardRamblerBanglaLMData.TRIGRAM_COUNT;
+        h = h * 31 + GboardRamblerBanglaLMData.MERGE_COUNT;
+        h = h * 31 + GboardRamblerBanglaLMData.CONFUSABLE_COUNT;
+        h = h * 31 + GboardRamblerBanglaLMData.ASSET_SHA256.hashCode();
+        return h;
+    }
+
+    private static void writeCompactIndex(FileChannel ch, ByteBuffer buf, CompactIntListIndex idx)
+            throws IOException {
+        GboardRamblerPayloadCodec.writeAlignedByteArray(ch, buf, idx.keyBlob);
+        GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, idx.keyOffsets);
+        GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, idx.postingStarts);
+        GboardRamblerPayloadCodec.writeAlignedCharArray(ch, buf, idx.postings);
+        GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, idx.hashTable);
+    }
+
+    private static CompactIntListIndex readCompactIndex(ByteBuffer src) throws IOException {
+        byte[] keyBlob = GboardRamblerPayloadCodec.readAlignedByteArray(src, 4_000_000);
+        int[] keyOffsets = GboardRamblerPayloadCodec.readAlignedIntArray(src, 262_144);
+        int[] postingStarts = GboardRamblerPayloadCodec.readAlignedIntArray(src, 262_144);
+        char[] postings = GboardRamblerPayloadCodec.readAlignedCharArray(src, 524_288);
+        int[] hashTable = GboardRamblerPayloadCodec.readAlignedIntArray(src, 262_144);
+        if (keyOffsets.length == 0 || keyOffsets.length != postingStarts.length
+                || (hashTable.length != 0 && (hashTable.length & (hashTable.length - 1)) != 0)) {
+            throw new IOException("Corrupt compact LM index");
+        }
+        return hashTable.length == 0
+                ? CompactIntListIndex.EMPTY
+                : new CompactIntListIndex(keyBlob, keyOffsets, postingStarts, postings, hashTable);
+    }
+
+    private static Snapshot tryLoadBinaryCache(File cacheFile) {
+        if (cacheFile == null || !cacheFile.isFile()) return null;
+        try {
+            MappedByteBuffer mbb = GboardRamblerPayloadCodec.mapCacheFileReadOnly(
+                    cacheFile, LM_CACHE_MAGIC, LM_CACHE_VERSION, cacheSchemaHash());
+            if (mbb == null) return null;
+            int vc = mbb.getInt();
+            if (vc <= 0 || vc > 65_535) throw new IOException("Invalid LM vocab count");
+            byte[] vocabBlob = GboardRamblerPayloadCodec.readAlignedByteArray(mbb, 8_000_000);
+            int[] vocabOffsets = GboardRamblerPayloadCodec.readAlignedIntArray(mbb, 100_000);
+            int[] vocabHashTable = GboardRamblerPayloadCodec.readAlignedIntArray(mbb, 262_144);
+            byte[] unigramQ = GboardRamblerPayloadCodec.readAlignedByteArray(mbb, 100_000);
+            long[] bigrams = GboardRamblerPayloadCodec.readAlignedLongArray(mbb, 1_000_000);
+            long[] skipBigrams = GboardRamblerPayloadCodec.readAlignedLongArray(mbb, 1_000_000);
+            long[] trigrams = GboardRamblerPayloadCodec.readAlignedLongArray(mbb, 1_000_000);
+            long[] merges = GboardRamblerPayloadCodec.readAlignedLongArray(mbb, 200_000);
+            long[] confusables = GboardRamblerPayloadCodec.readAlignedLongArray(mbb, 200_000);
+            CompactIntListIndex skel1 = readCompactIndex(mbb);
+            CompactIntListIndex skel2 = readCompactIndex(mbb);
+            CompactIntListIndex skel3 = readCompactIndex(mbb);
+            CompactIntListIndex conKey = readCompactIndex(mbb);
+            GboardRamblerPayloadCodec.align8Read(mbb);
+            if (mbb.remaining() != 4 || mbb.getInt() != ~LM_CACHE_MAGIC) {
+                throw new IOException("Corrupt LM cache footer");
+            }
+            if (vocabOffsets.length < vc + 1 || unigramQ.length != vc
+                    || vocabHashTable.length == 0
+                    || (vocabHashTable.length & (vocabHashTable.length - 1)) != 0) {
+                throw new IOException("Invalid LM vocab tables");
+            }
+            return new Snapshot(vc, vocabBlob, vocabOffsets, vocabHashTable, unigramQ,
+                    bigrams, skipBigrams, trigrams, merges, confusables,
+                    skel1, skel2, skel3, conKey);
+        } catch (Throwable ignored) {
+            cacheFile.delete();
+            return null;
+        }
+    }
+
+    private static boolean writeBinaryCache(File cacheDir, Snapshot s) {
+        if (cacheDir == null || s == null) return false;
+        return GboardRamblerPayloadCodec.writeBinaryCacheAtomic(
+                cacheDir, LM_CACHE_FILE, LM_CACHE_MAGIC, LM_CACHE_VERSION, cacheSchemaHash(),
+                (ch, buf) -> {
+                    buf.clear();
+                    buf.putInt(s.vocabCount);
+                    buf.flip();
+                    while (buf.hasRemaining()) ch.write(buf);
+                    GboardRamblerPayloadCodec.writeAlignedByteArray(ch, buf, s.vocabBlob);
+                    GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, s.vocabOffsets);
+                    GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, s.vocabHashTable);
+                    GboardRamblerPayloadCodec.writeAlignedByteArray(ch, buf, s.unigramQ);
+                    GboardRamblerPayloadCodec.writeAlignedLongArray(ch, buf, s.bigramEntries);
+                    GboardRamblerPayloadCodec.writeAlignedLongArray(ch, buf, s.skipBigramEntries);
+                    GboardRamblerPayloadCodec.writeAlignedLongArray(ch, buf, s.trigramEntries);
+                    GboardRamblerPayloadCodec.writeAlignedLongArray(ch, buf, s.mergeEntries);
+                    GboardRamblerPayloadCodec.writeAlignedLongArray(ch, buf, s.confusableEntries);
+                    writeCompactIndex(ch, buf, s.skel1Index);
+                    writeCompactIndex(ch, buf, s.skel2Index);
+                    writeCompactIndex(ch, buf, s.skel3Index);
+                    writeCompactIndex(ch, buf, s.conKeyIndex);
+                });
+    }
+
     static void loadNow() {
         if (snapshot != null) { loading = false; READY.countDown(); return; }
         synchronized (LOAD_LOCK) {
             if (snapshot != null) { READY.countDown(); return; }
             long t0 = System.nanoTime();
             try {
+                File cacheDir = GboardRamblerPayloadCodec.resolveUnlockedCacheDir();
+                if (cacheDir != null) {
+                    Snapshot cached = tryLoadBinaryCache(new File(cacheDir, LM_CACHE_FILE));
+                    if (cached != null) {
+                        snapshot = cached;
+                        loadMs = (System.nanoTime() - t0) / 1_000_000L;
+                        lastLoadFailureMs = 0L;
+                        return;
+                    }
+                }
+
                 int vc, bc, sc = 0, tc = 0, mc = 0, cc = 0;
                 byte[] vocabBlob, unigramQ;
                 int[] vocabOffsets;
                 long[] bigramEntries, skipBigramEntries, trigramEntries, mergeEntries, confusableEntries;
 
                 try (DataInputStream dis = new DataInputStream(new BufferedInputStream(
-                        GboardRamblerPayloadCodec.openGzip(GboardRamblerBanglaLMData.lmGzipBase64Chunks(), 16384), 16384))) {
+                        GboardRamblerPayloadCodec.openGzipAsset(
+                                GboardRamblerBanglaLMData.assetName(), 16384), 16384))) {
                     byte[] hdr = new byte[16];
                     dis.readFully(hdr, 0, 16);
                     if (hdr[0] != 'R' || hdr[1] != 'B' || hdr[2] != 'L' || hdr[3] != 'M') {
@@ -1203,10 +1322,14 @@ public final class GboardRamblerBanglaLM {
                     if (i < TOP_CON_WORDS) rawCon.add(consonantKey(w), i);
                 }
 
-                snapshot = new Snapshot(
+                Snapshot built = new Snapshot(
                         vc, vocabBlob, vocabOffsets, vocabHashTable, unigramQ,
                         bigramEntries, skipBigramEntries, trigramEntries, mergeEntries, confusableEntries,
                         rawS1.build(), rawS2.build(), rawS3.build(), rawCon.build());
+                snapshot = built;
+                if (cacheDir != null) {
+                    writeBinaryCache(cacheDir, built);
+                }
                 loadMs = (System.nanoTime() - t0) / 1_000_000L;
                 lastLoadFailureMs = 0L;
             } catch (Throwable err) {

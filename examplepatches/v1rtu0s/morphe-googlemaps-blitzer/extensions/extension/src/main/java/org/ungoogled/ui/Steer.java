@@ -129,6 +129,10 @@ public final class Steer {
     private static volatile boolean navTransitMode = false;
     private static volatile boolean transitMapLayerOn = false;
     private static volatile boolean transitPrefLoaded = false;
+    private static volatile int lastUiModeHint = -1;
+    private static volatile long lastUiModeElapsed = 0L;
+    private static volatile long lastDriveSessionResponseElapsed = 0L;
+    private static volatile long lastDirectionsTransitElapsed = 0L;
 
     static void loadTransitMapLayer(Context c) {
         if (transitPrefLoaded || c == null) return;
@@ -140,6 +144,9 @@ public final class Steer {
     }
 
     static void setDirectionsTransitMode(boolean on) {
+        if (on) {
+            lastDirectionsTransitElapsed = android.os.SystemClock.elapsedRealtime();
+        }
         if (directionsTransitMode == on) return;
         directionsTransitMode = on;
         if (!on) navTransitMode = false;
@@ -167,11 +174,16 @@ public final class Steer {
 
     /**
      * Syncs live UI signals from MobileCameraOverlay:
-     *  - uiModeHint: 1 = Directions Transit tab exclusively selected, 0 = Transit tab visible & NOT selected (e.g. Driving), -1 = mode bar not visible.
+     *  - uiModeHint: 1 = Directions Transit tab confirmed selected, 0 = Driving/non-Transit tab confirmed selected, -1 = unknown / mode bar hidden.
      *  - mapDetailsTransitState: 1 = Map Details Public transport layer ON, 0 = OFF, -1 = sheet not open.
      */
     static void syncTransitUiState(Context c, boolean inDirections, int uiModeHint, int mapDetailsTransitState) {
         loadTransitMapLayer(c);
+        long nowEl = android.os.SystemClock.elapsedRealtime();
+        lastUiModeHint = uiModeHint;
+        if (uiModeHint >= 0) {
+            lastUiModeElapsed = nowEl;
+        }
         boolean changed = false;
         if (mapDetailsTransitState >= 0) {
             boolean layerOn = (mapDetailsTransitState == 1);
@@ -188,6 +200,7 @@ public final class Steer {
         }
         boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
         if (uiModeHint == 1) {
+            lastDirectionsTransitElapsed = nowEl;
             if (!directionsTransitMode) {
                 directionsTransitMode = true;
                 changed = true;
@@ -215,7 +228,7 @@ public final class Steer {
         if (nav) {
             return navTransitMode;
         }
-        if (sessionOpen()) {
+        if (sessionOpen() || SavedOnMap.isRouteDrawn()) {
             return directionsTransitMode;
         }
         return transitMapLayerOn;
@@ -245,10 +258,16 @@ public final class Steer {
         try {
             int reqMode = requestMode(request);
             // Never set directionsTransitMode=true from vias(): Maps sends background Transit ETA
-            // prefetch requests even while Driving is selected. Only clear transit on driving reroutes.
-            if ((reqMode == MODE_DRIVE || reqMode == MODE_TWO_WHEELER)
-                    && (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) {
-                clearNavTransitMode();
+            // prefetch requests even while Driving is selected. Clear transit on driving requests.
+            if (reqMode == MODE_DRIVE || reqMode == MODE_TWO_WHEELER) {
+                if (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow()) {
+                    clearNavTransitMode();
+                } else if (sessionOpen()) {
+                    long nowEl = android.os.SystemClock.elapsedRealtime();
+                    if (!(lastUiModeHint == 1 && (nowEl - lastUiModeElapsed) < 1_200L)) {
+                        setDirectionsTransitMode(false);
+                    }
+                }
             }
             if (debug()) {
                 android.util.Log.d("UA", "avoid flock: request built here, with Maps' own "
@@ -308,20 +327,26 @@ public final class Steer {
         }
     }
 
+    private static volatile boolean navActive = false;
+
     /** From the navigation camera hook: guidance started or ended. */
     static void navigation(boolean on) {
+        if (navActive == on) return;
+        navActive = on;
         navTrip = on ? steered : null;
         if (on) {
             boolean prev = navTransitMode;
-            // Only latch transit nav if an active Directions session had Transit explicitly selected.
-            navTransitMode = sessionOpen() && directionsTransitMode;
+            long nowEl = android.os.SystemClock.elapsedRealtime();
+            boolean recentTransit = directionsTransitMode
+                    && (sessionOpen() || SavedOnMap.isRouteDrawn() || (nowEl - lastDirectionsTransitElapsed) < 10_000L);
+            navTransitMode = recentTransit;
             if (navTransitMode != prev || navTransitMode) {
                 notifyTransitStateChanged();
             }
         } else {
-            boolean changed = navTransitMode || (!sessionOpen() && directionsTransitMode);
+            boolean changed = navTransitMode || (!sessionOpen() && !SavedOnMap.isRouteDrawn() && directionsTransitMode);
             navTransitMode = false;
-            if (!sessionOpen()) directionsTransitMode = false;
+            if (!sessionOpen() && !SavedOnMap.isRouteDrawn()) directionsTransitMode = false;
             if (changed) notifyTransitStateChanged();
         }
         if (on && navTrip != null) android.util.Log.i("UA", "avoid flock: navigating the steered route, " + navTrip.asked.size() + " points");
@@ -358,10 +383,13 @@ public final class Steer {
             directionsTransitMode = false;
             navTransitMode = false;
         }
+        lastUiModeHint = -1;
+        lastUiModeElapsed = 0L;
+        lastDriveSessionResponseElapsed = 0L;
         if (SavedOnMap.shouldForceRoutePreviewMarkers()) {
             SavedOnMap.refresh();
         }
-        if (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON) {
+        if (Shapes.mobileSpeedCamerasPatched() && MobileCameraOverlay.anyTrapFeatureActive()) {
             MobileCameraOverlay.onSettingsOrStateChanged();
         }
         final double[] route = waiting;
@@ -393,7 +421,8 @@ public final class Steer {
             if (response == null) return;
             int[] n = counts(request);
             int trips = tripCount(response);
-            if (debug()) android.util.Log.d("UA", "avoid flock: answer with " + trips + " trips to a request with "
+            int reqMode = requestMode(request);
+            if (debug()) android.util.Log.d("UA", "avoid flock: answer with " + trips + " trips (mode=" + reqMode + ") to a request with "
                     + (n == null ? "?" : n[0] + " waypoints, " + n[1] + " pass-through points"));
             int driveTrips = 0;
             int transitTrips = 0;
@@ -410,14 +439,27 @@ public final class Steer {
                     transitTrips++;
                 }
             }
-            // Never set directionsTransitMode=true from background ETA prefetch responses.
-            // If an active navigation session receives a driving-only response (e.g. reroute), ensure transit suppression is off.
-            if (driveTrips > 0 && transitTrips == 0
-                    && (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) {
-                clearNavTransitMode();
+            long nowEl = android.os.SystemClock.elapsedRealtime();
+            boolean sessOpen = sessionOpen();
+            boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
+            if (driveTrips > 0 && transitTrips == 0) {
+                if (nav) {
+                    clearNavTransitMode();
+                } else if (sessOpen && (reqMode == MODE_DRIVE || reqMode == MODE_TWO_WHEELER)) {
+                    lastDriveSessionResponseElapsed = nowEl;
+                    if (!(lastUiModeHint == 1 && (nowEl - lastUiModeElapsed) < 1_200L)) {
+                        setDirectionsTransitMode(false);
+                    }
+                }
+            } else if (!nav && sessOpen && reqMode == MODE_TRANSIT && transitTrips > 0 && driveTrips == 0) {
+                boolean uiConfirmedNonTransit = (lastUiModeHint == 0 && (nowEl - lastUiModeElapsed) < 2_500L);
+                boolean justLoadedDrive = (nowEl - lastDriveSessionResponseElapsed) < 900L;
+                if (!uiConfirmedNonTransit && !justLoadedDrive) {
+                    setDirectionsTransitMode(true);
+                }
             }
             if (driveRoutes != null && !driveRoutes.isEmpty()) {
-                MobileSpeedCameras.onDirectionsRoutes(driveRoutes, sessionOpen());
+                MobileSpeedCameras.onDirectionsRoutes(driveRoutes, sessOpen);
             }
             if (!on() || n == null || n[0] != 2) {           // off, no trip, or one with stops
                 if (n != null && n[1] == 0 && !SpeedCameras.navigatingNow()) steered = null;

@@ -2313,6 +2313,10 @@ public final class RamblerEnhancementsTest {
                     .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_PUNCT_TRIM, true)
                     .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_TYPING_STATS, true)
                     .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_AUTO_SPACE, false)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_QUICK_PREDICT_SPACE, true)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_BACKSPACE_UNDO, true)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_AUTO_CAP_I, true)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_SHORTCUT_SPACE_EXPAND, true)
                     .commit();
             RamblerSwiftKeyShortcutsStore.replaceShortcuts(
                     context,
@@ -2327,6 +2331,10 @@ public final class RamblerEnhancementsTest {
             assertTrue(json.contains("\"punctTrimEnabled\": true"));
             assertTrue(json.contains("\"typingStatsEnabled\": true"));
             assertTrue(json.contains("\"autoSpaceEnabled\": false"));
+            assertTrue(json.contains("\"quickPredictSpaceEnabled\": true"));
+            assertTrue(json.contains("\"backspaceUndoEnabled\": true"));
+            assertTrue(json.contains("\"autoCapIEnabled\": true"));
+            assertTrue(json.contains("\"shortcutSpaceExpandEnabled\": true"));
 
             // Flip all values and clear shortcuts, then import and verify complete restoration.
             prefs.edit()
@@ -2336,6 +2344,10 @@ public final class RamblerEnhancementsTest {
                     .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_PUNCT_TRIM, false)
                     .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_TYPING_STATS, false)
                     .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_AUTO_SPACE, true)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_QUICK_PREDICT_SPACE, false)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_BACKSPACE_UNDO, false)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_AUTO_CAP_I, false)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_SHORTCUT_SPACE_EXPAND, false)
                     .commit();
             RamblerSwiftKeyShortcutsStore.clearAll(context);
             assertEquals(0, RamblerSwiftKeyShortcutsStore.countShortcuts(context));
@@ -2348,6 +2360,10 @@ public final class RamblerEnhancementsTest {
             assertTrue(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_PUNCT_TRIM, false));
             assertTrue(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_TYPING_STATS, false));
             assertFalse(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_AUTO_SPACE, true));
+            assertTrue(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_QUICK_PREDICT_SPACE, false));
+            assertTrue(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_BACKSPACE_UNDO, false));
+            assertTrue(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_AUTO_CAP_I, false));
+            assertTrue(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_SHORTCUT_SPACE_EXPAND, false));
             assertEquals(2, RamblerSwiftKeyShortcutsStore.countShortcuts(context));
         } finally {
             RamblerSwiftKeyShortcutsStore.clearAll(context);
@@ -2564,7 +2580,7 @@ public final class RamblerEnhancementsTest {
 
     @Test
     public void versionIs3710AndBackupRoundTripsSlashCommandsWith5MbCap() throws Exception {
-        assertEquals("40.17.0", RamblerAutoUpdater.CURRENT_VERSION);
+        assertEquals("40.22.0", RamblerAutoUpdater.CURRENT_VERSION);
 
         Context context = RuntimeEnvironment.getApplication();
         RamblerAtMentionStore.resetCacheForTesting();

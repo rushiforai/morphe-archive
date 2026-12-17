@@ -74,6 +74,34 @@ lower speed clamp from Media3's software rate path. This does not change pitch.
 
 =============
 
+Settings assistant
+
+The optional Settings assistant incorporates the Morphe Settings assistant
+and includes LiteRT-LM 0.19.1 (The LiteRT-LM Authors), AndroidX Concurrent
+Futures (The Android Open Source Project), Gson (Google LLC), and the Kotlin
+standard library and kotlinx.coroutines (JetBrains s.r.o. and contributors).
+These are provided under the Apache License, Version 2.0. The in-app
+licenses dialog includes a copy of the license, also available at:
+https://www.apache.org/licenses/LICENSE-2.0
+
+The separately downloadable LiteRT-LM native runtime and the LiteRT Community
+EmbeddingGemma 2 Text 270M model are also provided under Apache License 2.0:
+https://github.com/google-ai-edge/LiteRT-LM/tree/v0.19.1
+https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm
+
+The on-device Gemini Nano option uses Google's ML Kit GenAI Prompt SDK
+and Google Play services. The SDK is subject to the Google ML Kit Terms and
+the ML Kit GenAI API Additional Terms; Google Play services and the GenAI
+schema carry the Android Software Development Kit License:
+https://developers.google.com/ml-kit/terms
+https://developers.google.com/ml-kit/genai-terms
+https://developer.android.com/studio/terms
+ML Kit processes prompts and results on the device. Google may collect
+SDK usage and performance metrics as described in its privacy disclosure:
+https://developers.google.com/ml-kit/terms#privacy
+
+=============
+
 GPLv3 Section 7b: Preservation of User Notices
 
 All derivative works (source code and binaries) must include this
@@ -97,3 +125,41 @@ GPLv3 Section 7e: Declining Grant of Trademark Rights
 This License does not grant any rights or permission under trademark law
 to use the name "Morphe" or any of the Program's trade names, trademarks,
 service marks, or logos.
+
+=============
+
+The Cast receiver trust roots, signed fallback CRL, protocol schema and
+certificate test fixtures include material from Chromium and Open Screen.
+The third-party material is subject to the following license:
+
+Copyright 2015 The Chromium Authors (Chromium license)
+Copyright 2016 The Chromium Authors (Cast trust anchors)
+Copyright 2018 The Chromium Authors (Open Screen license)
+Copyright 2019 The Chromium Authors (Cast revocation schema)
+Copyright 2023 The Chromium Authors (Cast fallback CRL)
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

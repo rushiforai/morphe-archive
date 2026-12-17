@@ -75,7 +75,7 @@ public class PlaylistTest {
 
     @Test
     public void anotherSessionIsServedUnderTheStreamsNumbersWithoutItsSessionOrAdCues() {
-        String served = Playlist.read(media(42, 1000, "live", "live", "live")).serve(1001, new TreeSet<>(), true, true);
+        String served = Playlist.read(media(42, 1000, "live", "live", "live")).serve(1001, new TreeSet<>(), Collections.emptySet(), true, true);
         assertTrue(served.contains("#EXT-X-MEDIA-SEQUENCE:1001\n#EXT-X-TWITCH-LIVE-SEQUENCE:1001\n"));
         assertFalse(served.contains("segment/live1000.ts"));
         assertTrue(served.contains("segment/live1001.ts"));
@@ -89,10 +89,10 @@ public class PlaylistTest {
     @Test
     public void theSessionsOwnPlaylistKeepsItsAdCuesWhileItsAdsAreServed() {
         Playlist ads = Playlist.read(media(1000, 1000, "live", "Amazon|1"));
-        String kept = ads.serve(0, new TreeSet<>(), false, false);
+        String kept = ads.serve(0, new TreeSet<>(), Collections.emptySet(), false, false);
         assertTrue(kept.contains("twitch-stitched-ad"));
         assertTrue(kept.contains("twitch-session"));
-        String gone = ads.serve(0, new TreeSet<>(), true, false);
+        String gone = ads.serve(0, new TreeSet<>(), Collections.emptySet(), true, false);
         assertFalse(gone.contains("twitch-stitched-ad"));
         assertFalse(gone.contains("twitch-ad-quartile"));
         assertFalse(gone.contains("X-TV-TWITCH-STREAM-SOURCE=\"Amazon\""));
@@ -104,19 +104,19 @@ public class PlaylistTest {
     @Test
     public void aChangeOfPictureSizeIsMarkedAndCountedOnceItLeaves() {
         Playlist playlist = Playlist.read(media(1000, 1000, "live", "live", "live"));
-        String marked = playlist.serve(0, new TreeSet<>(Arrays.asList(999L, 1001L)), true, false);
+        String marked = playlist.serve(0, new TreeSet<>(Arrays.asList(999L, 1001L)), Collections.emptySet(), true, false);
         assertTrue(marked.contains("#EXT-X-MEDIA-SEQUENCE:1000\n#EXT-X-DISCONTINUITY-SEQUENCE:1\n"));
         assertTrue(marked.contains("#EXT-X-DISCONTINUITY\n#EXT-X-DATERANGE") || marked.contains("#EXT-X-DISCONTINUITY\n#EXT-X-PROGRAM-DATE-TIME:2026-11-26T15:01:12"));
         // Twitch's own discontinuities (around its ads) are kept while its ads are, and the ones it says have
         // left still count; without the ads they go.
         Playlist own = Playlist.read("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-DISCONTINUITY-SEQUENCE:2\n#EXT-X-DISCONTINUITY\n#EXTINF:2.000,live\nhttps://a/5.ts\n");
         assertEquals(2, own.discontinuities);
-        String served = own.serve(0, new TreeSet<>(Collections.singletonList(4L)), false, false);
+        String served = own.serve(0, new TreeSet<>(Collections.singletonList(4L)), Collections.emptySet(), false, false);
         assertTrue(served.contains("#EXT-X-DISCONTINUITY-SEQUENCE:3\n#EXT-X-DISCONTINUITY\n#EXTINF"));
-        String clean = own.serve(0, new TreeSet<>(Collections.singletonList(4L)), true, false);
+        String clean = own.serve(0, new TreeSet<>(Collections.singletonList(4L)), Collections.emptySet(), true, false);
         assertTrue(clean.contains("#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-DISCONTINUITY-SEQUENCE:1\n#EXTINF"));
         // A window past the playlist's end starts after its last segment.
-        assertTrue(own.serve(9, new TreeSet<>(), true, false).contains("#EXT-X-MEDIA-SEQUENCE:9\n"));
+        assertTrue(own.serve(9, new TreeSet<>(), Collections.emptySet(), true, false).contains("#EXT-X-MEDIA-SEQUENCE:9\n"));
     }
 
     @Test
@@ -144,5 +144,40 @@ public class PlaylistTest {
         assertEquals("https://p/720.m3u8", master.like(new Master.Variant("x", "", 720, 0)).url);
         assertEquals("https://q/audio.m3u8", small.like(new Master.Variant("x", "audio_only", 0, 0)).url);
         assertNull(Master.read("").like(source));
+    }
+
+    @Test
+    public void aPlaylistWhoseAdBreakJustEndedIsCleanAsSoonAsLiveSegmentsFollowItsAdsAndMidBreakRescueStampsALiveCue() {
+        Playlist clean = Playlist.read(media(10, 100, "live", "live"));
+        assertTrue(clean.cleanAfter(-1));
+
+        Playlist preroll = Playlist.read(StitchedAdsTest.captured(0, "site"));
+        assertFalse("unfinished unnumbered preroll has no live segments yet", preroll.cleanAfter(-1));
+
+        Playlist enteringMidroll = Playlist.read(media(10, 100, "live", "Amazon|1", "Amazon|2"));
+        assertFalse("ads at the end of the window mean the break is still ongoing", enteringMidroll.cleanAfter(99));
+
+        Playlist breakJustEnded = Playlist.read(StitchedAdsTest.captured(13, "site"));
+        assertTrue("numbered live segment 70386 after ad 70385 is ready immediately", breakJustEnded.cleanAfter(-1));
+        assertFalse("already served 70386 needs a newer live segment", breakJustEnded.cleanAfter(70386));
+        // 013-site already has its own twitch-stream-source=live cue on segment 70386: liveCues does not duplicate it.
+        String nativeBoundary = breakJustEnded.serve(70386, new TreeSet<>(Collections.singletonList(70386L)), Collections.singleton(70386L), true, true);
+        assertEquals(nativeBoundary.indexOf("X-TV-TWITCH-STREAM-SOURCE=\"live\""),
+                nativeBoundary.lastIndexOf("X-TV-TWITCH-STREAM-SOURCE=\"live\""));
+
+        // A clean foreign playlist rescued mid-break gets a twitch-stream-source=live cue stamped on the boundary segment across reloads.
+        Playlist multi = Playlist.read(media(10, 100, "live", "live", "live"));
+        String rescued = multi.serve(101, new TreeSet<>(Collections.singletonList(101L)), Collections.singleton(101L), true, true);
+        assertTrue(rescued.contains("ID=\"source-live-101\",CLASS=\"twitch-stream-source\",START-DATE=\"2026-11-26T15:01:12.137Z\",END-ON-NEXT=YES,X-TV-TWITCH-STREAM-SOURCE=\"live\"\n#EXT-X-DISCONTINUITY\n"));
+        assertFalse("only the boundary segment carries the synthetic cue", rescued.contains("ID=\"source-live-102\""));
+
+        // A bare playlist without PROGRAM-DATE-TIME still serves cleanly on liveCues without crashing.
+        Playlist bare = Playlist.read("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-TWITCH-LIVE-SEQUENCE:5\n#EXT-X-DATERANGE:ID=\"other\",CLASS=\"timestamp\"\n#EXTINF:2.000,live\nhttps://a/5.ts\n");
+        String bareServed = bare.serve(5, new TreeSet<>(), Collections.singleton(5L), true, true);
+        assertFalse(bareServed.contains("source-live-5"));
+        assertNull(Playlist.programDateTime(bare.segments.get(0)));
+        assertFalse(Playlist.hasLiveSourceCue(bare.segments.get(0)));
+        Playlist oddCue = Playlist.read("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-DATERANGE:ID=\"s\",CLASS=\"twitch-stream-source\",X-TV-TWITCH-STREAM-SOURCE=\"ad\"\n#EXTINF:2.000,live\nhttps://a/5.ts\n");
+        assertFalse(Playlist.hasLiveSourceCue(oddCue.segments.get(0)));
     }
 }

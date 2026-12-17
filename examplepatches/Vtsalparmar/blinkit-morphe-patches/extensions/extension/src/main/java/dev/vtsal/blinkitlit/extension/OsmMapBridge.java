@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * OSM basemap adapter for the verified Blinkit 18.43.0 map-ready callbacks.
+ * OSM basemap adapter for the verified Blinkit 18.45.1 map-ready callbacks.
  * Stock map remains the source of truth for gestures, projection, selection,
  * native camera callbacks and application data. Never synthesize an address,
  * order position or success callback.
@@ -155,7 +155,7 @@ public final class OsmMapBridge {
             if(active==null||active.closed)observeLegacy(owner);
         } catch (Exception ignored) { Log.w(TAG, "Invalid native camera target"); }
     }
-    // Exact parent fragment / binding / model fields from build 280180430.
+    // Exact parent fragment / binding / model fields from build 280180451.
     // Read only the initial coordinate and interaction policy, never address text.
     // A response can replace the Java page model without changing its actual
     // delivery location. Keep the painted camera only when the new page's
@@ -172,7 +172,7 @@ public final class OsmMapBridge {
                 Object binding=field(fragment,"K1");
                 Object owner=field(binding,"d");
                 if(!(owner instanceof View)||!ADDRESS_VIEW.equals(owner.getClass().getName()))return;
-                Object model=call(fragment,"I4");
+                Object model=call(fragment,"J4");
                 if(model==null){return;}
 
                 LegacyState s=legacy(owner);
@@ -222,7 +222,7 @@ public final class OsmMapBridge {
         try{
             Object owner=field(field(fragment,"K1"),"d");
             if(!(owner instanceof FrameLayout)||!ADDRESS_VIEW.equals(owner.getClass().getName()))return;
-            Object model=call(fragment,"I4");
+            Object model=call(fragment,"J4");
             if(model==null)return;
             LegacyState s=legacy(owner);
             Object old=s.pageModel==null?null:s.pageModel.get();
@@ -402,7 +402,7 @@ public final class OsmMapBridge {
         if(s.installedConfig!=null&&s.installedConfig.get()==action)return;
         try{
             if(field(field(fragment,"K1"),"d")!=owner)return;
-            Object model=call(fragment,"I4");
+            Object model=call(fragment,"J4");
             if(s.pageModel==null||s.pageModel.get()!=model||Boolean.TRUE.equals(field(model,"shouldDisableMapInteraction")))return;
             Object marker=field(action,"draggableMarker");
             if(OsmMapBridge.marker(marker)==null)return;
@@ -501,7 +501,7 @@ public final class OsmMapBridge {
         try {
             Object address = optionalField(owner, "R1");
             if (address == null) return false;
-            double lat = number(call(address, "T")), lon = number(call(address, "Y"));
+            double lat = number(call(address, "U")), lon = number(call(address, "Z"));
             return actual(lat, lon) &&
                 Math.abs(lat-s.chosenLat) <= .0002 &&
                 Math.abs(OsmGeometry.wrapLongitude(lon-s.chosenLon)) <= .0002;
@@ -987,7 +987,7 @@ public final class OsmMapBridge {
             if (Math.abs(tilt) > 1 || !Double.isFinite(bearing) || !Double.isFinite(zoom)
                     || zoom < 2 || zoom > 24 || (lat == 0 && lon == 0)) return null;
             Object projection = getProjection.invoke(map);
-            Method screen = projection.getClass().getMethod("h0", ll.getClass());
+            Method screen = projection.getClass().getMethod("z", ll.getClass());
             Point center = (Point)screen.invoke(projection, ll);
             // Calibrate the MapLibre 512px world scale to Google's actual projection
             // rather than assuming a particular density or Google zoom offset.
@@ -1159,7 +1159,7 @@ public final class OsmMapBridge {
                 Object cam = getCamera.invoke(map);
                 Object ll = field(cam, "a");
                 Object projection = getProjection.invoke(map);
-                Point p = (Point)projection.getClass().getMethod("h0", ll.getClass()).invoke(projection, ll);
+                Point p = (Point)projection.getClass().getMethod("z", ll.getClass()).invoke(projection, ll);
                 double x = (double)p.x / frame.getWidth(), y = (double)p.y / frame.getHeight();
                 if (x >= .05 && x <= .95 && y >= .05 && y <= .95) { pinX=x; pinY=y; }
             } catch (Exception ignored) {}

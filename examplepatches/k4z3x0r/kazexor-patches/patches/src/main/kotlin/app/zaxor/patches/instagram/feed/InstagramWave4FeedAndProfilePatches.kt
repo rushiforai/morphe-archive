@@ -23,8 +23,8 @@ import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
 @Suppress("unused")
 val instagramProfileReelsSortDateJumpPatch = bytecodePatch(
     name = "Instagram Profile Reels Sorter & Date Jumper",
-    description = "Sorts profile Reels by views, likes, or date, jumps profile feeds to any calendar date, and adds a clean vertical list view for profile posts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -38,8 +38,8 @@ val instagramProfileReelsSortDateJumpPatch = bytecodePatch(
 @Suppress("unused")
 val instagramCarouselArrowsQuickSavePatch = bytecodePatch(
     name = "Instagram Carousel Navigation Arrows & Quick Save",
-    description = "Adds left/right Carousel arrows, skips the collections tray on Save, exposes Save in the 3-dot post menu, and pins Saved on profiles. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -53,8 +53,8 @@ val instagramCarouselArrowsQuickSavePatch = bytecodePatch(
 @Suppress("unused")
 val instagramCommentSearchExpandQuietPatch = bytecodePatch(
     name = "Instagram Comment Search, Auto-Expand & Quiet Keyboard",
-    description = "Adds inline comment search, opens comments without auto-popping the keyboard, auto-expands and preserves post captions, and curbs endless comment scroll. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -68,8 +68,8 @@ val instagramCommentSearchExpandQuietPatch = bytecodePatch(
 @Suppress("unused")
 val instagramSearchMapRecentsActivityPatch = bytecodePatch(
     name = "Instagram Search Map, Full Recents & Activity Select-All",
-    description = "Restores the Map shortcut on Search, disables Explore personalization, shows all recent searches, adds Select-All in Activity, searches blocked accounts, and lists sent follow requests. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -83,8 +83,8 @@ val instagramSearchMapRecentsActivityPatch = bytecodePatch(
 @Suppress("unused")
 val instagramProfileMenuSwipeNavPatch = bytecodePatch(
     name = "Instagram Profile Three-Dot & Swipe Navigation Suite",
-    description = "Expands 3-dot post/profile menus, enables swipe-left-to-open-profile, hides blocked users' posts immediately, and configures Back-leaves-Home behavior. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -98,8 +98,8 @@ val instagramProfileMenuSwipeNavPatch = bytecodePatch(
 @Suppress("unused")
 val instagramInstantsGallerySaverUploaderPatch = bytecodePatch(
     name = "Instagram Instants Gallery Saver & Uploader",
-    description = "Saves incoming Instants media directly to Pictures/InstagramX0R and enables uploading existing gallery photos and videos as Instants. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)

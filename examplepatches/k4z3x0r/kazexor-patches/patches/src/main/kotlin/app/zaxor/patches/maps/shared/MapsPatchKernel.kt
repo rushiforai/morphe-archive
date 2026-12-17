@@ -24,6 +24,7 @@ import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.maps.shared.MapsConstants.API_IDENTITY_BRIDGE_CLASS
+import app.zaxor.patches.shared.injectSafePostSuperOnCreateInterceptor
 import app.zaxor.patches.maps.shared.MapsConstants.EXTENSION_PREFIX
 import app.zaxor.patches.maps.shared.MapsConstants.OFFLINE_ENGINE_CLASS
 import app.zaxor.patches.maps.shared.MapsConstants.PACKAGE_NAME
@@ -1998,8 +1999,7 @@ internal object MapsPatchKernel {
             return false
         }
         val p0 = ref.parameterTypes[0].toString()
-        if (p0 in grpcKeyTypes && ref.returnType == "V") return true
-        return ref.definingClass == "Lio/grpc/Metadata;" && p0.contains("Metadata")
+        return p0 in grpcKeyTypes && ref.returnType == "V"
     }
 
     private fun isGenericHeaderWriterInvoke(insn: Instruction): Boolean {
@@ -2501,6 +2501,29 @@ internal object MapsPatchKernel {
         )
         state.telephonyRegionHooked = true
         return hooked
+    }
+
+    /**
+     * Post-super `onCreate(Bundle)` dismissal guard on Google's unobfuscated `SurveyActivity`
+     * when `DISABLE_SURVEYS` (`disableSurveysPatched`) is active.
+     */
+    fun ensureMapsSurveyActivityGuarded() {
+        val surveyDesc = "Lcom/google/android/libraries/surveys/internal/view/SurveyActivity;"
+        if (classDefByOrNull(surveyDesc) == null) return
+        val cls = mutableClassDefBy(surveyDesc)
+        val onCreate = cls.methods.firstOrNull {
+            it.name == "onCreate" &&
+                it.returnType == "V" &&
+                it.parameterTypes.size == 1 &&
+                it.parameterTypes[0].toString() == "Landroid/os/Bundle;" &&
+                it.implementation != null
+        } ?: return
+        onCreate.injectSafePostSuperOnCreateInterceptor(
+            RUNTIME_CLASS,
+            "interceptSurveyActivity",
+            "zaxor_maps_allow_survey",
+            "onSurveyActivityCreated",
+        )
     }
 
     /**

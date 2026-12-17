@@ -61,6 +61,14 @@ public final class RamblerBackupManager {
     static final String PREF_KEY_SWIFTKEY_TYPING_STATS =
             "pref_rambler_swiftkey_typing_stats_enabled";
     static final String PREF_KEY_SWIFTKEY_AUTO_SPACE = "pref_rambler_swiftkey_auto_space";
+    static final String PREF_KEY_SWIFTKEY_QUICK_PREDICT_SPACE =
+            "pref_rambler_swiftkey_quick_predict_space_enabled";
+    static final String PREF_KEY_SWIFTKEY_BACKSPACE_UNDO =
+            "pref_rambler_swiftkey_backspace_undo_enabled";
+    static final String PREF_KEY_SWIFTKEY_AUTO_CAP_I =
+            "pref_rambler_swiftkey_auto_cap_i_enabled";
+    static final String PREF_KEY_SWIFTKEY_SHORTCUT_SPACE_EXPAND =
+            "pref_rambler_swiftkey_shortcut_space_expand_enabled";
     private static final String SWIFTKEY_RUNTIME_CLASS =
             "dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyRuntime";
     private static final int MAX_SHORT_STRING_LEN = 128;
@@ -286,6 +294,10 @@ public final class RamblerBackupManager {
         new PrefBool("punctTrimEnabled", PREF_KEY_SWIFTKEY_PUNCT_TRIM, false, false),
         new PrefBool("typingStatsEnabled", PREF_KEY_SWIFTKEY_TYPING_STATS, false, false),
         new PrefBool("autoSpaceEnabled", PREF_KEY_SWIFTKEY_AUTO_SPACE, true, true),
+        new PrefBool("quickPredictSpaceEnabled", PREF_KEY_SWIFTKEY_QUICK_PREDICT_SPACE, false, false),
+        new PrefBool("backspaceUndoEnabled", PREF_KEY_SWIFTKEY_BACKSPACE_UNDO, false, false),
+        new PrefBool("autoCapIEnabled", PREF_KEY_SWIFTKEY_AUTO_CAP_I, false, false),
+        new PrefBool("shortcutSpaceExpandEnabled", PREF_KEY_SWIFTKEY_SHORTCUT_SPACE_EXPAND, false, false),
     };
 
     private static final PrefBool[] KEYBOARD_PREFS = {

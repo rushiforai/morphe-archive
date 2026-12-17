@@ -122,8 +122,8 @@ val instagramAllowScreenshotsUnlockPatch = bytecodePatch(
 @Suppress("unused")
 val instagramInboxLockHiddenThreadsPatch = bytecodePatch(
     name = "Instagram Inbox-Only Lock & Hidden Threads Vault",
-    description = "Locks Direct Message inbox screens independently from the feed and hides private thread entries behind a local secret trigger. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_SECURITY)
@@ -137,8 +137,8 @@ val instagramInboxLockHiddenThreadsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramDmVoiceAndMediaSaverPatch = bytecodePatch(
     name = "Instagram DM Voice Note Speed & Media Saver",
-    description = "Adds 1.25x-2.0x DM voice-note playback speed presets, voice message saving, and direct DM photo/video archival into scoped storage. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)

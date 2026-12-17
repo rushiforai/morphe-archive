@@ -17,8 +17,9 @@ namespace BaconReader.E2E.Scenarios.LoggedIn.Media;
 /// previews, not the full images; and "JavaScript in link posts", "Blocked sites" and "Allowed sites" decide whether a
 /// link post's page runs its script, in the post's slide show (BaconReader's own browser always runs it); and when an
 /// image, a video or a gallery's image fails to load, the bar turns red, which the media view's description tells ("Media
-/// failed to load"), and "Error details" opens the post, the addresses BaconReader loaded and their errors; and a
-/// RedGIFs video RedGIFs deleted or never had shows a message in place of RedGIFs' page.
+/// failed to load"), and "Error details" opens the post, the addresses BaconReader loaded and their errors; a Reddit
+/// video with no HLS playlist, as Reddit's newer videos, plays by its DASH one; and a RedGIFs video RedGIFs deleted or
+/// never had shows a message in place of RedGIFs' page.
 /// </summary>
 public sealed class ImprovePostMediaLoadingTests : BaseE2E
 {
@@ -36,6 +37,9 @@ public sealed class ImprovePostMediaLoadingTests : BaseE2E
           And Reddit answers the image of "Broken image" with an error
           And Reddit has a video post "Broken video" in r/e2e
           And Reddit answers the video of "Broken video" with "403 Forbidden"
+          # As Reddit's newer videos, which have only a DASH playlist: v.redd.it answers 403 for the HLS one their post names.
+          And Reddit has a video post "Newer video" in r/e2e
+          And Reddit has no HLS playlist for the video of "Newer video"
           And Reddit has a gallery post "Broken album" in r/e2e of 2 images
           And Reddit answers the images of "Broken album" with "404 Not Found"
           And Reddit has a RedGIFs post "Deleted clip" in r/e2e whose video was deleted
@@ -73,6 +77,11 @@ public sealed class ImprovePostMediaLoadingTests : BaseE2E
           Then the dialog "Media failed to load" shows the post "Broken video", the address of its video and "Response code: 403"
           When I tap "Close"
           And I go back to the posts
+          And I tap the thumbnail of "Newer video"
+          # BaconReader plays a Reddit video by its HLS playlist: the patch plays its DASH one.
+          Then the video plays
+          And the media shows no loading bar
+          When I go back to the posts
           And I tap the thumbnail of "Broken album"
           Then the gallery shows its loading bar as failed
           When I tap "Error details"
@@ -160,6 +169,9 @@ public sealed class ImprovePostMediaLoadingTests : BaseE2E
         Reddit.AnswersTheImageOfThePostWithAnError("Broken image");
         Reddit.HasAVideoPost("Broken video", "e2e");
         Reddit.AnswersTheVideoOfThePostWith("Broken video", "403 Forbidden");
+        // As Reddit's newer videos, which have only a DASH playlist: v.redd.it answers 403 for the HLS one their post names.
+        Reddit.HasAVideoPost("Newer video", "e2e");
+        Reddit.HasNoHlsPlaylistForTheVideoOf("Newer video");
         Reddit.HasAGalleryPostOf("Broken album", "e2e", 2);
         Reddit.AnswersTheImagesOfThePostWith("Broken album", "404 Not Found");
         Reddit.HasARedGifsPostWhoseVideoWasDeleted("Deleted clip", "e2e");
@@ -248,6 +260,17 @@ public sealed class ImprovePostMediaLoadingTests : BaseE2E
         // When
         await Phone.BaconReader.MediaFailedToLoad.ClickCloseAsync();
         await Phone.BaconReader.MediaFailedToLoad.WaitUntilClosedAsync();
+        await Phone.BaconReader.GoBackToThePostsAsync();
+        await Phone.BaconReader.Main.Posts.ClickThumbnailAsync("Newer video");
+        await Phone.BaconReader.MediaViewer.WaitUntilVideoPlaysAsync();
+
+        // Then
+        // BaconReader plays a Reddit video by its HLS playlist: the patch plays its DASH one.
+        var newerVideo = await Phone.BaconReader.MediaViewer.ReadAsync();
+        Asserting.That(newerVideo).PlaysTheVideo();
+        Asserting.That(newerVideo).ShowsNoLoadingBar();
+
+        // When
         await Phone.BaconReader.GoBackToThePostsAsync();
         await Phone.BaconReader.Main.Posts.ClickThumbnailAsync("Broken album");
         await Phone.BaconReader.MediaViewer.WaitUntilGalleryLoadingFailedAsync();

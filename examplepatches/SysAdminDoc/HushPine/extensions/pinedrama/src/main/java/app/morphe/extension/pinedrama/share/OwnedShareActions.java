@@ -36,7 +36,7 @@ public final class OwnedShareActions {
                 || ShareMakeSticker.click(action, context, sharePackage);
     }
 
-    /** PineDrama 48.2.3's Report click takes the share package first and the screen second. */
+    /** PineDrama 48.2.4's Report click takes the share package first and the screen second. */
     public static boolean click(Object action, Object sharePackage, Context context) {
         return click(action, context, sharePackage);
     }

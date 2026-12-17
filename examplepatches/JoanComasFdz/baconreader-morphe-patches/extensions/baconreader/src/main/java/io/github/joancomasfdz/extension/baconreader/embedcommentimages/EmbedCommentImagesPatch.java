@@ -1080,12 +1080,14 @@ public final class EmbedCommentImagesPatch {
                     dialog.dismiss();
                 }
             });
-            zoomView.setOnLongPress(new Runnable() {
-                @Override
-                public void run() {
-                    if (Settings.IMAGES_LONG_PRESS_DOWNLOAD.get()) download(context, image.fullUrl);
-                }
-            });
+            if (Settings.IMAGES_LONG_PRESS_DOWNLOAD.get()) {
+                zoomView.setOnLongPress(new Runnable() {
+                    @Override
+                    public void run() {
+                        download(context, image.fullUrl);
+                    }
+                });
+            }
             dialog.setContentView(root);
             dialog.show();
 

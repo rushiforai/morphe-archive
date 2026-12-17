@@ -16,16 +16,16 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val CONTROLLER = "Lcom/blinkit/consumerapp/ui/bottomnavbar/f;"
+private const val CONTROLLER = "Lcom/blinkit/consumerapp/ui/bottomnavbar/i;"
 private const val TAB = "Lcom/blinkit/quickdelivery/config/models/PrimaryConfigData\$BottomNavBarData\$TabData;"
 private const val STATE = "Lcom/blinkit/quickdelivery/config/constants/FetchConfigState;"
 private object LegacyHistoryView : Fingerprint(
     definingClass = "Lcom/blinkit/commons/ui/base/ui/fragment/ViewBindingFragment;",
-    name = "l3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V"
+    name = "m3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V"
 )
 private object ComposeHistoryView : Fingerprint(
     definingClass = "Lcom/blinkit/commons/compose/screens/fragments/ComposeFragment;",
-    name = "l3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V"
+    name = "m3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V"
 )
 private const val LEGACY_SEARCH_DATA = "Lcom/blinkit/commons/ui/ui/snippets/searchBar/QdSearchBarData;"
 private object LegacySearchBind : Fingerprint(
@@ -33,7 +33,7 @@ private object LegacySearchBind : Fingerprint(
     name = "setData", parameters = listOf(LEGACY_SEARCH_DATA), returnType = "V"
 )
 private object NativeTabFragment : Fingerprint(
-    definingClass = CONTROLLER, name = "m",
+    definingClass = CONTROLLER, name = "u",
     parameters = listOf(TAB, STATE), returnType = "V"
 )
 @Suppress("unused")
@@ -44,8 +44,8 @@ val orderAgainHistory = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit Lit", packageName = "com.grofers.customerapp.lit",
         apkFileType = ApkFileType.APK, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.43.0",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180430), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.45.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
     extendWith("extensions/extension.mpe")
     execute {
         val m = NativeTabFragment.method
@@ -65,7 +65,7 @@ val orderAgainHistory = patch(
                 put?.registerCount == 3 && put.registerC == 5 && put.registerD == 2 && put.registerE == 8 &&
                 next?.opcode == Opcode.IGET_OBJECT && field?.definingClass == CONTROLLER &&
                 field.name == "b" && field.type == "Landroid/widget/FrameLayout;" &&
-                (next as? TwoRegisterInstruction)?.registerA == 1 && next.registerB == 0 &&
+                (next as? TwoRegisterInstruction)?.registerA == 0 && next.registerB == 1 &&
                 call(i+2, "Landroid/view/View;", "getId", emptyList(), "I") &&
                 code.getOrNull(i+3)?.opcode == Opcode.MOVE_RESULT &&
                 call(i+4, "Landroidx/fragment/app/a;", "j",
@@ -73,16 +73,16 @@ val orderAgainHistory = patch(
         }
         check(sites.size == 1) { "Expected exactly one newly-created bottom-tab fragment insertion" }
         // At this point the stock fragment has been cached but is not attached.
-        // v0=controller, v2=tab ID, v5=fragment map, v8=stock fragment.
-        // v1 is immediately overwritten by the original container IGET.
+        // v1=controller, v2=tab ID, v5=fragment map, v8=stock fragment.
+        // v0 is immediately overwritten by the original container IGET.
         // All stock branches converge here after their Map.put; cached/attached
         // fragments keep the original show/hide and lifecycle behavior.
         m.addInstructions(sites.single()+1, """
-            move-object/from16 v1, p1
-            invoke-static {v0, v1, v8}, Ldev/vtsal/blinkitlit/extension/OrderHistoryNavigation;->embedded(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v1
-            if-eq v1, v8, :stock_fragment
-            move-object v8, v1
+            move-object/from16 v0, p1
+            invoke-static {v1, v0, v8}, Ldev/vtsal/blinkitlit/extension/OrderHistoryNavigation;->embedded(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v0
+            if-eq v0, v8, :stock_fragment
+            move-object v8, v0
             check-cast v8, Landroidx/fragment/app/Fragment;
             invoke-interface {v5, v2, v8}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
             :stock_fragment

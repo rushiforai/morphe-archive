@@ -38,6 +38,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
@@ -259,7 +261,7 @@ public final class EncryptedFullBackup extends Fragment {
 
     // ==================== Bundle serialization & restoration ====================
 
-    static byte[] buildVaultBundleJson(Context context) {
+    static byte[] buildVaultBundleJson(Context context) throws IOException {
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("bundleFormat", "kazexor-full-vault");
         root.put("bundleVersion", 1);
@@ -296,45 +298,46 @@ public final class EncryptedFullBackup extends Fragment {
 
         Map<String, Object> filesObj = new LinkedHashMap<>();
         File filesDir = context.getFilesDir();
-        if (filesDir != null && filesDir.isDirectory()) {
-            File[] list = filesDir.listFiles();
-            int totalBytes = 0;
-            if (list != null) {
-                for (File f : list) {
-                    if (!f.isFile() || !isSafeVaultFileName(f.getName())) continue;
-                    long len = f.length();
-                    if (len <= 0L || len > MAX_SINGLE_VAULT_FILE_BYTES) continue;
-                    if (totalBytes + len > MAX_VAULT_FILES_TOTAL_BYTES) break;
-                    byte[] raw = readFileBytes(f);
-                    if (raw != null) {
-                        filesObj.put(f.getName(), Base64.getEncoder().encodeToString(raw));
-                        totalBytes += raw.length;
-                    }
-                }
+        if (filesDir == null || !filesDir.isDirectory()) throw new IOException("Vault directory unavailable");
+        File[] list = filesDir.listFiles();
+        if (list == null) throw new IOException("Cannot list vault files");
+        int totalBytes = 0;
+        for (File f : list) {
+            if (!isSafeVaultFileName(f.getName())) continue;
+            if (!f.isFile() || Files.isSymbolicLink(f.toPath())) throw new IOException("Invalid vault file");
+            long len = f.length();
+            if (len > MAX_SINGLE_VAULT_FILE_BYTES || totalBytes + len > MAX_VAULT_FILES_TOTAL_BYTES) {
+                throw new IOException("Vault size limit exceeded");
             }
+            byte[] raw = readFileBytes(f);
+            if (raw == null || raw.length != len) throw new IOException("Cannot read a stable vault file");
+            filesObj.put(f.getName(), Base64.getEncoder().encodeToString(raw));
+            totalBytes += raw.length;
         }
         root.put("files", filesObj);
         return SimpleJson.stringify(root, false).getBytes(StandardCharsets.UTF_8);
     }
 
     @SuppressWarnings("unchecked")
-    static int applyVaultBundleJson(Context context, byte[] plaintext) throws Exception {
+    static synchronized int applyVaultBundleJson(Context context, byte[] plaintext) throws Exception {
         String raw = new String(plaintext, StandardCharsets.UTF_8);
         Map<String, Object> root = SimpleJson.parseObject(raw);
         if (!"kazexor-full-vault".equals(root.get("bundleFormat"))) {
             throw new IllegalArgumentException("Unrecognized vault bundle format");
         }
+        SharedPreferences prefs = ZaxorPrefs.of(context);
+        SharedPreferences.Editor editor = prefs.edit();
         int restoredItems = 0;
         Object settingsJsonObj = root.get("settingsJson");
         if (settingsJsonObj instanceof String) {
             SettingsBackup.ParseResult parsed = SettingsBackup.parseBackupJson((String) settingsJsonObj);
-            if (parsed.isOk() && !parsed.entries.isEmpty()) {
-                restoredItems += SettingsBackup.applyParsed(ZaxorPrefs.of(context), parsed);
+            if (!parsed.isOk()) throw new IOException("Invalid backup settings");
+            if (!parsed.entries.isEmpty()) {
+                restoredItems += SettingsBackup.stageParsed(editor, parsed);
             }
         }
         Object privObj = root.get("privatePrefs");
         if (privObj instanceof Map) {
-            SharedPreferences.Editor editor = ZaxorPrefs.of(context).edit();
             for (Map.Entry<String, Object> e : ((Map<String, Object>) privObj).entrySet()) {
                 String k = e.getKey();
                 if (!isPortablePrivatePrefKey(k) || !(e.getValue() instanceof Map)) continue;
@@ -353,33 +356,77 @@ public final class EncryptedFullBackup extends Fragment {
                     restoredItems++;
                 }
             }
-            editor.apply();
         }
-        Object filesObj = root.get("files");
-        File filesDir = context.getFilesDir();
-        if (filesObj instanceof Map && filesDir != null) {
-            for (Map.Entry<String, Object> e : ((Map<String, Object>) filesObj).entrySet()) {
-                String fname = e.getKey();
-                if (!isSafeVaultFileName(fname) || !(e.getValue() instanceof String)) continue;
-                byte[] bytes = Base64.getDecoder().decode((String) e.getValue());
-                if (bytes.length > MAX_SINGLE_VAULT_FILE_BYTES) continue;
-                File target = new File(filesDir, fname);
-                File tmp = new File(filesDir, fname + ".tmp");
-                try (FileOutputStream out = new FileOutputStream(tmp)) {
-                    out.write(bytes);
-                    out.getFD().sync();
+        File dir = context.getFilesDir();
+        Map<File, File> staged = new LinkedHashMap<>();
+        Map<File, File> originals = new LinkedHashMap<>();
+        List<File> published = new ArrayList<>();
+        List<File> cleanup = new ArrayList<>();
+        int total = 0;
+        try {
+            Object files = root.get("files");
+            if (files != null && !(files instanceof Map)) throw new IOException("Invalid vault files");
+            if (files instanceof Map) {
+                for (Map.Entry<String, Object> entry : ((Map<String, Object>) files).entrySet()) {
+                    String name = entry.getKey();
+                    if (!isSafeVaultFileName(name) || !(entry.getValue() instanceof String)) {
+                        throw new IOException("Invalid vault entry");
+                    }
+                    if (dir == null) throw new IOException("Vault directory unavailable");
+                    File target = new File(dir, name);
+                    if (Files.isSymbolicLink(target.toPath()) || (target.exists() && !target.isFile())) {
+                        throw new IOException("Invalid vault destination");
+                    }
+                    byte[] data = Base64.getDecoder().decode((String) entry.getValue());
+                    total += data.length;
+                    if (data.length > MAX_SINGLE_VAULT_FILE_BYTES || total > MAX_VAULT_FILES_TOTAL_BYTES) {
+                        throw new IOException("Vault size limit exceeded");
+                    }
+                    File tmp = File.createTempFile("kx-import-", ".tmp", dir);
+                    cleanup.add(tmp);
+                    try (FileOutputStream out = new FileOutputStream(tmp)) {
+                        out.write(data);
+                        out.getFD().sync();
+                    }
+                    staged.put(target, tmp);
+                    if (target.exists()) {
+                        File original = File.createTempFile("kx-original-", ".tmp", dir);
+                        cleanup.add(original);
+                        Files.copy(target.toPath(), original.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                        originals.put(target, original);
+                    }
                 }
-                if (!tmp.renameTo(target)) {
-                    //noinspection ResultOfMethodCallIgnored
-                    target.delete();
-                    //noinspection ResultOfMethodCallIgnored
-                    tmp.renameTo(target);
-                }
-                restoredItems++;
             }
+            for (Map.Entry<File, File> entry : staged.entrySet()) {
+                replaceAtomically(entry.getValue(), entry.getKey());
+                published.add(entry.getKey());
+            }
+            if (restoredItems > 0 && !editor.commit()) throw new IOException("Preference commit failed");
+            return restoredItems + published.size();
+        } catch (Exception failure) {
+            for (File target : published) {
+                File original = originals.get(target);
+                try {
+                    if (original == null) Files.deleteIfExists(target.toPath());
+                    else replaceAtomically(original, target);
+                } catch (IOException rollbackFailure) {
+                    cleanup.remove(original);
+                    failure.addSuppressed(rollbackFailure);
+                }
+            }
+            throw failure;
+        } finally {
+            for (File tmp : cleanup) {
+                try { Files.deleteIfExists(tmp.toPath()); } catch (IOException ignored) { }
+            }
+            invalidateRestoredVaultCaches();
+            app.zaxor.extension.zalo.extras.ZaloRemoteConfig.invalidateCache();
         }
-        invalidateRestoredVaultCaches();
-        return restoredItems;
+    }
+
+    private static void replaceAtomically(File source, File target) throws IOException {
+        Files.move(source.toPath(), target.toPath(),
+                StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
 
     private static void invalidateRestoredVaultCaches() {

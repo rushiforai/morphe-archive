@@ -18,7 +18,7 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 @Suppress("unused")
 val speedLimitsPatch = bytecodePatch(
     name = "Speed limits",
-    description = "Sign always shown, limit-drop warnings, reporting and sign style.",
+    description = "Keeps the limit sign on screen, warns when the limit drops and lets you report it.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)

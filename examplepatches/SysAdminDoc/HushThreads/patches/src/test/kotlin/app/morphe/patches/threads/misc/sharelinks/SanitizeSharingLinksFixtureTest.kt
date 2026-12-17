@@ -100,10 +100,10 @@ class SanitizeSharingLinksFixtureTest {
             val fetch = fetchOf(classes)
             val stock = fetch.body
             assertEquals("$where: the fetch reads the link twice", 2, fetch.reads.size)
-            if ("512814873" in where) {
+            if ("512908289" in where) {
                 // Read off the models' switch cases by hand.
                 val models = TreeModelFixtures.of(build)
-                assertEquals(where, listOf("LX/008K;->A6r:Ljava/lang/String;", "LX/008K;->A36:LX/02oq;", "LX/02lx;->A7R:Ljava/lang/String;"),
+                assertEquals(where, listOf("LX/AIn;->A6s:Ljava/lang/String;", "LX/AIn;->A37:LX/2ov;", "LX/2nA;->A7S:Ljava/lang/String;"),
                     listOf(models.field(models.post, "code"), models.field(models.post, "user"), models.field(models.user, "username"))
                         .map { it.toString() })
             }
@@ -176,7 +176,6 @@ class SanitizeSharingLinksFixtureTest {
         val share = "Lcom/instagram/barcelona/share/"
         val copy = "${share}usecase/CopyToClipboardUseCase\$copyLink\$result\$1;"
         val shareToApp = "${share}usecase/ShareToAppUseCase\$shareToApp\$result\$1;"
-        val instagram = "${share}usecase/ShareToInstagramFeedUseCase\$shareToInstagramFeed\$result\$1\$1;"
         val kept = RESUMED
         for (build in Fixtures.declaredBuilds()) {
             clearMatches()
@@ -193,8 +192,9 @@ class SanitizeSharingLinksFixtureTest {
                 holder.type != PERMALINK_REPOSITORY && holder.instanceFields.count { it.type == postType } == 1 &&
                     holder.methods.any { !AccessFlags.STATIC.isSet(it.accessFlags) && it.reads().isNotEmpty() }
             }.associateBy { it.type }
-            assertTrue("$where: Copy link, Share to another app and Share to Instagram hold their post: ${holders.keys}",
-                holders.keys.containsAll(listOf(copy, shareToApp, instagram)))
+            // Share to Instagram's coroutine kept its post in a typed field until 459, which merged it with another.
+            assertTrue("$where: Copy link and Share to another app hold their post: ${holders.keys}",
+                holders.keys.containsAll(listOf(copy, shareToApp)))
             for (type in kept) assertTrue("$where: $type keeps no post the hook could read", type !in holders)
 
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
@@ -322,6 +322,88 @@ class SanitizeSharingLinksFixtureTest {
             }
         }
         assertTrue("a declared build has quick sends", seen > 0)
+    }
+
+    @Test
+    fun `each declared build cleans Share to Instagram's link right after its coroutine casts the post`() {
+        for (build in Fixtures.declaredBuilds()) {
+            clearMatches()
+            val where = build.name
+            val classes = parserClasses(build)
+            val reads = linkReader(classes)
+            val models = TreeModelFixtures.of(build)
+            val stock = shareToInstagram(classes)
+            val body = stock.instructions()
+            val read = reads(stock).single()
+            val link = body.linkAt(read)
+            val cast = (read until body.size).first { body[it].opcode == Opcode.CHECK_CAST && body[it].type() == models.post }
+            val post = (body[cast] as OneRegisterInstruction).registerA
+            val owner = stock.implementation!!.registerCount - 2
+            assertEquals("$where: the post comes out of the coroutine's own field", listOf(Opcode.IGET_OBJECT, post, stock.definingClass),
+                listOf(body[cast - 1].opcode, (body[cast - 1] as TwoRegisterInstruction).registerA, body[cast - 1].field()!!.definingClass))
+            assertTrue("$where: through the coroutine's entry this",
+                stock.keepsEntryObjectAt(cast - 1, (body[cast - 1] as TwoRegisterInstruction).registerB, owner))
+            // Straight from the read to the cast: no branch, nothing jumps in, nothing writes the link.
+            val flow = ControlFlow.of(stock)
+            for (at in read + 1..cast) {
+                assertEquals("$where: $at leads only on", listOf(at + 1), flow.normal[at])
+                assertTrue("$where: $at keeps the link", at == read + 1 || !body[at].opcode.setsRegister() ||
+                    (body[at] as? OneRegisterInstruction)?.registerA != link)
+            }
+            assertTrue("$where: nothing jumps between the read and the cast", (read + 2..cast + 1).all { at ->
+                flow.normal.indices.none { from -> from != at - 1 && at in flow.normal[from] } && flow.exceptional.none { at in it }
+            })
+            assertTrue("$where: no handler between the read and the cast", (read + 1..cast).all { flow.exceptional[it].isEmpty() })
+
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            sanitizeSharingLinksPatch.execute(context)
+
+            val patched = context.mutableClassDefBy(stock.definingClass).methods
+                .single { it.name == stock.name && it.parameterTypes == stock.parameterTypes }.instructions()
+            assertEquals("$where: twelve instructions after the cast", body.size + 12, patched.size)
+            assertEquals("$where: nothing up to the cast changed", body.take(cast + 1).map { it.opcode }, patched.take(cast + 1).map { it.opcode })
+            assertEquals("$where: nor after the hook", body.drop(cast + 1).map { it.opcode }, patched.drop(cast + 13).map { it.opcode })
+            val block = patched.subList(cast + 1, cast + 13)
+            assertEquals("$where: hook shape", POST_READS, block.map { it.opcode })
+            val (code, name) = assertPostReads("$where", block, 0, post, link, models)
+            val live = RegisterLiveness.of(stock).liveInto(cast + 1)
+            assertTrue("$where: the hook's scratch registers are free there", listOf(code, name).none { it in live || it == post || it == link })
+            assertEquals("$where: one call", 1, patched.count { it.method()?.toString() == POST_LINK })
+        }
+    }
+
+    @Test
+    fun `Share to Instagram's link written over or jumped past before the post's cast is refused`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = parserClasses(build)
+            val stock = shareToInstagram(classes)
+            val body = stock.instructions()
+            val read = linkReader(classes)(stock).single()
+            val link = body.linkAt(read)
+            val cast = (read until body.size).first { body[it].opcode == Opcode.CHECK_CAST && body[it].type() == TreeModelFixtures.of(build).post }
+            for ((label, at, code) in listOf(
+                Triple("link written over", cast - 1, "const/16 v$link, 0x0"),
+                Triple("a branch in the run", read + 2, listOf("goto :skip", "nop", ":skip", "nop").joinToString("\n")),
+            )) {
+                clearMatches()
+                val context = PatchContexts.of(ExtensionDex.classes() + classes)
+                context.mutableClassDefBy(stock.definingClass).methods
+                    .single { it.name == stock.name && it.parameterTypes == stock.parameterTypes }
+                    .addInstructionsWithLabels(at, code)
+                val error = assertThrows("${build.name} $label", PatchException::class.java) { sanitizeSharingLinksPatch.execute(context) }
+                assertTrue("$label: ${error.message}", error.message.orEmpty().contains("without one cast of its own post field on every path there"))
+            }
+        }
+    }
+
+    /** Share to Instagram's coroutine body: since 459 one class with another coroutine, which reads the link before it casts its post. */
+    private fun shareToInstagram(classes: List<ClassDef>): Method {
+        val reads = linkReader(classes)
+        return classes.flatMap { it.methods }.single { method ->
+            method.name == "invokeSuspend" && reads(method).isNotEmpty() && method.instructions().any {
+                it.opcode == Opcode.CHECK_CAST && it.type() == "Lcom/instagram/barcelona/share/usecase/ShareToInstagramFeedUseCase;"
+            }
+        }
     }
 
     @Test

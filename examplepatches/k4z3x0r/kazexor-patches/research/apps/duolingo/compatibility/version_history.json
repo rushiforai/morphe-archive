@@ -1,0 +1,7 @@
+{
+  "packageName": "com.duolingo",
+  "activeBaseline": "6.108.3",
+  "historicalVersions": [],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/duolingo/shared/DuolingoConstants.kt",
+  "livePatchCount": 6
+}

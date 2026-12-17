@@ -394,6 +394,18 @@ public final class SpotifyHooks {
         return false;
     }
 
+    /**
+     * Non-empty Home/Browse section fallback guard (Issue #179): if filtering promotional sections
+     * would leave a non-empty Home feed completely empty (0 items), retains the original list.
+     */
+    public static <T> java.util.List<T> ensureNonEmptyHomeFallback(
+            java.util.List<T> original,
+            java.util.List<T> filtered) {
+        if (original == null || original.isEmpty()) return original;
+        if (filtered == null || filtered.isEmpty()) return original;
+        return filtered;
+    }
+
     public static String filterAdId(String original) {
         if (isZeroAdIdEnabled()) {
             return ZERO_AD_ID;

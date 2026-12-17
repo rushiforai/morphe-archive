@@ -203,9 +203,11 @@ public final class ChatFileKeeper {
         if (ZaloSmartCacheSweeper.isProtectedPath(source.getAbsolutePath())) return null;
 
         try {
-            String srcCanon = source.getCanonicalPath();
-            String rootCanon = keeperRoot.getCanonicalPath();
-            if (srcCanon.startsWith(rootCanon)) return source;
+            // Compare complete canonical path components, including for sibling directories.
+            File canonicalSource = source.getCanonicalFile();
+            if (canonicalSource.toPath().startsWith(keeperRoot.getCanonicalFile().toPath())) {
+                return canonicalSource;
+            }
         } catch (IOException e) {
             return null;
         }

@@ -860,11 +860,17 @@ public final class StreamManifest {
         }
     }
 
-    private static InputStream slice(InputStream in, long skip, long len) throws IOException {
+    /** The most a whole answer to a ranged request is read past to reach the range (the download's own cap, rule 2). */
+    static final long SLICE_MAX_SKIP = 300L << 20;
+
+    static InputStream slice(InputStream in, long skip, long len) throws IOException {
         // the bytes before the range read past within one request's time, and the connection closed on any failure
         long until = System.nanoTime() / 1_000_000 + REQUEST_MS;
         try {
+            // (capped, and stopped when the fetch is: audit B4-04)
+            if (skip > SLICE_MAX_SKIP) throw new Refused("a ranged segment answered whole, " + (skip >> 20) + " MB before its range");
             for (long left = skip; left > 0; ) {
+                if (Thread.currentThread().isInterrupted()) throw new java.io.InterruptedIOException("stopped");
                 long n = in.skip(left);
                 if (n <= 0) {
                     if (in.read() < 0) throw new IOException("segment ended early");

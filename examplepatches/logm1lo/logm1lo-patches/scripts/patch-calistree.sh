@@ -51,8 +51,10 @@ tables = {
         0x17aca48: ("00801c8b", "13000014"),  # hasProAccess branch to LeaveFrame
         0x19dc758: ("403f40f9", "c0c20091"),  # hasReachedPlanLimit -> false
         0x19dc75c: ("008052f9", "1b000014"),  # hasReachedPlanLimit branch to LeaveFrame
-        0x1d85aec: ("410080d2", "c0c20091"),  # CustomExerciseFlowIsBlocked -> false
-        0x1d85af0: ("f2571e94", "12000014"),  # CustomExerciseFlowIsBlocked branch to LeaveFrame
+        0x1d85d08: ("210080d2", "c0c20091"),  # CustomExercisesNotifier.isBlocked -> false
+        0x1d85d0c: ("6b571e94", "10000014"),  # isBlocked branch to LeaveFrame
+        0x1d85e60: ("210080d2", "c0c20091"),  # CustomFlowsNotifier.isBlocked -> false
+        0x1d85e64: ("15571e94", "10000014"),  # isBlocked branch to LeaveFrame
     },
     # 6.1.6: same engine as 6.1.5 (Dart 3.13.7), fresh build, gates recompiled to new offsets.
     "6.1.6": {
@@ -62,8 +64,10 @@ tables = {
         0x179ba84: ("00801c8b", "13000014"),  # hasProAccess branch to LeaveFrame
         0x19e0a4c: ("403f40f9", "c0c20091"),  # hasReachedPlanLimit -> false
         0x19e0a50: ("008052f9", "1b000014"),  # hasReachedPlanLimit branch to LeaveFrame
-        0x1d78f80: ("410080d2", "c0c20091"),  # CustomExerciseFlowIsBlocked -> false
-        0x1d78f84: ("b1881e94", "12000014"),  # CustomExerciseFlowIsBlocked branch to LeaveFrame
+        0x1d7919c: ("210080d2", "c0c20091"),  # CustomExercisesNotifier.isBlocked -> false
+        0x1d791a0: ("2a881e94", "10000014"),  # isBlocked branch to LeaveFrame
+        0x1d792f4: ("210080d2", "c0c20091"),  # CustomFlowsNotifier.isBlocked -> false
+        0x1d792f8: ("d4871e94", "10000014"),  # isBlocked branch to LeaveFrame
     },
     # 6.1.7: same engine (Dart 3.13.7), larger build, gates relocated (hasReachedPlanLimit +1 insn).
     "6.1.7": {
@@ -73,8 +77,10 @@ tables = {
         0x1863180: ("00801c8b", "13000014"),  # hasProAccess branch to LeaveFrame
         0x1a40204: ("403f40f9", "c0c20091"),  # hasReachedPlanLimit -> false
         0x1a40208: ("009052f9", "1b000014"),  # hasReachedPlanLimit branch to LeaveFrame
-        0x1e14404: ("410080d2", "c0c20091"),  # CustomExerciseFlowIsBlocked -> false
-        0x1e14408: ("5a201e94", "12000014"),  # CustomExerciseFlowIsBlocked branch to LeaveFrame
+        0x1e14620: ("210080d2", "c0c20091"),  # CustomExercisesNotifier.isBlocked -> false
+        0x1e14624: ("d31f1e94", "10000014"),  # isBlocked branch to LeaveFrame
+        0x1e14778: ("210080d2", "c0c20091"),  # CustomFlowsNotifier.isBlocked -> false
+        0x1e1477c: ("7d1f1e94", "10000014"),  # isBlocked branch to LeaveFrame
     },
 }
 matched = None

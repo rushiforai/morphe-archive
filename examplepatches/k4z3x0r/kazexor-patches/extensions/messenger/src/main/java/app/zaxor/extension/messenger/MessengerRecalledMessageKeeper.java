@@ -186,6 +186,7 @@ public final class MessengerRecalledMessageKeeper {
     private static volatile Field fSenderName;
     private static volatile Field fSenderId;
     private static volatile Field fSnippetCharSeq;
+    private static volatile Field fSummaryThreadKey;
     private static volatile List<FieldPair> t6nToT6mCopyPairs = Collections.emptyList();
 
     private static final class FieldPair {
@@ -484,8 +485,27 @@ public final class MessengerRecalledMessageKeeper {
                         || snap.mediaUrl.startsWith("content://");
                 boolean isRemotePhoto = MessengerRecalledVaultStore.TYPE_PHOTO.equals(snap.contentType)
                         && (snap.mediaUrl.startsWith("https://") || snap.mediaUrl.startsWith("http://"));
-                if (isLocal || isRemotePhoto) {
-                    MessengerRecalledVaultStore.archiveMediaAsync(snap, isRemotePhoto);
+                boolean isRemoteViewOnceVideo = MessengerRecalledVaultStore.TYPE_VIDEO.equals(snap.contentType)
+                        && isViewOnceEntry(snap)
+                        && (snap.mediaUrl.startsWith("https://") || snap.mediaUrl.startsWith("http://"));
+                if (isLocal || isRemotePhoto || isRemoteViewOnceVideo) {
+                    MessengerRecalledVaultStore.archiveMediaAsync(snap, isRemotePhoto || isRemoteViewOnceVideo);
+                }
+            }
+        }
+
+        // Resurrect View-Once ("Đã xem" / "Viewed" or ephemeral) photo & video bubbles from our archived copy
+        // when Unlimited View-Once Replay is active, turning them into permanently viewable media!
+        if (!isText && MessengerSettings.isActive(MessengerPatchFeature.X0R_EPHEMERAL_CAPTURE)) {
+            MessengerRecalledVaultStore.VaultEntry storedVo =
+                    MessengerRecalledVaultStore.findRecalledOrSnapshot(msgId, offlineId);
+            if (storedVo != null && isViewOnceEntry(storedVo) && hasSurvivingFile(storedVo.archivedPath)) {
+                Object restoredVo = MessengerRecalledVaultStore.TYPE_VIDEO.equals(storedVo.contentType)
+                        ? buildArchivedVideoVsb(vsb, storedVo, formatViewOnceReplayBadge(storedVo))
+                        : buildArchivedPhotoVsb(vsb, storedVo, formatViewOnceReplayBadge(storedVo));
+                if (restoredVo != null) {
+                    RESTORED_INSTANCES.put(restoredVo, Boolean.TRUE);
+                    return restoredVo;
                 }
             }
         }
@@ -593,7 +613,15 @@ public final class MessengerRecalledMessageKeeper {
     private static String stripRecalledSuffix(String s) {
         if (s == null) return "";
         String t = s.trim();
-        int idx = t.indexOf("\n[Đã thu hồi");
+        int idx = t.indexOf("\nGỐC");
+        if (idx < 0) idx = t.indexOf("\nORIG");
+        if (idx < 0) idx = t.indexOf("\nĐÃ SỬA");
+        if (idx < 0) idx = t.indexOf("\nEDITED");
+        if (idx < 0) idx = t.indexOf("\nĐÃ THU HỒI");
+        if (idx < 0) idx = t.indexOf("\nRECALLED");
+        if (idx < 0) idx = t.indexOf("\n⊘ ");
+        if (idx < 0) idx = t.indexOf("\n✎ ");
+        if (idx < 0) idx = t.indexOf("\n[Đã thu hồi");
         if (idx < 0) idx = t.indexOf("\n[Recalled");
         if (idx > 0) t = t.substring(0, idx).trim();
         return t;
@@ -613,6 +641,11 @@ public final class MessengerRecalledMessageKeeper {
         Object liveVsb = lookupLiveVsb(msgId, offlineId);
         MessengerRecalledVaultStore.VaultEntry stored =
                 MessengerRecalledVaultStore.findRecalledOrSnapshot(msgId, offlineId);
+
+        if (liveVsb == null && stored == null) {
+            String claimId = !msgId.isEmpty() ? msgId : offlineId;
+            stored = MessengerRecalledVaultStore.claimInboxFallbackForThread(safeCurrentThreadKey(), claimId);
+        }
 
         if (liveVsb == null && stored == null) {
             return tombstoneVsb;
@@ -643,12 +676,15 @@ public final class MessengerRecalledMessageKeeper {
                         recallRecord.archivedPath,
                         recallRecord.durationMs,
                         recallRecord.sentTimestampMs > 0L ? recallRecord.sentTimestampMs : invokeLong(mT6nTimestamp, tombstoneVsb),
+                        recallRecord.editedTimestampMs,
                         System.currentTimeMillis(),
-                        "threadview");
-            } else if (recallRecord.recalledTimestampMs <= 0L) {
-                recallRecord = recallRecord.withRecalledTimestamp(System.currentTimeMillis(), "threadview");
+                        "threadview",
+                        recallRecord.editHistory);
             }
             boolean alreadyRecalled = MessengerRecalledVaultStore.findRecalled(msgId, offlineId) != null;
+            if (!alreadyRecalled || recallRecord.recalledTimestampMs <= 0L) {
+                recallRecord = recallRecord.withRecalledTimestamp(System.currentTimeMillis(), "threadview");
+            }
             if (MessengerSettings.isRecalledVaultLogEnabled()) {
                 recallRecord = MessengerRecalledVaultStore.recordRecalled(recallRecord);
             }
@@ -792,18 +828,250 @@ public final class MessengerRecalledMessageKeeper {
         }
     }
 
+    private static final int META_TIME_COLOR = 0xFF8A94A6;
+    private static final int OLD_TEXT_COLOR = 0xFF64748B;
+    private static final int PILL_ORIG_BG = 0x2A38BDF8;
+    private static final int PILL_ORIG_STROKE = 0xD938BDF8;
+    private static final int PILL_ORIG_DOT = 0xFF38BDF8;
+    private static final int PILL_ORIG_TEXT = 0xFFF0F9FF;
+    private static final int PILL_EDIT_BG = 0x2AFBBF24;
+    private static final int PILL_EDIT_STROKE = 0xD9FBBF24;
+    private static final int PILL_EDIT_DOT = 0xFFFBBF24;
+    private static final int PILL_EDIT_TEXT = 0xFFFFFBEB;
+    private static final int PILL_RECALL_BG = 0x2AFB7185;
+    private static final int PILL_RECALL_STROKE = 0xD9FB7185;
+    private static final int PILL_RECALL_DOT = 0xFFFB7185;
+    private static final int PILL_RECALL_TEXT = 0xFFFFF1F2;
+    private static final int PILL_TIME_BG = 0x2294A3B8;
+    private static final int PILL_TIME_STROKE = 0xB338BDF8;
+    private static final int PILL_TIME_DOT = 0xFF38BDF8;
+    private static final int PILL_TIME_TEXT = 0xFFF1F5F9;
+
+    /**
+     * Futuristic translucent Liquid Glass Neon stadium pill rendered directly inside Messenger bubbles.
+     * Combines genuine frosted translucency, top-edge glass specular sheen, soft neon bloom + crisp
+     * permanent rim, glowing status dot, and adaptive text contrast for both Light & Dark chat bubbles.
+     * Expands FontMetricsInt so top/bottom neon rims are NEVER clipped across stacked lines.
+     * Scales proportionally with text size (zero Resources dependency, 100% API 26+ & pure-JVM safe).
+     */
+    static final class CapsulePillSpan extends ReplacementSpan {
+        private final int bgColor;
+        private final int strokeColor;
+        private final int dotColor;
+        private final int textColor;
+        private final float sizeRatio;
+
+        CapsulePillSpan(int bgColor, int strokeColor, int dotColor, int textColor, float sizeRatio) {
+            this.bgColor = bgColor;
+            this.strokeColor = strokeColor;
+            this.dotColor = dotColor;
+            this.textColor = textColor;
+            this.sizeRatio = sizeRatio;
+        }
+
+        private float scaledTextSize(Paint paint) {
+            return Math.max(16f, paint.getTextSize() * sizeRatio);
+        }
+
+        private static boolean isHostDarkTheme() {
+            try {
+                Context ctx = MessengerSettings.getAppContext();
+                if (ctx != null && ctx.getResources() != null && ctx.getResources().getConfiguration() != null) {
+                    int night = ctx.getResources().getConfiguration().uiMode
+                            & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+                    return night == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                }
+            } catch (Throwable ignored) {}
+            return false;
+        }
+
+        private static int adaptiveLightSurfaceText(int strokeArgb) {
+            int r = Math.round(((strokeArgb >> 16) & 0xFF) * 0.48f);
+            int g = Math.round(((strokeArgb >> 8) & 0xFF) * 0.42f);
+            int b = Math.round((strokeArgb & 0xFF) * 0.54f);
+            return 0xFF000000 | (r << 16) | (g << 8) | b;
+        }
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+            if (end - start > 2 && text.charAt(start) == '[' && text.charAt(end - 1) == ']') {
+                start++;
+                end--;
+            }
+            float origSize = paint.getTextSize();
+            Typeface origTf = paint.getTypeface();
+            float sz = scaledTextSize(paint);
+            paint.setTextSize(sz);
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            float textW = paint.measureText(text, start, end);
+            float padH = sz * 0.68f;
+            float dotSpace = sz * 0.62f;
+            int padVPx = Math.max(6, Math.round(sz * 0.36f));
+            if (fm != null) {
+                Paint.FontMetricsInt sfm = paint.getFontMetricsInt();
+                if (sfm != null) {
+                    fm.ascent = Math.min(fm.ascent, sfm.ascent - padVPx);
+                    fm.descent = Math.max(fm.descent, sfm.descent + padVPx);
+                    fm.top = Math.min(fm.top, fm.ascent - 3);
+                    fm.bottom = Math.max(fm.bottom, fm.descent + 3);
+                }
+            }
+            int total = Math.round(textW + padH * 2f + dotSpace);
+            paint.setTextSize(origSize);
+            paint.setTypeface(origTf);
+            return total;
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end,
+                         float x, int top, int y, int bottom, Paint paint) {
+            if (end - start > 2 && text.charAt(start) == '[' && text.charAt(end - 1) == ']') {
+                start++;
+                end--;
+            }
+            float origSize = paint.getTextSize();
+            int origColor = paint.getColor();
+            Paint.Style origStyle = paint.getStyle();
+            float origStroke = paint.getStrokeWidth();
+            Typeface origTf = paint.getTypeface();
+            Shader origShader = paint.getShader();
+            boolean origAa = paint.isAntiAlias();
+
+            int hostR = (origColor >> 16) & 0xFF;
+            int hostG = (origColor >> 8) & 0xFF;
+            int hostB = origColor & 0xFF;
+            int lum = hostR * 299 + hostG * 587 + hostB * 114;
+            boolean useLightTextOnDark = (lum >= 225_000) || (isHostDarkTheme() && lum >= 110_000);
+            boolean hostIsDarkText = !useLightTextOnDark;
+
+            float sz = scaledTextSize(paint);
+            paint.setAntiAlias(true);
+            paint.setTextSize(sz);
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+
+            Paint.FontMetrics pf = paint.getFontMetrics();
+            float textH = pf.descent - pf.ascent;
+            float padH = sz * 0.68f;
+            float padV = sz * 0.28f;
+            float dotR = Math.max(2.8f, sz * 0.16f);
+            float dotSpace = sz * 0.62f;
+            float textW = paint.measureText(text, start, end);
+            float pillW = textW + padH * 2f + dotSpace;
+            float pillH = textH + padV * 2f;
+            float centerY = (top + bottom) * 0.5f;
+            float strokeW = Math.max(1.8f, sz * 0.068f);
+            float inset = strokeW * 1.1f;
+            float rectTop = centerY - pillH * 0.5f + inset;
+            float rectBottom = centerY + pillH * 0.5f - inset;
+            float radius = Math.max(1f, (rectBottom - rectTop) * 0.5f);
+
+            RectF rect = new RectF(x + inset, rectTop, x + pillW - inset, rectBottom);
+
+            // 1. True translucent tinted glass body
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(bgColor);
+            canvas.drawRoundRect(rect, radius, radius, paint);
+
+            // 2. Liquid Glass top-to-bottom crystal specular sheen
+            int sheenTop = hostIsDarkText ? 0x52FFFFFF : 0x33FFFFFF;
+            int sheenBot = hostIsDarkText ? 0x10FFFFFF : 0x06FFFFFF;
+            paint.setShader(new LinearGradient(0f, rectTop, 0f, rectBottom,
+                    sheenTop, sheenBot, Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(rect, radius, radius, paint);
+            paint.setShader(null);
+
+            // 3. Soft outer neon bloom halo
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(strokeW * 2.2f);
+            paint.setColor((strokeColor & 0x00FFFFFF) | 0x34000000);
+            canvas.drawRoundRect(rect, radius, radius, paint);
+
+            // 4. Crisp permanent neon rim
+            paint.setStrokeWidth(strokeW);
+            paint.setColor(strokeColor);
+            canvas.drawRoundRect(rect, radius, radius, paint);
+
+            // 5. Inner delicate glass highlight edge
+            float innerInset = strokeW * 0.75f;
+            RectF innerRect = new RectF(
+                    rect.left + innerInset, rect.top + innerInset,
+                    rect.right - innerInset, rect.bottom - innerInset);
+            float innerRadius = Math.max(1f, (innerRect.bottom - innerRect.top) * 0.5f);
+            paint.setStrokeWidth(Math.max(1f, strokeW * 0.45f));
+            paint.setColor(hostIsDarkText ? 0x66FFFFFF : 0x3DFFFFFF);
+            canvas.drawRoundRect(innerRect, innerRadius, innerRadius, paint);
+
+            // 6. Glowing status dot (soft bloom + solid core + pinpoint glint)
+            float dotCx = x + padH + dotR;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor((dotColor & 0x00FFFFFF) | 0x48000000);
+            canvas.drawCircle(dotCx, centerY, dotR * 1.8f, paint);
+            paint.setColor(dotColor);
+            canvas.drawCircle(dotCx, centerY, dotR, paint);
+            paint.setColor(0xCCFFFFFF);
+            canvas.drawCircle(dotCx - dotR * 0.28f, centerY - dotR * 0.28f, dotR * 0.34f, paint);
+
+            // 7. Adaptive razor-sharp pill label (dark jewel tone on light bubbles, luminous white on dark/blue bubbles)
+            paint.setColor(hostIsDarkText ? adaptiveLightSurfaceText(strokeColor) : textColor);
+            float textX = x + padH + dotSpace;
+            float textBaseline = centerY - (pf.ascent + pf.descent) * 0.5f;
+            canvas.drawText(text, start, end, textX, textBaseline, paint);
+
+            paint.setTextSize(origSize);
+            paint.setColor(origColor);
+            paint.setStyle(origStyle);
+            paint.setStrokeWidth(origStroke);
+            paint.setTypeface(origTf);
+            paint.setShader(origShader);
+            paint.setAntiAlias(origAa);
+        }
+    }
+
+    private static void appendPill(SpannableStringBuilder ssb, String label, int bg, int stroke, int dot, int fg, float ratio) {
+        int s = ssb.length();
+        ssb.append(label);
+        int e = ssb.length();
+        ssb.setSpan(new CapsulePillSpan(bg, stroke, dot, fg, ratio), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
     static SpannableStringBuilder buildEditedBadgedText(
             String currentText, MessengerRecalledVaultStore.VaultEntry editedEntry) {
-        String badge = formatEditedMustacheBadge(editedEntry);
         SpannableStringBuilder ssb = new SpannableStringBuilder();
-        ssb.append(currentText != null ? currentText : "");
+        String cur = currentText != null ? currentText : "";
+        ssb.append(cur);
+
+        String orig = editedEntry != null ? formatOriginalEditChain(editedEntry) : "";
+        String editTime = (editedEntry != null && editedEntry.editedTimestampMs > 0L)
+                ? MessengerTimestampHelper.formatSingleExactTime(editedEntry.editedTimestampMs, editedEntry.threadId) : "";
+        String sentTime = (editedEntry != null && editedEntry.sentTimestampMs > 0L)
+                ? MessengerTimestampHelper.formatSingleExactTime(editedEntry.sentTimestampMs, editedEntry.threadId) : "";
+
+        // Below bubble — Layer 1: Original message pill + original content
+        if (!orig.isEmpty()) {
+            if (ssb.length() > 0) ssb.append('\n');
+            String origPill = MessengerI18n.t("GỐC", "ORIG") + (sentTime.isEmpty() ? "" : (" · " + sentTime));
+            appendPill(ssb, origPill, PILL_ORIG_BG, PILL_ORIG_STROKE, PILL_ORIG_DOT, PILL_ORIG_TEXT, 0.58f);
+            ssb.append("  ");
+            int os = ssb.length();
+            ssb.append(orig);
+            int oe = ssb.length();
+            ssb.setSpan(new ForegroundColorSpan(OLD_TEXT_COLOR), os, oe, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ssb.setSpan(new RelativeSizeSpan(0.84f), os, oe, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+
+        // Below bubble — Layer 2: Changed message pill + changed content
         if (ssb.length() > 0) ssb.append('\n');
-        int start = ssb.length();
-        ssb.append(badge);
-        int end = ssb.length();
-        ssb.setSpan(new ForegroundColorSpan(BADGE_AMBER), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        ssb.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        ssb.setSpan(new RelativeSizeSpan(0.82f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        String editPill = MessengerI18n.t("ĐÃ SỬA", "EDITED") + (editTime.isEmpty() ? "" : (" · " + editTime));
+        appendPill(ssb, editPill, PILL_EDIT_BG, PILL_EDIT_STROKE, PILL_EDIT_DOT, PILL_EDIT_TEXT, 0.58f);
+        if (!cur.isEmpty()) {
+            ssb.append("  ");
+            int cs = ssb.length();
+            ssb.append(cur);
+            int ce = ssb.length();
+            ssb.setSpan(new ForegroundColorSpan(BADGE_AMBER), cs, ce, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ssb.setSpan(new RelativeSizeSpan(0.84f), cs, ce, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         return ssb;
     }
 
@@ -845,6 +1113,11 @@ public final class MessengerRecalledMessageKeeper {
     }
 
     private static Object buildArchivedPhotoVsb(Object tombstoneVsb, MessengerRecalledVaultStore.VaultEntry entry) {
+        return buildArchivedPhotoVsb(tombstoneVsb, entry, null);
+    }
+
+    private static Object buildArchivedPhotoVsb(
+            Object tombstoneVsb, MessengerRecalledVaultStore.VaultEntry entry, String customMustache) {
         if (ctorPhotoBuilderEmpty == null || ctorPhotoItemBuilderEmpty == null || ctorPhotoFromBuilder == null
                 || mImmutableListOfOne == null || fPhotoBuilderList == null || mT6mBuild == null
                 || fPhotoItemUri == null) {
@@ -888,7 +1161,11 @@ public final class MessengerRecalledMessageKeeper {
             Object msgBuilder = ctorPhotoBuilderEmpty.newInstance();
             copyT6nFieldsToBuilder(tombstoneVsb, msgBuilder);
             fPhotoBuilderList.set(msgBuilder, immList);
-            attachRecalledMustache(msgBuilder, entry);
+            if (customMustache != null && !customMustache.isEmpty()) {
+                attachCustomMustacheToBuilder(msgBuilder, customMustache);
+            } else {
+                attachRecalledMustache(msgBuilder, entry);
+            }
             return mT6mBuild.invoke(msgBuilder);
         } catch (Throwable t) {
             MessengerLogger.w("buildArchivedPhotoVsb failed: " + t.getMessage());
@@ -897,6 +1174,11 @@ public final class MessengerRecalledMessageKeeper {
     }
 
     private static Object buildArchivedVideoVsb(Object tombstoneVsb, MessengerRecalledVaultStore.VaultEntry entry) {
+        return buildArchivedVideoVsb(tombstoneVsb, entry, null);
+    }
+
+    private static Object buildArchivedVideoVsb(
+            Object tombstoneVsb, MessengerRecalledVaultStore.VaultEntry entry, String customMustache) {
         if (ctorVideoBuilderEmpty == null || fVideoBuilderAttachment == null || ctorVideoAttachment == null
                 || ctorVdsBuilderEmpty == null || ctorVdsFromBuilder == null || fVdsUri == null
                 || mImmutableListOfOne == null || mT6mBuild == null) {
@@ -1013,7 +1295,11 @@ public final class MessengerRecalledMessageKeeper {
             Object msgBuilder = ctorVideoBuilderEmpty.newInstance();
             copyT6nFieldsToBuilder(tombstoneVsb, msgBuilder);
             fVideoBuilderAttachment.set(msgBuilder, videoAttachment);
-            attachRecalledMustache(msgBuilder, entry);
+            if (customMustache != null && !customMustache.isEmpty()) {
+                attachCustomMustacheToBuilder(msgBuilder, customMustache);
+            } else {
+                attachRecalledMustache(msgBuilder, entry);
+            }
             return mT6mBuild.invoke(msgBuilder);
         } catch (Throwable t) {
             MessengerLogger.w("buildArchivedVideoVsb failed: " + t.getMessage());
@@ -1129,6 +1415,40 @@ public final class MessengerRecalledMessageKeeper {
         }
     }
 
+    private static void attachCustomMustacheToBuilder(Object builder, String badgeText) {
+        if (builder == null || badgeText == null || badgeText.isEmpty()) return;
+        if (mT6mMetaPut == null || mustacheKeySingleton == null || ctorMustacheVal == null) return;
+        try {
+            Object val = ctorMustacheVal.newInstance(badgeText, null, Boolean.FALSE);
+            mT6mMetaPut.invoke(builder, mustacheKeySingleton, val);
+        } catch (Throwable t) {
+            MessengerLogger.w("attachCustomMustacheToBuilder skipped: " + t.getMessage());
+        }
+    }
+
+    private static String formatViewOnceReplayBadge(MessengerRecalledVaultStore.VaultEntry entry) {
+        boolean isVid = entry != null && MessengerRecalledVaultStore.TYPE_VIDEO.equals(entry.contentType);
+        String base = isVid
+                ? MessengerI18n.t("Video xem 1 lần · Đã mở khóa xem lại", "View-Once Video · Unlimited Replay")
+                : MessengerI18n.t("Ảnh xem 1 lần · Đã mở khóa xem lại", "View-Once · Unlimited Replay");
+        if (entry != null && entry.sentTimestampMs > 0L
+                && MessengerSettings.isActive(MessengerPatchFeature.EXACT_MESSAGE_TIMESTAMPS)) {
+            String ts = MessengerTimestampHelper.formatSingleExactTime(entry.sentTimestampMs, entry.threadId);
+            if (!ts.isEmpty()) {
+                return "[" + base + " · " + ts + "]";
+            }
+        }
+        return "[" + base + "]";
+    }
+
+    static boolean containsViewOnceReplayBadge(String s) {
+        if (s == null || s.isEmpty()) return false;
+        return s.contains("Ảnh xem 1 lần · Đã mở khóa")
+                || s.contains("Video xem 1 lần · Đã mở khóa")
+                || s.contains("View-Once · Unlimited Replay")
+                || s.contains("View-Once Video · Unlimited Replay");
+    }
+
     /**
      * Hooked into Messenger's MustacheMetadata renderer ({@code A2m.CZy}): prevents Meta's
      * killswitch from suppressing X0R's recalled/edited/translated badges while preserving stock behavior.
@@ -1137,6 +1457,7 @@ public final class MessengerRecalledMessageKeeper {
         if (text != null && (containsRecalledBadge(text)
                 || containsEditedBadge(text)
                 || containsTranslatedBadge(text)
+                || containsViewOnceReplayBadge(text)
                 || MessengerTimestampHelper.containsTimestampBadge(text))) {
             return false;
         }
@@ -1145,41 +1466,75 @@ public final class MessengerRecalledMessageKeeper {
 
     /**
      * Hooked into Messenger's MustacheMetadata renderer ({@code A2m.CZy}): styles X0R's
-     * recalled (crimson), edited (amber), translated (teal), and exact timestamp (slate) badges
+     * recalled (crimson), edited (amber), translated/view-once (cyan), and exact timestamp (slate) badges
      * while leaving stock labels untouched.
      */
     public static CharSequence styleMustacheText(CharSequence raw) {
         if (raw == null || raw.length() == 0) return raw;
         String s = raw.toString();
-        int color = 0;
-        boolean bold = true;
+        SpannableStringBuilder ssb = new SpannableStringBuilder(raw);
         if (containsRecalledBadge(s)) {
-            color = BADGE_CRIMSON;
+            ssb.setSpan(new CapsulePillSpan(PILL_RECALL_BG, PILL_RECALL_STROKE, PILL_RECALL_DOT, PILL_RECALL_TEXT, 0.80f),
+                    0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return ssb;
         } else if (containsEditedBadge(s)) {
-            color = BADGE_AMBER;
-        } else if (containsTranslatedBadge(s)) {
-            color = BADGE_TEAL;
+            ssb.setSpan(new CapsulePillSpan(PILL_EDIT_BG, PILL_EDIT_STROKE, PILL_EDIT_DOT, PILL_EDIT_TEXT, 0.80f),
+                    0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return ssb;
+        } else if (containsViewOnceReplayBadge(s) || containsTranslatedBadge(s)) {
+            ssb.setSpan(new CapsulePillSpan(PILL_ORIG_BG, PILL_ORIG_STROKE, PILL_ORIG_DOT, PILL_ORIG_TEXT, 0.80f),
+                    0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return ssb;
         } else if (MessengerTimestampHelper.containsTimestampBadge(s)) {
-            color = BADGE_SLATE;
-            bold = false;
+            ssb.setSpan(new CapsulePillSpan(PILL_TIME_BG, PILL_TIME_STROKE, PILL_TIME_DOT, PILL_TIME_TEXT, 0.78f),
+                    0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return ssb;
         } else {
             return raw;
         }
-        SpannableStringBuilder ssb = new SpannableStringBuilder(raw);
-        ssb.setSpan(new ForegroundColorSpan(color), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        if (bold) {
-            ssb.setSpan(new StyleSpan(Typeface.BOLD), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        return ssb;
     }
 
     static String formatEditedMustacheBadge(MessengerRecalledVaultStore.VaultEntry entry) {
-        String orig = entry != null ? entry.originalTextBeforeEdit() : "";
+        String orig = entry != null ? formatOriginalEditChain(entry) : "";
+        String editTime = (entry != null && entry.editedTimestampMs > 0L)
+                ? MessengerTimestampHelper.formatSingleExactTime(entry.editedTimestampMs, entry.threadId)
+                : "";
+        String sentTime = (entry != null && entry.sentTimestampMs > 0L)
+                ? MessengerTimestampHelper.formatSingleExactTime(entry.sentTimestampMs, entry.threadId)
+                : "";
+        StringBuilder sb = new StringBuilder();
+        sb.append('[');
+        sb.append(MessengerI18n.t("Đã sửa", "Edited"));
+        if (!editTime.isEmpty()) sb.append(' ').append(editTime);
+        if (!sentTime.isEmpty()) {
+            sb.append(" · ").append(MessengerI18n.t("Gửi ", "Sent ")).append(sentTime);
+        }
+        if (!orig.isEmpty()) {
+            sb.append(" · ").append(MessengerI18n.t("Tin cũ: \"", "Old: \"")).append(orig).append('"');
+        }
+        sb.append(']');
+        return sb.toString();
+    }
+
+    private static String formatOriginalEditChain(MessengerRecalledVaultStore.VaultEntry entry) {
+        if (entry == null) return "";
+        if (entry.editHistory.size() >= 2) {
+            StringBuilder chain = new StringBuilder();
+            // Include all prior versions before the final current text
+            int priorCount = entry.editHistory.size() - 1;
+            for (int i = 0; i < priorCount; i++) {
+                String v = entry.editHistory.get(i).replace('\n', ' ').trim();
+                if (v.isEmpty()) continue;
+                if (chain.length() > 0) chain.append(" → ");
+                chain.append(v);
+            }
+            String res = chain.toString();
+            if (res.length() > 140) res = res.substring(0, 139) + "…";
+            return res;
+        }
+        String orig = entry.originalTextBeforeEdit().replace('\n', ' ').trim();
         if (orig.length() > 140) orig = orig.substring(0, 139) + "…";
-        orig = orig.replace('\n', ' ');
-        return MessengerI18n.t(
-                "[Đã sửa · Gốc: \"" + orig + "\"]",
-                "[Edited · Orig: \"" + orig + "\"]");
+        return orig;
     }
 
     static String formatTranslatedMustacheBadge(String translated) {
@@ -1190,7 +1545,9 @@ public final class MessengerRecalledMessageKeeper {
 
     static boolean containsEditedBadge(String s) {
         if (s == null || s.isEmpty()) return false;
-        return s.contains("[Đã sửa") || s.contains("[Edited");
+        return s.contains("ĐÃ SỬA") || s.contains("EDITED")
+                || s.contains("✎ Đã sửa") || s.contains("✎ Edited")
+                || s.contains("[Đã sửa") || s.contains("[Edited");
     }
 
     static boolean containsTranslatedBadge(String s) {
@@ -1417,8 +1774,10 @@ public final class MessengerRecalledMessageKeeper {
     public static Object onInboxSnippetBuilt(Object threadSummary, Object snippetBox) {
         if (threadSummary == null || snippetBox == null) return snippetBox;
         try {
+            if (!MessengerSettings.isActive(MessengerPatchFeature.RECALLED_MESSAGE_VAULT)
+                    || !MessengerSettings.isRecalledInboxSnippetEnabled()) return snippetBox;
             ensureReflection(snippetBox.getClass().getClassLoader());
-            String threadKey = extractThreadKeyFromSummary(threadSummary);
+            String threadKey = MessengerRecalledVaultStore.checkedThreadKey(extractThreadKeyFromSummary(threadSummary));
             if (threadKey.isEmpty()) return snippetBox;
 
             CharSequence rawCs = readSnippetCharSeq(snippetBox);
@@ -1431,11 +1790,6 @@ public final class MessengerRecalledMessageKeeper {
                 return snippetBox;
             }
 
-            if (!MessengerSettings.isActive(MessengerPatchFeature.RECALLED_MESSAGE_VAULT)
-                    || !MessengerSettings.isRecalledInboxSnippetEnabled()) {
-                return snippetBox;
-            }
-
             String restoredPreview = "";
             MessengerRecalledVaultStore.VaultEntry latest =
                     MessengerRecalledVaultStore.findLatestRecalledForThread(threadKey);
@@ -1444,6 +1798,31 @@ public final class MessengerRecalledMessageKeeper {
             }
             if (restoredPreview.isEmpty()) {
                 restoredPreview = MessengerRecalledVaultStore.getLastLiveThreadSnippet(threadKey);
+                // If recalled while chat was closed (no ThreadView marshaller hit yet), persist into Vault (#245)
+                if (!restoredPreview.isEmpty() && MessengerSettings.isRecalledVaultLogEnabled()) {
+                    long nowMs = System.currentTimeMillis();
+                    String syntheticId = "inbox:" + threadKey + ":" + restoredPreview.hashCode();
+                    if (MessengerRecalledVaultStore.findRecalled(syntheticId, "") == null) {
+                        String sender = parseSenderFromTombstoneText(rawStr);
+                        MessengerRecalledVaultStore.VaultEntry inboxEntry = new MessengerRecalledVaultStore.VaultEntry(
+                                syntheticId,
+                                "",
+                                threadKey,
+                                "",
+                                sender,
+                                false,
+                                MessengerRecalledVaultStore.TYPE_TEXT,
+                                restoredPreview,
+                                "",
+                                "",
+                                "",
+                                0L,
+                                nowMs,
+                                nowMs,
+                                "inbox_snippet");
+                        MessengerRecalledVaultStore.recordRecalled(inboxEntry);
+                    }
+                }
             }
             if (restoredPreview.isEmpty()) return snippetBox;
             if (restoredPreview.length() > 96) {
@@ -1459,7 +1838,7 @@ public final class MessengerRecalledMessageKeeper {
             }
             return snippetBox;
         } catch (Throwable t) {
-            MessengerLogger.w("onInboxSnippetBuilt skipped: " + t.getMessage());
+            MessengerLogger.w("onInboxSnippetBuilt skipped: " + t.getClass().getSimpleName());
             return snippetBox;
         }
     }
@@ -1788,17 +2167,19 @@ public final class MessengerRecalledMessageKeeper {
 
     static SpannableStringBuilder buildBadgedText(String originalText, MessengerRecalledVaultStore.VaultEntry entry) {
         String custom = MessengerSettings.getRecalledCustomLabel();
-        String base = (custom != null && !custom.isEmpty()) ? custom : MessengerI18n.t("Đã thu hồi", "Recalled");
-        String badge;
-        if (entry != null && MessengerSettings.isActive(MessengerPatchFeature.EXACT_MESSAGE_TIMESTAMPS)) {
-            String tsInfo = MessengerTimestampHelper.formatRecalledInlineTime(
-                    entry.recalledTimestampMs, entry.sentTimestampMs, entry.threadId);
-            badge = tsInfo.isEmpty() ? ("[" + base + "]") : ("[" + base + " · " + tsInfo + "]");
-        } else {
-            badge = "[" + base + "]";
-        }
+        String base = (custom != null && !custom.isEmpty()) ? custom.toUpperCase(java.util.Locale.ROOT)
+                : MessengerI18n.t("ĐÃ THU HỒI", "RECALLED");
+        boolean showExact = entry != null && MessengerSettings.isActive(MessengerPatchFeature.EXACT_MESSAGE_TIMESTAMPS);
+        String sentStr = showExact && entry.sentTimestampMs > 0L
+                ? MessengerTimestampHelper.formatSingleExactTime(entry.sentTimestampMs, entry.threadId) : "";
+        String editStr = showExact && entry.editedTimestampMs > 0L
+                ? MessengerTimestampHelper.formatSingleExactTime(entry.editedTimestampMs, entry.threadId) : "";
+        String recallStr = showExact && entry.recalledTimestampMs > 0L
+                ? MessengerTimestampHelper.formatSingleExactTime(entry.recalledTimestampMs, entry.threadId) : "";
+
         SpannableStringBuilder ssb = new SpannableStringBuilder();
-        ssb.append(originalText != null ? originalText : "");
+        String cur = originalText != null ? originalText : "";
+        ssb.append(cur);
         int bodyEnd = ssb.length();
         int bodyColor = getRecalledBodyColorInt();
         String effect = MessengerSettings.getRecalledTextEffect();
@@ -1810,20 +2191,51 @@ public final class MessengerRecalledMessageKeeper {
                 ssb.setSpan(new StrikethroughSpan(), 0, bodyEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
-        if (ssb.length() > 0) ssb.append('\n');
-        int start = ssb.length();
-        ssb.append(badge);
-        int end = ssb.length();
-        applyRecalledStyleSpans(ssb, start, end, getRecalledBadgeColorInt(), effect, true);
-        int tfStyle = resolveFontTypefaceStyle(MessengerSettings.getRecalledFontStyle());
-        if (tfStyle != Typeface.NORMAL) {
-            ssb.setSpan(new StyleSpan(tfStyle), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        float pillScale = Math.max(0.54f, Math.min(0.64f, (MessengerSettings.getRecalledBadgeScalePercent() / 100f) * 0.64f));
+
+        if (entry != null && entry.isEdited()) {
+            // Futuristic 3-row breakdown below bubble:
+            // Row 1: [● GỐC · HH:mm:ss]  <original text>
+            String priorChain = formatOriginalEditChain(entry);
+            if (!priorChain.isEmpty()) {
+                if (ssb.length() > 0) ssb.append('\n');
+                String origPill = MessengerI18n.t("GỐC", "ORIG") + (sentStr.isEmpty() ? "" : (" · " + sentStr));
+                appendPill(ssb, origPill, PILL_ORIG_BG, PILL_ORIG_STROKE, PILL_ORIG_DOT, PILL_ORIG_TEXT, pillScale);
+                ssb.append("  ");
+                int os = ssb.length();
+                ssb.append(priorChain);
+                int oe = ssb.length();
+                ssb.setSpan(new ForegroundColorSpan(OLD_TEXT_COLOR), os, oe, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new RelativeSizeSpan(0.84f), os, oe, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            // Row 2: [● ĐÃ SỬA · HH:mm:ss]  <edited text>
+            if (ssb.length() > 0) ssb.append('\n');
+            String editPill = MessengerI18n.t("ĐÃ SỬA", "EDITED") + (editStr.isEmpty() ? "" : (" · " + editStr));
+            appendPill(ssb, editPill, PILL_EDIT_BG, PILL_EDIT_STROKE, PILL_EDIT_DOT, PILL_EDIT_TEXT, pillScale);
+            if (!cur.isEmpty()) {
+                ssb.append("  ");
+                int es = ssb.length();
+                ssb.append(cur);
+                int ee = ssb.length();
+                ssb.setSpan(new ForegroundColorSpan(BADGE_AMBER), es, ee, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ssb.setSpan(new RelativeSizeSpan(0.84f), es, ee, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            // Row 3: [● ĐÃ THU HỒI · HH:mm:ss]
+            if (ssb.length() > 0) ssb.append('\n');
+            String recallPill = base + (recallStr.isEmpty() ? "" : (" · " + recallStr));
+            appendPill(ssb, recallPill, PILL_RECALL_BG, PILL_RECALL_STROKE, PILL_RECALL_DOT, PILL_RECALL_TEXT, pillScale);
+        } else {
+            // Non-edited recalled message: compact dual pills on one clean futuristic row below bubble
+            if (ssb.length() > 0) ssb.append('\n');
+            if (!sentStr.isEmpty()) {
+                appendPill(ssb, MessengerI18n.t("GỐC", "ORIG") + " · " + sentStr,
+                        PILL_ORIG_BG, PILL_ORIG_STROKE, PILL_ORIG_DOT, PILL_ORIG_TEXT, pillScale);
+                ssb.append("  ");
+            }
+            String recallPill = base + (recallStr.isEmpty() ? "" : (" · " + recallStr));
+            appendPill(ssb, recallPill, PILL_RECALL_BG, PILL_RECALL_STROKE, PILL_RECALL_DOT, PILL_RECALL_TEXT, pillScale);
         }
-        if (MessengerSettings.isRecalledUnderlineBadgeEnabled()) {
-            ssb.setSpan(new UnderlineSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        float scale = MessengerSettings.getRecalledBadgeScalePercent() / 100f;
-        ssb.setSpan(new RelativeSizeSpan(scale), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return ssb;
     }
 
@@ -2067,15 +2479,23 @@ public final class MessengerRecalledMessageKeeper {
 
     static boolean containsRecalledBadge(String s) {
         if (s == null || s.isEmpty()) return false;
-        return s.contains("[Đã thu hồi") || s.contains("[Recalled") || s.contains("[Geri alındı");
+        return s.contains("ĐÃ THU HỒI") || s.contains("RECALLED")
+                || s.contains("⊘ Đã thu hồi") || s.contains("⊘ Recalled") || s.contains("⊘ Geri alındı")
+                || s.contains("[Đã thu hồi") || s.contains("[Recalled") || s.contains("[Geri alındı");
     }
 
     public static boolean isUnsentSnippetText(String text) {
         if (text == null || text.trim().isEmpty()) return false;
         String low = text.trim().toLowerCase(Locale.ROOT);
         if (low.contains("unsent a message")
+                || low.contains("unsent this message")
+                || low.contains("this message was unsent")
+                || low.equals("message unsent")
                 || low.contains("removed a message")
                 || low.contains("đã thu hồi một tin nhắn")
+                || low.contains("đã thu hồi tin nhắn")
+                || low.contains("tin nhắn đã bị thu hồi")
+                || low.contains("tin nhắn này đã bị thu hồi")
                 || low.contains("đã xóa một tin nhắn")
                 || low.contains("đã xoá một tin nhắn")
                 || low.contains("đã gỡ một tin nhắn")
@@ -2085,6 +2505,9 @@ public final class MessengerRecalledMessageKeeper {
         }
         String folded = MessengerI18n.fold(low);
         return folded.contains("da thu hoi mot tin nhan")
+                || folded.contains("da thu hoi tin nhan")
+                || folded.contains("tin nhan da bi thu hoi")
+                || folded.contains("tin nhan nay da bi thu hoi")
                 || folded.contains("da xoa mot tin nhan")
                 || folded.contains("da go mot tin nhan")
                 || folded.contains("bir mesaji geri aldi");
@@ -2196,6 +2619,23 @@ public final class MessengerRecalledMessageKeeper {
     }
 
     private static String extractThreadKeyFromSummary(Object summary) {
+        if (summary == null) return "";
+        Field tkField = fSummaryThreadKey;
+        if (tkField == null) {
+            String configured = cfg("summaryThreadKeyField");
+            if (!configured.isEmpty()) {
+                tkField = findFieldByName(summary.getClass(), configured);
+                if (tkField != null) {
+                    fSummaryThreadKey = tkField;
+                }
+            }
+        }
+        if (tkField != null) {
+            try {
+                Object tk = tkField.get(summary);
+                if (tk != null) return tk.toString();
+            } catch (Throwable ignored) {}
+        }
         Object tk = findFieldObjectByTypeSuffix(summary, ".ThreadKey");
         return tk != null ? tk.toString() : "";
     }
@@ -2382,6 +2822,7 @@ public final class MessengerRecalledMessageKeeper {
         LIVE_VSB_CACHE.clear();
         RESTORED_INSTANCES.clear();
         BRIDGE.clear();
+        fSummaryThreadKey = null;
         reflectionReady = false;
     }
 }

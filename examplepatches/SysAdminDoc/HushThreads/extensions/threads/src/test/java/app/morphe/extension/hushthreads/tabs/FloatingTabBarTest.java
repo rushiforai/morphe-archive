@@ -180,8 +180,12 @@ public class FloatingTabBarTest {
         assertSame(modifier, FloatingTabBar.button(modifier, 0f));
         assertSame(modifier, FloatingTabBar.button(modifier, Float.NaN));
         assertSame(modifier, FloatingTabBar.button(modifier, 1f));
+        // Threads' lambda answering anything but a number leaves the button alone.
+        assertSame(modifier, FloatingTabBar.button(modifier, null));
+        assertSame(modifier, FloatingTabBar.button(modifier, "1"));
         String report = report();
         assertTrue(report, report.contains(FloatingTabBar.FADED + " 3"));
+        assertTrue(report, report.contains(FloatingTabBar.NO_SLIDE + " 2"));
         assertFalse(report, report.contains("threw"));
     }
 

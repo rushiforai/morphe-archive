@@ -238,7 +238,7 @@ internal fun Method.withOwnedShareBody(action: ClassDef): MutableMethod {
     val constructor = action.methods.single { it.isReportActionConstructor() }
     check(AccessFlags.STATIC.isSet(accessFlags) && returnType == OBJECT &&
         parameterTypes.map(CharSequence::toString) == listOf(ACTIVITY, OBJECT)) { "$BLOCK: invalid native factory" }
-    // 48.2.3's trailing flag goes in as false, after the fragment.
+    // 48.2.4's trailing flag goes in as false, after the fragment.
     val last = constructor.parameterTypes.size
     return cloneMutable(additionalRegisters = last + 1).apply {
         addInstructions(

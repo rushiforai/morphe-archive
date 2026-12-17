@@ -933,20 +933,9 @@ Limitaciones:
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Este ajuste fuerza una demora antes de que se cargue la interfaz de usuario del reproductor
 
 Esto se puede utilizar al probar algo en el MainThread"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Al activar este ajuste, se desactiva el botón de configuración de la pestaña \"Tú\"
-
-En este caso, utiliza la siguiente ruta:
-Pestaña \"Tú\" &gt; Ver canal &gt; Menú &gt; Configuración"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">La barra de búsqueda ancha está desactivada en la pestaña \"Tú\"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"La barra de búsqueda ancha está activada en la pestaña Tú
-
-Para acceder a la configuración, utilice la siguiente ruta:
-Pestaña \"Tú\" → Ver canal → Menú → Configuración"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"La barra de búsqueda ancha está activada en la pestaña Tú"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Activar barra de búsqueda ancha en pestaña \"Tú\"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Si activas esta opción, se desactivará el botón Configuración de la pestaña Tú
-
-En este caso, es posible que tengas que utilizar la siguiente ruta para acceder a la configuración:
-Pestaña \"Tú\" → Ver canal → Menú → Configuración"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">La barra de búsqueda ancha está desactivada</string>
     <string name="revanced_enable_wide_search_bar_summary_on">La barra de búsqueda ancha está activada</string>
     <string name="revanced_enable_wide_search_bar_title">Activar barra de búsqueda ancha</string>
@@ -2644,11 +2633,6 @@ Puede que no funcione si:
     <string name="revanced_settings_search_recent_searches">Búsquedas recientes</string>
     <string name="revanced_settings_search_remove">Eliminar del historial de búsqueda</string>
     <string name="revanced_settings_search_remove_message">¿Eliminar del historial de búsqueda?</string>
-    <string name="revanced_settings_search_tips_summary">"• Pulsa una ruta para navegar a ella
-• Mantén pulsado un ajuste para navegar a él
-• Pulsa Enter para guardar una consulta de búsqueda en el historial
-• La búsqueda ignora mayúsculas, minúsculas y puntuación
-• Los ajustes principales aparecen sobre los ajustes secundarios deshabilitados"</string>
     <string name="revanced_settings_search_tips_title">Consejos de búsqueda</string>
     <string name="revanced_settings_search_title">Buscar en %s</string>
     <string name="revanced_settings_show_slider_summaries_summary_off">Los resúmenes de los ajustes deslizantes a continuación están ocultos</string>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright 2026 Morphe.
+    https://github.com/MorpheApp/morphe-patches/pull/5927
+    Licensed under the GNU General Public License v3.0.
+    Modified by lavin33, 2026-12-04
+    See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+-->
+<resources>
+    <string name="morphe_settings_ai_search_type_title">On-device AI search</string>
+    <string name="morphe_settings_ai_search_type_summary">Choose how to search for RVX settings</string>
+    <string name="morphe_settings_ai_search_type_entry_none">Off (word search)</string>
+    <string name="morphe_settings_ai_search_type_entry_gemini_nano">Gemini Nano</string>
+    <string name="morphe_settings_ai_search_type_entry_gemma_embeddings">Gemma Embeddings</string>
+    <string name="morphe_settings_ai_search_gemini_nano_unavailable">Gemini Nano isn’t available on this device</string>
+    <string name="morphe_settings_ai_search_summary_gemini_nano">Find settings by meaning with Gemini Nano</string>
+    <string name="morphe_settings_ai_search_summary_embedding_gemma"
+        >Find settings by meaning with Gemma Embeddings</string>
+    <string name="morphe_settings_ai_search_summary_unavailable"
+        >On-device AI search isn’t supported on this device</string>
+    <string name="morphe_settings_ai_search_delete_title">Delete the AI search download?</string>
+    <string name="morphe_settings_ai_search_delete_message"
+        >Deletes the Gemma model files and search index. To use Gemma again, download it from Manage model.</string>
+    <string name="morphe_settings_ai_search_delete_confirm">Delete</string>
+    <string name="morphe_settings_assistant_delete_local_model">Delete Gemma model</string>
+    <string name="morphe_settings_ai_search_delete_keep">Keep</string>
+
+    <string name="morphe_settings_assistant_title">Describe what you want</string>
+    <string name="morphe_settings_assistant_summary_gemini">Find settings with on-device Gemini Nano</string>
+    <string name="morphe_settings_assistant_summary_search">Find settings by describing them</string>
+    <string name="morphe_settings_assistant_summary_local">Find settings by meaning with on-device AI</string>
+    <string name="morphe_settings_assistant_suggestions">AI suggestions</string>
+    <string name="morphe_settings_assistant_best_matches">Best matches</string>
+    <string name="morphe_settings_assistant_downloading">Getting Gemini Nano ready… %s%%</string>
+    <string name="morphe_settings_assistant_downloading_starting">Getting Gemini Nano ready…</string>
+    <string name="morphe_settings_assistant_looking">Looking in %s…</string>
+    <string name="morphe_settings_assistant_unavailable">Gemini Nano is unavailable. Using word search instead.</string>
+    <string name="morphe_settings_assistant_unavailable_download"
+        >Gemini Nano is unavailable. Download Gemma Embeddings for on-device AI, or keep using word search.</string>
+    <string name="morphe_settings_assistant_model_failed">AI search couldn’t start. Using word search instead.</string>
+    <string name="morphe_settings_assistant_manage_model">Manage model</string>
+    <string name="morphe_settings_assistant_model_ready">Ready for on-device search</string>
+    <string name="morphe_settings_assistant_model_downloaded"
+        >Downloaded; opens and initializes when you use settings search.</string>
+    <string name="morphe_settings_assistant_model_integrity_failed"
+        >Gemma model files are damaged. Download the model again to use it.</string>
+    <string name="morphe_settings_assistant_model_not_installed">Model not downloaded</string>
+    <string name="morphe_settings_assistant_model_offline">Connect to the internet to download this model.</string>
+    <string name="morphe_settings_assistant_model_nano_download_message"
+        >Download Gemini Nano using Android AICore? The download may use mobile data. Google may receive<!--
+        --> SDK usage and performance metrics. Settings queries and results stay on this device.</string>
+    <string name="morphe_settings_assistant_model_nano_managed"
+        >Android manages Gemini Nano for all apps. The assistant cannot delete the shared model.</string>
+    <string name="morphe_settings_assistant_model_nano_delete">About model storage</string>
+    <string name="morphe_settings_assistant_licenses">Model and software licenses</string>
+    <string name="morphe_settings_assistant_model_download">Download AI search</string>
+    <string name="morphe_settings_assistant_model_download_title">Download AI search?</string>
+    <string name="morphe_settings_assistant_model_download_message"
+        >Download %s to find settings by meaning. Searches run on your device, and your queries stay on it.</string>
+    <string name="morphe_settings_assistant_model_download_confirm">Download</string>
+    <string name="morphe_settings_assistant_model_cancel">Cancel download</string>
+    <string name="morphe_settings_assistant_model_downloading">Downloading AI search… %s%%</string>
+    <string name="morphe_settings_assistant_model_verifying">Checking the download…</string>
+    <string name="morphe_settings_assistant_model_loading">Starting AI search…</string>
+    <string name="morphe_settings_assistant_model_deleting">Deleting the model…</string>
+    <string name="morphe_settings_assistant_model_indexing">Preparing AI search… %s%%</string>
+    <string name="morphe_settings_assistant_model_download_failed"
+        >Download failed. Check your connection and try again.</string>
+    <string name="morphe_settings_assistant_model_no_space">Not enough storage. The download needs %s free.</string>
+    <string name="morphe_settings_assistant_no_match">No matching settings</string>
+    <string name="morphe_settings_assistant_reason_match">Matches “%s”</string>
+    <string name="morphe_settings_assistant_linked_reason">Mentioned by %s above</string>
+    <string name="morphe_settings_assistant_more">Other settings that might help</string>
+    <string name="morphe_settings_assistant_builtin_header">In %s’s own settings</string>
+    <string name="morphe_settings_assistant_builtin_help">Tap to open %s’s settings, then follow the path.</string>
+    <string name="morphe_settings_assistant_builtin_open_cd">%1$s, open %2$s settings</string>
+</resources>

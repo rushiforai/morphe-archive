@@ -470,56 +470,7 @@ public final class RamblerProductionBenchmarkV37Test {
     }
 
     static boolean isWellFormedBengali(String text) {
-        if (text == null || text.isEmpty()) {
-            return true;
-        }
-        int n = text.length();
-        for (int i = 0; i < n; i++) {
-            char c = text.charAt(i);
-            if (isBnSign(c)) {
-                if (i == 0 || !isBnBase(text.charAt(i - 1))) {
-                    return false;
-                }
-            }
-            if (c == '\u09bc' && i > 0) {
-                char prev = text.charAt(i - 1);
-                if (prev == '\u09bc' || prev == '\u09dc' || prev == '\u09dd' || prev == '\u09df') {
-                    return false;
-                }
-            }
-            if (c == '\u09df' && i > 0 && text.charAt(i - 1) == '\u09cd') {
-                return false;
-            }
-            if (c == '\u09bc' && i >= 2 && text.charAt(i - 1) == '\u09af' && text.charAt(i - 2) == '\u09cd') {
-                return false;
-            }
-            if (c == '\u09cd') {
-                if (i + 1 == n || !isBnWordChar(text.charAt(i + 1))) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    private static boolean isBnSign(char c) {
-        return (c >= '\u09be' && c <= '\u09cc') || c == '\u09d7';
-    }
-
-    private static boolean isBnBase(char c) {
-        return (c >= '\u0995' && c <= '\u09b9')
-                || (c >= '\u09dc' && c <= '\u09df')
-                || c == '\u09bc';
-    }
-
-    private static boolean isBnWordChar(char c) {
-        if (c >= '\u0980' && c <= '\u09ff') {
-            if (c >= '\u09e6' && c <= '\u09ef') {
-                return false;
-            }
-            return c != '\u0964' && c != '\u0965' && c != '\u09f7';
-        }
-        return c == '\u200c' || c == '\u200d';
+        return GboardRamblerPayloadCodec.isWellFormedBengali(text);
     }
 
     private static double percentile(double[] sorted, double p) {

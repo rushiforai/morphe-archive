@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-16T06:16:13",
-  "description": "## [1.12.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-16)\n\n### ✨ New Features\n\n* **LWP+:** Add subscription unlock and ad removal ([4ce5e2e](https://github.com/HaiGH-Space/morphe-patches/commit/4ce5e2ed339f7d0538e66bdf09471a3efa540ebf))\n* **PlayLingo:** Unlock premium and remove PairIP protection ([5aceedb](https://github.com/HaiGH-Space/morphe-patches/commit/5aceedb0d41eb082bc0dc3123f13873921d24ff3))\n* **Wish - Habit & Todo:** Add subscription unlock ([810e238](https://github.com/HaiGH-Space/morphe-patches/commit/810e238f82ef11d7302ee16ad498edbd8aba8933))",
-  "download_url": "https://github.com/HaiGH-Space/morphe-patches/releases/download/v1.12.0/patches-1.12.0.mpp",
+  "created_at": "2026-12-16T14:05:08",
+  "description": "## [1.13.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-16)\n\n### ✨ New Features\n\n* **Chess Patterns:** Add Chess Patterns support and update MicroG availability fingerprints ([a1715e8](https://github.com/HaiGH-Space/morphe-patches/commit/a1715e8e4c0063a22b287d5aafbf9acfcd83d8c7))\n* **Chess Patterns:** Unlocks Chess Patterns Pro features ([5e6b547](https://github.com/HaiGH-Space/morphe-patches/commit/5e6b54784bdf37882711365045adbb90b2db898e))\n* **Chill Wallpaper:** Unlock permanent Ultimate Chill Pass ([01a1cec](https://github.com/HaiGH-Space/morphe-patches/commit/01a1cec649a39b0d2c74b532e145ed2600ab8313))\n* **MicroG RE:** add obfuscated GooglePlayServicesUtil check fingerprints ([092d0a1](https://github.com/HaiGH-Space/morphe-patches/commit/092d0a1915e4834729d4d8cf9b0d781247a87b0f))",
+  "download_url": "https://github.com/HaiGH-Space/morphe-patches/releases/download/v1.13.0/patches-1.13.0.mpp",
   "signature_download_url": "",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "public_key": "HUi0BpOmMf/Xc5rHy2EMLRHNWvqAw4p8rPl0aQJkRjw="
 }

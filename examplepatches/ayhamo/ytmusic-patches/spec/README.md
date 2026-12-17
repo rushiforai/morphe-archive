@@ -59,7 +59,7 @@ Every plan carries `curves`: each song's fader, filters, bass and high shelves a
 
 Each song's loudness: `loudness20Hz` (optional in the analysis, used by the overview's waveform; the pair files carry it beside the analysis) and `ytLoudnessDb` (YouTube's own `loudnessDb`, which both decks level against; see analysis.schema.json for where each app reads it and when `perceptualLoudnessDb` is preferred).
 
-Golden plans today (Classic / Automix v2): pair 1 loop / loop, pair 2 loop / hand-over, pair 3 blend / hand-over, pair 4 blend / glide blend, pair 5 blend / hand-over. Two rules are hard and checked by the script: pair 1 must stay a loop under Automix v2 (the user's favourite), and pair 2 must never loop under it (a 2-bar outgoing loop checked only by the vocal mask, tempos 11% apart).
+Golden plans today (Classic / Automix v2): pair 1 loop / loop, pair 2 loop / blend with Auto's tools (the curator blend, an echo tail), pair 3 blend / echo out, pair 4 blend / glide blend, pair 5 blend / echo out. Two rules are hard and checked by the script: pair 1 must stay a loop under Automix v2 (the user's favourite), and pair 2 must never loop under it (a 2-bar outgoing loop checked only by the vocal mask, tempos 11% apart).
 
 ### Recapturing a pair
 

@@ -275,6 +275,9 @@ public final class SpeedCameras {
             ((Application) app).registerActivityLifecycleCallbacks(new Lifecycle());
         }
         MAIN.post(SpeedCameras::listen);
+        if (Shapes.mobileSpeedCamerasPatched() && active()) {
+            MobileCameraOverlay.onSettingsOrStateChanged();
+        }
     }
 
     /** The last GPS fix (for Steer: which pass-through points are still ahead). */
@@ -293,7 +296,7 @@ public final class SpeedCameras {
         MAIN.post(() -> {
             navigating = on;
             listen();
-            if (Shapes.flockAvoidPatched()) Steer.navigation(on);
+            if (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched()) Steer.navigation(on);
         });
     }
 
@@ -546,6 +549,9 @@ public final class SpeedCameras {
         List<Object> out = new ArrayList<>();
         if (Steer.isPublicTransportSuppressed()) return out;
         Location l = last;
+        if (l == null && Shapes.mobileSpeedCamerasPatched()) {
+            l = MobileSpeedCameras.lastKnownDriverLocation();
+        }
         if (l == null) return out;
         Map<Integer, Object> lists = new HashMap<>();
         if (MAP) pins(out, lists, CAMERAS, l, MAX_CAMERA_PINS);

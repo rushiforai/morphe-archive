@@ -64,6 +64,8 @@ import java.util.Locale;
 final class MessengerRecalledVaultStudio {
     private static final int CRIMSON_BADGE = 0xFFE11D48;
     private static final int AMBER_BADGE = 0xFFD97706;
+    private static final int CYAN_BADGE = 0xFF0284C7;
+    private static final int VIOLET_BADGE = 0xFF7C3AED;
     private static final long VAULT_UNLOCK_GRACE_MS = 30_000L;
     private static volatile long lastVaultUnlockElapsedMs = 0L;
 
@@ -135,7 +137,6 @@ final class MessengerRecalledVaultStudio {
             if (Build.VERSION.SDK_INT >= 30) {
                 b.setAllowedAuthenticators(
                         BiometricManager.Authenticators.BIOMETRIC_STRONG
-                                | BiometricManager.Authenticators.BIOMETRIC_WEAK
                                 | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
             } else {
                 b.setDeviceCredentialAllowed(true);
@@ -146,7 +147,7 @@ final class MessengerRecalledVaultStudio {
                     new BiometricPrompt.AuthenticationCallback() {
                         @Override
                         public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                            if (!activity.isFinishing() && !activity.isDestroyed()) {
+                            if (result != null && !activity.isFinishing() && !activity.isDestroyed()) {
                                 onUnlocked.run();
                             }
                         }
@@ -296,18 +297,40 @@ final class MessengerRecalledVaultStudio {
                 statusBannerSlot.addView(banner);
             }
 
-            // Category chips
+            // Category chips (Liquid Glass Neon filter bar synced with chat CapsulePillSpan)
             chipFlow.removeAllViews();
             String[][] cats = {
                     {MessengerRecalledVaultStore.CAT_ALL, MessengerI18n.t("Tất cả", "All")},
-                    {MessengerRecalledVaultStore.CAT_TEXT, MessengerI18n.t("Văn bản", "Text")},
-                    {MessengerRecalledVaultStore.CAT_EDITED, MessengerI18n.t("Đã sửa", "Edited")},
-                    {MessengerRecalledVaultStore.CAT_PHOTO_VIDEO, MessengerI18n.t("Ảnh & Video", "Photo & Video")},
+                    {MessengerRecalledVaultStore.CAT_VIEW_ONCE, MessengerI18n.t("Xem 1 lần", "View-Once")},
+                    {MessengerRecalledVaultStore.CAT_PHOTO, MessengerI18n.t("Ảnh", "Photo")},
+                    {MessengerRecalledVaultStore.CAT_VIDEO, MessengerI18n.t("Video", "Video")},
                     {MessengerRecalledVaultStore.CAT_VOICE, MessengerI18n.t("Ghi âm", "Voice")},
+                    {MessengerRecalledVaultStore.CAT_EDITED, MessengerI18n.t("Đã sửa", "Edited")},
+                    {MessengerRecalledVaultStore.CAT_TEXT, MessengerI18n.t("Văn bản", "Text")},
                     {MessengerRecalledVaultStore.CAT_STICKER_FILE, MessengerI18n.t("Sticker & Tệp", "Sticker & File")}
             };
-            for (final String[] c : cats) {
-                Button chip = ui.pillChip(c[1], c[0].equals(categoryHolder[0]));
+            int[] catAccents = {
+                    CYAN_BADGE, CYAN_BADGE, CRIMSON_BADGE, VIOLET_BADGE,
+                    CRIMSON_BADGE, AMBER_BADGE, CYAN_BADGE, VIOLET_BADGE
+            };
+            for (int i = 0; i < cats.length; i++) {
+                final String[] c = cats[i];
+                final boolean selected = c[0].equals(categoryHolder[0]);
+                final int accent = catAccents[i];
+                Button chip = ui.pillChip("● " + c[1], selected);
+                if (selected) {
+                    chip.setBackground(ui.shape(
+                            MessengerSettingsUi.withAlpha(accent, ui.light ? 0x26 : 0x38),
+                            MessengerSettingsUi.withAlpha(accent, 0xE6),
+                            999));
+                    chip.setTextColor(ui.light ? accent : 0xFFF8FAFC);
+                } else {
+                    chip.setBackground(ui.shape(
+                            MessengerSettingsUi.withAlpha(accent, ui.light ? 0x0E : 0x16),
+                            MessengerSettingsUi.withAlpha(accent, ui.light ? 0x4D : 0x59),
+                            999));
+                    chip.setTextColor(ui.light ? ui.text : 0xFFE2E8F0);
+                }
                 chip.setOnClickListener(v -> {
                     categoryHolder[0] = c[0];
                     renderRef[0].run();
@@ -410,19 +433,21 @@ final class MessengerRecalledVaultStudio {
                 Toast.makeText(activity, MessengerI18n.t("Kho đang trống.", "Vault is already empty."), Toast.LENGTH_SHORT).show();
                 return;
             }
-            new AlertDialog.Builder(activity,
-                    ui.light ? android.R.style.Theme_Material_Light_Dialog_Alert : android.R.style.Theme_Material_Dialog_Alert)
-                    .setTitle(MessengerI18n.t("Xóa toàn bộ Kho tin nhắn thu hồi?", "Clear entire Recalled Vault?"))
-                    .setMessage(MessengerI18n.t(
+            MessengerSettingsDialog.showAuroraConfirmSheet(
+                    activity,
+                    MessengerI18n.t("🗑️ Xóa toàn bộ Kho tin nhắn thu hồi?", "🗑️ Clear entire Recalled Vault?"),
+                    MessengerI18n.t(
                             "Thao tác này sẽ xóa toàn bộ lịch sử tin nhắn và media thu hồi đã lưu trên máy.",
-                            "This permanently removes all saved recalled messages and archived media on this device."))
-                    .setPositiveButton(MessengerI18n.t("Xóa sạch", "Clear all"), (d, w) -> {
+                            "This permanently removes all saved recalled messages and archived media on this device."),
+                    true, true,
+                    MessengerI18n.t("Xóa sạch", "Clear all"),
+                    () -> {
                         stopPlayer.run();
                         MessengerRecalledVaultStore.clearAll();
                         renderRef[0].run();
-                    })
-                    .setNegativeButton(MessengerI18n.t("Hủy", "Cancel"), null)
-                    .show();
+                    },
+                    MessengerI18n.t("Hủy", "Cancel"),
+                    null);
         });
 
         renderRef[0].run();
@@ -461,10 +486,17 @@ final class MessengerRecalledVaultStudio {
         metaRow.addView(whoTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         boolean isEditedOnly = MessengerRecalledVaultStore.TYPE_EDITED.equals(entry.contentType);
-        int pillColor = isEditedOnly ? AMBER_BADGE : CRIMSON_BADGE;
-        TextView typePill = ui.text(localizedTypeLabel(entry.contentType), 11f, pillColor, true);
-        typePill.setPadding(ui.dp(8), ui.dp(3), ui.dp(8), ui.dp(3));
-        typePill.setBackground(ui.shape(MessengerSettingsUi.withAlpha(pillColor, ui.light ? 0x18 : 0x28), 0, 10));
+        boolean isViewOnce = entry.isViewOnce();
+        int pillColor = isViewOnce ? CYAN_BADGE : (isEditedOnly ? AMBER_BADGE : CRIMSON_BADGE);
+        String pillLabel = isViewOnce
+                ? MessengerI18n.t("● Xem 1 lần", "● View-Once")
+                : ("● " + localizedTypeLabel(entry.contentType));
+        TextView typePill = ui.text(pillLabel, 11f, pillColor, true);
+        typePill.setPadding(ui.dp(9), ui.dp(3), ui.dp(9), ui.dp(3));
+        typePill.setBackground(ui.shape(
+                MessengerSettingsUi.withAlpha(pillColor, ui.light ? 0x1C : 0x2A),
+                MessengerSettingsUi.withAlpha(pillColor, 0xCC),
+                999));
         metaRow.addView(typePill);
         ui.add(card, metaRow, 0);
 
@@ -524,7 +556,7 @@ final class MessengerRecalledVaultStudio {
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 iv.setAdjustViewBounds(true);
                 iv.setMaxHeight(ui.dp(180));
-                iv.setOnClickListener(v -> showImageZoomDialog(activity, ui, archivedFile));
+                iv.setOnClickListener(v -> showImageZoomDialog(activity, ui, archivedFile, entry));
                 LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 ivLp.topMargin = ui.dp(6);
@@ -553,7 +585,7 @@ final class MessengerRecalledVaultStudio {
 
                 previewBox.setOnClickListener(v -> {
                     stopPlayer.run();
-                    showVideoPlayerDialog(activity, ui, archivedFile);
+                    showVideoPlayerDialog(activity, ui, archivedFile, entry);
                 });
                 LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -567,7 +599,7 @@ final class MessengerRecalledVaultStudio {
             Button watchBtn = ui.tonalButton(watchLabel);
             watchBtn.setOnClickListener(v -> {
                 stopPlayer.run();
-                showVideoPlayerDialog(activity, ui, archivedFile);
+                showVideoPlayerDialog(activity, ui, archivedFile, entry);
             });
             ui.add(card, watchBtn, 6);
         }
@@ -621,11 +653,16 @@ final class MessengerRecalledVaultStudio {
         actions.addView(copyBtn);
 
         if (hasFile) {
-            Button saveBtn = ui.pillChip(MessengerI18n.t("Lưu về máy", "Save to Downloads"), false);
+            Button saveBtn = ui.pillChip(MessengerI18n.t("⬇ Lưu 1 chạm", "⬇ 1-Tap Save"), true);
+            saveBtn.setBackground(ui.shape(
+                    MessengerSettingsUi.withAlpha(CYAN_BADGE, ui.light ? 0x22 : 0x34),
+                    MessengerSettingsUi.withAlpha(CYAN_BADGE, 0xD9),
+                    999));
+            saveBtn.setTextColor(ui.light ? CYAN_BADGE : 0xFFE0F2FE);
             saveBtn.setOnClickListener(v -> {
                 String saved = MessengerRecalledVaultStore.saveArchivedMediaToDownloads(activity, entry);
                 Toast.makeText(activity, saved != null
-                        ? MessengerI18n.t("Đã lưu: " + saved, "Saved: " + saved)
+                        ? MessengerI18n.t("Đã lưu vào thư viện: " + saved, "Saved to Downloads: " + saved)
                         : MessengerI18n.t("Không thể lưu tệp media.", "Failed to save media."), Toast.LENGTH_LONG).show();
             });
             actions.addView(saveBtn);
@@ -654,7 +691,11 @@ final class MessengerRecalledVaultStudio {
         return card;
     }
 
-    private static void showVideoPlayerDialog(final Activity activity, final MessengerSettingsUi ui, final File videoFile) {
+    private static void showVideoPlayerDialog(
+            final Activity activity,
+            final MessengerSettingsUi ui,
+            final File videoFile,
+            final MessengerRecalledVaultStore.VaultEntry entry) {
         if (activity == null || videoFile == null || !videoFile.isFile()) return;
         try {
             final Dialog d = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
@@ -682,6 +723,23 @@ final class MessengerRecalledVaultStudio {
                 return true;
             });
 
+            if (entry != null) {
+                Button savePill = ui.pillChip(MessengerI18n.t("⬇ Lưu HD", "⬇ Save HD"), true);
+                savePill.setBackground(ui.shape(0x550284C7, 0xE638BDF8, 999));
+                savePill.setTextColor(0xFFF0F9FF);
+                savePill.setOnClickListener(v -> {
+                    String saved = MessengerRecalledVaultStore.saveArchivedMediaToDownloads(activity, entry);
+                    Toast.makeText(activity, saved != null
+                            ? MessengerI18n.t("Đã lưu video: " + saved, "Saved video: " + saved)
+                            : MessengerI18n.t("Không thể lưu video.", "Failed to save video."), Toast.LENGTH_LONG).show();
+                });
+                FrameLayout.LayoutParams sLp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+                sLp.topMargin = ui.dp(20);
+                sLp.leftMargin = ui.dp(16);
+                box.addView(savePill, sLp);
+            }
+
             FrameLayout closeBtn = ui.circleIconButton(
                     MessengerVectorIcons.CLOSE, 0xFFFFFFFF,
                     MessengerI18n.t("Đóng", "Close"),
@@ -705,7 +763,11 @@ final class MessengerRecalledVaultStudio {
         }
     }
 
-    private static void showImageZoomDialog(Activity activity, MessengerSettingsUi ui, File imgFile) {
+    private static void showImageZoomDialog(
+            final Activity activity,
+            final MessengerSettingsUi ui,
+            final File imgFile,
+            final MessengerRecalledVaultStore.VaultEntry entry) {
         try {
             Bitmap full = decodeSampledBitmap(imgFile, 1440, 1440);
             if (full == null) return;
@@ -718,6 +780,23 @@ final class MessengerRecalledVaultStudio {
             iv.setOnClickListener(v -> d.dismiss());
             box.addView(iv, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            if (entry != null) {
+                Button savePill = ui.pillChip(MessengerI18n.t("⬇ Lưu ảnh HD", "⬇ Save HD"), true);
+                savePill.setBackground(ui.shape(0x550284C7, 0xE638BDF8, 999));
+                savePill.setTextColor(0xFFF0F9FF);
+                savePill.setOnClickListener(v -> {
+                    String saved = MessengerRecalledVaultStore.saveArchivedMediaToDownloads(activity, entry);
+                    Toast.makeText(activity, saved != null
+                            ? MessengerI18n.t("Đã lưu ảnh: " + saved, "Saved photo: " + saved)
+                            : MessengerI18n.t("Không thể lưu ảnh.", "Failed to save photo."), Toast.LENGTH_LONG).show();
+                });
+                FrameLayout.LayoutParams sLp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                sLp.bottomMargin = ui.dp(28);
+                box.addView(savePill, sLp);
+            }
+
             d.setContentView(box);
             d.show();
         } catch (Throwable ignored) {}

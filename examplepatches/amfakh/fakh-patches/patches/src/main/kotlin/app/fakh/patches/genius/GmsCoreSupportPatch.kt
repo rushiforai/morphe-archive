@@ -9,6 +9,8 @@ import app.fakh.patches.genius.shared.Constants.COMPATIBILITY_GENIUS
 import app.fakh.patches.shared.gms.gmsCoreSupportResourcePatch
 import app.fakh.patches.shared.gms.redirectToGmsCore
 import app.fakh.patches.shared.gms.warnWithoutGmsCore
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 
 private const val GENIUS_PACKAGE = "com.genius.android"
@@ -30,9 +32,22 @@ val gmsCoreSupportPatch = patch(
 
     execute {
         redirectToGmsCore(GENIUS_SIGNATURE)
+        // On Android 14+ androidx.credentials picks the system Credential Manager, whose Google provider (real Play
+        // services) rejects the patched app's certificate. The provider declared in the manifest is the Play services
+        // one, which binds to the redirected GmsCore package, so it is returned first.
+        mutableClassDefBy("Landroidx/credentials/CredentialProviderFactory;").methods.single {
+            it.name == "getBestAvailableProvider" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
+        }.addInstructions(
+            0,
+            """
+                invoke-direct { p0 }, Landroidx/credentials/CredentialProviderFactory;->tryCreateClosedSourceProviderFromManifest()Landroidx/credentials/CredentialProvider;
+                move-result-object v0
+                return-object v0
+            """,
+        )
         warnWithoutGmsCore(
             "Lapp/fakh/extension/genius/GmsCore;->require()V",
-            "Lcom/genius/android/core/coordinator/SessionCoordinator;" to "getGoogleSignIn",
+            "Lcom/genius/android/core/coordinator/SessionCoordinator;" to "requestGoogleIdToken",
         )
     }
 }

@@ -22,6 +22,36 @@ internal object SoundCloudConstants {
     const val SETTINGS_ACTIVITY_CLASS = "app.zaxor.extension.soundcloud.SoundCloudSettingsActivity"
     const val APP_CLASS = "Lcom/soundcloud/android/app/RealSoundCloudApplication;"
 
+    // Verified SoundCloud 2026.12.04-release DEX classes
+    const val SMALL_UPSELL_BANNER_CLASS = "Lcom/soundcloud/android/ads/display/ui/banner/base/SmallUpsellBanner;"
+    const val PLAY_AD_FEATURES_CLASS = "Lcom/soundcloud/android/ads/play/data/impl/PlayAdFeatures;"
+    const val QUEUE_START_AD_REPO_CLASS = "Lcom/soundcloud/android/ads/play/data/promoted/QueueStartAdRepository;"
+    const val PROMOTED_PLAYER_ADS_CTRL_CLASS = "Lcom/soundcloud/android/ads/promoted/PromotedPlayerAdsController;"
+    const val PLAYER_ADS_CTRL_PROXY_CLASS = "Lcom/soundcloud/android/ads/player/PlayerAdsControllerProxy;"
+    const val PROMOTED_ADS_CTRL_PROXY_CLASS = "Lcom/soundcloud/android/ads/promoted/PromotedPlayerAdsControllerProxy;"
+    const val SHOULD_INSERT_QUEUE_AD_CLASS = "Lcom/soundcloud/android/ads/promoted/queuestart/ShouldInsertQueueStartAd;"
+    const val SHOULD_FETCH_QUEUE_AD_CLASS = "Lcom/soundcloud/android/ads/promoted/queuestart/ShouldFetchQueueStartAd;"
+    const val BANNER_AD_CONDITIONS_CLASS = "Lcom/soundcloud/android/ads/display/ui/banner/main/BannerAdFetchConditionsImpl;"
+    const val ADVERTISING_ID_HELPER_CLASS = "Lcom/soundcloud/android/ads/adid/AdvertisingIdHelper;"
+    const val SHARE_LINK_CLASS = "Lcom/soundcloud/android/foundation/actions/models/ShareLink;"
+    const val WAVEFORM_COMMENTS_CLASS = "Lcom/soundcloud/android/foundation/domain/comments/graphql/ApiCommentsWaveformComments;"
+    const val STREAM_MAPPER_CLASS = "Lcom/soundcloud/android/stream/StreamDataSourceMapper;"
+    const val APP_FEATURES_PROVIDER_CLASS = "Lcom/soundcloud/android/appfeatures/AppFeaturesProvider;"
+    const val DEFAULT_APP_FEATURES_CLASS = "Lcom/soundcloud/android/properties/DefaultValueAppFeatures;"
+    const val EXOPLAYER_IMPL_CLASS = "Landroidx/media3/exoplayer/ExoPlayerImpl;"
+    const val EXOPLAYER_COMPONENT_LISTENER_CLASS = "Landroidx/media3/exoplayer/ExoPlayerImpl\$ComponentListener;"
+    const val WEBVIEW_ACTIVITY_CLASS = "Lcom/soundcloud/android/webview/WebViewActivity;"
+    const val REMOTE_SIGNIN_WEBVIEW_CLASS = "Lcom/soundcloud/android/onboarding/auth/RemoteSignInWebViewActivity;"
+    const val OT_PUBLISHERS_SDK_CLASS = "Lcom/onetrust/otpublishers/headless/Public/OTPublishersHeadlessSDK;"
+    const val CAST_BUTTON_INSTALLER_CLASS = "Lcom/soundcloud/android/cast/ui/DefaultCastButtonInstaller;"
+    const val TITLE_BAR_INBOX_VIEW_CLASS = "Lcom/soundcloud/android/messages/inbox/titlebar/TitleBarInboxView;"
+    const val TITLE_INBOX_ACTION_PROVIDER_CLASS = "Lcom/soundcloud/android/messages/inbox/titlebar/TitleInboxActionProvider;"
+    const val MEDIA_BROWSER_CATALOG_CLASS = "Lcom/soundcloud/android/playback/mediabrowser/impl/DefaultMediaBrowserCatalog;"
+    const val MEDIA_BROWSER_ROOT_CLASS = "Lcom/soundcloud/android/playback/mediabrowser/Catalog\$Root;"
+    const val WAVEFORM_CANVAS_CLASS = "Lcom/soundcloud/android/player/progress/waveform/WaveformCanvas;"
+    const val BOTTOM_TAB_BAR_CLASS = "Lcom/soundcloud/android/ui/components/navigations/BottomTabBar;"
+    const val BOTTOM_TAB_BAR_RESTYLE_CLASS = "Lcom/soundcloud/android/ui/components/navigations/BottomTabBarRestyle;"
+
     const val CERT_1 = "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d"
     const val CERT_2 = "aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2"
 
@@ -34,7 +64,7 @@ internal object SoundCloudConstants {
     val COMPATIBILITY = Compatibility(
         name = "SoundCloud",
         packageName = PACKAGE_NAME,
-        description = "SoundCloud with KazeXor 14-patch clean-room Aurora suite: 4-SDK Interstitial Ad Blocker (Amazon APS/DTB, Meta, Google), Upsell Banner Declutter, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
+        description = "SoundCloud 2026.12.04-release with KazeXor clean-room Aurora suite: Audio/Queue & Multi-SDK Ad Shield, 0.5x–2.5x Playback Speed & Pitch Studio, Non-Root 5-Band EQ & Loudness DSP, Clean ?si= Share Sanitizer, Clean Waveform & Repost Filter, Sunset/Lavender Icon Switcher, and Aurora v6.0 Control Hub.",
         appIconColor = 0xFF5500,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(
@@ -83,4 +113,17 @@ internal object SoundCloudFeatureId {
     const val HIDE_RELATED_UPSELL_ROWS = "sc_hide_related_upsell_rows"
     const val QUEUE_END_SLEEP_STOP = "sc_queue_end_sleep_stop"
     const val LOW_BRIGHTNESS_OLED_PLAYER = "sc_low_brightness_oled_player"
+    const val PLAYBACK_SPEED_DSP_STUDIO = "sc_playback_speed_dsp_studio"
+    const val LAUNCHER_ICON_APPFEATURES_LAB = "sc_launcher_icon_appfeatures_lab"
+    const val CONSENT_POPUP_SUPPRESSOR = "sc_consent_suppressor"
+    const val HIDE_CAST_ICON = "sc_hide_cast_icon"
+    const val HIDE_MESSAGE_ICON = "sc_hide_message_icon"
+    const val ANDROID_AUTO_HOME = "sc_android_auto_home"
+    const val MATERIAL_YOU_THEME = "sc_material_you_theme"
+    const val CUSTOM_ACCENT_COLOR = "sc_custom_accent_color"
+    const val SMOOTH_WAVEFORM = "sc_smooth_waveform"
+    const val LIQUID_GLASS_TAB_BAR = "sc_liquid_glass_tab_bar"
+    const val GLASS_PLAYER_WIDGET = "sc_glass_player_widget"
+    const val REALTIME_VISUALIZER = "sc_realtime_visualizer"
+    const val SYNCED_LYRICS_OVERLAY = "sc_synced_lyrics_overlay"
 }

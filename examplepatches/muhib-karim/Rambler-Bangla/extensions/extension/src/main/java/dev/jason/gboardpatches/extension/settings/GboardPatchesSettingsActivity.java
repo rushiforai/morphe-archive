@@ -80,6 +80,7 @@ import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -587,6 +588,35 @@ public final class GboardPatchesSettingsActivity extends Activity
         return SUPPORTED_DEVELOPER_OPTIONS_TARGET_VERSION.equals(versionName);
     }
 
+    private LinearLayout.LayoutParams lp(int w, int h) { return new LinearLayout.LayoutParams(w, h); }
+
+    private LinearLayout.LayoutParams lp(int w, int h, float weight) { return new LinearLayout.LayoutParams(w, h, weight); }
+
+    private LinearLayout vCol() {
+        LinearLayout ll = new LinearLayout(this); ll.setOrientation(LinearLayout.VERTICAL); return ll;
+    }
+
+    private TextView tv(CharSequence text, int color, float sp, Typeface tf) {
+        TextView view = new TextView(this);
+        if (text != null) view.setText(text);
+        view.setTextColor(color);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        if (tf != null) view.setTypeface(tf);
+        return view;
+    }
+
+    private GradientDrawable roundedBg(int color, int radiusDp, int strokeColor, int strokeDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        if (radiusDp > 0) d.setCornerRadius(dp(radiusDp));
+        if (strokeDp > 0) d.setStroke(dp(strokeDp), strokeColor);
+        return d;
+    }
+
+    private Drawable roundedRipple(int fillColor, int radiusDp, int rippleColor) {
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), roundedBg(fillColor, radiusDp, 0, 0), null);
+    }
+
     @Override
     public void showChoiceDialog(String title, String[] labels, String[] values,
             String currentValue, String customValue, Runnable customAction,
@@ -597,99 +627,71 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout sheet = buildBottomSheetContainer();
         sheet.setPadding(0, 0, 0, dp(24));
         sheet.addView(buildBottomSheetHandle(dp(14)));
-
-        TextView titleView = new TextView(this);
-        titleView.setText(title);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-        titleView.setTypeface(mediumTypeface());
-        titleView.setTextColor(palette.textPrimary);
+        TextView titleView = tv(title, palette.textPrimary, 18f, mediumTypeface());
         titleView.setPadding(dp(24), 0, dp(24), dp(10));
         sheet.addView(titleView);
 
-        LinearLayout optionsLayout = new LinearLayout(this);
-        optionsLayout.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout optionsLayout = vCol();
         int optionCount = Math.min(labels.length, values.length);
         for (int index = 0; index < optionCount; index++) {
             String selectedValue = values[index];
             boolean selected = index == checkedIndex;
-
             LinearLayout optionRow = new LinearLayout(this);
             optionRow.setOrientation(LinearLayout.HORIZONTAL);
             optionRow.setGravity(Gravity.CENTER_VERTICAL);
             optionRow.setPadding(dp(24), dp(14), dp(24), dp(14));
             optionRow.setMinimumHeight(dp(56));
-            optionRow.setClickable(true);
-            optionRow.setFocusable(true);
-            optionRow.setSelected(selected);
+            optionRow.setClickable(true); optionRow.setFocusable(true); optionRow.setSelected(selected);
             optionRow.setBackground(buildRippleDrawable(0));
 
             FrameLayout radioFrame = new FrameLayout(this);
-            GradientDrawable radioOuter = new GradientDrawable();
+            GradientDrawable radioOuter = roundedBg(Color.TRANSPARENT, 0, selected ? palette.accent : palette.textSecondary, 2);
             radioOuter.setShape(GradientDrawable.OVAL);
-            radioOuter.setColor(Color.TRANSPARENT);
-            radioOuter.setStroke(dp(2), selected ? palette.accent : palette.textSecondary);
             radioFrame.setBackground(radioOuter);
             if (selected) {
                 View innerDot = new View(this);
-                GradientDrawable dot = new GradientDrawable();
+                GradientDrawable dot = roundedBg(palette.accent, 0, 0, 0);
                 dot.setShape(GradientDrawable.OVAL);
-                dot.setColor(palette.accent);
                 innerDot.setBackground(dot);
-                radioFrame.addView(innerDot,
-                        new FrameLayout.LayoutParams(dp(10), dp(10), Gravity.CENTER));
+                radioFrame.addView(innerDot, new FrameLayout.LayoutParams(dp(10), dp(10), Gravity.CENTER));
             }
-            LinearLayout.LayoutParams radioParams =
-                    new LinearLayout.LayoutParams(dp(20), dp(20));
+            LinearLayout.LayoutParams radioParams = lp(dp(20), dp(20));
             radioParams.rightMargin = dp(16);
             optionRow.addView(radioFrame, radioParams);
-
-            TextView labelView = new TextView(this);
-            labelView.setText(labels[index]);
-            labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-            labelView.setTextColor(palette.textPrimary);
-            optionRow.addView(labelView, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
+            optionRow.addView(tv(labels[index], palette.textPrimary, 16f, null), lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             optionRow.setOnClickListener(view -> {
-                pendingSelectionAction[0] = () -> runSafely(
-                        "handle choice dialog selection",
-                        () -> {
-                            if (customValue != null
-                                    && customAction != null
-                                    && customValue.equals(selectedValue)) {
-                                customAction.run();
-                            } else {
-                                valueConsumer.accept(selectedValue);
-                                renderCurrentScreenSafely();
-                            }
-                        });
+                pendingSelectionAction[0] = () -> runSafely("handle choice dialog selection", () -> {
+                    if (customValue != null && customAction != null && customValue.equals(selectedValue)) {
+                        customAction.run();
+                    } else {
+                        valueConsumer.accept(selectedValue);
+                        renderCurrentScreenSafely();
+                    }
+                });
                 dialog.dismiss();
             });
-            optionsLayout.addView(optionRow, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            optionsLayout.addView(optionRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         sheet.addView(buildCappedScrollView(optionsLayout, 0.6f));
-
-        dialog.setContentView(sheet, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        dialog.setOnDismissListener(ignored -> {
-            openDialogs.remove(dialog);
-            Runnable action = pendingSelectionAction[0];
-            pendingSelectionAction[0] = null;
-            onManagedDialogDismissed();
-            if (action == null || isFinishing() || isDestroyed()) {
-                return;
-            }
-            postToDecorView(action);
-        });
+        attachSheetListeners(dialog, sheet, pendingSelectionAction, null);
         try {
-            dialog.show();
-            openDialogs.add(dialog);
-            onManagedDialogShown();
-            matchSheetWindow(dialog);
+            dialog.show(); openDialogs.add(dialog); onManagedDialogShown(); matchSheetWindow(dialog);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show choice dialog", throwable);
         }
+    }
+
+    private void attachSheetListeners(
+            Dialog dialog, LinearLayout sheet, Runnable[] pendingAction, List<VideoView> videosToStop) {
+        dialog.setContentView(sheet, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        dialog.setOnDismissListener(ignored -> {
+            openDialogs.remove(dialog);
+            if (videosToStop != null) stopPreviewVideos(videosToStop);
+            Runnable action = pendingAction != null ? pendingAction[0] : null;
+            if (pendingAction != null) pendingAction[0] = null;
+            onManagedDialogDismissed();
+            if (action != null && !isFinishing() && !isDestroyed()) postToDecorView(action);
+        });
     }
 
     private Dialog buildBottomSheetDialog() {
@@ -708,39 +710,29 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private LinearLayout buildBottomSheetContainer() {
-        LinearLayout sheet = new LinearLayout(this);
-        sheet.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout sheet = vCol();
         GradientDrawable background = new GradientDrawable();
         background.setColor(palette.surface);
-        float radius = dp(28);
-        background.setCornerRadii(new float[] {
-                radius, radius, radius, radius, 0f, 0f, 0f, 0f });
+        float r = dp(28);
+        background.setCornerRadii(new float[] { r, r, r, r, 0f, 0f, 0f, 0f });
         sheet.setBackground(background);
         return sheet;
     }
 
     private View buildBottomSheetHandle(int bottomMargin) {
         View handle = new View(this);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(palette.textTertiary);
-        background.setCornerRadius(dp(2));
-        handle.setBackground(background);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(32), dp(4));
-        params.gravity = Gravity.CENTER_HORIZONTAL;
-        params.topMargin = dp(10);
-        params.bottomMargin = bottomMargin;
+        handle.setBackground(roundedBg(palette.textTertiary, 2, 0, 0));
+        LinearLayout.LayoutParams params = lp(dp(32), dp(4));
+        params.gravity = Gravity.CENTER_HORIZONTAL; params.topMargin = dp(10); params.bottomMargin = bottomMargin;
         handle.setLayoutParams(params);
         return handle;
     }
 
     private ScrollView buildCappedScrollView(View content, float maxScreenFraction) {
-        int maxHeight = Math.round(
-                getResources().getDisplayMetrics().heightPixels * maxScreenFraction);
+        int maxHeight = Math.round(getResources().getDisplayMetrics().heightPixels * maxScreenFraction);
         ScrollView scrollView = new ScrollView(this) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
             }
         };
         scrollView.setVerticalScrollBarEnabled(false);
@@ -751,224 +743,141 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private void matchSheetWindow(Dialog dialog) {
         Window window = dialog == null ? null : dialog.getWindow();
-        if (window == null) {
-            return;
-        }
-        boolean bottomSheet =
-                (window.getAttributes().gravity & Gravity.BOTTOM) == Gravity.BOTTOM;
+        if (window == null) return;
+        boolean bottomSheet = (window.getAttributes().gravity & Gravity.BOTTOM) == Gravity.BOTTOM;
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
-                bottomSheet
-                        ? ViewGroup.LayoutParams.WRAP_CONTENT
-                        : ViewGroup.LayoutParams.MATCH_PARENT);
+                bottomSheet ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
     @Override
     public void showMultiChoiceDialog(String title, String[] labels, String[] values,
-            boolean[] initiallySelected,
-            String positiveLabel,
+            boolean[] initiallySelected, String positiveLabel,
             GboardPatchesSettingsContract.StringListConsumer valueConsumer) {
         if (labels == null || values == null || initiallySelected == null
-                || labels.length != values.length
-                || labels.length != initiallySelected.length
-                || valueConsumer == null) {
-            return;
-        }
+                || labels.length != values.length || labels.length != initiallySelected.length || valueConsumer == null) return;
         boolean[] selected = initiallySelected.clone();
         final Runnable[] pendingAction = new Runnable[1];
         Dialog dialog = buildBottomSheetDialog();
         LinearLayout sheet = buildBottomSheetContainer();
         sheet.setPadding(0, 0, 0, dp(24));
         sheet.addView(buildBottomSheetHandle(dp(14)));
-
-        TextView titleView = new TextView(this);
-        titleView.setText(title);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-        titleView.setTypeface(mediumTypeface());
-        titleView.setTextColor(palette.textPrimary);
+        TextView titleView = tv(title, palette.textPrimary, 18f, mediumTypeface());
         titleView.setPadding(dp(24), 0, dp(24), dp(10));
         sheet.addView(titleView);
 
         TextView positive = buildPrimaryActionButton(positiveLabel, true);
         Runnable refreshPositive = () -> {
             boolean any = false;
-            for (boolean value : selected) {
-                any |= value;
-            }
-            positive.setEnabled(any);
-            positive.setAlpha(any ? 1f : DISABLED_CONTENT_ALPHA);
+            for (boolean value : selected) any |= value;
+            positive.setEnabled(any); positive.setAlpha(any ? 1f : DISABLED_CONTENT_ALPHA);
         };
-
         ColorStateList checkTint = new ColorStateList(
                 new int[][] {{android.R.attr.state_checked}, {}},
                 new int[] {palette.accent, palette.textSecondary});
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout list = vCol();
         for (int index = 0; index < labels.length; index++) {
             final int which = index;
             LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(20), dp(12), dp(24), dp(12));
-            row.setMinimumHeight(dp(56));
+            row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(20), dp(12), dp(24), dp(12)); row.setMinimumHeight(dp(56));
             row.setBackground(buildRippleDrawable(0));
-
             android.widget.CheckBox checkBox = new android.widget.CheckBox(this);
-            checkBox.setButtonTintList(checkTint);
-            checkBox.setChecked(selected[which]);
-            checkBox.setClickable(false);
-            checkBox.setFocusable(false);
+            checkBox.setButtonTintList(checkTint); checkBox.setChecked(selected[which]);
+            checkBox.setClickable(false); checkBox.setFocusable(false);
             checkBox.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams checkParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams checkParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             checkParams.rightMargin = dp(8);
             row.addView(checkBox, checkParams);
-
-            TextView labelView = new TextView(this);
-            labelView.setText(labels[which]);
-            labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-            labelView.setTextColor(palette.textPrimary);
-            row.addView(labelView, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            row.setClickable(true);
-            row.setFocusable(true);
-            row.setContentDescription(labels[which]);
+            row.addView(tv(labels[which], palette.textPrimary, 16f, null), lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.setClickable(true); row.setFocusable(true); row.setContentDescription(labels[which]);
             row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-                @Override
-                public void onInitializeAccessibilityNodeInfo(View host,
-                        android.view.accessibility.AccessibilityNodeInfo info) {
+                @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
-                    info.setCheckable(true);
-                    info.setChecked(selected[which]);
-                    info.setClassName(android.widget.CheckBox.class.getName());
+                    info.setCheckable(true); info.setChecked(selected[which]); info.setClassName(android.widget.CheckBox.class.getName());
                 }
             });
-            row.setOnClickListener(view -> {
-                selected[which] = !selected[which];
-                checkBox.setChecked(selected[which]);
-                refreshPositive.run();
-            });
-            list.addView(row, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.setOnClickListener(view -> { selected[which] = !selected[which]; checkBox.setChecked(selected[which]); refreshPositive.run(); });
+            list.addView(row, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         sheet.addView(buildCappedScrollView(list, 0.6f));
 
         LinearLayout buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setGravity(Gravity.CENTER_VERTICAL);
+        buttons.setOrientation(LinearLayout.HORIZONTAL); buttons.setGravity(Gravity.CENTER_VERTICAL);
         buttons.setPadding(dp(24), dp(16), dp(24), 0);
-        TextView cancel = new TextView(this);
-        cancel.setText(text(R.string.gboard_patches_dialog_cancel));
-        cancel.setGravity(Gravity.CENTER);
-        cancel.setTypeface(mediumTypeface());
-        cancel.setTextSize(TypedValue.COMPLEX_UNIT_SP, ROW_TITLE_SP);
-        cancel.setTextColor(palette.accent);
-        cancel.setMinHeight(dp(56));
+        TextView cancel = tv(text(R.string.gboard_patches_dialog_cancel), palette.accent, ROW_TITLE_SP, mediumTypeface());
+        cancel.setGravity(Gravity.CENTER); cancel.setMinHeight(dp(56));
         cancel.setBackground(buildRippleDrawable(999));
-        cancel.setClickable(true);
-        cancel.setFocusable(true);
+        cancel.setClickable(true); cancel.setFocusable(true);
         cancel.setOnClickListener(view -> dialog.dismiss());
-        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams cancelParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         cancelParams.rightMargin = dp(12);
         buttons.addView(cancel, cancelParams);
-        buttons.addView(positive, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        buttons.addView(positive, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         sheet.addView(buttons);
 
         positive.setOnClickListener(view -> {
             List<String> chosen = new ArrayList<String>();
-            for (int index = 0; index < values.length; index++) {
-                if (selected[index]) {
-                    chosen.add(values[index]);
-                }
-            }
-            if (chosen.isEmpty()) {
-                return;
-            }
-            pendingAction[0] = () -> runSafely(
-                    "handle multi-choice dialog selection",
-                    () -> valueConsumer.accept(chosen));
+            for (int index = 0; index < values.length; index++) if (selected[index]) chosen.add(values[index]);
+            if (chosen.isEmpty()) return;
+            pendingAction[0] = () -> runSafely("handle multi-choice dialog selection", () -> valueConsumer.accept(chosen));
             dialog.dismiss();
         });
         refreshPositive.run();
-
-        dialog.setContentView(sheet, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        dialog.setOnDismissListener(ignored -> {
-            openDialogs.remove(dialog);
-            Runnable action = pendingAction[0];
-            pendingAction[0] = null;
-            onManagedDialogDismissed();
-            if (action != null && !isFinishing() && !isDestroyed()) {
-                postToDecorView(action);
-            }
-        });
+        attachSheetListeners(dialog, sheet, pendingAction, null);
         try {
-            dialog.show();
-            openDialogs.add(dialog);
-            onManagedDialogShown();
-            // Size the window before its first frame; the show listener runs after it.
-            matchSheetWindow(dialog);
+            dialog.show(); openDialogs.add(dialog); onManagedDialogShown(); matchSheetWindow(dialog);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show multi-choice dialog", throwable);
         }
     }
 
+    private EditText buildPromptInput(int inputType, String hint, String textValue, boolean multiline) {
+        EditText input = new EditText(this);
+        input.setInputType(inputType);
+        if (multiline) { input.setSingleLine(false); input.setHorizontallyScrolling(false); input.setMaxLines(6); }
+        if (hint != null && !hint.isEmpty()) input.setHint(hint);
+        input.setText(textValue);
+        input.setSelectAllOnFocus(true);
+        return input;
+    }
+
+    private AlertDialog createInputAlertDialog(String title, EditText input, View.OnClickListener onPositive) {
+        LinearLayout container = vCol();
+        container.setPadding(dp(24), dp(8), dp(24), 0);
+        container.addView(input, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(title).setView(container)
+                .setPositiveButton(text(R.string.gboard_patches_dialog_save), null)
+                .setNegativeButton(text(R.string.gboard_patches_dialog_cancel), null).create();
+        dialog.setOnShowListener(ignored -> {
+            tintDialogButtons(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(onPositive);
+        });
+        dialog.setOnDismissListener(ignored -> { openDialogs.remove(dialog); onManagedDialogDismissed(); });
+        return dialog;
+    }
+
     @Override
     public void showPositiveIntegerDialog(String title, String hint, int initialValue,
             GboardPatchesSettingsContract.PositiveIntegerConsumer consumer) {
-        EditText input = new EditText(this);
-        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        input.setHint(hint);
-        input.setText(Integer.toString(initialValue));
-        input.setSelectAllOnFocus(true);
-
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(24), dp(8), dp(24), 0);
-        container.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(container)
-                .setPositiveButton(text(R.string.gboard_patches_dialog_save), null)
-                .setNegativeButton(
-                        text(R.string.gboard_patches_dialog_cancel),
-                        null)
-                .create();
-        dialog.setOnShowListener(ignored -> {
-            tintDialogButtons(dialog);
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-                int value = parsePositiveInteger(input.getText().toString());
-                if (value <= 0) {
-                    input.setError(text(R.string.gboard_patches_dialog_error_positive));
-                    return;
-                }
-                try {
-                    consumer.accept(value);
-                    dialog.dismiss();
-                    renderCurrentScreenSafely();
-                } catch (IllegalArgumentException exception) {
-                    input.setError(exception.getMessage());
-                } catch (Throwable throwable) {
-                    Log.w(TAG, "Failed to persist positive integer setting", throwable);
-                    input.setError(text(R.string.gboard_patches_dialog_error_save_failed));
-                }
-            });
+        EditText input = buildPromptInput(android.text.InputType.TYPE_CLASS_NUMBER, hint, Integer.toString(initialValue), false);
+        final AlertDialog[] holder = new AlertDialog[1];
+        AlertDialog dialog = createInputAlertDialog(title, input, view -> {
+            int value = parsePositiveInteger(input.getText().toString());
+            if (value <= 0) { input.setError(text(R.string.gboard_patches_dialog_error_positive)); return; }
+            try {
+                consumer.accept(value); holder[0].dismiss(); renderCurrentScreenSafely();
+            } catch (IllegalArgumentException exception) {
+                input.setError(exception.getMessage());
+            } catch (Throwable throwable) {
+                Log.w(TAG, "Failed to persist positive integer setting", throwable);
+                input.setError(text(R.string.gboard_patches_dialog_error_save_failed));
+            }
         });
-        dialog.setOnDismissListener(ignored -> {
-            openDialogs.remove(dialog);
-            onManagedDialogDismissed();
-        });
+        holder[0] = dialog;
         try {
-            dialog.show();
-            openDialogs.add(dialog);
-            onManagedDialogShown();
-            input.requestFocus();
-            input.setSelection(input.getText().length());
+            dialog.show(); openDialogs.add(dialog); onManagedDialogShown();
+            input.requestFocus(); input.setSelection(input.getText().length());
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show positive integer dialog", throwable);
         }
@@ -977,198 +886,105 @@ public final class GboardPatchesSettingsActivity extends Activity
     @Override
     public void showTextInputDialog(String title, String hint, String initialValue,
             GboardPatchesSettingsContract.TextValueConsumer consumer) {
-        EditText input = new EditText(this);
-        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        input.setSingleLine(false);
-        input.setHorizontallyScrolling(false);
-        input.setMaxLines(6);
-        if (hint != null && !hint.isEmpty()) {
-            input.setHint(hint);
-        }
-        input.setText(initialValue == null ? "" : initialValue);
-        input.setSelectAllOnFocus(true);
-
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(24), dp(8), dp(24), 0);
-        container.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(container)
-                .setPositiveButton(text(R.string.gboard_patches_dialog_save), null)
-                .setNegativeButton(
-                        text(R.string.gboard_patches_dialog_cancel),
-                        null)
-                .create();
-        dialog.setOnShowListener(ignored -> {
-            tintDialogButtons(dialog);
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-                try {
-                    consumer.accept(input.getText() == null ? "" : input.getText().toString());
-                    dialog.dismiss();
-                    renderCurrentScreenSafely();
-                } catch (IllegalArgumentException exception) {
-                    input.setError(exception.getMessage());
-                } catch (Throwable throwable) {
-                    Log.w(TAG, "Failed to persist text setting", throwable);
-                    input.setError(text(R.string.gboard_patches_dialog_error_save_failed));
-                }
-            });
+        EditText input = buildPromptInput(
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE,
+                hint, initialValue == null ? "" : initialValue, true);
+        final AlertDialog[] holder = new AlertDialog[1];
+        AlertDialog dialog = createInputAlertDialog(title, input, view -> {
+            try {
+                consumer.accept(input.getText() == null ? "" : input.getText().toString());
+                holder[0].dismiss(); renderCurrentScreenSafely();
+            } catch (IllegalArgumentException exception) {
+                input.setError(exception.getMessage());
+            } catch (Throwable throwable) {
+                Log.w(TAG, "Failed to persist text setting", throwable);
+                input.setError(text(R.string.gboard_patches_dialog_error_save_failed));
+            }
         });
-        dialog.setOnDismissListener(ignored -> {
-            openDialogs.remove(dialog);
-            onManagedDialogDismissed();
-        });
+        holder[0] = dialog;
         try {
-            dialog.show();
-            openDialogs.add(dialog);
-            onManagedDialogShown();
-            input.requestFocus();
-            input.setSelection(input.getText().length());
+            dialog.show(); openDialogs.add(dialog); onManagedDialogShown();
+            input.requestFocus(); input.setSelection(input.getText().length());
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show text input dialog", throwable);
         }
     }
 
     @Override
-    public void showPreviewDialog(GboardPatchesSettingsContract.PreviewSpec previewSpec) {
-        showPreviewSheet(null, previewSpec);
-    }
+    public void showPreviewDialog(GboardPatchesSettingsContract.PreviewSpec previewSpec) { showPreviewSheet(null, previewSpec); }
 
     private void showPreviewSheet(GboardPatchesSettingsContract.Row rowModel,
             GboardPatchesSettingsContract.PreviewSpec previewSpec) {
-        if (previewSpec == null) {
-            return;
-        }
+        if (previewSpec == null) return;
         Dialog dialog = buildBottomSheetDialog();
         LinearLayout sheet = buildBottomSheetContainer();
         sheet.addView(buildBottomSheetHandle(dp(8)));
 
         LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setOrientation(LinearLayout.HORIZONTAL); head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(24), 0, dp(8), dp(4));
-        TextView titleView = new TextView(this);
-        titleView.setText(previewSpec.getTitle());
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-        titleView.setTypeface(mediumTypeface());
-        titleView.setTextColor(palette.textPrimary);
-        head.addView(titleView, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        ImageButton closeButton = buildIconButton(GboardPatchesIcons.CLOSE,
-                palette.textSecondary, text(R.string.gboard_patches_preview_viewer_close));
+        head.addView(tv(previewSpec.getTitle(), palette.textPrimary, 18f, mediumTypeface()),
+                lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ImageButton closeButton = buildIconButton(GboardPatchesIcons.CLOSE, palette.textSecondary, text(R.string.gboard_patches_preview_viewer_close));
         closeButton.setOnClickListener(view -> dialog.dismiss());
-        head.addView(closeButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        head.addView(closeButton, lp(dp(48), dp(48)));
         sheet.addView(head);
 
         String message = previewSpec.getMessage();
         if (!TextUtils.isEmpty(message)) {
-            TextView messageView = new TextView(this);
-            messageView.setText(message);
-            messageView.setTextColor(palette.textSecondary);
-            messageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-            messageView.setLineSpacing(0f, 1.15f);
-            messageView.setPadding(dp(24), 0, dp(24), dp(8));
+            TextView messageView = tv(message, palette.textSecondary, 14f, null);
+            messageView.setLineSpacing(0f, 1.15f); messageView.setPadding(dp(24), 0, dp(24), dp(8));
             sheet.addView(messageView);
         }
-
-        LinearLayout cardsContainer = new LinearLayout(this);
-        cardsContainer.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout cardsContainer = vCol();
         cardsContainer.setPadding(dp(20), dp(4), dp(20), dp(4));
-        List<GboardPatchesSettingsContract.PreviewMedia> previewMedia =
-                previewSpec.getMediaItems();
+        List<GboardPatchesSettingsContract.PreviewMedia> previewMedia = previewSpec.getMediaItems();
         List<VideoView> previewVideoViews = new ArrayList<VideoView>();
-        boolean sideBySide = previewSpec.getLayout()
-                == GboardPatchesSettingsContract.PreviewLayout.SIDE_BY_SIDE
+        boolean sideBySide = previewSpec.getLayout() == GboardPatchesSettingsContract.PreviewLayout.SIDE_BY_SIDE
                 && previewMedia.size() > 1;
-        if (!sideBySide) {
-            for (int index = 0; index < previewMedia.size(); index++) {
-                int mediaIndex = index;
-                View card = buildPreviewMediaCard(previewSpec.getTitle(), previewMedia.get(index),
-                        false, previewVideoViews,
-                        () -> showFullScreenViewer(previewSpec, mediaIndex, previewVideoViews));
-                LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        for (int index = 0; index < previewMedia.size(); index += sideBySide ? 2 : 1) {
+            final int firstIndex = index;
+            View firstCard = buildPreviewMediaCard(previewSpec.getTitle(), previewMedia.get(index),
+                    sideBySide, previewVideoViews, () -> showFullScreenViewer(previewSpec, firstIndex, previewVideoViews));
+            if (!sideBySide) {
+                LinearLayout.LayoutParams cardParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 cardParams.topMargin = index == 0 ? 0 : dp(12);
-                cardsContainer.addView(card, cardParams);
-            }
-        } else {
-            for (int index = 0; index < previewMedia.size(); index += 2) {
+                cardsContainer.addView(firstCard, cardParams);
+            } else {
                 LinearLayout previewRow = new LinearLayout(this);
-                previewRow.setOrientation(LinearLayout.HORIZONTAL);
-                previewRow.setBaselineAligned(false);
-                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                previewRow.setOrientation(LinearLayout.HORIZONTAL); previewRow.setBaselineAligned(false);
+                LinearLayout.LayoutParams rowParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 rowParams.topMargin = index == 0 ? 0 : dp(12);
                 previewRow.setLayoutParams(rowParams);
-
-                int leftIndex = index;
-                View leftCard = buildPreviewMediaCard(previewSpec.getTitle(),
-                        previewMedia.get(index), true, previewVideoViews,
-                        () -> showFullScreenViewer(previewSpec, leftIndex, previewVideoViews));
-                LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                LinearLayout.LayoutParams leftParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 leftParams.rightMargin = dp(6);
-                previewRow.addView(leftCard, leftParams);
-
+                previewRow.addView(firstCard, leftParams);
                 if (index + 1 < previewMedia.size()) {
-                    int rightIndex = index + 1;
-                    View rightCard = buildPreviewMediaCard(previewSpec.getTitle(),
-                            previewMedia.get(index + 1), true, previewVideoViews,
-                            () -> showFullScreenViewer(
-                                    previewSpec, rightIndex, previewVideoViews));
-                    LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(
-                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    final int rightIndex = index + 1;
+                    LinearLayout.LayoutParams rightParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                     rightParams.leftMargin = dp(6);
-                    previewRow.addView(rightCard, rightParams);
+                    previewRow.addView(buildPreviewMediaCard(previewSpec.getTitle(), previewMedia.get(rightIndex), true,
+                            previewVideoViews, () -> showFullScreenViewer(previewSpec, rightIndex, previewVideoViews)), rightParams);
                 } else {
-                    previewRow.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1f));
+                    previewRow.addView(new View(this), lp(0, 0, 1f));
                 }
                 cardsContainer.addView(previewRow);
             }
         }
         sheet.addView(buildCappedScrollView(cardsContainer, 0.65f));
 
-        LinearLayout foot = new LinearLayout(this);
-        foot.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout foot = vCol();
         foot.setPadding(dp(20), dp(16), dp(20), dp(24));
-        TextView actionButton = new TextView(this);
-        actionButton.setGravity(Gravity.CENTER);
-        actionButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        actionButton.setTypeface(mediumTypeface());
-        actionButton.setClickable(true);
-        actionButton.setFocusable(true);
-        GradientDrawable actionBackground = new GradientDrawable();
-        actionBackground.setCornerRadius(dp(24));
-        actionBackground.setColor(palette.masterSwitchContainer);
-        actionButton.setText(text(R.string.gboard_patches_preview_done));
-        actionButton.setTextColor(palette.onMasterSwitchContainer);
+        TextView actionButton = tv(text(R.string.gboard_patches_preview_done), palette.onMasterSwitchContainer, 15f, mediumTypeface());
+        actionButton.setGravity(Gravity.CENTER); actionButton.setClickable(true); actionButton.setFocusable(true);
         actionButton.setOnClickListener(view -> dialog.dismiss());
-        actionButton.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(palette.pressedOverlay), actionBackground, null));
-        foot.addView(actionButton, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+        actionButton.setBackground(roundedRipple(palette.masterSwitchContainer, 24, palette.pressedOverlay));
+        foot.addView(actionButton, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
         sheet.addView(foot);
 
-        dialog.setContentView(sheet, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        dialog.setOnDismissListener(ignored -> {
-            openDialogs.remove(dialog);
-            stopPreviewVideos(previewVideoViews);
-            onManagedDialogDismissed();
-        });
+        attachSheetListeners(dialog, sheet, null, previewVideoViews);
         try {
-            dialog.show();
-            openDialogs.add(dialog);
-            onManagedDialogShown();
-            matchSheetWindow(dialog);
+            dialog.show(); openDialogs.add(dialog); onManagedDialogShown(); matchSheetWindow(dialog);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show preview sheet", throwable);
         }
@@ -1176,96 +992,56 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private void showFullScreenViewer(GboardPatchesSettingsContract.PreviewSpec previewSpec,
             int initialIndex, List<VideoView> parentVideoViews) {
-        if (previewSpec == null || previewSpec.getMediaItems().isEmpty()) {
-            return;
-        }
-        for (VideoView parentVideo : parentVideoViews) {
-            try {
-                parentVideo.pause();
-            } catch (Throwable ignored) {
-            }
-        }
+        if (previewSpec == null || previewSpec.getMediaItems().isEmpty()) return;
+        for (VideoView parentVideo : parentVideoViews) { try { parentVideo.pause(); } catch (Throwable ignored) {} }
         List<GboardPatchesSettingsContract.PreviewMedia> items = previewSpec.getMediaItems();
         int[] currentIndex = new int[] { Math.max(0, Math.min(initialIndex, items.size() - 1)) };
 
         Dialog viewer = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-        Window window = viewer.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
-        }
+        if (viewer.getWindow() != null) viewer.getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
         viewer.setOnShowListener(ignored -> matchSheetWindow(viewer));
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
-
+        LinearLayout root = vCol(); root.setBackgroundColor(Color.BLACK);
         LinearLayout topBar = new LinearLayout(this);
-        topBar.setOrientation(LinearLayout.HORIZONTAL);
-        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setOrientation(LinearLayout.HORIZONTAL); topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(dp(8), dp(8), dp(16), dp(8));
-        ImageButton closeButton = buildIconButton(GboardPatchesIcons.CLOSE, Color.WHITE,
-                text(R.string.gboard_patches_preview_viewer_close));
+        ImageButton closeButton = buildIconButton(GboardPatchesIcons.CLOSE, Color.WHITE, text(R.string.gboard_patches_preview_viewer_close));
         closeButton.setOnClickListener(view -> viewer.dismiss());
-        topBar.addView(closeButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        TextView titleView = new TextView(this);
-        titleView.setText(previewSpec.getTitle());
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-        titleView.setTextColor(Color.WHITE);
-        titleView.setSingleLine(true);
-        titleView.setEllipsize(TextUtils.TruncateAt.END);
-        titleView.setPadding(dp(8), 0, dp(8), 0);
-        topBar.addView(titleView, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView pageView = new TextView(this);
-        pageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        pageView.setTextColor(Color.argb(178, 255, 255, 255));
+        topBar.addView(closeButton, lp(dp(48), dp(48)));
+        TextView titleView = tv(previewSpec.getTitle(), Color.WHITE, 16f, null);
+        titleView.setSingleLine(true); titleView.setEllipsize(TextUtils.TruncateAt.END); titleView.setPadding(dp(8), 0, dp(8), 0);
+        topBar.addView(titleView, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView pageView = tv(null, Color.argb(178, 255, 255, 255), 13f, null);
         topBar.addView(pageView);
         root.addView(topBar);
 
         FrameLayout stage = new FrameLayout(this);
-        LinearLayout.LayoutParams stageParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        LinearLayout.LayoutParams stageParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         stageParams.setMargins(dp(12), dp(12), dp(12), dp(12));
         root.addView(stage, stageParams);
 
-        TextView captionView = new TextView(this);
-        captionView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        captionView.setTextColor(Color.WHITE);
-        captionView.setGravity(Gravity.CENTER);
-        captionView.setPadding(dp(20), dp(8), dp(20), dp(8));
-        root.addView(captionView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView captionView = tv(null, Color.WHITE, 14f, null);
+        captionView.setGravity(Gravity.CENTER); captionView.setPadding(dp(20), dp(8), dp(20), dp(8));
+        root.addView(captionView, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout navBar = new LinearLayout(this);
-        navBar.setOrientation(LinearLayout.HORIZONTAL);
-        navBar.setGravity(Gravity.CENTER);
-        navBar.setPadding(0, dp(8), 0, dp(32));
-        ImageButton previousButton = buildIconButton(GboardPatchesIcons.CHEVRON_LEFT,
-                Color.WHITE, text(R.string.gboard_patches_preview_viewer_previous));
-        ImageButton nextButton = buildIconButton(GboardPatchesIcons.CHEVRON_RIGHT,
-                Color.WHITE, text(R.string.gboard_patches_preview_viewer_next));
-        LinearLayout.LayoutParams previousParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        previousParams.setMargins(dp(20), 0, dp(20), 0);
-        LinearLayout.LayoutParams nextParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        nextParams.setMargins(dp(20), 0, dp(20), 0);
-        navBar.addView(previousButton, previousParams);
-        navBar.addView(nextButton, nextParams);
+        navBar.setOrientation(LinearLayout.HORIZONTAL); navBar.setGravity(Gravity.CENTER); navBar.setPadding(0, dp(8), 0, dp(32));
+        ImageButton previousButton = buildIconButton(GboardPatchesIcons.CHEVRON_LEFT, Color.WHITE, text(R.string.gboard_patches_preview_viewer_previous));
+        ImageButton nextButton = buildIconButton(GboardPatchesIcons.CHEVRON_RIGHT, Color.WHITE, text(R.string.gboard_patches_preview_viewer_next));
+        for (ImageButton b : new ImageButton[] {previousButton, nextButton}) {
+            LinearLayout.LayoutParams p = lp(dp(48), dp(48)); p.setMargins(dp(20), 0, dp(20), 0); navBar.addView(b, p);
+        }
         root.addView(navBar);
 
         List<VideoView> viewerVideos = new ArrayList<VideoView>();
         Runnable updateStage = () -> {
-            stopPreviewVideos(viewerVideos);
-            viewerVideos.clear();
-            stage.removeAllViews();
-            int index = currentIndex[0];
-            int total = items.size();
+            stopPreviewVideos(viewerVideos); viewerVideos.clear(); stage.removeAllViews();
+            int index = currentIndex[0], total = items.size();
             pageView.setText(total > 1 ? (index + 1) + " / " + total : "");
             pageView.setVisibility(total > 1 ? View.VISIBLE : View.GONE);
             navBar.setVisibility(total > 1 ? View.VISIBLE : View.GONE);
-            previousButton.setEnabled(index > 0);
-            previousButton.setAlpha(index > 0 ? 1f : 0.3f);
-            nextButton.setEnabled(index < total - 1);
-            nextButton.setAlpha(index < total - 1 ? 1f : 0.3f);
+            previousButton.setEnabled(index > 0); previousButton.setAlpha(index > 0 ? 1f : 0.3f);
+            nextButton.setEnabled(index < total - 1); nextButton.setAlpha(index < total - 1 ? 1f : 0.3f);
             GboardPatchesSettingsContract.PreviewMedia media = items.get(index);
             captionView.setText(media.getCaption() != null ? media.getCaption() : "");
             View content = null;
@@ -1273,55 +1049,29 @@ public final class GboardPatchesSettingsActivity extends Activity
                 Bitmap bitmap = decodePreviewBitmap(image.getAssetPath());
                 if (bitmap != null) {
                     ImageView imageView = new ImageView(this);
-                    imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                    imageView.setImageBitmap(bitmap);
-                    content = imageView;
+                    imageView.setScaleType(ImageView.ScaleType.FIT_CENTER); imageView.setImageBitmap(bitmap); content = imageView;
                 }
             } else if (media instanceof GboardPatchesSettingsContract.PreviewVideo video) {
-                content = buildPreviewVideoView(previewSpec.getTitle(), video, false,
-                        viewerVideos);
+                content = buildPreviewVideoView(previewSpec.getTitle(), video, false, viewerVideos);
             }
             if (content != null) {
-                stage.addView(content, new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        Gravity.CENTER));
+                stage.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
             }
         };
-        previousButton.setOnClickListener(view -> {
-            if (currentIndex[0] > 0) {
-                currentIndex[0]--;
-                runSafely("show previous preview", updateStage);
-            }
-        });
-        nextButton.setOnClickListener(view -> {
-            if (currentIndex[0] < items.size() - 1) {
-                currentIndex[0]++;
-                runSafely("show next preview", updateStage);
-            }
-        });
+        previousButton.setOnClickListener(view -> { if (currentIndex[0] > 0) { currentIndex[0]--; runSafely("show previous preview", updateStage); } });
+        nextButton.setOnClickListener(view -> { if (currentIndex[0] < items.size() - 1) { currentIndex[0]++; runSafely("show next preview", updateStage); } });
         runSafely("show preview viewer page", updateStage);
 
-        viewer.setContentView(root, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        viewer.setContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         viewer.setOnDismissListener(ignored -> {
-            openDialogs.remove(viewer);
-            stopPreviewVideos(viewerVideos);
+            openDialogs.remove(viewer); stopPreviewVideos(viewerVideos);
             if (!isFinishing() && !isDestroyed()) {
-                for (VideoView parentVideo : parentVideoViews) {
-                    try {
-                        parentVideo.start();
-                    } catch (Throwable ignoredResume) {
-                    }
-                }
+                for (VideoView parentVideo : parentVideoViews) { try { parentVideo.start(); } catch (Throwable ignoredResume) {} }
             }
             onManagedDialogDismissed();
         });
         try {
-            viewer.show();
-            openDialogs.add(viewer);
-            onManagedDialogShown();
-            matchSheetWindow(viewer);
+            viewer.show(); openDialogs.add(viewer); onManagedDialogShown(); matchSheetWindow(viewer);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show preview viewer", throwable);
         }
@@ -1329,137 +1079,87 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private void stopPreviewVideos(List<VideoView> videoViews) {
         for (VideoView videoView : videoViews) {
-            try {
-                videoView.stopPlayback();
-            } catch (Throwable throwable) {
-                Log.w(TAG, "Failed to stop preview video playback", throwable);
-            }
+            try { videoView.stopPlayback(); } catch (Throwable throwable) { Log.w(TAG, "Failed to stop preview video playback", throwable); }
         }
     }
 
     private ImageButton buildIconButton(int icon, int color, String contentDescription) {
         ImageButton button = new ImageButton(this);
-        button.setImageDrawable(createIcon(icon, color));
-        button.setScaleType(ImageView.ScaleType.CENTER);
-        button.setPadding(dp(12), dp(12), dp(12), dp(12));
-        button.setBackground(buildRippleDrawable(dp(999)));
+        button.setImageDrawable(createIcon(icon, color)); button.setScaleType(ImageView.ScaleType.CENTER);
+        button.setPadding(dp(12), dp(12), dp(12), dp(12)); button.setBackground(buildRippleDrawable(dp(999)));
         button.setContentDescription(contentDescription);
         return button;
     }
 
     @Override
     public void showManagedDialog(GboardPatchesSettingsContract.ManagedDialogAction action) {
-        if (action == null) {
-            return;
-        }
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            runOnUiThread(() -> showManagedDialog(action));
-            return;
-        }
-        Throwable throwable = GboardManagedDialogRunner.run(
-                action,
-                this::onManagedDialogShown,
-                this::onManagedDialogDismissed);
-        if (throwable != null) {
-            Log.w(TAG, "Failed to show managed settings dialog", throwable);
-        }
+        if (action == null) return;
+        if (Looper.myLooper() != Looper.getMainLooper()) { runOnUiThread(() -> showManagedDialog(action)); return; }
+        Throwable throwable = GboardManagedDialogRunner.run(action, this::onManagedDialogShown, this::onManagedDialogDismissed);
+        if (throwable != null) Log.w(TAG, "Failed to show managed settings dialog", throwable);
     }
 
-    @Override
     @SuppressWarnings("deprecation")
-    public void createTextDocument(String fileName, String mimeType, String text,
-            Runnable completionAction) {
-        String safeText = text != null ? text : "";
-        pendingTextDocumentWrite = new PendingTextDocumentWrite(
-                safeText,
-                completionAction);
-        registerPendingSafOperation(PendingSafOperation.createText(safeText, completionAction));
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        intent.setType(normalizeMimeType(mimeType));
-        if (fileName != null && !fileName.trim().isEmpty()) {
-            intent.putExtra(Intent.EXTRA_TITLE,
-                    GboardExportFileNames.timestamped(fileName.trim()));
-        }
+    private void launchDocumentPicker(Intent intent, int requestCode, Runnable onFailure, String logMsg) {
         try {
-            startActivityForResult(intent, REQUEST_CREATE_TEXT_DOCUMENT);
+            startActivityForResult(intent, requestCode);
         } catch (ActivityNotFoundException ignored) {
-            pendingTextDocumentWrite = null;
-            clearPendingSafToken();
-            Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
+            onFailure.run(); clearPendingSafToken(); Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
         } catch (Throwable throwable) {
-            pendingTextDocumentWrite = null;
-            clearPendingSafToken();
-            Log.w(TAG, "Failed to launch document create picker", throwable);
+            onFailure.run(); clearPendingSafToken(); Log.w(TAG, logMsg, throwable);
             Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
         }
     }
 
+    private Intent buildCreateDocIntent(String fileName, String mimeType) {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION).setType(normalizeMimeType(mimeType));
+        if (fileName != null && !fileName.trim().isEmpty()) intent.putExtra(Intent.EXTRA_TITLE, GboardExportFileNames.timestamped(fileName.trim()));
+        return intent;
+    }
+
+    private Intent buildOpenDocIntent(String[] mimeTypes) {
+        String[] normalized = normalizeMimeTypes(mimeTypes);
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+                .setType(normalized.length == 1 ? normalized[0] : "*/*");
+        if (normalized.length > 1) intent.putExtra(Intent.EXTRA_MIME_TYPES, normalized);
+        return intent;
+    }
+
     @Override
     @SuppressWarnings("deprecation")
-    public void openTextDocument(String[] mimeTypes,
-            GboardPatchesSettingsContract.StringValueConsumer valueConsumer) {
-        if (valueConsumer == null) {
-            return;
-        }
+    public void createTextDocument(String fileName, String mimeType, String text, Runnable completionAction) {
+        String safeText = text != null ? text : "";
+        pendingTextDocumentWrite = new PendingTextDocumentWrite(safeText, completionAction);
+        registerPendingSafOperation(PendingSafOperation.createText(safeText, completionAction));
+        launchDocumentPicker(buildCreateDocIntent(fileName, mimeType), REQUEST_CREATE_TEXT_DOCUMENT,
+                () -> pendingTextDocumentWrite = null, "Failed to launch document create picker");
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void openTextDocument(String[] mimeTypes, GboardPatchesSettingsContract.StringValueConsumer valueConsumer) {
+        if (valueConsumer == null) return;
         pendingTextDocumentReader = valueConsumer;
         registerPendingSafOperation(PendingSafOperation.openText(valueConsumer));
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false);
-        String[] normalizedMimeTypes = normalizeMimeTypes(mimeTypes);
-        intent.setType(normalizedMimeTypes.length == 1
-                ? normalizedMimeTypes[0]
-                : "*/*");
-        if (normalizedMimeTypes.length > 1) {
-            intent.putExtra(Intent.EXTRA_MIME_TYPES, normalizedMimeTypes);
-        }
-        try {
-            startActivityForResult(intent, REQUEST_OPEN_TEXT_DOCUMENT);
-        } catch (ActivityNotFoundException ignored) {
-            pendingTextDocumentReader = null;
-            clearPendingSafToken();
-            Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
-        } catch (Throwable throwable) {
-            pendingTextDocumentReader = null;
-            clearPendingSafToken();
-            Log.w(TAG, "Failed to launch document open picker", throwable);
-            Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
-        }
+        launchDocumentPicker(buildOpenDocIntent(mimeTypes), REQUEST_OPEN_TEXT_DOCUMENT,
+                () -> pendingTextDocumentReader = null, "Failed to launch document open picker");
     }
 
     @Override
     @SuppressWarnings("deprecation")
-    public void createBinaryDocument(String fileName, String mimeType, byte[] data,
-            Runnable completionAction) {
+    public void createBinaryDocument(String fileName, String mimeType, byte[] data, Runnable completionAction) {
         byte[] payload = data == null ? new byte[0] : data.clone();
-        pendingBinaryDocumentWrite = new PendingBinaryDocumentWrite(
-                payload, completionAction);
+        pendingBinaryDocumentWrite = new PendingBinaryDocumentWrite(payload, completionAction);
         registerPendingSafOperation(PendingSafOperation.createBinary(payload, completionAction));
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                .setType(normalizeMimeType(mimeType));
-        if (fileName != null && !fileName.isBlank()) {
-            intent.putExtra(Intent.EXTRA_TITLE,
-                    GboardExportFileNames.timestamped(fileName.trim()));
-        }
-        try {
-            startActivityForResult(intent, REQUEST_CREATE_BINARY_DOCUMENT);
-        } catch (Throwable throwable) {
-            pendingBinaryDocumentWrite = null;
-            clearPendingSafToken();
-            Log.w(TAG, "Failed to launch binary document create picker", throwable);
-            Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
-        }
+        launchDocumentPicker(buildCreateDocIntent(fileName, mimeType), REQUEST_CREATE_BINARY_DOCUMENT,
+                () -> pendingBinaryDocumentWrite = null, "Failed to launch binary document create picker");
     }
 
     @Override
     @SuppressWarnings("deprecation")
-    public void openBinaryDocument(String[] mimeTypes,
-            GboardPatchesSettingsContract.BinaryDocumentConsumer documentConsumer) {
+    public void openBinaryDocument(String[] mimeTypes, GboardPatchesSettingsContract.BinaryDocumentConsumer documentConsumer) {
         openBinaryDocument(mimeTypes, Integer.MAX_VALUE, documentConsumer);
     }
 
@@ -1467,102 +1167,47 @@ public final class GboardPatchesSettingsActivity extends Activity
     @SuppressWarnings("deprecation")
     public void openBinaryDocument(String[] mimeTypes, int maxBytes,
             GboardPatchesSettingsContract.BinaryDocumentConsumer documentConsumer) {
-        if (documentConsumer == null) {
-            return;
-        }
+        if (documentConsumer == null) return;
         if (maxBytes <= 0) throw new IllegalArgumentException("Document limit must be positive");
-        pendingBinaryDocumentReader = documentConsumer;
-        pendingBinaryDocumentLimit = maxBytes;
+        pendingBinaryDocumentReader = documentConsumer; pendingBinaryDocumentLimit = maxBytes;
         registerPendingSafOperation(PendingSafOperation.openBinary(documentConsumer, maxBytes));
-        String[] normalizedMimeTypes = normalizeMimeTypes(mimeTypes);
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
-                .setType(normalizedMimeTypes.length == 1 ? normalizedMimeTypes[0] : "*/*");
-        if (normalizedMimeTypes.length > 1) {
-            intent.putExtra(Intent.EXTRA_MIME_TYPES, normalizedMimeTypes);
-        }
-        try {
-            startActivityForResult(intent, REQUEST_OPEN_BINARY_DOCUMENT);
-        } catch (Throwable throwable) {
-            pendingBinaryDocumentReader = null;
-            clearPendingSafToken();
-            Log.w(TAG, "Failed to launch binary document open picker", throwable);
-            Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
-        }
+        launchDocumentPicker(buildOpenDocIntent(mimeTypes), REQUEST_OPEN_BINARY_DOCUMENT,
+                () -> pendingBinaryDocumentReader = null, "Failed to launch binary document open picker");
     }
 
     @Override
     public void requestTargetRestart() {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            runOnUiThread(this::requestTargetRestart);
-            return;
-        }
-        try { requestGboardRestart(); }
-        catch (Throwable unavailable) { handleRestartFailure("Failed to request target restart", unavailable); }
+        if (Looper.myLooper() != Looper.getMainLooper()) { runOnUiThread(this::requestTargetRestart); return; }
+        try { requestGboardRestart(); } catch (Throwable unavailable) { handleRestartFailure("Failed to request target restart", unavailable); }
     }
 
     @Override
     @SuppressWarnings("deprecation")
-    public void openDocumentTree(String initialTreeUri,
-            GboardPatchesSettingsContract.StringValueConsumer valueConsumer) {
-        if (valueConsumer == null) {
-            return;
-        }
+    public void openDocumentTree(String initialTreeUri, GboardPatchesSettingsContract.StringValueConsumer valueConsumer) {
+        if (valueConsumer == null) return;
         pendingDocumentTreeConsumer = valueConsumer;
         registerPendingSafOperation(PendingSafOperation.openTree(valueConsumer));
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && initialTreeUri != null && initialTreeUri.startsWith("content://")) {
-            try {
-                intent.putExtra("android.provider.extra.INITIAL_URI", Uri.parse(initialTreeUri));
-            } catch (Throwable ignored) {
-                // The picker can still open without an initial location.
-            }
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && initialTreeUri != null && initialTreeUri.startsWith("content://")) {
+            try { intent.putExtra("android.provider.extra.INITIAL_URI", Uri.parse(initialTreeUri)); } catch (Throwable ignored) {}
         }
-        try {
-            startActivityForResult(intent, REQUEST_OPEN_DOCUMENT_TREE);
-        } catch (ActivityNotFoundException ignored) {
-            pendingDocumentTreeConsumer = null;
-            clearPendingSafToken();
-            Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
-        } catch (Throwable throwable) {
-            pendingDocumentTreeConsumer = null;
-            clearPendingSafToken();
-            Log.w(TAG, "Failed to launch document tree picker", throwable);
-            Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
-        }
+        launchDocumentPicker(intent, REQUEST_OPEN_DOCUMENT_TREE,
+                () -> pendingDocumentTreeConsumer = null, "Failed to launch document tree picker");
     }
 
     @Override
     public void requestRuntimePermission(String permission,
             GboardPatchesSettingsContract.BooleanValueConsumer resultConsumer) {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            runOnUiThread(() -> requestRuntimePermission(permission, resultConsumer));
-            return;
-        }
-        if (permission == null || permission.isBlank() || resultConsumer == null) {
-            return;
-        }
-        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
-            resultConsumer.accept(true);
-            return;
-        }
-        if (pendingPermissionConsumer != null) {
-            resultConsumer.accept(false);
-            return;
-        }
+        if (Looper.myLooper() != Looper.getMainLooper()) { runOnUiThread(() -> requestRuntimePermission(permission, resultConsumer)); return; }
+        if (permission == null || permission.isBlank() || resultConsumer == null) return;
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) { resultConsumer.accept(true); return; }
+        if (pendingPermissionConsumer != null) { resultConsumer.accept(false); return; }
         pendingPermissionConsumer = resultConsumer;
-        try {
-            requestPermissions(new String[]{permission}, REQUEST_RUNTIME_PERMISSION);
-        } catch (Throwable throwable) {
-            pendingPermissionConsumer = null;
-            Log.w(TAG, "Failed to request runtime permission " + permission, throwable);
+        try { requestPermissions(new String[]{permission}, REQUEST_RUNTIME_PERMISSION); }
+        catch (Throwable throwable) {
+            pendingPermissionConsumer = null; Log.w(TAG, "Failed to request runtime permission " + permission, throwable);
             resultConsumer.accept(false);
         }
     }
@@ -1673,21 +1318,12 @@ public final class GboardPatchesSettingsActivity extends Activity
     private View buildPreviewMediaCard(String dialogTitle,
             GboardPatchesSettingsContract.PreviewMedia previewMedia, boolean compact,
             List<VideoView> previewVideoViews, Runnable onCardClick) {
-        int cardRadius = dp(compact ? 20 : 24);
-        int mediaRadius = dp(compact ? 12 : 16);
-        int inset = dp(compact ? 8 : 12);
-
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
+        int cardRadius = compact ? 20 : 24, mediaRadius = compact ? 12 : 16, inset = dp(compact ? 8 : 12);
+        LinearLayout card = vCol();
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(inset, inset, inset, dp(compact ? 10 : 12));
-        GradientDrawable cardBackground = new GradientDrawable();
-        cardBackground.setColor(palette.previewCard);
-        cardBackground.setCornerRadius(cardRadius);
-        card.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(palette.pressedOverlay), cardBackground, null));
-        card.setClickable(true);
-        card.setFocusable(true);
+        card.setBackground(roundedRipple(palette.previewCard, cardRadius, palette.pressedOverlay));
+        card.setClickable(true); card.setFocusable(true);
         card.setContentDescription(text(R.string.gboard_patches_preview_open_fullscreen));
         card.setOnClickListener(view -> runSafely("open preview viewer", onCardClick));
 
@@ -1695,241 +1331,135 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (previewMedia instanceof GboardPatchesSettingsContract.PreviewImage previewImage) {
             previewContent = buildPreviewImageView(dialogTitle, previewImage, compact);
         } else if (previewMedia instanceof GboardPatchesSettingsContract.PreviewVideo previewVideo) {
-            previewContent = buildPreviewVideoView(
-                    dialogTitle,
-                    previewVideo,
-                    compact,
-                    previewVideoViews);
+            previewContent = buildPreviewVideoView(dialogTitle, previewVideo, compact, previewVideoViews);
         }
-
         FrameLayout frame = new FrameLayout(this);
-        GradientDrawable frameBackground = new GradientDrawable();
-        frameBackground.setColor(palette.mediaBackground);
-        frameBackground.setCornerRadius(mediaRadius);
-        frame.setBackground(frameBackground);
-        GradientDrawable frameOutline = new GradientDrawable();
-        frameOutline.setColor(Color.TRANSPARENT);
-        frameOutline.setCornerRadius(mediaRadius);
+        frame.setBackground(roundedBg(palette.mediaBackground, mediaRadius, 0, 0));
+        GradientDrawable frameOutline = roundedBg(Color.TRANSPARENT, mediaRadius, 0, 0);
         frameOutline.setStroke(Math.max(1, dp(1)), palette.previewMediaStroke);
         frame.setForeground(frameOutline);
         frame.setClipToOutline(true);
 
         boolean isImage = previewContent instanceof ImageView;
         if (previewContent != null) {
-            ViewGroup.LayoutParams previewLayoutParams = previewContent.getLayoutParams();
+            ViewGroup.LayoutParams pLp = previewContent.getLayoutParams();
             frame.addView(previewContent, new FrameLayout.LayoutParams(
-                    previewLayoutParams != null || !isImage
-                            ? ViewGroup.LayoutParams.MATCH_PARENT
-                            : ViewGroup.LayoutParams.WRAP_CONTENT,
-                    previewLayoutParams != null
-                            ? previewLayoutParams.height
-                            : ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.CENTER));
+                    pLp != null || !isImage ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT,
+                    pLp != null ? pLp.height : ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         } else {
-            TextView errorView = new TextView(this);
-            errorView.setText(text(R.string.gboard_patches_preview_load_failed));
-            errorView.setTextColor(Color.argb(200, 255, 255, 255));
-            errorView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            TextView errorView = tv(text(R.string.gboard_patches_preview_load_failed), Color.argb(200, 255, 255, 255), 13f, null);
             errorView.setGravity(Gravity.CENTER);
-            frame.addView(errorView, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(compact ? 96 : 140),
-                    Gravity.CENTER));
+            frame.addView(errorView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(compact ? 96 : 140), Gravity.CENTER));
         }
-        LinearLayout.LayoutParams frameParams = new LinearLayout.LayoutParams(
-                isImage ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams frameParams = lp(isImage ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         frameParams.gravity = Gravity.CENTER_HORIZONTAL;
         card.addView(frame, frameParams);
 
         String caption = previewMedia.getCaption();
         if (caption != null && !caption.isEmpty()) {
-            TextView captionView = new TextView(this);
-            captionView.setText(caption);
-            captionView.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 13f : 14f);
-            captionView.setTypeface(mediumTypeface());
-            captionView.setTextColor(palette.textPrimary);
-            captionView.setGravity(Gravity.CENTER_HORIZONTAL);
-            captionView.setLineSpacing(0f, 1.15f);
-            LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            TextView captionView = tv(caption, palette.textPrimary, compact ? 13f : 14f, mediumTypeface());
+            captionView.setGravity(Gravity.CENTER_HORIZONTAL); captionView.setLineSpacing(0f, 1.15f);
+            LinearLayout.LayoutParams captionParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             captionParams.topMargin = dp(compact ? 8 : 10);
             card.addView(captionView, captionParams);
         }
         return card;
     }
 
-    private View buildPreviewImageView(String dialogTitle,
-            GboardPatchesSettingsContract.PreviewImage previewImage, boolean compact) {
+    private View buildPreviewImageView(String dialogTitle, GboardPatchesSettingsContract.PreviewImage previewImage, boolean compact) {
         Bitmap bitmap = decodePreviewBitmap(previewImage.getAssetPath());
-        if (bitmap == null) {
-            return null;
-        }
+        if (bitmap == null) return null;
         ImageView imageView = new AspectFitImageView(this, compact ? dp(260) : dp(400));
-        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        imageView.setImageBitmap(bitmap);
+        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER); imageView.setImageBitmap(bitmap);
         String caption = previewImage.getCaption();
-        imageView.setContentDescription(
-                caption != null && !caption.isEmpty() ? caption : dialogTitle);
+        imageView.setContentDescription(caption != null && !caption.isEmpty() ? caption : dialogTitle);
         return imageView;
     }
 
     private View buildPreviewVideoView(String dialogTitle,
-            GboardPatchesSettingsContract.PreviewVideo previewVideo, boolean compact,
-            List<VideoView> previewVideoViews) {
+            GboardPatchesSettingsContract.PreviewVideo previewVideo, boolean compact, List<VideoView> previewVideoViews) {
         Uri videoUri = resolvePreviewVideoUri(previewVideo);
-        if (videoUri == null) {
-            return null;
-        }
+        if (videoUri == null) return null;
         FrameLayout videoContainer = new FrameLayout(this);
         videoContainer.setForegroundGravity(Gravity.CENTER);
-        videoContainer.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                compact ? dp(160) : dp(240)));
-
+        videoContainer.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, compact ? dp(160) : dp(240)));
         VideoView videoView = new VideoView(this);
-        videoView.setVideoURI(videoUri);
-        videoView.setContentDescription(dialogTitle);
-        videoView.setOnPreparedListener(mediaPlayer ->
-                preparePreviewVideo(mediaPlayer, videoView, videoContainer, compact));
+        videoView.setVideoURI(videoUri); videoView.setContentDescription(dialogTitle);
+        videoView.setOnPreparedListener(mediaPlayer -> preparePreviewVideo(mediaPlayer, videoView, videoContainer, compact));
         videoView.setOnErrorListener((mediaPlayer, what, extra) -> {
-            Log.w(TAG, "Failed to prepare preview video asset: " + previewVideo.getAssetPath()
-                    + ", what=" + what + ", extra=" + extra);
+            Log.w(TAG, "Failed to prepare preview video asset: " + previewVideo.getAssetPath() + ", what=" + what + ", extra=" + extra);
             videoContainer.post(() -> showPreviewVideoLoadError(videoContainer));
             return true;
         });
-        videoContainer.addView(videoView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+        videoContainer.addView(videoView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         previewVideoViews.add(videoView);
         return videoContainer;
     }
 
-    private void preparePreviewVideo(MediaPlayer mediaPlayer, VideoView videoView,
-            FrameLayout videoContainer, boolean compact) {
+    private void preparePreviewVideo(MediaPlayer mediaPlayer, VideoView videoView, FrameLayout videoContainer, boolean compact) {
         try {
-            mediaPlayer.setVolume(0f, 0f);
-            mediaPlayer.setLooping(true);
-            updatePreviewVideoContainerHeight(
-                    videoContainer,
-                    mediaPlayer.getVideoWidth(),
-                    mediaPlayer.getVideoHeight(),
-                    compact);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to configure preview video playback", throwable);
-        }
-        try {
-            videoView.start();
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to start preview video playback", throwable);
-        }
+            mediaPlayer.setVolume(0f, 0f); mediaPlayer.setLooping(true);
+            updatePreviewVideoContainerHeight(videoContainer, mediaPlayer.getVideoWidth(), mediaPlayer.getVideoHeight(), compact);
+        } catch (Throwable throwable) { Log.w(TAG, "Failed to configure preview video playback", throwable); }
+        try { videoView.start(); } catch (Throwable throwable) { Log.w(TAG, "Failed to start preview video playback", throwable); }
     }
 
-    private void updatePreviewVideoContainerHeight(FrameLayout videoContainer, int videoWidth,
-            int videoHeight, boolean compact) {
-        if (videoContainer == null || videoWidth <= 0 || videoHeight <= 0) {
-            return;
-        }
-        int maxHeight = compact ? dp(220) : dp(420);
-        int minHeight = compact ? dp(96) : dp(140);
+    private void updatePreviewVideoContainerHeight(FrameLayout videoContainer, int videoWidth, int videoHeight, boolean compact) {
+        if (videoContainer == null || videoWidth <= 0 || videoHeight <= 0) return;
+        int maxHeight = compact ? dp(220) : dp(420), minHeight = compact ? dp(96) : dp(140);
         videoContainer.post(() -> {
             int containerWidth = videoContainer.getWidth();
-            if (containerWidth <= 0 && videoContainer.getParent() instanceof View parent) {
-                containerWidth = parent.getWidth();
-            }
+            if (containerWidth <= 0 && videoContainer.getParent() instanceof View parent) containerWidth = parent.getWidth();
             if (containerWidth <= 0) {
-                int displayWidth = videoContainer.getResources().getDisplayMetrics().widthPixels;
-                containerWidth = compact
-                        ? (displayWidth - dp(50)) / 2
-                        : displayWidth - dp(40);
+                int dw = videoContainer.getResources().getDisplayMetrics().widthPixels;
+                containerWidth = compact ? (dw - dp(50)) / 2 : dw - dp(40);
             }
-            int targetHeight = Math.round(
-                    (float) containerWidth * ((float) videoHeight / (float) videoWidth));
-            targetHeight = Math.max(minHeight, Math.min(maxHeight, targetHeight));
+            int targetHeight = Math.max(minHeight, Math.min(maxHeight, Math.round((float) containerWidth * ((float) videoHeight / (float) videoWidth))));
             ViewGroup.LayoutParams layoutParams = videoContainer.getLayoutParams();
-            if (layoutParams == null || layoutParams.height == targetHeight
-                    || layoutParams.height == ViewGroup.LayoutParams.MATCH_PARENT) {
-                return;
-            }
-            layoutParams.height = targetHeight;
-            videoContainer.setLayoutParams(layoutParams);
-            if (videoContainer.getParent() instanceof View parent) {
-                parent.requestLayout();
-            }
+            if (layoutParams == null || layoutParams.height == targetHeight || layoutParams.height == ViewGroup.LayoutParams.MATCH_PARENT) return;
+            layoutParams.height = targetHeight; videoContainer.setLayoutParams(layoutParams);
+            if (videoContainer.getParent() instanceof View parent) parent.requestLayout();
         });
     }
 
     private Bitmap decodePreviewBitmap(String assetPath) {
-        try (InputStream inputStream = getAssets().open(assetPath)) {
-            return BitmapFactory.decodeStream(inputStream);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to load preview asset: " + assetPath, throwable);
-            return null;
-        }
+        try (InputStream inputStream = getAssets().open(assetPath)) { return BitmapFactory.decodeStream(inputStream); }
+        catch (Throwable throwable) { Log.w(TAG, "Failed to load preview asset: " + assetPath, throwable); return null; }
     }
 
     private Uri resolvePreviewVideoUri(GboardPatchesSettingsContract.PreviewVideo previewVideo) {
-        if (previewVideo == null) {
-            return null;
-        }
-        return resolvePreviewVideoAssetUri(previewVideo.getAssetPath());
+        return previewVideo == null ? null : resolvePreviewVideoAssetUri(previewVideo.getAssetPath());
     }
 
     private Uri resolvePreviewVideoAssetUri(String assetPath) {
-        if (assetPath == null || assetPath.isEmpty()) {
-            return null;
-        }
-        File cacheFile = materializePreviewVideoAsset(assetPath);
-        if (cacheFile == null) {
-            return null;
-        }
-        return Uri.fromFile(cacheFile);
+        File cacheFile = (assetPath == null || assetPath.isEmpty()) ? null : materializePreviewVideoAsset(assetPath);
+        return cacheFile == null ? null : Uri.fromFile(cacheFile);
     }
 
     private File materializePreviewVideoAsset(String assetPath) {
-        if (assetPath == null || assetPath.isEmpty()) {
-            return null;
-        }
+        if (assetPath == null || assetPath.isEmpty()) return null;
         try {
             File cacheDirectory = new File(getCacheDir(), "preview-videos");
             if (!cacheDirectory.exists() && !cacheDirectory.mkdirs()) {
-                Log.w(TAG, "Failed to create preview video cache directory: "
-                        + cacheDirectory.getAbsolutePath());
+                Log.w(TAG, "Failed to create preview video cache directory: " + cacheDirectory.getAbsolutePath());
                 return null;
             }
-            File outputFile = new File(cacheDirectory,
-                    sanitizePreviewAssetFileName(assetPath, resolveAppLastUpdateTime()));
-            if (outputFile.isFile() && outputFile.length() > 0L) {
-                return outputFile;
-            }
+            File outputFile = new File(cacheDirectory, sanitizePreviewAssetFileName(assetPath, resolveAppLastUpdateTime()));
+            if (outputFile.isFile() && outputFile.length() > 0L) return outputFile;
             File tempFile = File.createTempFile("preview-", ".tmp", cacheDirectory);
             try {
-                try (InputStream inputStream = getAssets().open(assetPath);
-                        FileOutputStream outputStream = new FileOutputStream(tempFile, false)) {
-                    byte[] buffer = new byte[8192];
-                    int read;
-                    while ((read = inputStream.read(buffer)) >= 0) {
-                        outputStream.write(buffer, 0, read);
-                    }
-                    outputStream.flush();
+                try (InputStream in = getAssets().open(assetPath); FileOutputStream out = new FileOutputStream(tempFile, false)) {
+                    byte[] buffer = new byte[8192]; int read;
+                    while ((read = in.read(buffer)) >= 0) out.write(buffer, 0, read);
+                    out.flush();
                 }
-                if (tempFile.length() <= 0L) {
-                    tempFile.delete();
-                    return null;
-                }
+                if (tempFile.length() <= 0L) { tempFile.delete(); return null; }
                 if (!tempFile.renameTo(outputFile)) {
                     tempFile.delete();
-                    if (outputFile.isFile() && outputFile.length() > 0L) {
-                        return outputFile;
-                    }
-                    return null;
+                    return (outputFile.isFile() && outputFile.length() > 0L) ? outputFile : null;
                 }
                 return outputFile;
-            } catch (Throwable throwable) {
-                tempFile.delete();
-                throw throwable;
-            }
+            } catch (Throwable throwable) { tempFile.delete(); throw throwable; }
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to materialize preview video asset: " + assetPath, throwable);
             return null;
@@ -1938,103 +1468,61 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private long resolveAppLastUpdateTime() {
         try {
-            PackageManager packageManager = getPackageManager();
-            if (packageManager == null) {
-                return 0L;
-            }
-            PackageInfo packageInfo = packageManager.getPackageInfo(getPackageName(), 0);
-            return packageInfo != null ? packageInfo.lastUpdateTime : 0L;
-        } catch (Throwable ignored) {
-            return 0L;
-        }
+            PackageManager pm = getPackageManager();
+            if (pm == null) return 0L;
+            PackageInfo info = pm.getPackageInfo(getPackageName(), 0);
+            return info != null ? info.lastUpdateTime : 0L;
+        } catch (Throwable ignored) { return 0L; }
     }
 
-    private static String sanitizePreviewAssetFileName(String assetPath) {
-        return sanitizePreviewAssetFileName(assetPath, 0L);
-    }
+    private static String sanitizePreviewAssetFileName(String assetPath) { return sanitizePreviewAssetFileName(assetPath, 0L); }
 
     private static String sanitizePreviewAssetFileName(String assetPath, long appUpdateTime) {
         String normalized = assetPath.replace('\\', '/');
-        while (normalized.startsWith("/")) {
-            normalized = normalized.substring(1);
-        }
+        while (normalized.startsWith("/")) normalized = normalized.substring(1);
         int lastSlash = normalized.lastIndexOf('/');
         String rawLeaf = lastSlash >= 0 ? normalized.substring(lastSlash + 1) : normalized;
         StringBuilder safeLeaf = new StringBuilder();
         for (int index = 0; index < rawLeaf.length(); index++) {
-            char current = rawLeaf.charAt(index);
-            if ((current >= 'a' && current <= 'z')
-                    || (current >= 'A' && current <= 'Z')
-                    || (current >= '0' && current <= '9')
-                    || current == '.' || current == '_' || current == '-') {
-                safeLeaf.append(current);
-            } else {
-                safeLeaf.append('_');
-            }
+            char c = rawLeaf.charAt(index);
+            safeLeaf.append(((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+                    || c == '.' || c == '_' || c == '-') ? c : '_');
         }
-        while (safeLeaf.length() > 0 && safeLeaf.charAt(0) == '.') {
-            safeLeaf.deleteCharAt(0);
-        }
+        while (safeLeaf.length() > 0 && safeLeaf.charAt(0) == '.') safeLeaf.deleteCharAt(0);
         String leaf = safeLeaf.length() == 0 ? "preview-video.mp4" : safeLeaf.toString();
-        if (leaf.length() > 64) {
-            leaf = leaf.substring(leaf.length() - 64);
-        }
+        if (leaf.length() > 64) leaf = leaf.substring(leaf.length() - 64);
         return sha256HexPrefix(appUpdateTime + "\0" + normalized, 16) + "-" + leaf;
     }
 
     private static String sha256HexPrefix(String value, int hexChars) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             StringBuilder hex = new StringBuilder(hexChars);
             for (int index = 0; index < digest.length && hex.length() < hexChars; index++) {
-                int unsigned = digest[index] & 0xff;
-                hex.append(Character.forDigit(unsigned >>> 4, 16));
-                if (hex.length() < hexChars) {
-                    hex.append(Character.forDigit(unsigned & 0x0f, 16));
-                }
+                int u = digest[index] & 0xff;
+                hex.append(Character.forDigit(u >>> 4, 16));
+                if (hex.length() < hexChars) hex.append(Character.forDigit(u & 0x0f, 16));
             }
             return hex.toString();
-        } catch (Throwable ignored) {
-            return Integer.toHexString(value.hashCode());
-        }
+        } catch (Throwable ignored) { return Integer.toHexString(value.hashCode()); }
     }
 
     private void showPreviewVideoLoadError(FrameLayout videoContainer) {
-        if (videoContainer == null) {
-            return;
-        }
+        if (videoContainer == null) return;
         videoContainer.removeAllViews();
-
-        TextView errorView = new TextView(this);
-        errorView.setText(text(R.string.gboard_patches_preview_load_failed));
-        errorView.setTextColor(Color.argb(200, 255, 255, 255));
-        errorView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        TextView errorView = tv(text(R.string.gboard_patches_preview_load_failed), Color.argb(200, 255, 255, 255), 13f, null);
         errorView.setGravity(Gravity.CENTER);
-
-        videoContainer.addView(errorView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER));
+        videoContainer.addView(errorView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
     }
 
     private void handleCreateTextDocumentResult(int resultCode, Intent data) {
-        PendingSafOperation restored =
-                consumePendingSafOperation(PendingSafOperation.Kind.CREATE_TEXT);
-        PendingTextDocumentWrite pendingWrite = pendingTextDocumentWrite;
-        pendingTextDocumentWrite = null;
-        if (pendingWrite == null && restored != null) {
-            pendingWrite = new PendingTextDocumentWrite(restored.text, restored.completionAction);
-        }
-        if (resultCode != RESULT_OK || data == null || data.getData() == null
-                || pendingWrite == null) {
-            return;
-        }
+        PendingSafOperation restored = consumePendingSafOperation(PendingSafOperation.Kind.CREATE_TEXT);
+        PendingTextDocumentWrite pw = pendingTextDocumentWrite; pendingTextDocumentWrite = null;
+        if (pw == null && restored != null) pw = new PendingTextDocumentWrite(restored.text, restored.completionAction);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || pw == null) return;
         try {
-            writeTextDocument(data.getData(), pendingWrite.text);
-            if (pendingWrite.completionAction != null) {
-                pendingWrite.completionAction.run();
-            }
+            writeTextDocument(data.getData(), pw.text);
+            if (pw.completionAction != null) pw.completionAction.run();
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to write selected document", throwable);
             Toast.makeText(this, DOCUMENT_WRITE_FAILED, Toast.LENGTH_SHORT).show();
@@ -2042,97 +1530,60 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void handleOpenTextDocumentResult(int resultCode, Intent data) {
-        PendingSafOperation restored =
-                consumePendingSafOperation(PendingSafOperation.Kind.OPEN_TEXT);
+        PendingSafOperation restored = consumePendingSafOperation(PendingSafOperation.Kind.OPEN_TEXT);
         GboardPatchesSettingsContract.StringValueConsumer reader = pendingTextDocumentReader;
         pendingTextDocumentReader = null;
-        if (reader == null && restored != null) {
-            reader = restored.textReader;
-        }
+        if (reader == null && restored != null) reader = restored.textReader;
         Uri uri = selectedDocumentUri(data);
-        if (resultCode != RESULT_OK || uri == null || reader == null) {
-            return;
-        }
+        if (resultCode != RESULT_OK || uri == null || reader == null) return;
         final GboardPatchesSettingsContract.StringValueConsumer finalReader = reader;
-        Runnable readTask = () -> {
+        executeBoundedDocumentRead(() -> {
             try {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
+                if (isFinishing() || isDestroyed()) return;
                 String content = readTextDocument(uri);
-                if (Thread.currentThread().isInterrupted() || isFinishing() || isDestroyed()) {
-                    return;
-                }
+                if (Thread.currentThread().isInterrupted() || isFinishing() || isDestroyed()) return;
                 runOnUiThread(() -> {
-                    try {
-                        if (isFinishing() || isDestroyed()) {
-                            return;
-                        }
-                        finalReader.accept(content);
-                    } catch (Throwable throwable) {
+                    try { if (!isFinishing() && !isDestroyed()) finalReader.accept(content); }
+                    catch (Throwable throwable) {
                         Log.w(TAG, "Failed to handle selected document", throwable);
-                        Toast.makeText(
-                                GboardPatchesSettingsActivity.this,
-                                DOCUMENT_READ_FAILED,
-                                Toast.LENGTH_SHORT).show();
+                        Toast.makeText(GboardPatchesSettingsActivity.this, DOCUMENT_READ_FAILED, Toast.LENGTH_SHORT).show();
                     }
                 });
-            } catch (Throwable throwable) {
-                reportTextDocumentReadFailure(throwable);
-            }
-        };
-        try {
-            if (!isFinishing() && !isDestroyed()) {
-                boundedDocumentExecutor.execute(readTask);
-            }
-        } catch (Throwable failure) {
-            reportTextDocumentReadFailure(failure);
-        }
+            } catch (Throwable throwable) { reportTextDocumentReadFailure(throwable); }
+        }, this::reportTextDocumentReadFailure);
     }
 
-    private void reportTextDocumentReadFailure(Throwable failure) {
+    private void executeBoundedDocumentRead(Runnable readTask, java.util.function.Consumer<Throwable> onFailure) {
         try {
-            Log.w(TAG, "Failed to read selected document", failure);
-        } catch (Throwable ignored) {
-        }
+            if (!isFinishing() && !isDestroyed()) boundedDocumentExecutor.execute(readTask);
+        } catch (Throwable failure) { onFailure.accept(failure); }
+    }
+
+    private void reportDocumentReadFailure(String logMessage, Throwable failure, boolean useShowMessage) {
+        try { Log.w(TAG, logMessage, failure); } catch (Throwable ignored) {}
         try {
             runOnUiThread(() -> {
                 try {
                     if (!isFinishing() && !isDestroyed()) {
-                        Toast.makeText(
-                                GboardPatchesSettingsActivity.this,
-                                DOCUMENT_READ_FAILED,
-                                Toast.LENGTH_SHORT).show();
+                        if (useShowMessage) showMessage(DOCUMENT_READ_FAILED);
+                        else Toast.makeText(GboardPatchesSettingsActivity.this, DOCUMENT_READ_FAILED, Toast.LENGTH_SHORT).show();
                     }
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) {}
             });
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) {}
     }
 
+    private void reportTextDocumentReadFailure(Throwable failure) { reportDocumentReadFailure("Failed to read selected document", failure, false); }
+
     private void handleCreateBinaryDocumentResult(int resultCode, Intent data) {
-        PendingSafOperation restored =
-                consumePendingSafOperation(PendingSafOperation.Kind.CREATE_BINARY);
-        PendingBinaryDocumentWrite pendingWrite = pendingBinaryDocumentWrite;
-        pendingBinaryDocumentWrite = null;
-        if (pendingWrite == null && restored != null) {
-            pendingWrite = new PendingBinaryDocumentWrite(
-                    restored.binaryData, restored.completionAction);
-        }
-        if (resultCode != RESULT_OK || data == null || data.getData() == null
-                || pendingWrite == null) {
-            return;
-        }
+        PendingSafOperation restored = consumePendingSafOperation(PendingSafOperation.Kind.CREATE_BINARY);
+        PendingBinaryDocumentWrite pw = pendingBinaryDocumentWrite; pendingBinaryDocumentWrite = null;
+        if (pw == null && restored != null) pw = new PendingBinaryDocumentWrite(restored.binaryData, restored.completionAction);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || pw == null) return;
         try (OutputStream output = getContentResolver().openOutputStream(data.getData(), "wt")) {
-            if (output == null) {
-                throw new java.io.IOException("Content resolver returned null output stream");
-            }
-            output.write(pendingWrite.data);
-            output.flush();
-            if (pendingWrite.completionAction != null) {
-                pendingWrite.completionAction.run();
-            }
+            if (output == null) throw new java.io.IOException("Content resolver returned null output stream");
+            output.write(pw.data); output.flush();
+            if (pw.completionAction != null) pw.completionAction.run();
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to write selected binary document", throwable);
             Toast.makeText(this, DOCUMENT_WRITE_FAILED, Toast.LENGTH_SHORT).show();
@@ -2140,124 +1591,75 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void handleOpenBinaryDocumentResult(int resultCode, Intent data) {
-        PendingSafOperation restored =
-                consumePendingSafOperation(PendingSafOperation.Kind.OPEN_BINARY);
-        GboardPatchesSettingsContract.BinaryDocumentConsumer reader =
-                pendingBinaryDocumentReader;
+        PendingSafOperation restored = consumePendingSafOperation(PendingSafOperation.Kind.OPEN_BINARY);
+        GboardPatchesSettingsContract.BinaryDocumentConsumer reader = pendingBinaryDocumentReader;
         pendingBinaryDocumentReader = null;
-        int maxBytes = pendingBinaryDocumentLimit;
-        pendingBinaryDocumentLimit = Integer.MAX_VALUE;
-        if (reader == null && restored != null) {
-            reader = restored.binaryReader;
-            maxBytes = restored.binaryMaxBytes;
-        }
+        int maxBytes = pendingBinaryDocumentLimit; pendingBinaryDocumentLimit = Integer.MAX_VALUE;
+        if (reader == null && restored != null) { reader = restored.binaryReader; maxBytes = restored.binaryMaxBytes; }
         Uri uri = selectedDocumentUri(data);
-        if (resultCode != RESULT_OK || uri == null || reader == null) {
-            return;
-        }
+        if (resultCode != RESULT_OK || uri == null || reader == null) return;
         final GboardPatchesSettingsContract.BinaryDocumentConsumer finalReader = reader;
         final int finalMaxBytes = maxBytes;
         Runnable read = () -> {
             try {
                 if (finalMaxBytes != Integer.MAX_VALUE && (isFinishing() || isDestroyed())) return;
                 GboardPatchesSettingsContract.BinaryDocument document = new GboardPatchesSettingsContract.BinaryDocument(
-                        queryDisplayName(uri), getContentResolver().getType(uri),
-                        readBinaryDocument(uri, finalMaxBytes));
-                if (finalMaxBytes != Integer.MAX_VALUE
-                        && (Thread.currentThread().isInterrupted() || isFinishing() || isDestroyed())) return;
+                        queryDisplayName(uri), getContentResolver().getType(uri), readBinaryDocument(uri, finalMaxBytes));
+                if (finalMaxBytes != Integer.MAX_VALUE && (Thread.currentThread().isInterrupted() || isFinishing() || isDestroyed())) return;
                 finalReader.accept(document);
-            } catch (Throwable throwable) {
-                reportBinaryDocumentReadFailure(throwable);
-            }
+            } catch (Throwable throwable) { reportBinaryDocumentReadFailure(throwable); }
         };
         if (finalMaxBytes == Integer.MAX_VALUE) read.run();
-        else {
-            try {
-                if (!isFinishing() && !isDestroyed()) boundedDocumentExecutor.execute(read);
-            } catch (Throwable failure) {
-                reportBinaryDocumentReadFailure(failure);
-            }
-        }
+        else executeBoundedDocumentRead(read, this::reportBinaryDocumentReadFailure);
     }
 
-    private void reportBinaryDocumentReadFailure(Throwable failure) {
-        try { Log.w(TAG, "Failed to read selected binary document", failure); }
-        catch (Throwable ignored) { }
-        try {
-            runOnUiThread(() -> {
-                try {
-                    if (!isFinishing() && !isDestroyed()) showMessage(DOCUMENT_READ_FAILED);
-                } catch (Throwable ignored) { }
-            });
-        } catch (Throwable ignored) { }
-    }
+    private void reportBinaryDocumentReadFailure(Throwable failure) { reportDocumentReadFailure("Failed to read selected binary document", failure, true); }
 
     private static Uri selectedDocumentUri(Intent data) {
-        if (data == null) {
-            return null;
-        }
+        if (data == null) return null;
         Uri direct = data.getData();
-        if (direct != null) {
-            return direct;
-        }
+        if (direct != null) return direct;
         ClipData clipData = data.getClipData();
-        if (clipData == null || clipData.getItemCount() == 0) {
-            return null;
-        }
-        ClipData.Item first = clipData.getItemAt(0);
+        ClipData.Item first = (clipData != null && clipData.getItemCount() > 0) ? clipData.getItemAt(0) : null;
         return first == null ? null : first.getUri();
     }
 
     private String queryDisplayName(Uri uri) {
-        try (Cursor cursor = getContentResolver().query(uri,
-                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+        try (Cursor cursor = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
                 int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (index >= 0) {
-                    return cursor.getString(index);
-                }
+                if (index >= 0) return cursor.getString(index);
             }
-        } catch (Throwable ignored) {
-            // Fall back to the URI path below.
-        }
+        } catch (Throwable ignored) {}
         return uri.getLastPathSegment();
     }
 
-    private byte[] readBinaryDocument(Uri uri, int maxBytes) throws java.io.IOException {
+    private byte[] readUriBytes(Uri uri, int maxBytes, int bufferSize, String sizeMessage) throws java.io.IOException {
         try (InputStream input = getContentResolver().openInputStream(uri)) {
-            if (input == null) {
-                throw new java.io.IOException("Content resolver returned null input stream");
-            }
+            if (input == null) throw new java.io.IOException("Content resolver returned null input stream.");
             ByteArrayOutputStream output = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = input.read(buffer)) != -1) {
-                if (read > maxBytes - output.size()) throw new java.io.IOException("Selected document exceeds size limit");
+            byte[] buffer = new byte[bufferSize]; int read;
+            while ((read = input.read(buffer)) >= 0) {
+                if (read > maxBytes - output.size()) throw new java.io.IOException(sizeMessage);
                 output.write(buffer, 0, read);
             }
             return output.toByteArray();
         }
     }
 
+    private byte[] readBinaryDocument(Uri uri, int maxBytes) throws java.io.IOException {
+        return readUriBytes(uri, maxBytes, 8192, "Selected document exceeds size limit");
+    }
+
     private void handleOpenDocumentTreeResult(int resultCode, Intent data) {
-        PendingSafOperation restored =
-                consumePendingSafOperation(PendingSafOperation.Kind.OPEN_TREE);
+        PendingSafOperation restored = consumePendingSafOperation(PendingSafOperation.Kind.OPEN_TREE);
         GboardPatchesSettingsContract.StringValueConsumer consumer = pendingDocumentTreeConsumer;
         pendingDocumentTreeConsumer = null;
-        if (consumer == null && restored != null) {
-            consumer = restored.treeConsumer;
-        }
-        if (resultCode != RESULT_OK || data == null || data.getData() == null
-                || consumer == null) {
-            return;
-        }
+        if (consumer == null && restored != null) consumer = restored.treeConsumer;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || consumer == null) return;
         Uri treeUri = data.getData();
-        int grantFlags = data.getFlags()
-                & (Intent.FLAG_GRANT_READ_URI_PERMISSION
-                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        if ((grantFlags & Intent.FLAG_GRANT_READ_URI_PERMISSION) == 0) {
-            return;
-        }
+        int grantFlags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        if ((grantFlags & Intent.FLAG_GRANT_READ_URI_PERMISSION) == 0) return;
         try {
             getContentResolver().takePersistableUriPermission(treeUri, grantFlags);
             consumer.accept(treeUri.toString());
@@ -2268,56 +1670,28 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void writeTextDocument(Uri uri, String text) throws java.io.IOException {
-        try (OutputStream outputStream = getContentResolver().openOutputStream(uri, "wt")) {
-            if (outputStream == null) {
-                throw new java.io.IOException("Content resolver returned null output stream.");
-            }
-            outputStream.write((text != null ? text : "").getBytes(StandardCharsets.UTF_8));
-            outputStream.flush();
+        try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+            if (out == null) throw new java.io.IOException("Content resolver returned null output stream.");
+            out.write((text != null ? text : "").getBytes(StandardCharsets.UTF_8));
+            out.flush();
         }
     }
 
-    private String readTextDocument(Uri uri) throws java.io.IOException {
-        return readTextDocument(uri, MAX_TEXT_DOCUMENT_BYTES);
-    }
+    private String readTextDocument(Uri uri) throws java.io.IOException { return readTextDocument(uri, MAX_TEXT_DOCUMENT_BYTES); }
 
     private String readTextDocument(Uri uri, int maxBytes) throws java.io.IOException {
-        try (InputStream inputStream = getContentResolver().openInputStream(uri)) {
-            if (inputStream == null) {
-                throw new java.io.IOException("Content resolver returned null input stream.");
-            }
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            int read;
-            while ((read = inputStream.read(buffer)) >= 0) {
-                if (read > maxBytes - outputStream.size()) {
-                    throw new java.io.IOException("Selected text document exceeds size limit.");
-                }
-                outputStream.write(buffer, 0, read);
-            }
-            return outputStream.toString(StandardCharsets.UTF_8.name());
-        }
+        return new String(readUriBytes(uri, maxBytes, 4096, "Selected text document exceeds size limit."), StandardCharsets.UTF_8);
     }
 
     private static String normalizeMimeType(String mimeType) {
-        return mimeType != null && !mimeType.trim().isEmpty()
-                ? mimeType.trim()
-                : DOCUMENT_TYPE_FALLBACK;
+        return mimeType != null && !mimeType.trim().isEmpty() ? mimeType.trim() : DOCUMENT_TYPE_FALLBACK;
     }
 
     private static String[] normalizeMimeTypes(String[] mimeTypes) {
-        if (mimeTypes == null || mimeTypes.length == 0) {
-            return new String[] { DOCUMENT_TYPE_FALLBACK };
-        }
+        if (mimeTypes == null || mimeTypes.length == 0) return new String[] { DOCUMENT_TYPE_FALLBACK };
         List<String> normalized = new ArrayList<String>();
-        for (String mimeType : mimeTypes) {
-            if (mimeType != null && !mimeType.trim().isEmpty()) {
-                normalized.add(mimeType.trim());
-            }
-        }
-        if (normalized.isEmpty()) {
-            normalized.add(DOCUMENT_TYPE_FALLBACK);
-        }
+        for (String mimeType : mimeTypes) if (mimeType != null && !mimeType.trim().isEmpty()) normalized.add(mimeType.trim());
+        if (normalized.isEmpty()) normalized.add(DOCUMENT_TYPE_FALLBACK);
         return normalized.toArray(new String[0]);
     }
 
@@ -2382,132 +1756,79 @@ public final class GboardPatchesSettingsActivity extends Activity
     private View buildContentView() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(palette.windowBackground);
-        root.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+        root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        LinearLayout shell = new LinearLayout(this);
-        shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout shell = vCol();
+        shell.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(shell);
-
         shell.addView(buildToolbar());
 
         contentScrollView = new ScrollView(this);
-        contentScrollView.setClipToPadding(false);
-        contentScrollView.setFillViewport(true);
+        contentScrollView.setClipToPadding(false); contentScrollView.setFillViewport(true);
         contentScrollView.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        contentScrollView.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                0,
-                1f));
+        contentScrollView.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        contentColumn = new LinearLayout(this);
-        contentColumn.setOrientation(LinearLayout.VERTICAL);
+        contentColumn = vCol();
         contentColumn.setPadding(dp(16), 0, dp(16), dp(16));
-        contentColumn.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
+        contentColumn.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         headerCardView = buildLargeTitleBlock();
         contentColumn.addView(headerCardView);
         contentColumn.addView(buildPanelCard());
 
         contentScrollView.addView(contentColumn);
-        contentScrollView.setOnScrollChangeListener(
-                (view, scrollX, scrollY, oldScrollX, oldScrollY) ->
-                        updateToolbarChrome(scrollY > dp(TOOLBAR_SCROLLED_THRESHOLD_DP)));
+        contentScrollView.setOnScrollChangeListener((view, scrollX, scrollY, oldScrollX, oldScrollY) ->
+                updateToolbarChrome(scrollY > dp(TOOLBAR_SCROLLED_THRESHOLD_DP)));
         shell.addView(contentScrollView);
 
-        screenActionContainer = new LinearLayout(this);
-        screenActionContainer.setOrientation(LinearLayout.VERTICAL);
+        screenActionContainer = vCol();
         screenActionContainer.setPadding(dp(16), dp(8), dp(16), dp(16));
         screenActionContainer.setVisibility(View.GONE);
-        screenActionContainer.addOnLayoutChangeListener(
-                (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                        updateScreenActionObstruction());
-        shell.addView(screenActionContainer, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        screenActionContainer.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                updateScreenActionObstruction());
+        shell.addView(screenActionContainer, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         keyboardPreviewController = new GboardKeyboardPreviewController(
-                this,
-                this::targetSettingsPackages,
-                this::onManagedDialogShown,
-                this::onKeyboardPreviewDismissed,
-                palette.accentContainer,
-                palette.onAccentContainer);
+                this, this::targetSettingsPackages, this::onManagedDialogShown,
+                this::onKeyboardPreviewDismissed, palette.accentContainer, palette.onAccentContainer);
         keyboardPreviewController.attachTo(root);
         return root;
     }
 
     private View buildToolbar() {
         toolbarView = new LinearLayout(this);
-        toolbarView.setOrientation(LinearLayout.HORIZONTAL);
-        toolbarView.setGravity(Gravity.CENTER_VERTICAL);
+        toolbarView.setOrientation(LinearLayout.HORIZONTAL); toolbarView.setGravity(Gravity.CENTER_VERTICAL);
         toolbarView.setBackgroundColor(palette.windowBackground);
-        toolbarView.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(TOOLBAR_HEIGHT_DP)));
+        toolbarView.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(TOOLBAR_HEIGHT_DP)));
         toolbarView.setPadding(dp(4), 0, dp(12), 0);
 
         View backButton = buildBackButton();
-
-        toolbarTitleView = new TextView(this);
-        toolbarTitleView.setTextColor(palette.textPrimary);
-        toolbarTitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
-        toolbarTitleView.setTypeface(Typeface.DEFAULT);
-        toolbarTitleView.setSingleLine(true);
-        toolbarTitleView.setEllipsize(TextUtils.TruncateAt.END);
-        toolbarTitleView.setAlpha(0f);
-        toolbarTitleView.setTranslationY(dp(6));
-        toolbarTitleView.setLayoutParams(new LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f));
+        toolbarTitleView = tv(null, palette.textPrimary, 22f, Typeface.DEFAULT);
+        toolbarTitleView.setSingleLine(true); toolbarTitleView.setEllipsize(TextUtils.TruncateAt.END);
+        toolbarTitleView.setAlpha(0f); toolbarTitleView.setTranslationY(dp(6));
+        toolbarTitleView.setLayoutParams(lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         toolbarActionsView = new LinearLayout(this);
-        toolbarActionsView.setOrientation(LinearLayout.HORIZONTAL);
-        toolbarActionsView.setGravity(Gravity.CENTER_VERTICAL);
+        toolbarActionsView.setOrientation(LinearLayout.HORIZONTAL); toolbarActionsView.setGravity(Gravity.CENTER_VERTICAL);
 
-        // The title row and the search pill share one area; the pill grows out of the search
-        // toggle at its end and pushes the title row away.
         toolbarSearchArea = new FrameLayout(this);
-        toolbarSearchArea.setLayoutParams(new LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                1f));
+        toolbarSearchArea.setLayoutParams(lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         toolbarLeadingRow = new LinearLayout(this);
-        toolbarLeadingRow.setOrientation(LinearLayout.HORIZONTAL);
-        toolbarLeadingRow.setGravity(Gravity.CENTER_VERTICAL);
+        toolbarLeadingRow.setOrientation(LinearLayout.HORIZONTAL); toolbarLeadingRow.setGravity(Gravity.CENTER_VERTICAL);
         toolbarLeadingRow.setPadding(0, 0, dp(48), 0);
-        toolbarLeadingRow.addView(backButton);
-        toolbarLeadingRow.addView(toolbarTitleView);
-        toolbarLeadingRow.addView(toolbarActionsView);
-        toolbarSearchArea.addView(toolbarLeadingRow, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        toolbarSearchArea.addView(buildSearchPill(), new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(SEARCH_PILL_HEIGHT_DP),
-                Gravity.CENTER_VERTICAL));
-        toolbarSearchArea.addView(buildSearchToggleButton(), new FrameLayout.LayoutParams(
-                dp(48), dp(48), Gravity.END | Gravity.CENTER_VERTICAL));
-        toolbarSearchArea.addOnLayoutChangeListener(
-                (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-                    if (right - left != oldRight - oldLeft) {
-                        view.post(() -> applySearchMorph(searchMorphProgress));
-                    }
-                });
-
-        toolbarView.addView(toolbarSearchArea);
-        toolbarView.addView(buildRestartButton());
+        toolbarLeadingRow.addView(backButton); toolbarLeadingRow.addView(toolbarTitleView); toolbarLeadingRow.addView(toolbarActionsView);
+        toolbarSearchArea.addView(toolbarLeadingRow, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        toolbarSearchArea.addView(buildSearchPill(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(SEARCH_PILL_HEIGHT_DP), Gravity.CENTER_VERTICAL));
+        toolbarSearchArea.addView(buildSearchToggleButton(), new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END | Gravity.CENTER_VERTICAL));
+        toolbarSearchArea.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft) view.post(() -> applySearchMorph(searchMorphProgress));
+        });
+        toolbarView.addView(toolbarSearchArea); toolbarView.addView(buildRestartButton());
         return toolbarView;
     }
 
     private ImageView buildToolbarIcon(int icon, int color) {
         ImageView view = new ImageView(this);
-        view.setImageDrawable(GboardPatchesIcons.create(icon, color,
-                getResources().getDisplayMetrics().density));
+        view.setImageDrawable(GboardPatchesIcons.create(icon, color, getResources().getDisplayMetrics().density));
         view.setScaleType(ImageView.ScaleType.CENTER);
         return view;
     }
@@ -2515,98 +1836,59 @@ public final class GboardPatchesSettingsActivity extends Activity
     private View buildSearchToggleButton() {
         searchToggleButton = buildToolbarIcon(GboardPatchesIcons.SEARCH, palette.textPrimary);
         searchToggleButton.setBackground(buildRippleDrawable(dp(24)));
-        searchToggleButton.setClickable(true);
-        searchToggleButton.setFocusable(true);
+        searchToggleButton.setClickable(true); searchToggleButton.setFocusable(true);
         String label = text(R.string.gboard_patches_search_hint);
-        searchToggleButton.setContentDescription(label);
-        searchToggleButton.setTooltipText(label);
+        searchToggleButton.setContentDescription(label); searchToggleButton.setTooltipText(label);
         searchToggleButton.setOnClickListener(view -> {
-            if (isSearching()) {
-                hideSearchKeyboard();
-                navigateBack();
-            } else {
-                openSearch();
-            }
+            if (isSearching()) { hideSearchKeyboard(); navigateBack(); }
+            else openSearch();
         });
         return searchToggleButton;
     }
 
     private View buildSearchPill() {
         searchPill = new LinearLayout(this);
-        searchPill.setOrientation(LinearLayout.HORIZONTAL);
-        searchPill.setGravity(Gravity.CENTER_VERTICAL);
-        // Leaves the toggle's room at the end, so the open pill stops just short of it.
+        searchPill.setOrientation(LinearLayout.HORIZONTAL); searchPill.setGravity(Gravity.CENTER_VERTICAL);
         searchPill.setPadding(dp(12), 0, dp(48 + SEARCH_PILL_GAP_DP), 0);
-        GradientDrawable pillBackground = new GradientDrawable();
-        pillBackground.setColor(palette.surface);
-        searchPill.setBackground(pillBackground);
+        searchPill.setBackground(roundedBg(palette.surface, 0, 0, 0));
         searchPill.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                float circle = view.getHeight();
-                float end = view.getWidth() - (dp(48) - circle) / 2f;
-                float progress = searchMorphProgress;
-                float far = circle + (end - circle) * progress;
-                float near = (circle + dp(SEARCH_PILL_GAP_DP)) * progress;
-                outline.setRoundRect(
-                        Math.round(end - far), 0,
-                        Math.round(end - near), view.getHeight(),
-                        circle / 2f);
+            @Override public void getOutline(View view, Outline outline) {
+                float circle = view.getHeight(), end = view.getWidth() - (dp(48) - circle) / 2f, progress = searchMorphProgress;
+                float far = circle + (end - circle) * progress, near = (circle + dp(SEARCH_PILL_GAP_DP)) * progress;
+                outline.setRoundRect(Math.round(end - far), 0, Math.round(end - near), view.getHeight(), circle / 2f);
             }
         });
-        searchPill.setClipToOutline(true);
-        searchPill.setVisibility(View.INVISIBLE);
+        searchPill.setClipToOutline(true); searchPill.setVisibility(View.INVISIBLE);
 
         ImageView icon = buildToolbarIcon(GboardPatchesIcons.SEARCH, palette.textSecondary);
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        searchPill.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        searchPill.addView(icon, lp(dp(24), dp(24)));
 
         searchField = new EditText(this);
-        searchField.setSingleLine(true);
-        searchField.setBackground(null);
-        searchField.setPadding(dp(8), 0, dp(4), 0);
-        searchField.setTextColor(palette.textPrimary);
-        searchField.setHintTextColor(palette.textSecondary);
+        searchField.setSingleLine(true); searchField.setBackground(null); searchField.setPadding(dp(8), 0, dp(4), 0);
+        searchField.setTextColor(palette.textPrimary); searchField.setHintTextColor(palette.textSecondary);
         searchField.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
         searchField.setHint(text(R.string.gboard_patches_search_hint));
         searchField.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        searchField.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        searchField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         searchField.setOnEditorActionListener((view, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                hideSearchKeyboard();
-                return true;
-            }
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) { hideSearchKeyboard(); return true; }
             return false;
         });
         searchField.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence text, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable text) {
-                onSearchQueryChanged(text.toString());
-            }
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable text) { onSearchQueryChanged(text.toString()); }
         });
-        searchPill.addView(searchField, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        searchPill.addView(searchField, lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
         searchClearButton = buildToolbarIcon(GboardPatchesIcons.CLOSE, palette.textSecondary);
         searchClearButton.setBackground(buildRippleDrawable(dp(20)));
-        searchClearButton.setClickable(true);
-        searchClearButton.setFocusable(true);
+        searchClearButton.setClickable(true); searchClearButton.setFocusable(true);
         searchClearButton.setContentDescription(text(R.string.gboard_patches_search_clear));
         searchClearButton.setVisibility(View.GONE);
-        searchClearButton.setOnClickListener(view -> {
-            searchField.setText("");
-            showSearchKeyboard();
-        });
-        searchPill.addView(searchClearButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        searchClearButton.setOnClickListener(view -> { searchField.setText(""); showSearchKeyboard(); });
+        searchPill.addView(searchClearButton, lp(dp(40), dp(40)));
         return searchPill;
     }
 
@@ -2949,91 +2231,53 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private View buildLargeTitleBlock() {
-        LinearLayout block = new LinearLayout(this);
-        block.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout block = vCol();
         block.setPadding(dp(20), dp(18), dp(20), dp(18));
-        LinearLayout.LayoutParams blockParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        blockParams.topMargin = dp(8);
-        blockParams.bottomMargin = dp(6);
+        LinearLayout.LayoutParams blockParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blockParams.topMargin = dp(8); blockParams.bottomMargin = dp(6);
         block.setLayoutParams(blockParams);
 
-        headerBadgeView = new TextView(this);
-        headerBadgeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        headerBadgeView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        headerBadgeView.setAllCaps(true);
-        headerBadgeView.setLetterSpacing(0.08f);
+        headerBadgeView = tv(null, palette.accent, 11f, Typeface.create("sans-serif-medium", Typeface.BOLD));
+        headerBadgeView.setAllCaps(true); headerBadgeView.setLetterSpacing(0.08f);
         headerBadgeView.setPadding(dp(10), dp(4), dp(10), dp(4));
-        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams badgeParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         badgeParams.bottomMargin = dp(10);
         headerBadgeView.setLayoutParams(badgeParams);
 
-        headerTitleView = new TextView(this);
-        headerTitleView.setTextColor(palette.textPrimary);
-        headerTitleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        headerTitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, LARGE_TITLE_SP);
-        headerTitleView.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            headerTitleView.setAccessibilityHeading(true);
-        }
+        headerTitleView = tv(null, palette.textPrimary, LARGE_TITLE_SP, Typeface.create("sans-serif-medium", Typeface.BOLD));
+        headerTitleView.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) headerTitleView.setAccessibilityHeading(true);
 
-        headerSummaryView = new TextView(this);
-        headerSummaryView.setTextColor(palette.textSecondary);
-        headerSummaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        headerSummaryView = tv(null, palette.textSecondary, 13.5f, null);
         headerSummaryView.setLineSpacing(0f, 1.15f);
-        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams summaryParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         summaryParams.topMargin = dp(6);
         headerSummaryView.setLayoutParams(summaryParams);
 
-        block.addView(headerBadgeView);
-        block.addView(headerTitleView);
-        block.addView(headerSummaryView);
+        block.addView(headerBadgeView); block.addView(headerTitleView); block.addView(headerSummaryView);
         return block;
     }
 
     private void applyHeaderChrome(boolean rootScreen, String badgeText) {
-        if (headerCardView == null || headerBadgeView == null || headerTitleView == null) {
-            return;
-        }
+        if (headerCardView == null || headerBadgeView == null || headerTitleView == null) return;
         if (rootScreen) {
             GradientDrawable hero = new GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    new int[] { Color.parseColor("#FF0B1F3B"), Color.parseColor("#FF1B5E99") });
-            hero.setCornerRadius(dp(20));
-            hero.setStroke(dp(1), Color.parseColor("#4D38BDF8"));
+                    GradientDrawable.Orientation.TL_BR, new int[] { Color.parseColor("#FF0B1F3B"), Color.parseColor("#FF1B5E99") });
+            hero.setCornerRadius(dp(20)); hero.setStroke(dp(1), Color.parseColor("#4D38BDF8"));
             headerCardView.setBackground(hero);
             headerCardView.setPadding(dp(20), dp(18), dp(20), dp(18));
-
-            String pillLabel = "RAMBLER BANGLA · v" + BuildConfig.PATCH_VERSION;
-            headerBadgeView.setText(pillLabel);
+            headerBadgeView.setText("RAMBLER BANGLA · v" + BuildConfig.PATCH_VERSION);
             headerBadgeView.setTextColor(Color.parseColor("#FFFCD34D"));
-            GradientDrawable pillBg = new GradientDrawable();
-            pillBg.setCornerRadius(dp(999));
-            pillBg.setColor(Color.parseColor("#29F59E0B"));
-            pillBg.setStroke(dp(1), Color.parseColor("#73F59E0B"));
-            headerBadgeView.setBackground(pillBg);
+            headerBadgeView.setBackground(roundedBg(Color.parseColor("#29F59E0B"), 999, Color.parseColor("#73F59E0B"), 1));
             headerBadgeView.setVisibility(View.VISIBLE);
-
             headerTitleView.setTextColor(Color.WHITE);
             headerSummaryView.setTextColor(Color.parseColor("#FFCBD5E1"));
         } else {
             headerCardView.setBackground(null);
             headerCardView.setPadding(dp(4), dp(12), dp(4), dp(6));
-
             if (!TextUtils.isEmpty(badgeText)) {
-                headerBadgeView.setText(badgeText);
-                headerBadgeView.setTextColor(palette.accent);
-                GradientDrawable pillBg = new GradientDrawable();
-                pillBg.setCornerRadius(dp(999));
-                pillBg.setColor(palette.accentContainer);
-                headerBadgeView.setBackground(pillBg);
+                headerBadgeView.setText(badgeText); headerBadgeView.setTextColor(palette.accent);
+                headerBadgeView.setBackground(roundedBg(palette.accentContainer, 999, 0, 0));
                 headerBadgeView.setVisibility(View.VISIBLE);
             } else {
                 headerBadgeView.setVisibility(View.GONE);
@@ -3044,83 +2288,47 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private View buildPanelCard() {
-        panelContainer = new LinearLayout(this);
-        panelContainer.setOrientation(LinearLayout.VERTICAL);
-        panelContainer.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        panelContainer = vCol();
+        panelContainer.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return panelContainer;
     }
 
-    private boolean isShowingRootScreen() {
-        return settingsOrchestrator.snapshot().getCurrent() == null;
-    }
+    private boolean isShowingRootScreen() { return settingsOrchestrator.snapshot().getCurrent() == null; }
+    List<GboardPatchesSettingsContract.Feature> searchRoots() { ensureFeaturesInitialized(); return features; }
+    private boolean isSearching() { return searchFeature != null && settingsOrchestrator.snapshot().getCurrent() == searchFeature; }
 
-    /** The home-page features search resolves its results through. */
-    List<GboardPatchesSettingsContract.Feature> searchRoots() {
-        ensureFeaturesInitialized();
-        return features;
-    }
-
-    private boolean isSearching() {
-        return searchFeature != null
-                && settingsOrchestrator.snapshot().getCurrent() == searchFeature;
-    }
-
-    /** Opens the search page from the toolbar toggle, with the keyboard up. */
     private void openSearch() {
-        if (searchFeature == null) {
-            searchFeature = new GboardSettingsSearchFeature(this);
-        }
+        if (searchFeature == null) searchFeature = new GboardSettingsSearchFeature(this);
         searchFeature.resetEngine();
-        GboardPatchesSettingsOrchestrator.State<GboardPatchesSettingsContract.Feature> state =
-                settingsOrchestrator.snapshot();
+        GboardPatchesSettingsOrchestrator.State<GboardPatchesSettingsContract.Feature> state = settingsOrchestrator.snapshot();
         int searchIndex = state.getBackStack().indexOf(searchFeature);
         if (searchIndex >= 0) {
-            // Opened again from a result: go back to those results rather than stack a second
-            // search, unwinding the saved scroll positions of the pages left behind.
             int restoredScrollY = 0;
-            for (int depth = state.getBackStack().size(); depth > searchIndex; depth--) {
-                restoredScrollY = scrollState.leaveFeature(false);
-            }
+            for (int depth = state.getBackStack().size(); depth > searchIndex; depth--) restoredScrollY = scrollState.leaveFeature(false);
             requestScrollPositionOnNextScreenApply(restoredScrollY);
-            List<GboardPatchesSettingsContract.Feature> path =
-                    new ArrayList<GboardPatchesSettingsContract.Feature>(
-                            state.getBackStack().subList(0, searchIndex + 1));
-            applyOrchestration(settingsOrchestrator.accept(
-                    GboardPatchesSettingsOrchestrator.Event.replacePath(path)));
+            applyOrchestration(settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.replacePath(
+                    new ArrayList<GboardPatchesSettingsContract.Feature>(state.getBackStack().subList(0, searchIndex + 1)))));
         } else if (state.getCurrent() != searchFeature) {
-            searchFeature.setQuery("");
-            searchField.setText("");
-            searchResults.clearCache();
-            openFeature(searchFeature);
+            searchFeature.setQuery(""); searchField.setText(""); searchResults.clearCache(); openFeature(searchFeature);
         }
         setSearchOpen(true, true);
         showSearchKeyboard();
     }
 
     private void onSearchQueryChanged(String query) {
-        if (searchFeature == null || !isSearching() || query.equals(searchFeature.getQuery())) {
-            return;
-        }
+        if (searchFeature == null || !isSearching() || query.equals(searchFeature.getQuery())) return;
         searchFeature.setQuery(query);
         searchClearButton.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
-        // No scroll request: results fold in place rather than jumping back to the top.
         initializeFeaturesAndRenderSafely();
     }
 
-    /** Opens the page holding {@code result}; back returns to the search results. */
     void openSearchResult(GboardSettingsSearchEngine.Result result) {
         List<GboardPatchesSettingsContract.Feature> featurePath = result.getFeaturePath();
-        if (featurePath.isEmpty()) {
-            return;
-        }
+        if (featurePath.isEmpty()) return;
         hideSearchKeyboard();
         GboardPatchesSettingsContract.Feature target = featurePath.get(featurePath.size() - 1);
         searchHighlightTarget = null;
         if (result.getEntry().isPage()) {
-            // Enter the feature as its home or group row does: some, like Developer options,
-            // launch Gboard's own screen instead of opening a page here.
             pendingSearchHighlightTitle = null;
             runSafely("open search result", () -> target.openRootEntry(featureHost()));
             return;
@@ -3129,46 +2337,26 @@ public final class GboardPatchesSettingsActivity extends Activity
         openFeature(target);
     }
 
-    /**
-     * Opens or closes the toolbar search pill. The pill grows out of the toggle's circle to the
-     * whole toolbar while the back button and title slide away ahead of it, and back again.
-     */
     private void setSearchOpen(boolean open, boolean animate) {
-        if (searchPill == null || open == searchMorphOpen) {
-            return;
-        }
+        if (searchPill == null || open == searchMorphOpen) return;
         searchMorphOpen = open;
-        String label = text(open
-                ? R.string.gboard_patches_search_close
-                : R.string.gboard_patches_search_hint);
+        String label = text(open ? R.string.gboard_patches_search_close : R.string.gboard_patches_search_hint);
         searchToggleButton.setImageDrawable(GboardPatchesIcons.create(
-                open ? GboardPatchesIcons.CLOSE : GboardPatchesIcons.SEARCH,
-                palette.textPrimary,
-                getResources().getDisplayMetrics().density));
-        searchToggleButton.setContentDescription(label);
-        searchToggleButton.setTooltipText(label);
-        if (searchMorphAnimator != null) {
-            searchMorphAnimator.cancel();
-        }
+                open ? GboardPatchesIcons.CLOSE : GboardPatchesIcons.SEARCH, palette.textPrimary, getResources().getDisplayMetrics().density));
+        searchToggleButton.setContentDescription(label); searchToggleButton.setTooltipText(label);
+        if (searchMorphAnimator != null) searchMorphAnimator.cancel();
         float target = open ? 1f : 0f;
-        if (!animate) {
-            applySearchMorph(target);
-            return;
-        }
+        if (!animate) { applySearchMorph(target); return; }
         searchMorphAnimator = ValueAnimator.ofFloat(searchMorphProgress, target);
-        searchMorphAnimator.setDuration(Math.round(
-                SEARCH_MORPH_DURATION_MS * Math.abs(target - searchMorphProgress)));
+        searchMorphAnimator.setDuration(Math.round(SEARCH_MORPH_DURATION_MS * Math.abs(target - searchMorphProgress)));
         searchMorphAnimator.setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f));
-        searchMorphAnimator.addUpdateListener(
-                animation -> applySearchMorph((float) animation.getAnimatedValue()));
+        searchMorphAnimator.addUpdateListener(animation -> applySearchMorph((float) animation.getAnimatedValue()));
         searchMorphAnimator.start();
     }
 
     private void applySearchMorph(float progress) {
         searchMorphProgress = progress;
-        if (searchPill == null || toolbarSearchArea == null) {
-            return;
-        }
+        if (searchPill == null || toolbarSearchArea == null) return;
         int width = toolbarSearchArea.getWidth();
         searchPill.setVisibility(progress > 0f ? View.VISIBLE : View.INVISIBLE);
         searchPill.setAlpha(Math.min(1f, progress / SEARCH_MORPH_FADE));
@@ -3178,177 +2366,109 @@ public final class GboardPatchesSettingsActivity extends Activity
         toolbarLeadingRow.setVisibility(progress >= 1f ? View.INVISIBLE : View.VISIBLE);
     }
 
-    /** Opens the toolbar search pill only on the search page; called before each screen apply. */
     private void syncSearchChrome() {
-        if (searchField == null) {
-            return;
-        }
+        if (searchField == null) return;
         boolean searching = isSearching();
         setSearchOpen(searching, true);
-        searchClearButton.setVisibility(searching && searchField.length() > 0
-                ? View.VISIBLE
-                : View.GONE);
-        if (searching) {
-            headerCardView.setVisibility(View.GONE);
-        }
-        if (!searching && searchField.hasFocus()) {
-            hideSearchKeyboard();
-        }
+        searchClearButton.setVisibility(searching && searchField.length() > 0 ? View.VISIBLE : View.GONE);
+        if (searching) headerCardView.setVisibility(View.GONE);
+        if (!searching && searchField.hasFocus()) hideSearchKeyboard();
     }
 
-    /** Remembers the rendered row a search result asked to highlight. */
     private void noteRenderedRow(GboardPatchesSettingsContract.Row row, View rowView) {
-        if (pendingSearchHighlightTitle == null || searchHighlightTarget != null
-                || row == null || row.getTitle() == null) {
-            return;
-        }
-        if (pendingSearchHighlightTitle.equals(row.getTitle().toString())) {
-            searchHighlightTarget = rowView;
-        }
+        if (pendingSearchHighlightTitle == null || searchHighlightTarget != null || row == null || row.getTitle() == null) return;
+        if (pendingSearchHighlightTitle.equals(row.getTitle().toString())) searchHighlightTarget = rowView;
     }
 
-    /** Scrolls to and briefly tints the row a search result opened, once its page is laid out. */
     private void applySearchHighlight() {
         View target = searchHighlightTarget;
-        pendingSearchHighlightTitle = null;
-        searchHighlightTarget = null;
-        if (target == null || contentScrollView == null) {
-            return;
-        }
+        pendingSearchHighlightTitle = null; searchHighlightTarget = null;
+        if (target == null || contentScrollView == null) return;
         ScrollView scrollView = contentScrollView;
-        scrollView.getViewTreeObserver().addOnGlobalLayoutListener(
-                new ViewTreeObserver.OnGlobalLayoutListener() {
-                    @Override
-                    public void onGlobalLayout() {
-                        scrollView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                        scrollView.post(() -> scrollToAndFlash(scrollView, target));
-                    }
-                });
+        scrollView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override public void onGlobalLayout() {
+                scrollView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                scrollView.post(() -> scrollToAndFlash(scrollView, target));
+            }
+        });
         scrollView.requestLayout();
     }
 
     private void scrollToAndFlash(ScrollView scrollView, View target) {
-        if (!target.isAttachedToWindow()) {
-            return;
-        }
+        if (!target.isAttachedToWindow()) return;
         Rect bounds = new Rect();
         target.getDrawingRect(bounds);
         scrollView.offsetDescendantRectToMyCoords(target, bounds);
         scrollView.smoothScrollTo(0, Math.max(0, bounds.top - dp(SEARCH_HIGHLIGHT_TOP_MARGIN_DP)));
-
-        GradientDrawable highlight = new GradientDrawable();
-        highlight.setColor(palette.accent);
-        highlight.setCornerRadius(dp(16));
+        GradientDrawable highlight = roundedBg(palette.accent, 16, 0, 0);
         highlight.setAlpha(SEARCH_HIGHLIGHT_ALPHA);
         target.setForeground(highlight);
         ValueAnimator fade = ValueAnimator.ofInt(SEARCH_HIGHLIGHT_ALPHA, 0);
-        fade.setStartDelay(SEARCH_HIGHLIGHT_DELAY_MS);
-        fade.setDuration(SEARCH_HIGHLIGHT_FADE_MS);
+        fade.setStartDelay(SEARCH_HIGHLIGHT_DELAY_MS); fade.setDuration(SEARCH_HIGHLIGHT_FADE_MS);
         fade.addUpdateListener(animation -> {
             int alpha = (int) animation.getAnimatedValue();
             highlight.setAlpha(alpha);
-            if (alpha == 0 && target.getForeground() == highlight) {
-                target.setForeground(null);
-            }
+            if (alpha == 0 && target.getForeground() == highlight) target.setForeground(null);
         });
         fade.start();
     }
 
     private void showSearchKeyboard() {
-        if (searchField == null) {
-            return;
-        }
-        searchField.requestFocus();
-        searchField.setSelection(searchField.length());
+        if (searchField == null) return;
+        searchField.requestFocus(); searchField.setSelection(searchField.length());
         searchField.post(() -> {
-            InputMethodManager inputMethodManager = getSystemService(InputMethodManager.class);
-            if (inputMethodManager != null) {
-                inputMethodManager.showSoftInput(searchField, InputMethodManager.SHOW_IMPLICIT);
-            }
+            InputMethodManager imm = getSystemService(InputMethodManager.class);
+            if (imm != null) imm.showSoftInput(searchField, InputMethodManager.SHOW_IMPLICIT);
         });
     }
 
     private void hideSearchKeyboard() {
-        if (searchField == null) {
-            return;
-        }
-        InputMethodManager inputMethodManager = getSystemService(InputMethodManager.class);
-        if (inputMethodManager != null) {
-            inputMethodManager.hideSoftInputFromWindow(searchField.getWindowToken(), 0);
-        }
+        if (searchField == null) return;
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imm != null) imm.hideSoftInputFromWindow(searchField.getWindowToken(), 0);
         searchField.clearFocus();
     }
 
     private void updateToolbarChrome(boolean scrolled) {
-        if (toolbarView == null || toolbarTitleView == null) {
-            return;
-        }
+        if (toolbarView == null || toolbarTitleView == null) return;
         boolean showTitle = scrolled || toolbarTitleForced;
         if (showTitle != toolbarTitleShown) {
             toolbarTitleShown = showTitle;
             toolbarTitleView.animate().cancel();
-            toolbarTitleView.animate()
-                    .alpha(showTitle ? 1f : 0f)
-                    .translationY(showTitle ? 0f : dp(6))
-                    .setDuration(TOOLBAR_SCROLL_TRANSITION_MS)
-                    .start();
+            toolbarTitleView.animate().alpha(showTitle ? 1f : 0f).translationY(showTitle ? 0f : dp(6))
+                    .setDuration(TOOLBAR_SCROLL_TRANSITION_MS).start();
         }
-        if (scrolled == toolbarScrolledState) {
-            return;
-        }
+        if (scrolled == toolbarScrolledState) return;
         toolbarScrolledState = scrolled;
-        if (toolbarColorAnimator != null) {
-            toolbarColorAnimator.cancel();
-        }
-        toolbarColorAnimator = ValueAnimator.ofArgb(
-                toolbarBackgroundColor(!scrolled),
-                toolbarBackgroundColor(scrolled));
+        if (toolbarColorAnimator != null) toolbarColorAnimator.cancel();
+        toolbarColorAnimator = ValueAnimator.ofArgb(toolbarBackgroundColor(!scrolled), toolbarBackgroundColor(scrolled));
         toolbarColorAnimator.setDuration(TOOLBAR_SCROLL_TRANSITION_MS);
         toolbarColorAnimator.addUpdateListener(animation -> {
             int color = (int) animation.getAnimatedValue();
-            if (toolbarView != null) {
-                toolbarView.setBackgroundColor(color);
-            }
+            if (toolbarView != null) toolbarView.setBackgroundColor(color);
             applyStatusBarColor(color);
         });
         toolbarColorAnimator.start();
     }
 
     private int toolbarBackgroundColor(boolean scrolled) {
-        return scrolled
-                ? blendColors(palette.windowBackground, palette.accent,
-                        TOOLBAR_SCROLLED_ACCENT_FRACTION)
-                : palette.windowBackground;
+        return scrolled ? blendColors(palette.windowBackground, palette.accent, TOOLBAR_SCROLLED_ACCENT_FRACTION) : palette.windowBackground;
     }
 
     @SuppressWarnings("deprecation")
     private void applyStatusBarColor(int color) {
-        if (Build.VERSION.SDK_INT < 35) {
-            getWindow().setStatusBarColor(color);
-        }
+        if (Build.VERSION.SDK_INT < 35) getWindow().setStatusBarColor(color);
     }
 
-    private void goBackOrFinish() {
-        if (navigateToRootIfNeeded()) {
-            return;
-        }
-        finish();
-    }
+    private void goBackOrFinish() { if (!navigateToRootIfNeeded()) finish(); }
 
     @Override
     public void openExternalUrl(String url) {
-        if (url == null || url.trim().isEmpty()) {
-            return;
-        }
+        if (url == null || url.trim().isEmpty()) return;
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            startActivity(intent);
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim())).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
         } catch (ActivityNotFoundException ignored) {
-            // Ignore devices without a visible browser handler.
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to open external URL: " + url, throwable);
-        }
+        } catch (Throwable throwable) { Log.w(TAG, "Failed to open external URL: " + url, throwable); }
     }
 
     @Override
@@ -3597,44 +2717,48 @@ public final class GboardPatchesSettingsActivity extends Activity
         return exitRequested;
     }
 
-    private void registerBackCallback() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return;
+    private static final class BackInvokedBridge {
+        static final boolean AVAILABLE;
+        static final Class<?> CALLBACK_CLASS;
+        static final Method GET_DISPATCHER, REGISTER, UNREGISTER;
+        static final int PRIORITY_DEFAULT;
+        static {
+            Class<?> cb = null, disp = null;
+            Method getD = null, reg = null, unreg = null;
+            int prio = 0;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                try {
+                    cb = Class.forName("android.window.OnBackInvokedCallback");
+                    disp = Class.forName("android.window.OnBackInvokedDispatcher");
+                    getD = Activity.class.getMethod("getOnBackInvokedDispatcher");
+                    reg = disp.getMethod("registerOnBackInvokedCallback", int.class, cb);
+                    unreg = disp.getMethod("unregisterOnBackInvokedCallback", cb);
+                    prio = disp.getField("PRIORITY_DEFAULT").getInt(null);
+                } catch (Throwable ignored) { cb = null; }
+            }
+            CALLBACK_CLASS = cb; GET_DISPATCHER = getD; REGISTER = reg; UNREGISTER = unreg; PRIORITY_DEFAULT = prio;
+            AVAILABLE = cb != null && getD != null && reg != null && unreg != null;
         }
+    }
+
+    private void registerBackCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !BackInvokedBridge.AVAILABLE) return;
         try {
-            Class<?> callbackClass = Class.forName("android.window.OnBackInvokedCallback");
-            Class<?> dispatcherClass = Class.forName("android.window.OnBackInvokedDispatcher");
             Object callback = Proxy.newProxyInstance(
-                    callbackClass.getClassLoader(),
-                    new Class<?>[] { callbackClass },
+                    BackInvokedBridge.CALLBACK_CLASS.getClassLoader(),
+                    new Class<?>[] { BackInvokedBridge.CALLBACK_CLASS },
                     (proxy, method, args) -> {
                         if (method.getDeclaringClass() == Object.class) {
-                            if ("hashCode".equals(method.getName())) {
-                                return Integer.valueOf(System.identityHashCode(proxy));
-                            }
-                            if ("equals".equals(method.getName())) {
-                                Object other = args != null && args.length > 0 ? args[0] : null;
-                                return Boolean.valueOf(proxy == other);
-                            }
-                            if ("toString".equals(method.getName())) {
-                                return "GboardPatchesOnBackInvokedCallbackProxy";
-                            }
+                            if ("hashCode".equals(method.getName())) return System.identityHashCode(proxy);
+                            if ("equals".equals(method.getName())) return proxy == (args != null && args.length > 0 ? args[0] : null);
+                            if ("toString".equals(method.getName())) return "GboardPatchesOnBackInvokedCallbackProxy";
                         }
-                        if ("onBackInvoked".equals(method.getName())) {
-                            if (!navigateToRootIfNeeded()) {
-                                finish();
-                            }
-                        }
+                        if ("onBackInvoked".equals(method.getName()) && !navigateToRootIfNeeded()) finish();
                         return null;
                     });
-            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher")
-                    .invoke(this);
-            if (dispatcher == null) {
-                return;
-            }
-            int priorityDefault = dispatcherClass.getField("PRIORITY_DEFAULT").getInt(null);
-            dispatcherClass.getMethod("registerOnBackInvokedCallback", int.class, callbackClass)
-                    .invoke(dispatcher, priorityDefault, callback);
+            Object dispatcher = BackInvokedBridge.GET_DISPATCHER.invoke(this);
+            if (dispatcher == null) return;
+            BackInvokedBridge.REGISTER.invoke(dispatcher, BackInvokedBridge.PRIORITY_DEFAULT, callback);
             backInvokedCallback = callback;
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to register platform back callback", throwable);
@@ -3643,18 +2767,10 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void unregisterBackCallback() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || backInvokedCallback == null) {
-            return;
-        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || backInvokedCallback == null || !BackInvokedBridge.AVAILABLE) return;
         try {
-            Class<?> callbackClass = Class.forName("android.window.OnBackInvokedCallback");
-            Class<?> dispatcherClass = Class.forName("android.window.OnBackInvokedDispatcher");
-            Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher")
-                    .invoke(this);
-            if (dispatcher != null) {
-                dispatcherClass.getMethod("unregisterOnBackInvokedCallback", callbackClass)
-                        .invoke(dispatcher, backInvokedCallback);
-            }
+            Object dispatcher = BackInvokedBridge.GET_DISPATCHER.invoke(this);
+            if (dispatcher != null) BackInvokedBridge.UNREGISTER.invoke(dispatcher, backInvokedCallback);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to unregister platform back callback", throwable);
         }
@@ -3939,9 +3055,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void updateToolbarInsets(int topInset) {
-        if (toolbarView == null) {
-            return;
-        }
+        if (toolbarView == null) return;
         ViewGroup.LayoutParams layoutParams = toolbarView.getLayoutParams();
         int targetHeight = dp(TOOLBAR_HEIGHT_DP) + topInset;
         if (layoutParams.height != targetHeight) {
@@ -3951,33 +3065,24 @@ public final class GboardPatchesSettingsActivity extends Activity
         toolbarView.setPadding(dp(4), topInset, dp(12), 0);
     }
 
-    private int resolveTopInset(WindowInsets insets) {
+    private int resolveSystemInset(WindowInsets insets, int side) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Insets systemBarsInsets = insets.getInsets(WindowInsets.Type.systemBars());
-            return systemBarsInsets.top;
+            Insets s = insets.getInsets(WindowInsets.Type.systemBars());
+            return switch (side) { case 0 -> s.left; case 1 -> s.top; case 2 -> s.right; default -> s.bottom; };
         }
-        return insets.getSystemWindowInsetTop();
+        return switch (side) {
+            case 0 -> insets.getSystemWindowInsetLeft();
+            case 1 -> insets.getSystemWindowInsetTop();
+            case 2 -> insets.getSystemWindowInsetRight();
+            default -> insets.getSystemWindowInsetBottom();
+        };
     }
 
-    private int resolveBottomInset(WindowInsets insets) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Insets systemBarsInsets = insets.getInsets(WindowInsets.Type.systemBars());
-            return systemBarsInsets.bottom;
-        }
-        return insets.getSystemWindowInsetBottom();
-    }
+    private int resolveTopInset(WindowInsets insets) { return resolveSystemInset(insets, 1); }
+    private int resolveBottomInset(WindowInsets insets) { return resolveSystemInset(insets, 3); }
+    private int resolveRightInset(WindowInsets insets) { return resolveSystemInset(insets, 2); }
 
-    private int resolveRightInset(WindowInsets insets) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Insets systemBarsInsets = insets.getInsets(WindowInsets.Type.systemBars());
-            return systemBarsInsets.right;
-        }
-        return insets.getSystemWindowInsetRight();
-    }
-
-    private void renderCurrentScreenSafely() {
-        initializeFeaturesAndRenderSafely();
-    }
+    private void renderCurrentScreenSafely() { initializeFeaturesAndRenderSafely(); }
 
     private void applyScreen(GboardPatchesSettingsContract.Screen screen) {
         syncSearchChrome();
@@ -3991,65 +3096,45 @@ public final class GboardPatchesSettingsActivity extends Activity
             return;
         }
         searchResults.detach();
-        boolean rootScreen = isShowingRootScreen();
+        boolean rootScreen = isShowingRootScreen(), fullBleed = screen.isFullBleed();
         observeRestartRequiredRows(screen);
         toolbarTitleView.setText(screen.getToolbarTitle());
         applyToolbarActions(screen.getToolbarActions());
-        boolean fullBleed = screen.isFullBleed();
         headerCardView.setVisibility(fullBleed ? View.GONE : View.VISIBLE);
-        contentColumn.setPadding(
-                fullBleed ? 0 : dp(16),
-                0,
-                fullBleed ? 0 : dp(16),
-                fullBleed ? 0 : dp(16));
+        int edgePad = fullBleed ? 0 : dp(16);
+        contentColumn.setPadding(edgePad, 0, edgePad, edgePad);
         applyHeaderChrome(rootScreen, screen.getHeaderBadge());
-        applyLargeTitleText(headerTitleView,
-                TextUtils.isEmpty(screen.getHeaderTitle())
-                        ? screen.getToolbarTitle()
-                        : screen.getHeaderTitle());
+        applyLargeTitleText(headerTitleView, TextUtils.isEmpty(screen.getHeaderTitle()) ? screen.getToolbarTitle() : screen.getHeaderTitle());
         headerSummaryView.setText(screen.getHeaderSummary());
-        headerSummaryView.setVisibility(
-                TextUtils.isEmpty(screen.getHeaderSummary()) ? View.GONE : View.VISIBLE);
+        headerSummaryView.setVisibility(TextUtils.isEmpty(screen.getHeaderSummary()) ? View.GONE : View.VISIBLE);
         applyPanelStyle(screen.getPanelStyle());
         panelContainer.removeAllViews();
+
         List<GboardPatchesSettingsContract.Section> sections = screen.getSections();
-        GboardPatchesSettingsContract.Row masterToggle =
-                rootScreen ? null : findMasterToggle(sections);
-        View masterSwitchCard = masterToggle == null
-                ? null
-                : buildMasterSwitchCard(masterToggle, screen.getToolbarTitle());
+        GboardPatchesSettingsContract.Row masterToggle = rootScreen ? null : findMasterToggle(sections);
+        View masterSwitchCard = masterToggle == null ? null : buildMasterSwitchCard(masterToggle, screen.getToolbarTitle());
         noteRenderedRow(masterToggle, masterSwitchCard);
-        if (masterSwitchCard != null && screen.isMasterToggleFirst()) {
-            panelContainer.addView(masterSwitchCard);
-        }
+        if (masterSwitchCard != null && screen.isMasterToggleFirst()) panelContainer.addView(masterSwitchCard);
         for (GboardPatchesSettingsContract.StatusBlock statusBlock : screen.getStatusBlocks()) {
             panelContainer.addView(createStatusBlockView(statusBlock));
         }
-        if (masterSwitchCard != null && !screen.isMasterToggleFirst()) {
-            panelContainer.addView(masterSwitchCard);
-        }
+        if (masterSwitchCard != null && !screen.isMasterToggleFirst()) panelContainer.addView(masterSwitchCard);
         for (int index = 0; index < sections.size(); index++) {
             GboardPatchesSettingsContract.Section section = sections.get(index);
             if (index == 0 && masterToggle != null) {
-                List<GboardPatchesSettingsContract.Row> rest =
-                        new ArrayList<GboardPatchesSettingsContract.Row>(section.getItems());
+                List<GboardPatchesSettingsContract.Row> rest = new ArrayList<GboardPatchesSettingsContract.Row>(section.getItems());
                 rest.remove(0);
                 if (!rest.isEmpty()) {
-                    String title = section.getTitle();
-                    if (title == null || title.isEmpty()) {
-                        title = text(R.string.gboard_patches_section_settings);
-                    }
-                    panelContainer.addView(createSectionView(
-                            new GboardPatchesSettingsContract.Section(
-                                    title, section.getDescription(), section.getStyle(), rest)));
+                    String title = (section.getTitle() == null || section.getTitle().isEmpty())
+                            ? text(R.string.gboard_patches_section_settings) : section.getTitle();
+                    panelContainer.addView(createSectionView(new GboardPatchesSettingsContract.Section(
+                            title, section.getDescription(), section.getStyle(), rest)));
                 }
             } else {
                 panelContainer.addView(createSectionView(section));
             }
         }
-        if (rootScreen) {
-            panelContainer.addView(buildRootVersionFooter());
-        }
+        if (rootScreen) panelContainer.addView(buildRootVersionFooter());
 
         screenActionContainer.removeAllViews();
         GboardPatchesSettingsContract.CommandRow primaryAction = screen.getPrimaryAction();
@@ -4057,19 +3142,14 @@ public final class GboardPatchesSettingsActivity extends Activity
             screenActionContainer.setVisibility(View.GONE);
             updateScreenActionObstruction();
         } else {
-            TextView primaryActionView = buildPrimaryActionButton(
-                    primaryAction.getTitle(), primaryAction.isEnabled());
+            TextView primaryActionView = buildPrimaryActionButton(primaryAction.getTitle(), primaryAction.isEnabled());
             if (primaryAction.getSummary() != null && !primaryAction.getSummary().isEmpty()) {
-                primaryActionView.setContentDescription(
-                        primaryAction.getTitle() + ". " + primaryAction.getSummary());
+                primaryActionView.setContentDescription(primaryAction.getTitle() + ". " + primaryAction.getSummary());
             }
             primaryActionView.setOnClickListener(view -> {
-                if (!primaryAction.isEnabled()) {
-                    return;
-                }
+                if (!primaryAction.isEnabled()) return;
                 if (primaryAction instanceof GboardPatchesSettingsContract.DangerRow dangerRow) {
-                    showConfirmDialog(dangerRow.getConfirmTitle(),
-                            dangerRow.getConfirmMessage(), dangerRow.getAction());
+                    showConfirmDialog(dangerRow.getConfirmTitle(), dangerRow.getConfirmMessage(), dangerRow.getAction());
                 } else {
                     runSafely("handle primary action", primaryAction.getAction());
                 }
@@ -4084,144 +3164,84 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private void finishScreenApply() {
         int requestedScrollY = consumeRequestedScrollPositionOnNextScreenApply();
-        if (requestedScrollY >= 0) {
-            scrollContentToPositionAfterLayout(requestedScrollY);
-        }
+        if (requestedScrollY >= 0) scrollContentToPositionAfterLayout(requestedScrollY);
         updateToolbarChrome(currentScrollY() > dp(TOOLBAR_SCROLLED_THRESHOLD_DP));
         applySearchHighlight();
     }
 
     private void observeRestartRequiredRows(GboardPatchesSettingsContract.Screen screen) {
-        if (screen == null) {
-            return;
-        }
+        if (screen == null) return;
         String localeTag = currentLocaleTag();
         for (GboardPatchesSettingsContract.Section section : screen.getSections()) {
             for (GboardPatchesSettingsContract.Row row : section.getItems()) {
                 observeRestartRequiredRow(row, localeTag);
                 GboardPatchesSettingsContract.RowDecoration decoration = row.getDecoration();
-                if (decoration != null) {
-                    observeRestartRequiredRow(decoration.getEntryToggle(), localeTag);
-                }
+                if (decoration != null) observeRestartRequiredRow(decoration.getEntryToggle(), localeTag);
             }
         }
     }
 
-    private static void observeRestartRequiredRow(GboardPatchesSettingsContract.Row row,
-            String localeTag) {
-        if (row == null || !row.isRestartRequired()) {
-            return;
+    private static void observeRestartRequiredRow(GboardPatchesSettingsContract.Row row, String localeTag) {
+        if (row != null && row.isRestartRequired()) {
+            GboardRestartPendingChanges.observe(row.getRestartKey(), restartValueOf(row), localeTag);
         }
-        GboardRestartPendingChanges.observe(row.getRestartKey(), restartValueOf(row), localeTag);
     }
 
     static String restartValueOf(GboardPatchesSettingsContract.Row row) {
-        if (row instanceof GboardPatchesSettingsContract.ToggleRow toggleRow) {
-            return Boolean.toString(toggleRow.isChecked());
-        }
-        if (row instanceof GboardPatchesSettingsContract.SwitchRow switchRow) {
-            return Boolean.toString(switchRow.isChecked());
-        }
-        if (row instanceof GboardPatchesSettingsContract.SelectorRow selectorRow) {
-            return selectorRow.getCurrentValue() == null ? "" : selectorRow.getCurrentValue();
-        }
-        if (row instanceof GboardPatchesSettingsContract.SliderRow sliderRow) {
-            return Integer.toString(sliderRow.getValue());
-        }
+        if (row instanceof GboardPatchesSettingsContract.ToggleRow r) return Boolean.toString(r.isChecked());
+        if (row instanceof GboardPatchesSettingsContract.SwitchRow r) return Boolean.toString(r.isChecked());
+        if (row instanceof GboardPatchesSettingsContract.SelectorRow r) return r.getCurrentValue() == null ? "" : r.getCurrentValue();
+        if (row instanceof GboardPatchesSettingsContract.SliderRow r) return Integer.toString(r.getValue());
         return null;
     }
 
     private String currentLocaleTag() {
-        try {
-            return getResources().getConfiguration().getLocales().get(0).toLanguageTag();
-        } catch (Throwable ignored) {
-            return "";
-        }
+        try { return getResources().getConfiguration().getLocales().get(0).toLanguageTag(); }
+        catch (Throwable ignored) { return ""; }
     }
 
-    private static GboardPatchesSettingsContract.Row findMasterToggle(
-            List<GboardPatchesSettingsContract.Section> sections) {
-        if (sections.isEmpty() || sections.get(0).getItems().isEmpty()) {
-            return null;
-        }
+    private static GboardPatchesSettingsContract.Row findMasterToggle(List<GboardPatchesSettingsContract.Section> sections) {
+        if (sections.isEmpty() || sections.get(0).getItems().isEmpty()) return null;
         GboardPatchesSettingsContract.Row row = sections.get(0).getItems().get(0);
-        if (toggleActionOf(row) == null) {
-            return null;
-        }
+        if (toggleActionOf(row) == null) return null;
         Boolean explicit = row.isMasterToggleExplicit();
         return explicit == null || explicit ? row : null;
     }
 
-    private View buildMasterSwitchCard(GboardPatchesSettingsContract.Row rowModel,
-            String screenTitle) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setMinimumHeight(dp(76));
-        card.setPadding(dp(20), dp(16), dp(20), dp(16));
-
+    private View buildMasterSwitchCard(GboardPatchesSettingsContract.Row rowModel, String screenTitle) {
         int onCardColor = palette.onMasterSwitchContainer;
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(palette.masterSwitchContainer);
-        background.setCornerRadius(dp(28));
-        card.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(blendAlpha(onCardColor, 0.10f)), background, null));
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.topMargin = dp(4);
-        cardParams.bottomMargin = dp(14);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL); card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setMinimumHeight(dp(76)); card.setPadding(dp(20), dp(16), dp(20), dp(16));
+        card.setBackground(roundedRipple(palette.masterSwitchContainer, 28, blendAlpha(onCardColor, 0.10f)));
+        LinearLayout.LayoutParams cardParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardParams.topMargin = dp(4); cardParams.bottomMargin = dp(14);
         card.setLayoutParams(cardParams);
 
-        LinearLayout textColumn = new LinearLayout(this);
-        textColumn.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout textColumn = vCol();
+        LinearLayout.LayoutParams textParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         textParams.gravity = Gravity.CENTER_VERTICAL;
-        textColumn.setLayoutParams(textParams);
-        textColumn.setPadding(0, 0, dp(16), 0);
+        textColumn.setLayoutParams(textParams); textColumn.setPadding(0, 0, dp(16), 0);
 
-        TextView titleView = new TextView(this);
         String title = rowModel.getTitle() == null ? "" : rowModel.getTitle().toString();
         String screenName = screenTitle == null ? "" : screenTitle;
-        if (title.equals("啟用") || title.equals("启用")) {
-            title = "使用" + screenName;
-        } else if (title.startsWith("啟用") || title.startsWith("启用")) {
-            title = "使用" + title.substring(2);
-        } else if (title.equalsIgnoreCase("Enable") || title.equalsIgnoreCase("Enabled")) {
-            title = "Use " + screenName;
-        } else if (title.startsWith("Enable ")) {
-            title = "Use " + title.substring(7);
-        }
-        titleView.setText(title);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-        titleView.setTypeface(mediumTypeface());
-        titleView.setTextColor(onCardColor);
-        textColumn.addView(titleView);
+        if (title.equals("啟用") || title.equals("启用")) title = "使用" + screenName;
+        else if (title.startsWith("啟用") || title.startsWith("启用")) title = "使用" + title.substring(2);
+        else if (title.equalsIgnoreCase("Enable") || title.equalsIgnoreCase("Enabled")) title = "Use " + screenName;
+        else if (title.startsWith("Enable ")) title = "Use " + title.substring(7);
+        textColumn.addView(tv(title, onCardColor, 18f, mediumTypeface()));
 
         if (!TextUtils.isEmpty(rowModel.getSummary())) {
-            TextView summaryView = new TextView(this);
-            summaryView.setText(rowModel.getSummary());
-            summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-            summaryView.setTextColor(blendAlpha(onCardColor, 0.80f));
-            LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            TextView summaryView = tv(rowModel.getSummary(), blendAlpha(onCardColor, 0.80f), 14f, null);
+            LinearLayout.LayoutParams summaryParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             summaryParams.topMargin = dp(2);
             textColumn.addView(summaryView, summaryParams);
         }
         View previewButton = buildPreviewButton(rowModel);
         if (previewButton instanceof LinearLayout previewPill) {
-            GradientDrawable pillBackground = new GradientDrawable();
-            pillBackground.setColor(blendAlpha(onCardColor, 0.12f));
-            pillBackground.setCornerRadius(dp(16));
-            previewPill.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(blendAlpha(onCardColor, 0.12f)),
-                    pillBackground, null));
-            if (previewPill.getChildAt(0) instanceof ImageView iconView) {
-                iconView.setImageTintList(ColorStateList.valueOf(onCardColor));
-            }
-            if (previewPill.getChildAt(1) instanceof TextView labelView) {
-                labelView.setTextColor(onCardColor);
-            }
+            previewPill.setBackground(roundedRipple(blendAlpha(onCardColor, 0.12f), 16, blendAlpha(onCardColor, 0.12f)));
+            if (previewPill.getChildAt(0) instanceof ImageView iconView) iconView.setImageTintList(ColorStateList.valueOf(onCardColor));
+            if (previewPill.getChildAt(1) instanceof TextView labelView) labelView.setTextColor(onCardColor);
             textColumn.addView(previewPill);
         }
         card.addView(textColumn);
@@ -4231,8 +3251,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         switchView.setChecked(isRowChecked(rowModel));
         switchView.setEnabled(rowModel.isEnabled());
         switchView.setAlpha(rowModel.isEnabled() ? 1f : DISABLED_CONTENT_ALPHA);
-        switchView.setFocusable(false);
-        switchView.setClickable(false);
+        switchView.setFocusable(false); switchView.setClickable(false);
         card.addView(switchView);
         card.setOnClickListener(view -> {
             if (rowModel.isEnabled()) {
@@ -4243,385 +3262,207 @@ public final class GboardPatchesSettingsActivity extends Activity
         return card;
     }
 
-    private void applyToolbarActions(
-            List<GboardPatchesSettingsContract.ToolbarAction> actions) {
-        if (toolbarActionsView == null) {
-            return;
-        }
+    private void applyToolbarActions(List<GboardPatchesSettingsContract.ToolbarAction> actions) {
+        if (toolbarActionsView == null) return;
         toolbarActionsView.removeAllViews();
-        if (actions == null) {
-            return;
-        }
-        for (GboardPatchesSettingsContract.ToolbarAction action : actions) {
-            if (action != null) {
-                toolbarActionsView.addView(buildToolbarActionButton(action));
-            }
+        if (actions != null) for (GboardPatchesSettingsContract.ToolbarAction action : actions) {
+            if (action != null) toolbarActionsView.addView(buildToolbarActionButton(action));
         }
     }
 
     private View buildToolbarActionButton(GboardPatchesSettingsContract.ToolbarAction action) {
         View button = new View(this) {
             private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
             {
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeCap(Paint.Cap.ROUND);
-                paint.setStrokeJoin(Paint.Join.ROUND);
-                paint.setStrokeWidth(getResources().getDisplayMetrics().density * 1.8f);
+                paint.setStyle(Paint.Style.STROKE); paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setStrokeJoin(Paint.Join.ROUND); paint.setStrokeWidth(getResources().getDisplayMetrics().density * 1.8f);
             }
-
-            @Override
-            protected void onDraw(Canvas canvas) {
+            @Override protected void onDraw(Canvas canvas) {
                 super.onDraw(canvas);
-                if (action.getIcon() != GboardPatchesSettingsContract.ToolbarIcon.DELETE) {
-                    return;
-                }
-                float density = getResources().getDisplayMetrics().density;
-                float left = (getWidth() - density * 24f) / 2f;
-                float top = (getHeight() - density * 24f) / 2f;
+                if (action.getIcon() != GboardPatchesSettingsContract.ToolbarIcon.DELETE) return;
+                float d = getResources().getDisplayMetrics().density, l = (getWidth() - d * 24f) / 2f, t = (getHeight() - d * 24f) / 2f;
                 paint.setColor(palette.textPrimary);
-                canvas.drawLine(left + 5f * density, top + 6f * density,
-                        left + 19f * density, top + 6f * density, paint);
-                canvas.drawLine(left + 9f * density, top + 3.5f * density,
-                        left + 15f * density, top + 3.5f * density, paint);
-                canvas.drawRoundRect(left + 7f * density, top + 8f * density,
-                        left + 17f * density, top + 21f * density,
-                        1.5f * density, 1.5f * density, paint);
-                canvas.drawLine(left + 10f * density, top + 11f * density,
-                        left + 10f * density, top + 18f * density, paint);
-                canvas.drawLine(left + 14f * density, top + 11f * density,
-                        left + 14f * density, top + 18f * density, paint);
+                canvas.drawLine(l + 5f * d, t + 6f * d, l + 19f * d, t + 6f * d, paint);
+                canvas.drawLine(l + 9f * d, t + 3.5f * d, l + 15f * d, t + 3.5f * d, paint);
+                canvas.drawRoundRect(l + 7f * d, t + 8f * d, l + 17f * d, t + 21f * d, 1.5f * d, 1.5f * d, paint);
+                canvas.drawLine(l + 10f * d, t + 11f * d, l + 10f * d, t + 18f * d, paint);
+                canvas.drawLine(l + 14f * d, t + 11f * d, l + 14f * d, t + 18f * d, paint);
             }
         };
         button.setContentDescription(action.getContentDescription());
-        button.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        button.setLayoutParams(lp(dp(48), dp(48)));
         button.setBackground(buildRippleDrawable(dp(24)));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            button.setTooltipText(action.getContentDescription());
-        }
-        button.setOnClickListener(view -> runSafely(
-                "handle toolbar action", action.getAction()));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) button.setTooltipText(action.getContentDescription());
+        button.setOnClickListener(view -> runSafely("handle toolbar action", action.getAction()));
         return button;
     }
 
     private void applyPanelStyle(GboardPatchesSettingsContract.PanelStyle panelStyle) {
-        if (panelContainer == null) {
-            return;
-        }
-        panelContainer.setBackground(null);
-        panelContainer.setPadding(0, 0, 0, 0);
+        if (panelContainer == null) return;
+        panelContainer.setBackground(null); panelContainer.setPadding(0, 0, 0, 0);
     }
 
     private void openFeaturePath(GboardPatchesSettingsContract.Feature... featurePath) {
-        if (featurePath == null || featurePath.length == 0) {
-            return;
-        }
-        List<GboardPatchesSettingsContract.Feature> sanitizedPath =
-                new ArrayList<GboardPatchesSettingsContract.Feature>();
-        for (GboardPatchesSettingsContract.Feature feature : featurePath) {
-            if (feature != null) {
-                sanitizedPath.add(feature);
-            }
-        }
-        if (sanitizedPath.isEmpty()) {
-            return;
-        }
+        if (featurePath == null || featurePath.length == 0) return;
+        List<GboardPatchesSettingsContract.Feature> sanitizedPath = new ArrayList<GboardPatchesSettingsContract.Feature>();
+        for (GboardPatchesSettingsContract.Feature f : featurePath) if (f != null) sanitizedPath.add(f);
+        if (sanitizedPath.isEmpty()) return;
         scrollState.resetForDirectPath(sanitizedPath.size() - 1);
         requestScrollPositionOnNextScreenApply(0);
-        applyOrchestration(settingsOrchestrator.accept(
-                GboardPatchesSettingsOrchestrator.Event.replacePath(sanitizedPath)));
+        applyOrchestration(settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.replacePath(sanitizedPath)));
     }
 
     private boolean openInitialFeatureFromIntentIfNeeded() {
-        if (initialFeatureFromIntentHandled) {
-            return false;
-        }
+        if (initialFeatureFromIntentHandled) return false;
         initialFeatureFromIntentHandled = true;
-        ArrayList<String> restoredPath = savedNavigationPath;
-        savedNavigationPath = null;
-        if (settingsOrchestrator.snapshot().getCurrent() != null) {
-            return false;
-        }
-        if (restoredPath != null && !restoredPath.isEmpty()
-                && restoreNavigationPath(restoredPath)) {
-            return true;
-        }
+        ArrayList<String> restoredPath = savedNavigationPath; savedNavigationPath = null;
+        if (settingsOrchestrator.snapshot().getCurrent() != null) return false;
+        if (restoredPath != null && !restoredPath.isEmpty() && restoreNavigationPath(restoredPath)) return true;
         Intent intent = getIntent();
-        if (intent == null) {
-            return false;
-        }
-        if (restoreNavigationPathFromIntent(intent)) {
-            return true;
-        }
-        return false;
+        return intent != null && restoreNavigationPathFromIntent(intent);
     }
 
     private boolean restoreNavigationPath(ArrayList<String> pathIds) {
-        List<GboardPatchesSettingsContract.Feature> resolvedPath =
-                GboardPatchesNavigationPath.resolve(this, features, pathIds);
-        if (pathIds == null
-                || pathIds.isEmpty()
-                || resolvedPath.size() != pathIds.size()) {
-            return false;
-        }
+        List<GboardPatchesSettingsContract.Feature> resolvedPath = GboardPatchesNavigationPath.resolve(this, features, pathIds);
+        if (pathIds == null || pathIds.isEmpty() || resolvedPath.size() != pathIds.size()) return false;
         runOnUiThread(() -> {
-            if (settingsOrchestrator.snapshot().getCurrent() != null) {
-                return;
-            }
+            if (settingsOrchestrator.snapshot().getCurrent() != null) return;
             scrollState.resetForDirectPath(resolvedPath.size() - 1);
             requestScrollPositionOnNextScreenApply(0);
-            applyOrchestration(settingsOrchestrator.accept(
-                    GboardPatchesSettingsOrchestrator.Event.replacePath(resolvedPath)));
+            applyOrchestration(settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.replacePath(resolvedPath)));
         });
         return true;
     }
 
     private boolean restoreNavigationPathFromIntent(Intent intent) {
-        if (!intent.hasExtra(EXTRA_NAVIGATION_PATH)) {
-            return false;
-        }
+        if (!intent.hasExtra(EXTRA_NAVIGATION_PATH)) return false;
         ArrayList<String> pathIds = intent.getStringArrayListExtra(EXTRA_NAVIGATION_PATH);
         intent.removeExtra(EXTRA_NAVIGATION_PATH);
-        List<GboardPatchesSettingsContract.Feature> resolvedPath =
-                GboardPatchesNavigationPath.resolve(this, features, pathIds);
-        if (pathIds == null
-                || pathIds.isEmpty()
-                || resolvedPath.size() != pathIds.size()) {
-            return false;
-        }
+        List<GboardPatchesSettingsContract.Feature> resolvedPath = GboardPatchesNavigationPath.resolve(this, features, pathIds);
+        if (pathIds == null || pathIds.isEmpty() || resolvedPath.size() != pathIds.size()) return false;
         runOnUiThread(() -> {
             scrollState.resetForDirectPath(resolvedPath.size() - 1);
             requestScrollPositionOnNextScreenApply(0);
-            applyOrchestration(settingsOrchestrator.accept(
-                    GboardPatchesSettingsOrchestrator.Event.replacePath(resolvedPath)));
+            applyOrchestration(settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.replacePath(resolvedPath)));
         });
         return true;
     }
 
-    private int currentScrollY() {
-        return contentScrollView == null ? 0 : contentScrollView.getScrollY();
-    }
-
-    private void requestScrollPositionOnNextScreenApply(int scrollY) {
-        requestedScrollYOnNextScreenApply = Math.max(0, scrollY);
-    }
-
+    private int currentScrollY() { return contentScrollView == null ? 0 : contentScrollView.getScrollY(); }
+    private void requestScrollPositionOnNextScreenApply(int scrollY) { requestedScrollYOnNextScreenApply = Math.max(0, scrollY); }
     private int consumeRequestedScrollPositionOnNextScreenApply() {
-        int requestedScrollY = requestedScrollYOnNextScreenApply;
-        requestedScrollYOnNextScreenApply = NO_SCROLL_POSITION_REQUESTED;
-        return requestedScrollY;
+        int y = requestedScrollYOnNextScreenApply; requestedScrollYOnNextScreenApply = NO_SCROLL_POSITION_REQUESTED; return y;
     }
 
     private void scrollContentToPositionAfterLayout(int scrollY) {
-        if (contentScrollView == null) {
-            return;
-        }
+        if (contentScrollView == null) return;
         int targetScrollY = Math.max(0, scrollY);
         contentScrollView.scrollTo(0, targetScrollY);
-        contentScrollView.post(() -> {
-            if (contentScrollView == null) {
-                return;
-            }
-            contentScrollView.scrollTo(0, targetScrollY);
-        });
+        contentScrollView.post(() -> { if (contentScrollView != null) contentScrollView.scrollTo(0, targetScrollY); });
     }
 
     private void scheduleScreenRefresh(long refreshIntervalMs) {
         cancelScheduledScreenRefresh();
-        if (refreshIntervalMs <= 0L) {
-            return;
-        }
-        screenRefreshHandler.postDelayed(screenRefreshRunnable, refreshIntervalMs);
+        if (refreshIntervalMs > 0L) screenRefreshHandler.postDelayed(screenRefreshRunnable, refreshIntervalMs);
     }
 
-    private void cancelScheduledScreenRefresh() {
-        screenRefreshHandler.removeCallbacks(screenRefreshRunnable);
-    }
+    private void cancelScheduledScreenRefresh() { screenRefreshHandler.removeCallbacks(screenRefreshRunnable); }
 
     private void showFatalFallbackScreen(String reason, Throwable throwable) {
         settingsOrchestrator.accept(GboardPatchesSettingsOrchestrator.Event.fatal());
-        cancelScheduledScreenRefresh();
-        setRestartButtonPending(false);
-        Log.e(TAG, reason, throwable);
+        cancelScheduledScreenRefresh(); setRestartButtonPending(false); Log.e(TAG, reason, throwable);
         detachKeyboardPreviewSafely();
-        if (palette == null) {
-            palette = Palette.forConfiguration(getResources().getConfiguration());
-        }
-        toolbarView = null;
-        toolbarTitleView = null;
-        toolbarActionsView = null;
-        restartButton = null;
-        restartBadgeView = null;
-        headerCardView = null;
-        headerTitleView = null;
-        headerSummaryView = null;
-        panelContainer = null;
-        contentScrollView = null;
-        contentColumn = null;
-        screenActionContainer = null;
+        if (palette == null) palette = Palette.forConfiguration(getResources().getConfiguration());
+        toolbarView = null; toolbarTitleView = null; toolbarActionsView = null; restartButton = null; restartBadgeView = null;
+        headerCardView = null; headerTitleView = null; headerSummaryView = null;
+        panelContainer = null; contentScrollView = null; contentColumn = null; screenActionContainer = null;
         setContentView(buildFatalFallbackView());
     }
 
     private View buildFatalFallbackView() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
-        root.setBackgroundColor(palette.windowBackground);
-        int padding = dp(24);
-        root.setPadding(padding, padding, padding, padding);
-        root.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout root = vCol();
+        root.setGravity(Gravity.CENTER); root.setBackgroundColor(palette.windowBackground);
+        int padding = dp(24); root.setPadding(padding, padding, padding, padding);
+        root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        TextView titleView = new TextView(this);
-        titleView.setText(text(R.string.gboard_patches_fatal_fallback_title));
-        titleView.setTextColor(palette.textPrimary);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView titleView = tv(text(R.string.gboard_patches_fatal_fallback_title), palette.textPrimary, 22f, Typeface.DEFAULT_BOLD);
         titleView.setGravity(Gravity.CENTER_HORIZONTAL);
-
-        TextView summaryView = new TextView(this);
-        summaryView.setText(text(R.string.gboard_patches_fatal_fallback_summary));
-        summaryView.setTextColor(palette.textSecondary);
-        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        summaryView.setGravity(Gravity.CENTER_HORIZONTAL);
-        summaryView.setLineSpacing(0f, 1.15f);
-        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+        TextView summaryView = tv(text(R.string.gboard_patches_fatal_fallback_summary), palette.textSecondary, 14f, null);
+        summaryView.setGravity(Gravity.CENTER_HORIZONTAL); summaryView.setLineSpacing(0f, 1.15f);
+        LinearLayout.LayoutParams summaryParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         summaryParams.topMargin = dp(12);
-
-        root.addView(titleView);
-        root.addView(summaryView, summaryParams);
+        root.addView(titleView); root.addView(summaryView, summaryParams);
         return root;
     }
 
     private void detachKeyboardPreviewSafely() {
-        GboardKeyboardPreviewController controller = keyboardPreviewController;
-        keyboardPreviewController = null;
+        GboardKeyboardPreviewController controller = keyboardPreviewController; keyboardPreviewController = null;
         if (controller == null) return;
-        try {
-            controller.detach();
-        } catch (Throwable throwable) {
-            try {
-                Log.w(TAG, "Failed to detach keyboard preview", throwable);
-            } catch (Throwable ignored) {
-                // Activity teardown must continue even if diagnostics fail.
-            }
-        }
+        try { controller.detach(); } catch (Throwable throwable) { try { Log.w(TAG, "Failed to detach keyboard preview", throwable); } catch (Throwable ignored) {} }
     }
 
     private GboardPatchesSettingsContract.Screen buildRootScreen() {
-        return createRootScreen(
-                featureHost(),
-                features,
-                BuildConfig.PATCH_AUTHOR,
-                BuildConfig.PATCH_VERSION,
-                () -> openExternalUrl(ABOUT_AUTHOR_URL),
-                () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL));
+        return createRootScreen(featureHost(), features, BuildConfig.PATCH_AUTHOR, BuildConfig.PATCH_VERSION,
+                () -> openExternalUrl(ABOUT_AUTHOR_URL), () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL));
     }
 
     static GboardPatchesSettingsContract.Screen createRootScreen(
-            GboardPatchesSettingsContract.FeatureHost host,
-            List<? extends GboardPatchesSettingsContract.Feature> rootFeatures,
-            String aboutAuthor,
-            String patchVersion,
-            Runnable authorAction,
-            Runnable patchRepositoryAction) {
-        List<GboardPatchesSettingsContract.Row> keyboardRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
-        List<GboardPatchesSettingsContract.Row> voiceRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
-        List<GboardPatchesSettingsContract.Row> clipboardRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
-        List<GboardPatchesSettingsContract.Row> systemRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
+            GboardPatchesSettingsContract.FeatureHost host, List<? extends GboardPatchesSettingsContract.Feature> rootFeatures,
+            String aboutAuthor, String patchVersion, Runnable authorAction, Runnable patchRepositoryAction) {
+        List<GboardPatchesSettingsContract.Row> keyboardRows = new ArrayList<GboardPatchesSettingsContract.Row>();
+        List<GboardPatchesSettingsContract.Row> voiceRows = new ArrayList<GboardPatchesSettingsContract.Row>();
+        List<GboardPatchesSettingsContract.Row> clipboardRows = new ArrayList<GboardPatchesSettingsContract.Row>();
+        List<GboardPatchesSettingsContract.Row> systemRows = new ArrayList<GboardPatchesSettingsContract.Row>();
         Context context = host == null ? null : host.getContext();
         for (GboardPatchesSettingsContract.Feature feature : rootFeatures) {
             String entryBadge = null;
             if (!feature.showRootEntryToggle() && context != null) {
-                try {
-                    entryBadge = feature.getEntryBadge(context);
-                } catch (Throwable ignored) {
-                    entryBadge = null;
-                }
+                try { entryBadge = feature.getEntryBadge(context); } catch (Throwable ignored) {}
             }
-            GboardPatchesSettingsContract.NavigationRow navigationRow =
-                    new GboardPatchesSettingsContract.NavigationRow(
-                            feature.getEntryTitle(),
-                            feature.getEntrySummary(),
-                            entryBadge,
-                            true,
-                            () -> feature.openRootEntry(host));
-            GboardPatchesSettingsContract.RowDecoration decoration = null;
-            if (feature.getEntryIcon() != GboardPatchesIcons.NONE) {
-                decoration = new GboardPatchesSettingsContract.RowDecoration()
-                        .leadingIcon(feature.getEntryIcon(), feature.getEntryTone());
-            }
+            GboardPatchesSettingsContract.NavigationRow navigationRow = new GboardPatchesSettingsContract.NavigationRow(
+                    feature.getEntryTitle(), feature.getEntrySummary(), entryBadge, true, () -> feature.openRootEntry(host));
+            GboardPatchesSettingsContract.RowDecoration decoration = feature.getEntryIcon() != GboardPatchesIcons.NONE
+                    ? new GboardPatchesSettingsContract.RowDecoration().leadingIcon(feature.getEntryIcon(), feature.getEntryTone()) : null;
             if (feature.showRootEntryToggle()) {
                 GboardFeatureEntryState state = GboardFeatureEntryState.inspect(feature, host);
                 if (state.getMasterToggle() != null) {
-                    if (decoration == null) {
-                        decoration = new GboardPatchesSettingsContract.RowDecoration();
-                    }
+                    if (decoration == null) decoration = new GboardPatchesSettingsContract.RowDecoration();
                     decoration.entryToggle(state.getMasterToggle());
                 }
             }
-            if (decoration != null) {
-                navigationRow.setDecoration(decoration);
-            }
+            if (decoration != null) navigationRow.setDecoration(decoration);
             String sectionKey = feature.getRootSectionKey();
-            if (GboardPatchesSettingsContract.ROOT_SECTION_VOICE_INPUT.equals(sectionKey)) {
-                voiceRows.add(navigationRow);
-            } else if (GboardPatchesSettingsContract.ROOT_SECTION_CLIPBOARD_SHARING.equals(sectionKey)) {
-                clipboardRows.add(navigationRow);
-            } else if (GboardPatchesSettingsContract.ROOT_SECTION_SYSTEM.equals(sectionKey)) {
-                systemRows.add(navigationRow);
-            } else {
-                keyboardRows.add(navigationRow);
-            }
+            if (GboardPatchesSettingsContract.ROOT_SECTION_VOICE_INPUT.equals(sectionKey)) voiceRows.add(navigationRow);
+            else if (GboardPatchesSettingsContract.ROOT_SECTION_CLIPBOARD_SHARING.equals(sectionKey)) clipboardRows.add(navigationRow);
+            else if (GboardPatchesSettingsContract.ROOT_SECTION_SYSTEM.equals(sectionKey)) systemRows.add(navigationRow);
+            else keyboardRows.add(navigationRow);
         }
-        List<GboardPatchesSettingsContract.Row> systemAndPreferenceRows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
+        List<GboardPatchesSettingsContract.Row> systemAndPreferenceRows = new ArrayList<GboardPatchesSettingsContract.Row>();
         systemAndPreferenceRows.add(new GboardPatchesSettingsContract.SelectorRow(
                 GboardSettingsText.get(context, R.string.gboard_patches_language_title),
                 GboardSettingsText.get(context, R.string.gboard_patches_language_summary),
-                currentLanguageLabel(context),
-                true,
-                () -> showLanguageDialog(host))
-                .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
-                        .leadingIcon(GboardPatchesIcons.TRANSLATE, "slate")));
+                currentLanguageLabel(context), true, () -> showLanguageDialog(host))
+                .setDecoration(new GboardPatchesSettingsContract.RowDecoration().leadingIcon(GboardPatchesIcons.TRANSLATE, "slate")));
         systemAndPreferenceRows.addAll(systemRows);
 
-        List<GboardPatchesSettingsContract.Section> sections =
-                new ArrayList<GboardPatchesSettingsContract.Section>();
-        if (!voiceRows.isEmpty()) {
-            sections.add(new GboardPatchesSettingsContract.Section(
-                    GboardSettingsText.get(context, R.string.gboard_patches_section_voice_input),
-                    voiceRows));
-        }
-        if (!keyboardRows.isEmpty()) {
-            sections.add(new GboardPatchesSettingsContract.Section(
-                    GboardSettingsText.get(context, R.string.gboard_patches_section_keyboard),
-                    keyboardRows));
-        }
-        if (!clipboardRows.isEmpty()) {
-            sections.add(new GboardPatchesSettingsContract.Section(
-                    GboardSettingsText.get(context, R.string.gboard_patches_section_clipboard_sharing),
-                    clipboardRows));
-        }
+        List<GboardPatchesSettingsContract.Section> sections = new ArrayList<GboardPatchesSettingsContract.Section>();
+        addSectionIfNonEmpty(sections, context, R.string.gboard_patches_section_voice_input, voiceRows);
+        addSectionIfNonEmpty(sections, context, R.string.gboard_patches_section_keyboard, keyboardRows);
+        addSectionIfNonEmpty(sections, context, R.string.gboard_patches_section_clipboard_sharing, clipboardRows);
         sections.add(new GboardPatchesSettingsContract.Section(
-                GboardSettingsText.get(context, R.string.gboard_patches_section_system),
-                systemAndPreferenceRows));
+                GboardSettingsText.get(context, R.string.gboard_patches_section_system), systemAndPreferenceRows));
 
         String rootTitle = GboardSettingsText.get(context, R.string.gboard_patches_activity_title);
         return new GboardPatchesSettingsContract.Screen(
-                rootTitle,
-                GboardSettingsText.get(context, R.string.gboard_patches_header_badge),
-                rootTitle,
-                GboardSettingsText.get(context, R.string.gboard_patches_header_summary),
-                Collections.emptyList(),
-                sections);
+                rootTitle, GboardSettingsText.get(context, R.string.gboard_patches_header_badge),
+                rootTitle, GboardSettingsText.get(context, R.string.gboard_patches_header_summary),
+                Collections.emptyList(), sections);
+    }
+
+    private static void addSectionIfNonEmpty(
+            List<GboardPatchesSettingsContract.Section> sections, Context context,
+            int titleResId, List<GboardPatchesSettingsContract.Row> rows) {
+        if (!rows.isEmpty()) sections.add(new GboardPatchesSettingsContract.Section(GboardSettingsText.get(context, titleResId), rows));
     }
 
     private static void showLanguageDialog(GboardPatchesSettingsContract.FeatureHost host) {
@@ -4713,71 +3554,15 @@ public final class GboardPatchesSettingsActivity extends Activity
                 Collections.emptyList());
     }
 
-    private View createRowView(GboardPatchesSettingsContract.Row row) {
-        if (row instanceof GboardPatchesSettingsContract.CustomViewRow customViewRow) {
-            return customViewRow.getViewFactory().create(featureHost());
+    private static final class StandardRowViews {
+        final LinearLayout row, textColumn;
+        final TextView titleView, summaryView;
+        StandardRowViews(LinearLayout row, LinearLayout textColumn, TextView titleView, TextView summaryView) {
+            this.row = row; this.textColumn = textColumn; this.titleView = titleView; this.summaryView = summaryView;
         }
-        if (row instanceof GboardPatchesSettingsContract.ToggleRow toggleRow) {
-            return createToggleRow(toggleRow);
-        }
-        if (row instanceof GboardPatchesSettingsContract.NavigationRow navigationRow) {
-            return createNavigationRow(navigationRow);
-        }
-        if (row instanceof GboardPatchesSettingsContract.SelectorRow selectorRow) {
-            return createSelectorRow(selectorRow);
-        }
-        if (row instanceof GboardPatchesSettingsContract.SliderRow sliderRow) {
-            return createSliderRow(sliderRow);
-        }
-        if (row instanceof GboardPatchesSettingsContract.DetailRow detailRow) {
-            return createDetailRow(detailRow);
-        }
-        if (row instanceof GboardPatchesSettingsContract.DangerRow dangerRow) {
-            return createDangerRow(dangerRow);
-        }
-        if (row instanceof GboardPatchesSettingsContract.CommandRow commandRow) {
-            return createCommandRow(commandRow);
-        }
-        if (row instanceof GboardPatchesSettingsContract.SwitchRow switchRow) {
-            GboardPatchesSettingsContract.ToggleRow toggleRow =
-                    new GboardPatchesSettingsContract.ToggleRow(
-                            switchRow.getTitle(),
-                            switchRow.getSummary(),
-                            switchRow.isEnabled(),
-                            switchRow.isChecked(),
-                            switchRow.getToggleAction(),
-                            switchRow.getPreviewSpec());
-            toggleRow.setDecoration(switchRow.getDecoration());
-            return createToggleRow(toggleRow);
-        }
-        if (row instanceof GboardPatchesSettingsContract.ActionRow actionRow) {
-            if (actionRow.shouldShowChevron()) {
-                return createNavigationRow(new GboardPatchesSettingsContract.NavigationRow(
-                        actionRow.getTitle(),
-                        actionRow.getSummary(),
-                        null,
-                        actionRow.isEnabled(),
-                        actionRow.getAction(),
-                        actionRow.getPreviewSpec()));
-            }
-            return createCommandRow(new GboardPatchesSettingsContract.CommandRow(
-                    actionRow.getTitle(),
-                    actionRow.getSummary(),
-                    actionRow.isEnabled(),
-                    actionRow.getAction(),
-                    actionRow.getPreviewSpec()));
-        }
-        if (row instanceof GboardPatchesSettingsContract.InfoRow infoRow) {
-            return createDetailRow(new GboardPatchesSettingsContract.DetailRow(
-                    infoRow.getTitle(),
-                    infoRow.getSummary(),
-                    infoRow.isEnabled(),
-                    isLikelyMonospace(infoRow.getSummary())));
-        }
-        throw new IllegalArgumentException("Unsupported row type: " + row.getClass().getName());
     }
 
-    private View createToggleRow(GboardPatchesSettingsContract.ToggleRow rowModel) {
+    private StandardRowViews buildStandardRow(GboardPatchesSettingsContract.Row rowModel, boolean includePreview) {
         LinearLayout row = buildBaseRow();
         addLeadingIcon(row, rowModel);
         LinearLayout textColumn = buildRowTextColumn(true);
@@ -4785,23 +3570,52 @@ public final class GboardPatchesSettingsActivity extends Activity
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
         textColumn.addView(titleView);
         textColumn.addView(summaryView);
-        addPreviewBelowSummary(textColumn, rowModel);
+        if (includePreview) addPreviewBelowSummary(textColumn, rowModel);
         row.addView(textColumn);
+        return new StandardRowViews(row, textColumn, titleView, summaryView);
+    }
 
+    private View createRowView(GboardPatchesSettingsContract.Row row) {
+        if (row instanceof GboardPatchesSettingsContract.CustomViewRow r) return r.getViewFactory().create(featureHost());
+        if (row instanceof GboardPatchesSettingsContract.ToggleRow r) return createToggleRow(r);
+        if (row instanceof GboardPatchesSettingsContract.NavigationRow r) return createNavigationRow(r);
+        if (row instanceof GboardPatchesSettingsContract.SelectorRow r) return createSelectorRow(r);
+        if (row instanceof GboardPatchesSettingsContract.SliderRow r) return createSliderRow(r);
+        if (row instanceof GboardPatchesSettingsContract.DetailRow r) return createDetailRow(r);
+        if (row instanceof GboardPatchesSettingsContract.DangerRow r) return createDangerRow(r);
+        if (row instanceof GboardPatchesSettingsContract.CommandRow r) return createCommandRow(r);
+        if (row instanceof GboardPatchesSettingsContract.SwitchRow r) {
+            GboardPatchesSettingsContract.ToggleRow toggleRow = new GboardPatchesSettingsContract.ToggleRow(
+                    r.getTitle(), r.getSummary(), r.isEnabled(), r.isChecked(), r.getToggleAction(), r.getPreviewSpec());
+            toggleRow.setDecoration(r.getDecoration());
+            return createToggleRow(toggleRow);
+        }
+        if (row instanceof GboardPatchesSettingsContract.ActionRow r) {
+            return r.shouldShowChevron()
+                    ? createNavigationRow(new GboardPatchesSettingsContract.NavigationRow(
+                            r.getTitle(), r.getSummary(), null, r.isEnabled(), r.getAction(), r.getPreviewSpec()))
+                    : createCommandRow(new GboardPatchesSettingsContract.CommandRow(
+                            r.getTitle(), r.getSummary(), r.isEnabled(), r.getAction(), r.getPreviewSpec()));
+        }
+        if (row instanceof GboardPatchesSettingsContract.InfoRow r) {
+            return createDetailRow(new GboardPatchesSettingsContract.DetailRow(
+                    r.getTitle(), r.getSummary(), r.isEnabled(), isLikelyMonospace(r.getSummary())));
+        }
+        throw new IllegalArgumentException("Unsupported row type: " + row.getClass().getName());
+    }
+
+    private View createToggleRow(GboardPatchesSettingsContract.ToggleRow rowModel) {
+        StandardRowViews views = buildStandardRow(rowModel, true);
         Switch switchView = new Switch(this);
         switchView.setShowText(false);
         applyMaterialSwitchStyle(switchView);
         switchView.setChecked(rowModel.isChecked());
         switchView.setOnCheckedChangeListener((buttonView, isChecked) ->
                 runToggleInBackground(rowModel, isChecked, "toggle switch row"));
-        row.addView(switchView, trailingLayoutParams(0));
-        bindSwitchRowState(row, titleView, summaryView, switchView, rowModel.isEnabled());
-        row.setOnClickListener(view -> {
-            if (row.isEnabled()) {
-                runSafely("toggle switch row", switchView::toggle);
-            }
-        });
-        return row;
+        views.row.addView(switchView, trailingLayoutParams(0));
+        bindSwitchRowState(views.row, views.titleView, views.summaryView, switchView, rowModel.isEnabled());
+        views.row.setOnClickListener(view -> { if (views.row.isEnabled()) runSafely("toggle switch row", switchView::toggle); });
+        return views.row;
     }
 
     private View createNavigationRow(GboardPatchesSettingsContract.NavigationRow rowModel) {
@@ -4809,35 +3623,18 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (decoration != null && decoration.getEntryToggle() != null) {
             return createSplitNavigationRow(rowModel, decoration.getEntryToggle());
         }
-        LinearLayout row = buildBaseRow();
-        addLeadingIcon(row, rowModel);
-        LinearLayout textColumn = buildRowTextColumn(true);
-        TextView titleView = buildRowTitle(rowModel.getTitle());
-        TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
-        textColumn.addView(summaryView);
-        addPreviewBelowSummary(textColumn, rowModel);
-        row.addView(textColumn);
+        StandardRowViews views = buildStandardRow(rowModel, true);
         TextView valueView = null;
         if (rowModel.getTrailingText() != null && !rowModel.getTrailingText().isEmpty()) {
             valueView = buildTrailingBadge(rowModel.getTrailingText());
-            row.addView(valueView, trailingLayoutParams(dp(10)));
+            views.row.addView(valueView, trailingLayoutParams(dp(10)));
         }
-        ImageView chevronView = null;
-        if (rowModel.shouldShowChevron()) {
-            chevronView = buildChevronView();
-            row.addView(chevronView);
-        }
-        bindActionRowState(row, titleView, summaryView, chevronView, rowModel.isEnabled());
-        if (valueView != null) {
-            valueView.setAlpha(rowModel.isEnabled() ? 1f : DISABLED_CONTENT_ALPHA);
-        }
-        row.setOnClickListener(view -> {
-            if (row.isEnabled()) {
-                runSafely("handle navigation row", rowModel.getAction());
-            }
-        });
-        return row;
+        ImageView chevronView = rowModel.shouldShowChevron() ? buildChevronView() : null;
+        if (chevronView != null) views.row.addView(chevronView);
+        bindActionRowState(views.row, views.titleView, views.summaryView, chevronView, rowModel.isEnabled());
+        if (valueView != null) valueView.setAlpha(rowModel.isEnabled() ? 1f : DISABLED_CONTENT_ALPHA);
+        views.row.setOnClickListener(view -> { if (views.row.isEnabled()) runSafely("handle navigation row", rowModel.getAction()); });
+        return views.row;
     }
 
     private View createSplitNavigationRow(GboardPatchesSettingsContract.NavigationRow rowModel,
@@ -4846,64 +3643,45 @@ public final class GboardPatchesSettingsActivity extends Activity
         row.setPadding(0, 0, 0, 0);
 
         LinearLayout navigationPart = new LinearLayout(this);
-        navigationPart.setOrientation(LinearLayout.HORIZONTAL);
-        navigationPart.setGravity(Gravity.CENTER_VERTICAL);
-        navigationPart.setPadding(dp(16), dp(16), 0, dp(16));
-        navigationPart.setMinimumHeight(dp(72));
-        navigationPart.setClickable(true);
-        navigationPart.setFocusable(true);
+        navigationPart.setOrientation(LinearLayout.HORIZONTAL); navigationPart.setGravity(Gravity.CENTER_VERTICAL);
+        navigationPart.setPadding(dp(16), dp(16), 0, dp(16)); navigationPart.setMinimumHeight(dp(72));
+        navigationPart.setClickable(true); navigationPart.setFocusable(true);
         navigationPart.setBackground(buildRippleDrawable(0));
-        LinearLayout.LayoutParams navigationParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        navigationParams.gravity = Gravity.CENTER_VERTICAL;
-        navigationPart.setLayoutParams(navigationParams);
+        LinearLayout.LayoutParams navParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        navParams.gravity = Gravity.CENTER_VERTICAL;
+        navigationPart.setLayoutParams(navParams);
         addLeadingIcon(navigationPart, rowModel);
         LinearLayout textColumn = buildRowTextColumn(true);
-        TextView titleView = buildRowTitle(rowModel.getTitle());
-        TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
-        textColumn.addView(summaryView);
+        textColumn.addView(buildRowTitle(rowModel.getTitle()));
+        textColumn.addView(buildRowSummary(rowModel.getSummary(), false));
         navigationPart.addView(textColumn);
-        navigationPart.setOnClickListener(view -> {
-            if (rowModel.isEnabled()) {
-                runSafely("navigate to feature", rowModel.getAction());
-            }
-        });
+        navigationPart.setOnClickListener(view -> { if (rowModel.isEnabled()) runSafely("navigate to feature", rowModel.getAction()); });
         row.addView(navigationPart);
 
         View divider = new View(this);
         divider.setBackgroundColor(blendAlpha(palette.textSecondary, 0.3f));
-        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(dp(1), dp(36));
-        dividerParams.gravity = Gravity.CENTER_VERTICAL;
+        LinearLayout.LayoutParams dividerParams = lp(dp(1), dp(36)); dividerParams.gravity = Gravity.CENTER_VERTICAL;
         row.addView(divider, dividerParams);
 
         LinearLayout switchPart = new LinearLayout(this);
-        switchPart.setOrientation(LinearLayout.HORIZONTAL);
-        switchPart.setGravity(Gravity.CENTER);
-        switchPart.setPadding(dp(14), 0, dp(16), 0);
-        switchPart.setMinimumHeight(dp(72));
-        switchPart.setClickable(true);
-        switchPart.setFocusable(true);
-        switchPart.setBackground(buildRippleDrawable(0));
-        switchPart.setContentDescription(entryToggle.getTitle());
-        LinearLayout.LayoutParams switchParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        switchPart.setOrientation(LinearLayout.HORIZONTAL); switchPart.setGravity(Gravity.CENTER);
+        switchPart.setPadding(dp(14), 0, dp(16), 0); switchPart.setMinimumHeight(dp(72));
+        switchPart.setClickable(true); switchPart.setFocusable(true);
+        switchPart.setBackground(buildRippleDrawable(0)); switchPart.setContentDescription(entryToggle.getTitle());
+        LinearLayout.LayoutParams switchParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         switchParams.gravity = Gravity.CENTER_VERTICAL;
         switchPart.setLayoutParams(switchParams);
 
         Switch switchView = new Switch(this);
         applyMaterialSwitchStyle(switchView);
-        switchView.setChecked(entryToggle.isChecked());
-        switchView.setEnabled(entryToggle.isEnabled());
+        switchView.setChecked(entryToggle.isChecked()); switchView.setEnabled(entryToggle.isEnabled());
         switchView.setAlpha(entryToggle.isEnabled() ? 1f : DISABLED_CONTENT_ALPHA);
-        switchView.setFocusable(false);
-        switchView.setClickable(false);
+        switchView.setFocusable(false); switchView.setClickable(false);
         switchPart.addView(switchView);
         switchPart.setOnClickListener(view -> {
             if (entryToggle.isEnabled()) {
                 switchView.toggle();
-                runToggleInBackground(entryToggle, switchView.isChecked(),
-                        "toggle feature entry switch");
+                runToggleInBackground(entryToggle, switchView.isChecked(), "toggle feature entry switch");
             }
         });
         row.addView(switchPart);
@@ -4911,73 +3689,41 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private View createSelectorRow(GboardPatchesSettingsContract.SelectorRow rowModel) {
-        LinearLayout row = buildBaseRow();
-        addLeadingIcon(row, rowModel);
-        LinearLayout textColumn = buildRowTextColumn(true);
-        TextView titleView = buildRowTitle(rowModel.getTitle());
-        TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
-        textColumn.addView(summaryView);
+        StandardRowViews views = buildStandardRow(rowModel, false);
+        LinearLayout textColumn = views.textColumn;
         addPreviewBelowSummary(textColumn, rowModel);
-        row.addView(textColumn);
         TextView valueView = null;
         if (rowModel.getCurrentValue() != null && !rowModel.getCurrentValue().isEmpty()) {
             valueView = buildTrailingValue(rowModel.getCurrentValue());
-            row.addView(valueView, trailingLayoutParams(dp(8)));
+            views.row.addView(valueView, trailingLayoutParams(dp(8)));
         }
         ImageView chevronView = buildChevronView();
-        row.addView(chevronView);
-        bindActionRowState(row, titleView, summaryView, chevronView, rowModel.isEnabled());
-        if (valueView != null) {
-            valueView.setAlpha(rowModel.isEnabled() ? 1f : DISABLED_CONTENT_ALPHA);
-        }
-        row.setOnClickListener(view -> {
-            if (row.isEnabled()) {
-                runSafely("handle selector row", rowModel.getAction());
-            }
-        });
-        return row;
+        views.row.addView(chevronView);
+        bindActionRowState(views.row, views.titleView, views.summaryView, chevronView, rowModel.isEnabled());
+        if (valueView != null) valueView.setAlpha(rowModel.isEnabled() ? 1f : DISABLED_CONTENT_ALPHA);
+        views.row.setOnClickListener(view -> { if (views.row.isEnabled()) runSafely("handle selector row", rowModel.getAction()); });
+        return views.row;
     }
 
     private View createSliderRow(GboardPatchesSettingsContract.SliderRow rowModel) {
         GboardPatchesSliderRowView.Colors sliderColors = new GboardPatchesSliderRowView.Colors(
-                palette.surface,
-                palette.textPrimary,
-                palette.textSecondary,
-                palette.textTertiary,
-                palette.accent,
-                palette.onAccent,
-                palette.accentContainer,
-                palette.onAccentContainer,
-                palette.pressedOverlay);
-        LinearLayout row = GboardPatchesSliderRowView.create(
-                this,
-                rowModel,
-                sliderColors,
-                committedValue -> {
-                    boolean restartRequired = rowModel.isRestartRequired();
-                    String localeTag = restartRequired ? currentLocaleTag() : "";
+                palette.surface, palette.textPrimary, palette.textSecondary, palette.textTertiary,
+                palette.accent, palette.onAccent, palette.accentContainer, palette.onAccentContainer, palette.pressedOverlay);
+        LinearLayout row = GboardPatchesSliderRowView.create(this, rowModel, sliderColors, committedValue -> {
+            boolean restartRequired = rowModel.isRestartRequired();
+            String localeTag = restartRequired ? currentLocaleTag() : "";
+            try {
+                backgroundStateExecutor.execute(() -> {
                     try {
-                        backgroundStateExecutor.execute(() -> {
-                            try {
-                                if (rowModel.getChangeAction() != null) {
-                                    rowModel.getChangeAction().accept(committedValue);
-                                }
-                                if (restartRequired) {
-                                    GboardRestartPendingChanges.observe(
-                                            rowModel.getRestartKey(),
-                                            Integer.toString(committedValue),
-                                            localeTag);
-                                    postToDecorView(this::renderCurrentScreenSafely);
-                                }
-                            } catch (Throwable throwable) {
-                                Log.w(TAG, "Failed to persist slider row value", throwable);
-                            }
-                        });
-                    } catch (RejectedExecutionException ignored) {
-                        // Activity is already tearing down.
-                    }
+                        if (rowModel.getChangeAction() != null) rowModel.getChangeAction().accept(committedValue);
+                        if (restartRequired) {
+                            GboardRestartPendingChanges.observe(rowModel.getRestartKey(), Integer.toString(committedValue), localeTag);
+                            postToDecorView(this::renderCurrentScreenSafely);
+                        }
+                    } catch (Throwable throwable) { Log.w(TAG, "Failed to persist slider row value", throwable); }
                 });
+            } catch (RejectedExecutionException ignored) {}
+        });
         addPreviewBelowSummary(row, rowModel);
         return row;
     }
@@ -4986,8 +3732,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout row = buildDetailRowContainer();
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), rowModel.isMonospace());
-        row.addView(titleView);
-        row.addView(summaryView);
+        row.addView(titleView); row.addView(summaryView);
         titleView.setTextColor(primaryTextColor(rowModel.isEnabled()));
         summaryView.setTextColor(secondaryTextColor(rowModel.isEnabled()));
         row.setEnabled(rowModel.isEnabled());
@@ -4995,33 +3740,16 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private View createCommandRow(GboardPatchesSettingsContract.CommandRow rowModel) {
-        LinearLayout row = buildBaseRow();
-        addLeadingIcon(row, rowModel);
-        LinearLayout textColumn = buildRowTextColumn(true);
-        TextView titleView = buildRowTitle(rowModel.getTitle());
-        TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
-        textColumn.addView(summaryView);
-        addPreviewBelowSummary(textColumn, rowModel);
-        row.addView(textColumn);
-        bindActionRowState(row, titleView, summaryView, null, rowModel.isEnabled());
-        row.setOnClickListener(view -> {
-            if (row.isEnabled()) {
-                runSafely("handle command row", rowModel.getAction());
-            }
-        });
-        return row;
+        StandardRowViews views = buildStandardRow(rowModel, true);
+        bindActionRowState(views.row, views.titleView, views.summaryView, null, rowModel.isEnabled());
+        views.row.setOnClickListener(view -> { if (views.row.isEnabled()) runSafely("handle command row", rowModel.getAction()); });
+        return views.row;
     }
 
     private View createDangerRow(GboardPatchesSettingsContract.DangerRow rowModel) {
         View row = createCommandRow(rowModel);
         row.setOnClickListener(view -> {
-            if (row.isEnabled()) {
-                showConfirmDialog(
-                        rowModel.getConfirmTitle(),
-                        rowModel.getConfirmMessage(),
-                        rowModel.getAction());
-            }
+            if (row.isEnabled()) showConfirmDialog(rowModel.getConfirmTitle(), rowModel.getConfirmMessage(), rowModel.getAction());
         });
         return row;
     }
@@ -5034,47 +3762,26 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private View createSectionView(GboardPatchesSettingsContract.Section section) {
-        if (section.getStyle() == GboardPatchesSettingsContract.SectionStyle.FULL_BLEED) {
-            LinearLayout container = new LinearLayout(this);
-            container.setOrientation(LinearLayout.VERTICAL);
-            container.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-            if (section.getTitle() != null && !section.getTitle().isEmpty()) {
-                container.addView(buildSectionTitle(section.getTitle()));
-            }
-            if (section.getDescription() != null && !section.getDescription().isEmpty()) {
-                container.addView(buildSectionSummary(section.getDescription(), false));
-            }
-            for (GboardPatchesSettingsContract.Row item : section.getItems()) {
-                container.addView(createRowView(item));
-            }
-            return container;
-        }
-        boolean advanced =
-                section.getStyle() == GboardPatchesSettingsContract.SectionStyle.ADVANCED;
-        LinearLayout container = buildSectionColumn();
-        if (section.getTitle() != null && !section.getTitle().isEmpty()) {
-            container.addView(buildSectionTitle(section.getTitle()));
-        }
-        if (section.getDescription() != null && !section.getDescription().isEmpty()) {
-            container.addView(buildSectionSummary(section.getDescription(), false));
-        }
+        boolean fullBleed = section.getStyle() == GboardPatchesSettingsContract.SectionStyle.FULL_BLEED;
+        LinearLayout container = fullBleed ? vCol() : buildSectionColumn();
+        if (fullBleed) container.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (section.getTitle() != null && !section.getTitle().isEmpty()) container.addView(buildSectionTitle(section.getTitle()));
+        if (section.getDescription() != null && !section.getDescription().isEmpty()) container.addView(buildSectionSummary(section.getDescription(), false));
         List<GboardPatchesSettingsContract.Row> items = section.getItems();
-        if (items.isEmpty()) {
+        if (fullBleed) {
+            for (GboardPatchesSettingsContract.Row item : items) container.addView(createRowView(item));
             return container;
         }
+        if (items.isEmpty()) return container;
+        boolean advanced = section.getStyle() == GboardPatchesSettingsContract.SectionStyle.ADVANCED;
         LinearLayout list = buildSegmentList();
         int count = items.size();
         for (int index = 0; index < count; index++) {
             GboardPatchesSettingsContract.Row item = items.get(index);
             View rowView = createRowView(item);
             noteRenderedRow(item, rowView);
-            if (item instanceof GboardPatchesSettingsContract.CustomViewRow) {
-                applySegmentGap(rowView, index);
-            } else {
-                applySegmentPosition(rowView, index, count, advanced);
-            }
+            if (item instanceof GboardPatchesSettingsContract.CustomViewRow) applySegmentGap(rowView, index);
+            else applySegmentPosition(rowView, index, count, advanced);
             if (item instanceof GboardPatchesSettingsContract.SearchRow) applySearchFieldStyle(rowView);
             list.addView(rowView);
         }
@@ -5082,172 +3789,98 @@ public final class GboardPatchesSettingsActivity extends Activity
         return container;
     }
 
-    private void runToggleInBackground(GboardPatchesSettingsContract.Row rowModel,
-            boolean checked, String operationName) {
+    private void runToggleInBackground(GboardPatchesSettingsContract.Row rowModel, boolean checked, String operationName) {
         GboardPatchesSettingsContract.ToggleAction action = toggleActionOf(rowModel);
-        if (action == null) {
-            return;
-        }
+        if (action == null) return;
         try {
             backgroundStateExecutor.execute(() -> {
-                try {
-                    action.accept(checked);
-                } catch (Throwable throwable) {
-                    Log.w(TAG, "Failed to " + operationName, throwable);
-                }
+                try { action.accept(checked); } catch (Throwable throwable) { Log.w(TAG, "Failed to " + operationName, throwable); }
                 postToDecorView(this::renderCurrentScreenSafely);
             });
-        } catch (RejectedExecutionException ignored) {
-        }
+        } catch (RejectedExecutionException ignored) {}
     }
 
-    private static GboardPatchesSettingsContract.ToggleAction toggleActionOf(
-            GboardPatchesSettingsContract.Row row) {
-        if (row instanceof GboardPatchesSettingsContract.ToggleRow toggleRow) {
-            return toggleRow.getToggleAction();
-        }
-        if (row instanceof GboardPatchesSettingsContract.SwitchRow switchRow) {
-            return switchRow.getToggleAction();
-        }
+    private static GboardPatchesSettingsContract.ToggleAction toggleActionOf(GboardPatchesSettingsContract.Row row) {
+        if (row instanceof GboardPatchesSettingsContract.ToggleRow r) return r.getToggleAction();
+        if (row instanceof GboardPatchesSettingsContract.SwitchRow r) return r.getToggleAction();
         return null;
     }
 
     private static boolean isRowChecked(GboardPatchesSettingsContract.Row row) {
-        if (row instanceof GboardPatchesSettingsContract.ToggleRow toggleRow) {
-            return toggleRow.isChecked();
-        }
-        if (row instanceof GboardPatchesSettingsContract.SwitchRow switchRow) {
-            return switchRow.isChecked();
-        }
+        if (row instanceof GboardPatchesSettingsContract.ToggleRow r) return r.isChecked();
+        if (row instanceof GboardPatchesSettingsContract.SwitchRow r) return r.isChecked();
         return false;
     }
 
-    private void bindSwitchRowState(LinearLayout row, TextView titleView, TextView summaryView,
-            Switch switchView, boolean enabled) {
-        row.setEnabled(enabled);
-        row.setClickable(enabled);
-        switchView.setEnabled(enabled);
-        switchView.setAlpha(enabled ? 1f : DISABLED_CONTENT_ALPHA);
-        titleView.setTextColor(primaryTextColor(enabled));
-        summaryView.setTextColor(secondaryTextColor(enabled));
-        row.setAlpha(1f);
+    private void bindSwitchRowState(LinearLayout row, TextView titleView, TextView summaryView, Switch switchView, boolean enabled) {
+        row.setEnabled(enabled); row.setClickable(enabled); row.setAlpha(1f);
+        switchView.setEnabled(enabled); switchView.setAlpha(enabled ? 1f : DISABLED_CONTENT_ALPHA);
+        titleView.setTextColor(primaryTextColor(enabled)); summaryView.setTextColor(secondaryTextColor(enabled));
     }
 
-    private void bindActionRowState(LinearLayout row, TextView titleView, TextView summaryView,
-            View chevronView, boolean enabled) {
-        row.setEnabled(enabled);
-        row.setClickable(enabled);
-        titleView.setTextColor(primaryTextColor(enabled));
-        summaryView.setTextColor(secondaryTextColor(enabled));
-        if (chevronView != null) {
-            chevronView.setAlpha(enabled ? 0.7f : DISABLED_CONTENT_ALPHA);
-        }
-        row.setAlpha(1f);
+    private void bindActionRowState(LinearLayout row, TextView titleView, TextView summaryView, View chevronView, boolean enabled) {
+        row.setEnabled(enabled); row.setClickable(enabled); row.setAlpha(1f);
+        titleView.setTextColor(primaryTextColor(enabled)); summaryView.setTextColor(secondaryTextColor(enabled));
+        if (chevronView != null) chevronView.setAlpha(enabled ? 0.7f : DISABLED_CONTENT_ALPHA);
     }
 
-    private int primaryTextColor(boolean enabled) {
-        return enabled
-                ? palette.textPrimary
-                : blendAlpha(palette.textPrimary, DISABLED_CONTENT_ALPHA);
-    }
-
-    private int secondaryTextColor(boolean enabled) {
-        return enabled
-                ? summaryTextColor()
-                : blendAlpha(summaryTextColor(), DISABLED_CONTENT_ALPHA);
-    }
-
-    private int summaryTextColor() {
-        return blendColors(palette.textSecondary, palette.textTertiary, 0.5f);
-    }
+    private int primaryTextColor(boolean enabled) { return enabled ? palette.textPrimary : blendAlpha(palette.textPrimary, DISABLED_CONTENT_ALPHA); }
+    private int secondaryTextColor(boolean enabled) { return enabled ? summaryTextColor() : blendAlpha(summaryTextColor(), DISABLED_CONTENT_ALPHA); }
+    private int summaryTextColor() { return blendColors(palette.textSecondary, palette.textTertiary, 0.5f); }
 
     private void applyMaterialSwitchStyle(Switch switchView) {
         applySwitchDrawables(switchView, new GboardPatchesSwitchDrawables.Colors(
-                palette.accent,
-                blendColors(palette.surface, palette.textSecondary, 0.18f),
-                palette.textSecondary,
-                palette.onAccent,
-                palette.textSecondary,
-                palette.accent));
+                palette.accent, blendColors(palette.surface, palette.textSecondary, 0.18f),
+                palette.textSecondary, palette.onAccent, palette.textSecondary, palette.accent));
     }
 
     private void applyMasterSwitchStyle(Switch switchView) {
         applySwitchDrawables(switchView, new GboardPatchesSwitchDrawables.Colors(
-                palette.masterSwitchTrackOn,
-                palette.masterSwitchTrackOff,
-                palette.masterSwitchOutlineOff,
-                palette.masterSwitchThumbOn,
-                palette.masterSwitchOutlineOff,
-                palette.masterSwitchTrackOn));
+                palette.masterSwitchTrackOn, palette.masterSwitchTrackOff, palette.masterSwitchOutlineOff,
+                palette.masterSwitchThumbOn, palette.masterSwitchOutlineOff, palette.masterSwitchTrackOn));
     }
 
-    private void applySwitchDrawables(Switch switchView,
-            GboardPatchesSwitchDrawables.Colors colors) {
+    private void applySwitchDrawables(Switch switchView, GboardPatchesSwitchDrawables.Colors colors) {
         float density = getResources().getDisplayMetrics().density;
         switchView.setShowText(false);
         switchView.setSwitchMinWidth(dp(GboardPatchesSwitchDrawables.TRACK_WIDTH_DP));
-        switchView.setThumbDrawable(new GboardPatchesSwitchDrawables.ThumbDrawable(
-                density, colors));
-        switchView.setTrackDrawable(new GboardPatchesSwitchDrawables.TrackDrawable(
-                density, colors));
+        switchView.setThumbDrawable(new GboardPatchesSwitchDrawables.ThumbDrawable(density, colors));
+        switchView.setTrackDrawable(new GboardPatchesSwitchDrawables.TrackDrawable(density, colors));
     }
 
     private void runSafely(String operationName, Runnable action) {
-        try {
-            action.run();
-        } catch (Throwable throwable) {
+        try { action.run(); }
+        catch (Throwable throwable) {
             Log.w(TAG, "Failed to " + operationName, throwable);
-            if (throwable instanceof ActivityNotFoundException
-                    || throwable instanceof UnsupportedOperationException) {
+            if (throwable instanceof ActivityNotFoundException || throwable instanceof UnsupportedOperationException) {
                 Toast.makeText(this, ACTION_UNAVAILABLE_FAILED, Toast.LENGTH_SHORT).show();
             }
             renderCurrentScreenSafely();
         }
     }
 
-    private LinearLayout buildBaseRow() {
+    private LinearLayout buildRowContainer(int orientation) {
         LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(72));
-        row.setPadding(dp(16), dp(16), dp(16), dp(16));
+        row.setOrientation(orientation); row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(72)); row.setPadding(dp(16), dp(16), dp(16), dp(16));
         row.setBackground(buildSegmentBackground(0, 1, false));
-        row.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return row;
     }
 
-    private LinearLayout buildDetailRowContainer() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(72));
-        row.setPadding(dp(16), dp(16), dp(16), dp(16));
-        row.setBackground(buildSegmentBackground(0, 1, false));
-        row.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        return row;
-    }
+    private LinearLayout buildBaseRow() { return buildRowContainer(LinearLayout.HORIZONTAL); }
+    private LinearLayout buildDetailRowContainer() { return buildRowContainer(LinearLayout.VERTICAL); }
 
     private LinearLayout buildSectionColumn() {
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(18);
-        container.setLayoutParams(params);
+        LinearLayout container = vCol();
+        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(18); container.setLayoutParams(params);
         return container;
     }
 
     private LinearLayout buildSegmentList() {
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout list = vCol();
+        list.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return list;
     }
 
@@ -5257,301 +3890,165 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void applySegmentGap(View rowView, int index) {
-        ViewGroup.LayoutParams existing = rowView.getLayoutParams();
-        LinearLayout.LayoutParams params = existing instanceof LinearLayout.LayoutParams linear
-                ? linear
-                : new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams params = rowView.getLayoutParams() instanceof LinearLayout.LayoutParams linear
+                ? linear : lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = index == 0 ? 0 : dp(SEGMENT_GAP_DP);
         rowView.setLayoutParams(params);
     }
 
     private void applySearchFieldStyle(View rowView) {
-        GradientDrawable field = new GradientDrawable();
-        field.setColor(palette.accentContainer);
-        field.setCornerRadius(dp(28));
-        field.setStroke(dp(1), blendAlpha(palette.accent, 0.6f));
-        rowView.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(blendAlpha(palette.accent, RIPPLE_ACCENT_ALPHA)), field, null));
+        GradientDrawable field = roundedBg(palette.accentContainer, 28, blendAlpha(palette.accent, 0.6f), 1);
+        rowView.setBackground(new RippleDrawable(ColorStateList.valueOf(blendAlpha(palette.accent, RIPPLE_ACCENT_ALPHA)), field, null));
     }
 
     private Drawable buildSegmentBackground(int index, int count, boolean advanced) {
         int baseColor = advanced ? palette.advancedContainer : palette.surface;
         SegmentShapeDrawable shape = new SegmentShapeDrawable(
-                baseColor,
-                blendColors(baseColor, palette.accent, PRESSED_ACCENT_FRACTION),
-                segmentRadii(index, count),
-                dp(SEGMENT_OUTER_RADIUS_DP),
-                SEGMENT_PRESS_ANIMATION_MS);
+                baseColor, blendColors(baseColor, palette.accent, PRESSED_ACCENT_FRACTION),
+                segmentRadii(index, count), dp(SEGMENT_OUTER_RADIUS_DP), SEGMENT_PRESS_ANIMATION_MS);
         shape.setStroke(dp(1), palette.surfaceStroke);
-        return new RippleDrawable(
-                ColorStateList.valueOf(blendAlpha(palette.accent, RIPPLE_ACCENT_ALPHA)),
-                shape,
-                null);
+        return new RippleDrawable(ColorStateList.valueOf(blendAlpha(palette.accent, RIPPLE_ACCENT_ALPHA)), shape, null);
     }
 
-    /**
-     * Gives a row its list-position surface like {@link #applySegmentPosition}, easing an existing
-     * segment surface into its new corners instead of swapping it. Leaves layout params alone, for
-     * rows held in a {@link GboardFoldFrame}.
-     */
     private void morphSegmentPosition(View rowView, int index, int count, boolean animate) {
-        Drawable background = rowView.getBackground();
-        if (background instanceof RippleDrawable ripple
-                && ripple.getNumberOfLayers() > 0
+        if (rowView.getBackground() instanceof RippleDrawable ripple && ripple.getNumberOfLayers() > 0
                 && ripple.getDrawable(0) instanceof SegmentShapeDrawable shape) {
-            shape.morphRadii(segmentRadii(index, count),
-                    animate ? GboardFoldFrame.DURATION_MS : 0L, GboardFoldFrame.EASING);
+            shape.morphRadii(segmentRadii(index, count), animate ? GboardFoldFrame.DURATION_MS : 0L, GboardFoldFrame.EASING);
             return;
         }
         rowView.setBackground(buildSegmentBackground(index, count, false));
     }
 
     private float[] segmentRadii(int index, int count) {
-        float outer = dp(SEGMENT_OUTER_RADIUS_DP);
-        float inner = dp(SEGMENT_INNER_RADIUS_DP);
-        float top = index <= 0 ? outer : inner;
-        float bottom = index >= count - 1 ? outer : inner;
+        float outer = dp(SEGMENT_OUTER_RADIUS_DP), inner = dp(SEGMENT_INNER_RADIUS_DP);
+        float top = index <= 0 ? outer : inner, bottom = index >= count - 1 ? outer : inner;
         return new float[] { top, top, top, top, bottom, bottom, bottom, bottom };
     }
 
     private LinearLayout buildRowTextColumn(boolean trailingSpacing) {
-        LinearLayout textColumn = new LinearLayout(this);
-        textColumn.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f);
-        textParams.gravity = Gravity.CENTER_VERTICAL;
-        textColumn.setLayoutParams(textParams);
-        textColumn.setPadding(0, 0, trailingSpacing ? dp(16) : 0, 0);
-        return textColumn;
+        LinearLayout col = vCol();
+        LinearLayout.LayoutParams p = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); p.gravity = Gravity.CENTER_VERTICAL;
+        col.setLayoutParams(p); col.setPadding(0, 0, trailingSpacing ? dp(16) : 0, 0);
+        return col;
     }
 
     private TextView buildRowTitle(CharSequence text) {
-        TextView titleView = new TextView(this);
-        titleView.setTextColor(palette.textPrimary);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, ROW_TITLE_SP);
-        titleView.setTypeface(mediumTypeface());
-        titleView.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        titleView.setText(text);
-        return titleView;
+        TextView view = tv(text, palette.textPrimary, ROW_TITLE_SP, mediumTypeface());
+        view.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return view;
     }
 
     private TextView buildRowSummary(String text, boolean monospace) {
-        TextView summaryView = new TextView(this);
-        summaryView.setTextColor(summaryTextColor());
-        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, ROW_SUMMARY_SP);
-        summaryView.setLineSpacing(0f, 1.1f);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(4);
-        summaryView.setLayoutParams(params);
-        summaryView.setText(text);
-        summaryView.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
-        if (monospace || isLikelyMonospace(text)) {
-            summaryView.setTypeface(Typeface.MONOSPACE);
-            summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            summaryView.setLineSpacing(0f, 1.0f);
-        }
-        return summaryView;
+        TextView view = tv(text, summaryTextColor(), ROW_SUMMARY_SP, null);
+        view.setLineSpacing(0f, 1.1f);
+        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(4); view.setLayoutParams(params);
+        view.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+        if (monospace || isLikelyMonospace(text)) { view.setTypeface(Typeface.MONOSPACE); view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); view.setLineSpacing(0f, 1.0f); }
+        return view;
     }
 
     private View buildSectionTitle(String text) {
         LinearLayout headerRow = new LinearLayout(this);
-        headerRow.setOrientation(LinearLayout.HORIZONTAL);
-        headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowParams.leftMargin = dp(6);
-        rowParams.rightMargin = dp(6);
-        rowParams.bottomMargin = dp(8);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL); headerRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rowParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowParams.leftMargin = dp(6); rowParams.rightMargin = dp(6); rowParams.bottomMargin = dp(8);
         headerRow.setLayoutParams(rowParams);
 
-        View accentBar = new View(this);
-        GradientDrawable barShape = new GradientDrawable();
-        barShape.setCornerRadius(dp(2));
-        barShape.setColor(palette.restartPending);
-        accentBar.setBackground(barShape);
-        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(3), dp(13));
-        barParams.rightMargin = dp(8);
+        View accentBar = new View(this); accentBar.setBackground(roundedBg(palette.restartPending, 2, 0, 0));
+        LinearLayout.LayoutParams barParams = lp(dp(3), dp(13)); barParams.rightMargin = dp(8);
         headerRow.addView(accentBar, barParams);
-
-        headerRow.addView(buildSectionTitleText(text), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        headerRow.addView(buildSectionTitleText(text), lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return headerRow;
     }
 
     private TextView buildSectionTitleText(String text) {
-        TextView titleView = new TextView(this);
-        titleView.setText(text);
-        titleView.setTextColor(palette.accent);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        titleView.setAllCaps(true);
-        titleView.setLetterSpacing(0.09f);
+        TextView titleView = tv(text, palette.accent, 11.5f, Typeface.create("sans-serif-medium", Typeface.BOLD));
+        titleView.setAllCaps(true); titleView.setLetterSpacing(0.09f);
         return titleView;
     }
 
     private TextView buildSectionSummary(String text, boolean monospace) {
-        TextView summaryView = new TextView(this);
-        summaryView.setText(text);
-        summaryView.setTextColor(palette.textSecondary);
-        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.leftMargin = dp(16);
-        params.rightMargin = dp(16);
-        params.bottomMargin = dp(10);
+        TextView summaryView = tv(text, palette.textSecondary, 14f, null);
+        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.leftMargin = dp(16); params.rightMargin = dp(16); params.bottomMargin = dp(10);
         summaryView.setLayoutParams(params);
         summaryView.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
-        if (monospace || isLikelyMonospace(text)) {
-            summaryView.setTypeface(Typeface.MONOSPACE);
-            summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        }
+        if (monospace || isLikelyMonospace(text)) { summaryView.setTypeface(Typeface.MONOSPACE); summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); }
         return summaryView;
     }
 
     private LinearLayout buildStatusCard(GboardPatchesSettingsContract.StatusTone tone) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(toneBackground(tone));
-        background.setCornerRadius(dp(SEGMENT_OUTER_RADIUS_DP));
-        card.setBackground(background);
+        LinearLayout card = vCol();
+        card.setBackground(roundedBg(toneBackground(tone), SEGMENT_OUTER_RADIUS_DP, 0, 0));
         card.setPadding(dp(18), dp(16), dp(18), dp(16));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(12);
-        card.setLayoutParams(params);
+        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(12); card.setLayoutParams(params);
         return card;
     }
 
     private TextView buildStatusTitle(String text, GboardPatchesSettingsContract.StatusTone tone) {
-        TextView titleView = new TextView(this);
-        titleView.setText(text);
-        titleView.setTextColor(toneTitleColor(tone));
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-        titleView.setTypeface(mediumTypeface());
-        titleView.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
-        return titleView;
+        TextView view = tv(text, toneTitleColor(tone), 16f, mediumTypeface());
+        view.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+        return view;
     }
 
-    private TextView buildStatusSummary(String text,
-            GboardPatchesSettingsContract.StatusTone tone) {
-        TextView summaryView = new TextView(this);
-        summaryView.setText(text);
-        summaryView.setTextColor(toneSummaryColor(tone));
-        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(4);
-        summaryView.setLayoutParams(params);
-        summaryView.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
-        if (isLikelyMonospace(text)) {
-            summaryView.setTypeface(Typeface.MONOSPACE);
-            summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        }
-        return summaryView;
+    private TextView buildStatusSummary(String text, GboardPatchesSettingsContract.StatusTone tone) {
+        TextView view = tv(text, toneSummaryColor(tone), 14f, null);
+        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(4); view.setLayoutParams(params);
+        view.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+        if (isLikelyMonospace(text)) { view.setTypeface(Typeface.MONOSPACE); view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); }
+        return view;
     }
 
     private void applyLargeTitleText(TextView titleView, CharSequence text) {
         CharSequence resolved = text == null ? "" : text;
         titleView.setText(resolved);
-        int length = Character.codePointCount(resolved, 0, resolved.length());
-        boolean longTitle = length > LARGE_TITLE_LONG_THRESHOLD;
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP,
-                longTitle ? LARGE_TITLE_LONG_SP : LARGE_TITLE_SP);
+        boolean longTitle = Character.codePointCount(resolved, 0, resolved.length()) > LARGE_TITLE_LONG_THRESHOLD;
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, longTitle ? LARGE_TITLE_LONG_SP : LARGE_TITLE_SP);
         titleView.setLineSpacing(0f, longTitle ? 1.1f : 1.0f);
     }
 
     private TextView buildTrailingValue(String text) {
-        TextView valueView = new TextView(this);
-        valueView.setText(text);
-        valueView.setTextColor(palette.accent);
-        valueView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        valueView.setTypeface(mediumTypeface());
-        valueView.setGravity(Gravity.CENTER_VERTICAL);
-        valueView.setSingleLine(true);
-        valueView.setEllipsize(TextUtils.TruncateAt.END);
-        valueView.setMaxWidth(dp(160));
-        return valueView;
+        TextView view = tv(text, palette.accent, 13.5f, mediumTypeface());
+        view.setGravity(Gravity.CENTER_VERTICAL); view.setSingleLine(true); view.setEllipsize(TextUtils.TruncateAt.END); view.setMaxWidth(dp(160));
+        return view;
     }
 
     private TextView buildTrailingBadge(String text) {
-        TextView badgeView = new TextView(this);
-        badgeView.setText(text);
-        badgeView.setTextColor(palette.accent);
-        badgeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        badgeView.setTypeface(mediumTypeface());
-        badgeView.setGravity(Gravity.CENTER);
-        badgeView.setSingleLine(true);
-        badgeView.setEllipsize(TextUtils.TruncateAt.END);
-        badgeView.setMaxWidth(dp(132));
-        badgeView.setPadding(dp(10), dp(4), dp(10), dp(4));
-        GradientDrawable pill = new GradientDrawable();
-        pill.setShape(GradientDrawable.RECTANGLE);
-        pill.setCornerRadius(dp(12));
-        pill.setColor(blendAlpha(palette.accent, 0.13f));
-        badgeView.setBackground(pill);
-        return badgeView;
+        TextView view = tv(text, palette.accent, 12f, mediumTypeface());
+        view.setGravity(Gravity.CENTER); view.setSingleLine(true); view.setEllipsize(TextUtils.TruncateAt.END);
+        view.setMaxWidth(dp(132)); view.setPadding(dp(10), dp(4), dp(10), dp(4));
+        view.setBackground(roundedBg(blendAlpha(palette.accent, 0.13f), 12, 0, 0));
+        return view;
     }
 
     private View buildRootVersionFooter() {
-        TextView footer = new TextView(this);
-        footer.setText("Rambler Bangla v" + BuildConfig.PATCH_VERSION
-                + " · by " + BuildConfig.PATCH_AUTHOR + " (GPLv3)");
-        footer.setTextColor(palette.textSecondary);
-        footer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        footer.setGravity(Gravity.CENTER);
-        footer.setPadding(dp(16), dp(22), dp(16), dp(12));
-        footer.setClickable(true);
-        footer.setFocusable(true);
-        footer.setBackground(buildRippleDrawable(dp(12)));
-        footer.setOnClickListener(view ->
-                runSafely("open repository", () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL)));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(4);
-        footer.setLayoutParams(params);
+        TextView footer = tv("Rambler Bangla v" + BuildConfig.PATCH_VERSION + " · by " + BuildConfig.PATCH_AUTHOR + " (GPLv3)",
+                palette.textSecondary, 12f, null);
+        footer.setGravity(Gravity.CENTER); footer.setPadding(dp(16), dp(22), dp(16), dp(12));
+        footer.setClickable(true); footer.setFocusable(true); footer.setBackground(buildRippleDrawable(dp(12)));
+        footer.setOnClickListener(view -> runSafely("open repository", () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL)));
+        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(4); footer.setLayoutParams(params);
         return footer;
     }
 
     private void addLeadingIcon(LinearLayout row, GboardPatchesSettingsContract.Row rowModel) {
-        // Rambler Bangla Patches UI intentionally uses clean border-card typography
-        // without upstream circular repo icon badges.
+        // Rambler Bangla Patches UI intentionally uses clean border-card typography without circular badges.
     }
 
     private View buildLeadingIcon(int icon, String tone) {
         Drawable drawable = createIcon(icon, palette.toneOn(tone));
-        if (drawable == null) {
-            return null;
-        }
+        if (drawable == null) return null;
         FrameLayout frame = new FrameLayout(this);
-        LinearLayout.LayoutParams frameParams = new LinearLayout.LayoutParams(dp(40), dp(40));
-        frameParams.gravity = Gravity.CENTER_VERTICAL;
-        frameParams.rightMargin = dp(14);
+        LinearLayout.LayoutParams frameParams = lp(dp(40), dp(40));
+        frameParams.gravity = Gravity.CENTER_VERTICAL; frameParams.rightMargin = dp(14);
         frame.setLayoutParams(frameParams);
-        GradientDrawable background = new GradientDrawable();
-        background.setShape(GradientDrawable.RECTANGLE);
-        background.setCornerRadius(dp(12));
-        background.setColor(palette.toneContainer(tone));
-        background.setStroke(dp(1), blendAlpha(palette.toneOn(tone), 0.18f));
-        frame.setBackground(background);
+        frame.setBackground(roundedBg(palette.toneContainer(tone), 12, blendAlpha(palette.toneOn(tone), 0.18f), 1));
         frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-
-        ImageView iconView = new ImageView(this);
-        iconView.setImageDrawable(drawable);
+        ImageView iconView = new ImageView(this); iconView.setImageDrawable(drawable);
         frame.addView(iconView, new FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER));
         return frame;
     }
@@ -5562,292 +4059,152 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private ImageView buildChevronView() {
         ImageView chevronView = new ImageView(this);
-        chevronView.setImageDrawable(
-                createIcon(GboardPatchesIcons.CHEVRON_RIGHT, palette.textSecondary));
-        chevronView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        chevronView.setAlpha(0.7f);
+        chevronView.setImageDrawable(createIcon(GboardPatchesIcons.CHEVRON_RIGHT, palette.textSecondary));
+        chevronView.setScaleType(ImageView.ScaleType.FIT_CENTER); chevronView.setAlpha(0.7f);
         chevronView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(20), dp(20));
-        params.gravity = Gravity.CENTER_VERTICAL;
+        LinearLayout.LayoutParams params = lp(dp(20), dp(20)); params.gravity = Gravity.CENTER_VERTICAL;
         chevronView.setLayoutParams(params);
         return chevronView;
     }
 
-    private void addPreviewBelowSummary(LinearLayout textColumn,
-            GboardPatchesSettingsContract.Row rowModel) {
+    private void addPreviewBelowSummary(LinearLayout textColumn, GboardPatchesSettingsContract.Row rowModel) {
         View previewButton = buildPreviewButton(rowModel);
-        if (previewButton != null) {
-            textColumn.addView(previewButton);
-        }
+        if (previewButton != null) textColumn.addView(previewButton);
     }
 
     private View buildPreviewButton(GboardPatchesSettingsContract.Row rowModel) {
         GboardPatchesSettingsContract.PreviewSpec previewSpec = rowModel.getPreviewSpec();
-        if (previewSpec == null) {
-            return null;
-        }
+        if (previewSpec == null) return null;
         LinearLayout previewButton = new LinearLayout(this);
-        previewButton.setOrientation(LinearLayout.HORIZONTAL);
-        previewButton.setGravity(Gravity.CENTER_VERTICAL);
-        previewButton.setClickable(true);
-        previewButton.setFocusable(true);
-        previewButton.setPadding(dp(8), 0, dp(12), 0);
-        previewButton.setMinimumHeight(dp(32));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(blendAlpha(palette.accent, 0.13f));
-        background.setCornerRadius(dp(16));
-        previewButton.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(palette.pressedOverlay), background, null));
-
+        previewButton.setOrientation(LinearLayout.HORIZONTAL); previewButton.setGravity(Gravity.CENTER_VERTICAL);
+        previewButton.setClickable(true); previewButton.setFocusable(true);
+        previewButton.setPadding(dp(8), 0, dp(12), 0); previewButton.setMinimumHeight(dp(32));
+        previewButton.setBackground(roundedRipple(blendAlpha(palette.accent, 0.13f), 16, palette.pressedOverlay));
         ImageView iconView = new ImageView(this);
-        iconView.setImageDrawable(createIcon(
-                previewSpec.hasVideo() ? GboardPatchesIcons.PLAY : GboardPatchesIcons.IMAGE,
-                palette.accent));
+        iconView.setImageDrawable(createIcon(previewSpec.hasVideo() ? GboardPatchesIcons.PLAY : GboardPatchesIcons.IMAGE, palette.accent));
         iconView.setImageTintList(ColorStateList.valueOf(palette.accent));
-        previewButton.addView(iconView, new LinearLayout.LayoutParams(dp(18), dp(18)));
-
-        TextView labelView = new TextView(this);
-        labelView.setText(text(R.string.gboard_patches_preview_label));
-        labelView.setTextColor(palette.accent);
-        labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        labelView.setTypeface(mediumTypeface());
+        previewButton.addView(iconView, lp(dp(18), dp(18)));
+        TextView labelView = tv(text(R.string.gboard_patches_preview_label), palette.accent, 13f, mediumTypeface());
         labelView.setSingleLine(true);
-        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams labelParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         labelParams.leftMargin = dp(4);
         previewButton.addView(labelView, labelParams);
-
-        previewButton.setContentDescription(GboardSettingsText.format(this,
-                R.string.gboard_patches_preview_row_description, rowModel.getTitle()));
-        previewButton.setOnClickListener(view -> runSafely("show row preview",
-                () -> showPreviewSheet(rowModel, previewSpec)));
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
-        buttonParams.topMargin = dp(10);
-        buttonParams.gravity = Gravity.START;
+        previewButton.setContentDescription(GboardSettingsText.format(this, R.string.gboard_patches_preview_row_description, rowModel.getTitle()));
+        previewButton.setOnClickListener(view -> runSafely("show row preview", () -> showPreviewSheet(rowModel, previewSpec)));
+        LinearLayout.LayoutParams buttonParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
+        buttonParams.topMargin = dp(10); buttonParams.gravity = Gravity.START;
         previewButton.setLayoutParams(buttonParams);
         return previewButton;
     }
 
     private LinearLayout.LayoutParams trailingLayoutParams(int rightMargin) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.rightMargin = rightMargin;
-        params.gravity = Gravity.CENTER_VERTICAL;
+        LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.rightMargin = rightMargin; params.gravity = Gravity.CENTER_VERTICAL;
         return params;
     }
 
     private boolean isLikelyMonospace(String summaryText) {
-        return summaryText != null
-                && summaryText.contains("\n")
-                && (summaryText.contains("|--")
-                || summaryText.contains("`--")
-                || summaryText.contains("├─")
-                || summaryText.contains("└─")
-                || summaryText.contains("\n  |")
-                || summaryText.startsWith("[PC]")
-                || summaryText.startsWith("[This device]")
-                || summaryText.startsWith("http://")
-                || summaryText.startsWith("https://"));
+        return summaryText != null && summaryText.contains("\n")
+                && (summaryText.contains("|--") || summaryText.contains("`--") || summaryText.contains("├─")
+                || summaryText.contains("└─") || summaryText.contains("\n  |") || summaryText.startsWith("[PC]")
+                || summaryText.startsWith("[This device]") || summaryText.startsWith("http://") || summaryText.startsWith("https://"));
     }
 
     private int toneBackground(GboardPatchesSettingsContract.StatusTone tone) {
-        if (tone == GboardPatchesSettingsContract.StatusTone.WARNING) {
-            return palette.warningContainer;
-        }
-        if (tone == GboardPatchesSettingsContract.StatusTone.INFO) {
-            return palette.accentContainer;
-        }
-        return palette.surface;
+        if (tone == GboardPatchesSettingsContract.StatusTone.WARNING) return palette.warningContainer;
+        return tone == GboardPatchesSettingsContract.StatusTone.INFO ? palette.accentContainer : palette.surface;
     }
 
     private int toneTitleColor(GboardPatchesSettingsContract.StatusTone tone) {
-        if (tone == GboardPatchesSettingsContract.StatusTone.WARNING) {
-            return palette.warning;
-        }
-        if (tone == GboardPatchesSettingsContract.StatusTone.INFO) {
-            return palette.onAccentContainer;
-        }
-        return palette.textPrimary;
+        if (tone == GboardPatchesSettingsContract.StatusTone.WARNING) return palette.warning;
+        return tone == GboardPatchesSettingsContract.StatusTone.INFO ? palette.onAccentContainer : palette.textPrimary;
     }
 
     private int toneSummaryColor(GboardPatchesSettingsContract.StatusTone tone) {
-        if (tone == GboardPatchesSettingsContract.StatusTone.WARNING) {
-            return palette.warning;
-        }
-        if (tone == GboardPatchesSettingsContract.StatusTone.INFO) {
-            return palette.onAccentContainer;
-        }
-        return palette.textSecondary;
+        if (tone == GboardPatchesSettingsContract.StatusTone.WARNING) return palette.warning;
+        return tone == GboardPatchesSettingsContract.StatusTone.INFO ? palette.onAccentContainer : palette.textSecondary;
     }
 
-    private static Typeface mediumTypeface() {
-        return Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    }
-
-    private static int blendColors(int base, int overlay, float overlayFraction) {
-        return GboardPatchesSwitchDrawables.blend(base, overlay, overlayFraction);
-    }
+    private static Typeface mediumTypeface() { return Typeface.create("sans-serif-medium", Typeface.NORMAL); }
+    private static int blendColors(int base, int overlay, float overlayFraction) { return GboardPatchesSwitchDrawables.blend(base, overlay, overlayFraction); }
 
     private void dismissOpenDialogs() {
         List<Dialog> dialogs = new ArrayList<Dialog>(openDialogs);
         openDialogs.clear();
         for (int index = dialogs.size() - 1; index >= 0; index--) {
             Dialog dialog = dialogs.get(index);
-            if (dialog == null) {
-                continue;
-            }
-            try {
-                if (dialog.isShowing()) {
-                    dialog.dismiss();
-                }
-            } catch (Throwable throwable) {
-                Log.w(TAG, "Failed to dismiss settings dialog during teardown", throwable);
-            }
+            if (dialog == null) continue;
+            try { if (dialog.isShowing()) dialog.dismiss(); }
+            catch (Throwable throwable) { Log.w(TAG, "Failed to dismiss settings dialog during teardown", throwable); }
         }
     }
 
     private void showConfirmDialog(String title, String message, Runnable confirmAction) {
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setMessage(message)
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title).setMessage(message)
                 .setPositiveButton(text(R.string.gboard_patches_confirm_action),
-                        (dialogInterface, which) ->
-                        runSafely("confirm settings action", confirmAction))
-                .setNegativeButton(
-                        text(R.string.gboard_patches_dialog_cancel),
-                        null)
-                .create();
-        dialog.setOnDismissListener(ignored -> {
-            openDialogs.remove(dialog);
-            onManagedDialogDismissed();
-        });
+                        (dialogInterface, which) -> runSafely("confirm settings action", confirmAction))
+                .setNegativeButton(text(R.string.gboard_patches_dialog_cancel), null).create();
+        dialog.setOnDismissListener(ignored -> { openDialogs.remove(dialog); onManagedDialogDismissed(); });
         try {
-            dialog.show();
-            openDialogs.add(dialog);
-            onManagedDialogShown();
-            tintDialogButtons(dialog);
+            dialog.show(); openDialogs.add(dialog); onManagedDialogShown(); tintDialogButtons(dialog);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show confirmation dialog", throwable);
         }
     }
 
     private void tintDialogButtons(AlertDialog dialog) {
-        TextView positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        if (positiveButton != null) {
-            positiveButton.setTextColor(palette.accent);
-        }
-        TextView negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-        if (negativeButton != null) {
-            negativeButton.setTextColor(palette.accent);
-        }
-        TextView neutralButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
-        if (neutralButton != null) {
-            neutralButton.setTextColor(palette.accent);
+        for (int which : new int[] { AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL }) {
+            TextView btn = dialog.getButton(which);
+            if (btn != null) btn.setTextColor(palette.accent);
         }
     }
 
     private int parsePositiveInteger(String value) {
-        if (value == null) {
-            return -1;
-        }
-        try {
-            int parsed = Integer.parseInt(value.trim());
-            return parsed > 0 ? parsed : -1;
-        } catch (NumberFormatException ignored) {
-            return -1;
-        }
+        if (value == null) return -1;
+        try { int parsed = Integer.parseInt(value.trim()); return parsed > 0 ? parsed : -1; }
+        catch (NumberFormatException ignored) { return -1; }
     }
 
     private int resolveCheckedIndex(String[] values, String currentValue) {
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(currentValue)) {
-                return i;
-            }
-        }
+        for (int i = 0; i < values.length; i++) if (values[i].equals(currentValue)) return i;
         return -1;
     }
 
-    /** Keeps the keyboard preview launcher above the pinned primary action when one shows. */
     private void updateScreenActionObstruction() {
-        if (keyboardPreviewController == null || screenActionContainer == null) {
-            return;
+        if (keyboardPreviewController != null && screenActionContainer != null) {
+            keyboardPreviewController.setBottomObstruction(
+                    screenActionContainer.getVisibility() == View.VISIBLE ? screenActionContainer.getHeight() : 0);
         }
-        keyboardPreviewController.setBottomObstruction(
-                screenActionContainer.getVisibility() == View.VISIBLE
-                        ? screenActionContainer.getHeight() : 0);
     }
 
-    /**
-     * Filled pill button for a screen's pinned primary action, so it reads as the page's one
-     * commit action and not as another list row.
-     */
     private TextView buildPrimaryActionButton(CharSequence text, boolean enabled) {
-        TextView button = new TextView(this);
-        button.setText(text);
-        button.setGravity(Gravity.CENTER);
-        button.setTypeface(mediumTypeface());
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, ROW_TITLE_SP);
-        button.setMinHeight(dp(56));
-        button.setPadding(dp(24), dp(12), dp(24), dp(12));
-        button.setMaxLines(2);
-        button.setEllipsize(TextUtils.TruncateAt.END);
+        TextView button = tv(text, enabled ? palette.onAccent : blendAlpha(palette.textPrimary, DISABLED_CONTENT_ALPHA), ROW_TITLE_SP, mediumTypeface());
+        button.setGravity(Gravity.CENTER); button.setMinHeight(dp(56)); button.setPadding(dp(24), dp(12), dp(24), dp(12));
+        button.setMaxLines(2); button.setEllipsize(TextUtils.TruncateAt.END);
         int fill = enabled ? palette.accent : blendAlpha(palette.textPrimary, 0.12f);
-        int textColor = enabled
-                ? palette.onAccent
-                : blendAlpha(palette.textPrimary, DISABLED_CONTENT_ALPHA);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(fill);
-        shape.setCornerRadius(dp(999));
-        GradientDrawable mask = new GradientDrawable();
-        mask.setColor(Color.WHITE);
-        mask.setCornerRadius(dp(999));
-        button.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(blendAlpha(palette.onAccent, 0.16f)), shape, mask));
-        button.setTextColor(textColor);
-        button.setEnabled(enabled);
-        button.setClickable(enabled);
-        button.setFocusable(enabled);
-        button.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        GradientDrawable mask = roundedBg(Color.WHITE, 999, 0, 0);
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(blendAlpha(palette.onAccent, 0.16f)), roundedBg(fill, 999, 0, 0), mask));
+        button.setEnabled(enabled); button.setClickable(enabled); button.setFocusable(enabled);
+        button.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return button;
     }
 
     private Drawable buildRippleDrawable(int radiusDp) {
-        GradientDrawable mask = new GradientDrawable();
-        mask.setColor(Color.WHITE);
-        mask.setCornerRadius(radiusDp);
-        return new RippleDrawable(
-                ColorStateList.valueOf(palette.pressedOverlay),
-                null,
-                mask);
+        GradientDrawable mask = new GradientDrawable(); mask.setColor(Color.WHITE); mask.setCornerRadius(radiusDp);
+        return new RippleDrawable(ColorStateList.valueOf(palette.pressedOverlay), null, mask);
     }
 
     private int blendAlpha(int color, float alphaFraction) {
-        int alpha = Math.round(Color.alpha(color) * alphaFraction);
-        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
+        return Color.argb(Math.round(Color.alpha(color) * alphaFraction), Color.red(color), Color.green(color), Color.blue(color));
     }
 
-    private String text(int resId) {
-        return GboardSettingsText.get(this, resId);
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
-    private GboardPatchesSettingsContract.FeatureHost featureHost() {
-        return rebindableHost != null ? rebindableHost : this;
-    }
+    private String text(int resId) { return GboardSettingsText.get(this, resId); }
+    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private GboardPatchesSettingsContract.FeatureHost featureHost() { return rebindableHost != null ? rebindableHost : this; }
 
     private static GboardPatchesSettingsActivity currentLiveActivity() {
         GboardPatchesSettingsActivity activity = activeInstanceRef.get();
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
-            return null;
-        }
-        return activity;
+        return (activity == null || activity.isFinishing() || activity.isDestroyed()) ? null : activity;
     }
 
     private void registerPendingSafOperation(PendingSafOperation operation) {
@@ -5856,11 +4213,8 @@ public final class GboardPatchesSettingsActivity extends Activity
         synchronized (PENDING_SAF_OPERATIONS) {
             while (PENDING_SAF_OPERATIONS.size() >= MAX_PENDING_SAF_OPERATIONS) {
                 Iterator<String> iterator = PENDING_SAF_OPERATIONS.keySet().iterator();
-                if (!iterator.hasNext()) {
-                    break;
-                }
-                iterator.next();
-                iterator.remove();
+                if (!iterator.hasNext()) break;
+                iterator.next(); iterator.remove();
             }
             PENDING_SAF_OPERATIONS.put(token, operation);
         }
@@ -5868,553 +4222,183 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private PendingSafOperation consumePendingSafOperation(PendingSafOperation.Kind expectedKind) {
-        String token = pendingSafToken;
-        pendingSafToken = null;
-        if (token == null) {
-            return null;
-        }
-        PendingSafOperation operation;
-        synchronized (PENDING_SAF_OPERATIONS) {
-            operation = PENDING_SAF_OPERATIONS.remove(token);
-        }
-        if (operation == null || operation.kind != expectedKind) {
-            return null;
-        }
-        return operation;
+        String token = pendingSafToken; pendingSafToken = null;
+        if (token == null) return null;
+        PendingSafOperation op;
+        synchronized (PENDING_SAF_OPERATIONS) { op = PENDING_SAF_OPERATIONS.remove(token); }
+        return (op == null || op.kind != expectedKind) ? null : op;
     }
 
     private void clearPendingSafToken() {
-        String token = pendingSafToken;
-        pendingSafToken = null;
-        if (token == null) {
-            return;
-        }
-        synchronized (PENDING_SAF_OPERATIONS) {
-            PENDING_SAF_OPERATIONS.remove(token);
-        }
+        String token = pendingSafToken; pendingSafToken = null;
+        if (token == null) return;
+        synchronized (PENDING_SAF_OPERATIONS) { PENDING_SAF_OPERATIONS.remove(token); }
     }
 
-    public static int pendingSafOperationCountForTesting() {
-        synchronized (PENDING_SAF_OPERATIONS) {
-            return PENDING_SAF_OPERATIONS.size();
-        }
-    }
+    public static int pendingSafOperationCountForTesting() { synchronized (PENDING_SAF_OPERATIONS) { return PENDING_SAF_OPERATIONS.size(); } }
+    public static void clearPendingSafOperationsForTesting() { synchronized (PENDING_SAF_OPERATIONS) { PENDING_SAF_OPERATIONS.clear(); } }
 
-    public static void clearPendingSafOperationsForTesting() {
-        synchronized (PENDING_SAF_OPERATIONS) {
-            PENDING_SAF_OPERATIONS.clear();
-        }
-    }
-
-    /**
-     * Activity-leak-free {@link GboardPatchesSettingsContract.Host} delegate that dynamically
-     * rebinds feature callbacks to the currently live recreated {@link GboardPatchesSettingsActivity}.
-     */
+    /** Activity-leak-free {@link GboardPatchesSettingsContract.Host} delegate that rebinds to the live activity. */
     private static final class RebindableHost implements GboardPatchesSettingsContract.Host {
         private final Context applicationContext;
+        RebindableHost(Context applicationContext) { this.applicationContext = applicationContext; }
 
-        RebindableHost(Context applicationContext) {
-            this.applicationContext = applicationContext;
+        @Override public Context getContext() {
+            GboardPatchesSettingsActivity a = currentLiveActivity(); return a != null ? a : applicationContext;
         }
-
-        @Override
-        public Context getContext() {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            return activity != null ? activity : applicationContext;
+        @Override public GboardPatchesSettingsContract.OfflineSpeechLanguages getOfflineSpeechLanguages() {
+            GboardPatchesSettingsActivity a = currentLiveActivity();
+            return a != null ? a.getOfflineSpeechLanguages() : GboardPatchesSettingsContract.OfflineSpeechLanguages.loading();
         }
-
-        @Override
-        public GboardPatchesSettingsContract.OfflineSpeechLanguages getOfflineSpeechLanguages() {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            return activity != null
-                    ? activity.getOfflineSpeechLanguages()
-                    : GboardPatchesSettingsContract.OfflineSpeechLanguages.loading();
+        @Override public void submit(GboardPatchesSettingsContract.Intent intent) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.submit(intent); }
+        @Override public void refresh() { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.refresh(); }
+        @Override public void openFeature(GboardPatchesSettingsContract.Feature f) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openFeature(f); }
+        @Override public void openExternalUrl(String url) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openExternalUrl(url); }
+        @Override public void openSpeechRecognitionAndSynthesisStoreListing() { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openSpeechRecognitionAndSynthesisStoreListing(); }
+        @Override public void openLiveTranscribeLanguageManager() { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openLiveTranscribeLanguageManager(); }
+        @Override public void openTargetSettingsHeader(int id) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openTargetSettingsHeader(id); }
+        @Override public void showChoiceDialog(String t, String[] l, String[] v, String c, String cv, Runnable ca, GboardPatchesSettingsContract.StringValueConsumer vc) {
+            GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.showChoiceDialog(t, l, v, c, cv, ca, vc);
         }
-
-        @Override
-        public void submit(GboardPatchesSettingsContract.Intent intent) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.submit(intent);
-            }
+        @Override public void showMultiChoiceDialog(String t, String[] l, String[] v, boolean[] s, String p, GboardPatchesSettingsContract.StringListConsumer vc) {
+            GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.showMultiChoiceDialog(t, l, v, s, p, vc);
         }
-
-        @Override
-        public void refresh() {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.refresh();
-            }
+        @Override public void showPositiveIntegerDialog(String t, String h, int iv, GboardPatchesSettingsContract.PositiveIntegerConsumer c) {
+            GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.showPositiveIntegerDialog(t, h, iv, c);
         }
-
-        @Override
-        public void openFeature(GboardPatchesSettingsContract.Feature feature) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openFeature(feature);
-            }
+        @Override public void showTextInputDialog(String t, String h, String iv, GboardPatchesSettingsContract.TextValueConsumer c) {
+            GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.showTextInputDialog(t, h, iv, c);
         }
-
-        @Override
-        public void openExternalUrl(String url) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openExternalUrl(url);
-            }
+        @Override public void showPreviewDialog(GboardPatchesSettingsContract.PreviewSpec s) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.showPreviewDialog(s); }
+        @Override public void showManagedDialog(GboardPatchesSettingsContract.ManagedDialogAction act) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.showManagedDialog(act); }
+        @Override public void createTextDocument(String f, String m, String t, Runnable c) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.createTextDocument(f, m, t, c); }
+        @Override public void openTextDocument(String[] m, GboardPatchesSettingsContract.StringValueConsumer c) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openTextDocument(m, c); }
+        @Override public void createBinaryDocument(String f, String m, byte[] d, Runnable c) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.createBinaryDocument(f, m, d, c); }
+        @Override public void openBinaryDocument(String[] m, GboardPatchesSettingsContract.BinaryDocumentConsumer c) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openBinaryDocument(m, c); }
+        @Override public void openBinaryDocument(String[] m, int maxBytes, GboardPatchesSettingsContract.BinaryDocumentConsumer c) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openBinaryDocument(m, maxBytes, c); }
+        @Override public void requestTargetRestart() { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.requestTargetRestart(); }
+        @Override public void openDocumentTree(String uri, GboardPatchesSettingsContract.StringValueConsumer c) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openDocumentTree(uri, c); }
+        @Override public void requestRuntimePermission(String p, GboardPatchesSettingsContract.BooleanValueConsumer rc) {
+            GboardPatchesSettingsActivity a = currentLiveActivity();
+            if (a != null) a.requestRuntimePermission(p, rc); else if (rc != null) rc.accept(false);
         }
-
-        @Override
-        public void openSpeechRecognitionAndSynthesisStoreListing() {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openSpeechRecognitionAndSynthesisStoreListing();
-            }
-        }
-
-        @Override
-        public void openLiveTranscribeLanguageManager() {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openLiveTranscribeLanguageManager();
-            }
-        }
-
-        @Override
-        public void openTargetSettingsHeader(int headerKeyResourceId) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openTargetSettingsHeader(headerKeyResourceId);
-            }
-        }
-
-        @Override
-        public void showChoiceDialog(String title, String[] labels, String[] values,
-                String currentValue, String customValue, Runnable customAction,
-                GboardPatchesSettingsContract.StringValueConsumer valueConsumer) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.showChoiceDialog(title, labels, values, currentValue,
-                        customValue, customAction, valueConsumer);
-            }
-        }
-
-        @Override
-        public void showMultiChoiceDialog(String title, String[] labels, String[] values,
-                boolean[] initiallySelected, String positiveLabel,
-                GboardPatchesSettingsContract.StringListConsumer valueConsumer) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.showMultiChoiceDialog(title, labels, values,
-                        initiallySelected, positiveLabel, valueConsumer);
-            }
-        }
-
-        @Override
-        public void showPositiveIntegerDialog(String title, String hint, int initialValue,
-                GboardPatchesSettingsContract.PositiveIntegerConsumer consumer) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.showPositiveIntegerDialog(title, hint, initialValue, consumer);
-            }
-        }
-
-        @Override
-        public void showTextInputDialog(String title, String hint, String initialValue,
-                GboardPatchesSettingsContract.TextValueConsumer consumer) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.showTextInputDialog(title, hint, initialValue, consumer);
-            }
-        }
-
-        @Override
-        public void showPreviewDialog(GboardPatchesSettingsContract.PreviewSpec previewSpec) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.showPreviewDialog(previewSpec);
-            }
-        }
-
-        @Override
-        public void showManagedDialog(GboardPatchesSettingsContract.ManagedDialogAction action) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.showManagedDialog(action);
-            }
-        }
-
-        @Override
-        public void createTextDocument(String fileName, String mimeType, String text,
-                Runnable completionAction) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.createTextDocument(fileName, mimeType, text, completionAction);
-            }
-        }
-
-        @Override
-        public void openTextDocument(String[] mimeTypes,
-                GboardPatchesSettingsContract.StringValueConsumer valueConsumer) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openTextDocument(mimeTypes, valueConsumer);
-            }
-        }
-
-        @Override
-        public void createBinaryDocument(String fileName, String mimeType, byte[] data,
-                Runnable completionAction) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.createBinaryDocument(fileName, mimeType, data, completionAction);
-            }
-        }
-
-        @Override
-        public void openBinaryDocument(String[] mimeTypes,
-                GboardPatchesSettingsContract.BinaryDocumentConsumer documentConsumer) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openBinaryDocument(mimeTypes, documentConsumer);
-            }
-        }
-
-        @Override
-        public void openBinaryDocument(String[] mimeTypes, int maxBytes,
-                GboardPatchesSettingsContract.BinaryDocumentConsumer documentConsumer) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openBinaryDocument(mimeTypes, maxBytes, documentConsumer);
-            }
-        }
-
-        @Override
-        public void requestTargetRestart() {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.requestTargetRestart();
-            }
-        }
-
-        @Override
-        public void openDocumentTree(String initialTreeUri,
-                GboardPatchesSettingsContract.StringValueConsumer valueConsumer) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openDocumentTree(initialTreeUri, valueConsumer);
-            }
-        }
-
-        @Override
-        public void requestRuntimePermission(String permission,
-                GboardPatchesSettingsContract.BooleanValueConsumer resultConsumer) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.requestRuntimePermission(permission, resultConsumer);
-            } else if (resultConsumer != null) {
-                resultConsumer.accept(false);
-            }
-        }
-
-        @Override
-        public void openAllFilesAccessSettings(String unavailableMessage) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openAllFilesAccessSettings(unavailableMessage);
-            }
-        }
-
-        @Override
-        public void openBatteryOptimizationSettings(String unavailableMessage) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.openBatteryOptimizationSettings(unavailableMessage);
-            }
-        }
-
-        @Override
-        public void showMessage(String message) {
-            GboardPatchesSettingsActivity activity = currentLiveActivity();
-            if (activity != null) {
-                activity.showMessage(message);
-            } else {
-                new Handler(Looper.getMainLooper()).post(() ->
-                        Toast.makeText(applicationContext, message == null ? "" : message,
-                                Toast.LENGTH_LONG).show());
-            }
+        @Override public void openAllFilesAccessSettings(String msg) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openAllFilesAccessSettings(msg); }
+        @Override public void openBatteryOptimizationSettings(String msg) { GboardPatchesSettingsActivity a = currentLiveActivity(); if (a != null) a.openBatteryOptimizationSettings(msg); }
+        @Override public void showMessage(String message) {
+            GboardPatchesSettingsActivity a = currentLiveActivity();
+            if (a != null) a.showMessage(message);
+            else new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(applicationContext, message == null ? "" : message, Toast.LENGTH_LONG).show());
         }
     }
 
-    /** Process-scoped pure-data SAF payload &amp; callback container; never holds an Activity. */
     private static final class PendingSafOperation {
-        enum Kind {
-            CREATE_TEXT,
-            OPEN_TEXT,
-            CREATE_BINARY,
-            OPEN_BINARY,
-            OPEN_TREE
-        }
+        enum Kind { CREATE_TEXT, OPEN_TEXT, CREATE_BINARY, OPEN_BINARY, OPEN_TREE }
+        final Kind kind; final String text; final byte[] binaryData; final Runnable completionAction;
+        final GboardPatchesSettingsContract.StringValueConsumer textReader, treeConsumer;
+        final GboardPatchesSettingsContract.BinaryDocumentConsumer binaryReader; final int binaryMaxBytes;
 
-        final Kind kind;
-        final String text;
-        final byte[] binaryData;
-        final Runnable completionAction;
-        final GboardPatchesSettingsContract.StringValueConsumer textReader;
-        final GboardPatchesSettingsContract.BinaryDocumentConsumer binaryReader;
-        final int binaryMaxBytes;
-        final GboardPatchesSettingsContract.StringValueConsumer treeConsumer;
-
-        private PendingSafOperation(
-                Kind kind,
-                String text,
-                byte[] binaryData,
-                Runnable completionAction,
-                GboardPatchesSettingsContract.StringValueConsumer textReader,
-                GboardPatchesSettingsContract.BinaryDocumentConsumer binaryReader,
-                int binaryMaxBytes,
-                GboardPatchesSettingsContract.StringValueConsumer treeConsumer) {
-            this.kind = kind;
-            this.text = text;
-            this.binaryData = binaryData;
-            this.completionAction = completionAction;
-            this.textReader = textReader;
-            this.binaryReader = binaryReader;
-            this.binaryMaxBytes = binaryMaxBytes;
-            this.treeConsumer = treeConsumer;
+        private PendingSafOperation(Kind k, String t, byte[] bd, Runnable ca,
+                GboardPatchesSettingsContract.StringValueConsumer tr, GboardPatchesSettingsContract.BinaryDocumentConsumer br,
+                int bm, GboardPatchesSettingsContract.StringValueConsumer tc) {
+            kind = k; text = t; binaryData = bd; completionAction = ca; textReader = tr; binaryReader = br; binaryMaxBytes = bm; treeConsumer = tc;
         }
-
-        static PendingSafOperation createText(String text, Runnable completionAction) {
-            return new PendingSafOperation(
-                    Kind.CREATE_TEXT, text, null, completionAction, null, null, 0, null);
-        }
-
-        static PendingSafOperation openText(
-                GboardPatchesSettingsContract.StringValueConsumer textReader) {
-            return new PendingSafOperation(
-                    Kind.OPEN_TEXT, null, null, null, textReader, null, 0, null);
-        }
-
-        static PendingSafOperation createBinary(byte[] binaryData, Runnable completionAction) {
-            return new PendingSafOperation(
-                    Kind.CREATE_BINARY, null, binaryData, completionAction, null, null, 0, null);
-        }
-
-        static PendingSafOperation openBinary(
-                GboardPatchesSettingsContract.BinaryDocumentConsumer binaryReader,
-                int binaryMaxBytes) {
-            return new PendingSafOperation(
-                    Kind.OPEN_BINARY, null, null, null, null, binaryReader, binaryMaxBytes, null);
-        }
-
-        static PendingSafOperation openTree(
-                GboardPatchesSettingsContract.StringValueConsumer treeConsumer) {
-            return new PendingSafOperation(
-                    Kind.OPEN_TREE, null, null, null, null, null, 0, treeConsumer);
-        }
+        static PendingSafOperation createText(String t, Runnable ca) { return new PendingSafOperation(Kind.CREATE_TEXT, t, null, ca, null, null, 0, null); }
+        static PendingSafOperation openText(GboardPatchesSettingsContract.StringValueConsumer r) { return new PendingSafOperation(Kind.OPEN_TEXT, null, null, null, r, null, 0, null); }
+        static PendingSafOperation createBinary(byte[] d, Runnable ca) { return new PendingSafOperation(Kind.CREATE_BINARY, null, d, ca, null, null, 0, null); }
+        static PendingSafOperation openBinary(GboardPatchesSettingsContract.BinaryDocumentConsumer r, int m) { return new PendingSafOperation(Kind.OPEN_BINARY, null, null, null, null, r, m, null); }
+        static PendingSafOperation openTree(GboardPatchesSettingsContract.StringValueConsumer c) { return new PendingSafOperation(Kind.OPEN_TREE, null, null, null, null, null, 0, c); }
     }
 
     private static final class PendingTextDocumentWrite {
-        final String text;
-        final Runnable completionAction;
-
-        PendingTextDocumentWrite(String text, Runnable completionAction) {
-            this.text = text;
-            this.completionAction = completionAction;
-        }
+        final String text; final Runnable completionAction;
+        PendingTextDocumentWrite(String text, Runnable completionAction) { this.text = text; this.completionAction = completionAction; }
     }
 
     private static final class PendingBinaryDocumentWrite {
-        final byte[] data;
-        final Runnable completionAction;
-
-        PendingBinaryDocumentWrite(byte[] data, Runnable completionAction) {
-            this.data = data;
-            this.completionAction = completionAction;
-        }
+        final byte[] data; final Runnable completionAction;
+        PendingBinaryDocumentWrite(byte[] data, Runnable completionAction) { this.data = data; this.completionAction = completionAction; }
     }
 
     private static final class Palette {
         final boolean nightMode;
-        final int windowBackground;
-        final int surface;
-        final int surfaceAlt;
-        final int surfaceStroke;
-        final int infoContainer;
-        final int warning;
-        final int warningContainer;
-        final int advancedContainer;
-        final int danger;
-        final int textPrimary;
-        final int textSecondary;
-        final int textTertiary;
-        final int textDisabled;
-        final int accent;
-        final int onAccent;
-        final int accentContainer;
-        final int onAccentContainer;
-        final int pressedOverlay;
-        final int mediaBackground;
-        final int masterSwitchContainer;
-        final int onMasterSwitchContainer;
-        final int masterSwitchTrackOn;
-        final int masterSwitchThumbOn;
-        final int masterSwitchTrackOff;
-        final int masterSwitchOutlineOff;
-        final int previewCard;
-        final int previewMediaStroke;
-        final int restartPending;
-        final int onRestartPending;
+        final int windowBackground, surface, surfaceAlt, surfaceStroke, infoContainer, warning, warningContainer,
+                advancedContainer, danger, textPrimary, textSecondary, textTertiary, textDisabled,
+                accent, onAccent, accentContainer, onAccentContainer, pressedOverlay, mediaBackground,
+                masterSwitchContainer, onMasterSwitchContainer, masterSwitchTrackOn, masterSwitchThumbOn,
+                masterSwitchTrackOff, masterSwitchOutlineOff, previewCard, previewMediaStroke, restartPending, onRestartPending;
 
         private Palette(boolean nightMode) {
             this.nightMode = nightMode;
-            windowBackground = pick("#FFF2F5F9", "#FF070C14");
-            surface = pick("#FFFFFFFF", "#FF101927");
-            surfaceAlt = pick("#FFE4EBF4", "#FF192538");
-            surfaceStroke = pick("#FFD6E0EC", "#FF1E304A");
-            textPrimary = pick("#FF0B172A", "#FFF1F5F9");
-            textSecondary = pick("#FF475569", "#FF94A3B8");
-            textTertiary = pick("#FF64748B", "#FF64748B");
-            textDisabled = textTertiary;
-            accent = pick("#FF14568C", "#FF38BDF8");
-            onAccent = pick("#FFFFFFFF", "#FF062038");
-            accentContainer = pick("#FFDCEBFA", "#FF143554");
-            onAccentContainer = pick("#FF0B2B4B", "#FFE0F2FE");
-            infoContainer = accentContainer;
-            pressedOverlay = pick("#1A14568C", "#1F38BDF8");
-            warning = pick("#FFB45309", "#FFFBBF24");
-            warningContainer = pick("#FFFEF3C7", "#FF3B2606");
-            danger = pick("#FFDC2626", "#FFF87171");
-            mediaBackground = pick("#FF0B1320", "#FF04070D");
-            advancedContainer = pick("#FFF8FAFC", "#FF0D1522");
-            masterSwitchContainer = pick("#FF0F294A", "#FF132642");
-            onMasterSwitchContainer = pick("#FFFFFFFF", "#FFE0F2FE");
-            masterSwitchTrackOn = pick("#FFF59E0B", "#FFF59E0B");
-            masterSwitchThumbOn = pick("#FF0B1F3B", "#FF0B1F3B");
-            masterSwitchTrackOff = pick("#FF243B5C", "#FF1E3350");
-            masterSwitchOutlineOff = pick("#FF94A3B8", "#FF64748B");
-            previewCard = pick("#FFEAF0F7", "#FF172233");
-            previewMediaStroke = pick("#240B1F3B", "#3338BDF8");
-            restartPending = pick("#FFD97706", "#FFF59E0B");
+            windowBackground = pick("#FFF2F5F9", "#FF070C14"); surface = pick("#FFFFFFFF", "#FF101927");
+            surfaceAlt = pick("#FFE4EBF4", "#FF192538"); surfaceStroke = pick("#FFD6E0EC", "#FF1E304A");
+            textPrimary = pick("#FF0B172A", "#FFF1F5F9"); textSecondary = pick("#FF475569", "#FF94A3B8");
+            textTertiary = pick("#FF64748B", "#FF64748B"); textDisabled = textTertiary;
+            accent = pick("#FF14568C", "#FF38BDF8"); onAccent = pick("#FFFFFFFF", "#FF062038");
+            accentContainer = pick("#FFDCEBFA", "#FF143554"); onAccentContainer = pick("#FF0B2B4B", "#FFE0F2FE");
+            infoContainer = accentContainer; pressedOverlay = pick("#1A14568C", "#1F38BDF8");
+            warning = pick("#FFB45309", "#FFFBBF24"); warningContainer = pick("#FFFEF3C7", "#FF3B2606");
+            danger = pick("#FFDC2626", "#FFF87171"); mediaBackground = pick("#FF0B1320", "#FF04070D");
+            advancedContainer = pick("#FFF8FAFC", "#FF0D1522"); masterSwitchContainer = pick("#FF0F294A", "#FF132642");
+            onMasterSwitchContainer = pick("#FFFFFFFF", "#FFE0F2FE"); masterSwitchTrackOn = pick("#FFF59E0B", "#FFF59E0B");
+            masterSwitchThumbOn = pick("#FF0B1F3B", "#FF0B1F3B"); masterSwitchTrackOff = pick("#FF243B5C", "#FF1E3350");
+            masterSwitchOutlineOff = pick("#FF94A3B8", "#FF64748B"); previewCard = pick("#FFEAF0F7", "#FF172233");
+            previewMediaStroke = pick("#240B1F3B", "#3338BDF8"); restartPending = pick("#FFD97706", "#FFF59E0B");
             onRestartPending = pick("#FFFFFFFF", "#FF0B1F3B");
         }
 
         static Palette forConfiguration(Configuration configuration) {
-            boolean nightMode = configuration != null
-                    && (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                    == Configuration.UI_MODE_NIGHT_YES;
-            return new Palette(nightMode);
+            boolean nm = configuration != null && (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            return new Palette(nm);
         }
-
-        int toneContainer(String tone) {
-            String[] colors = toneColors(tone);
-            return Color.parseColor(nightMode ? colors[2] : colors[0]);
-        }
-
-        int toneOn(String tone) {
-            String[] colors = toneColors(tone);
-            return Color.parseColor(nightMode ? colors[3] : colors[1]);
-        }
-
-        private int pick(String light, String dark) {
-            return Color.parseColor(nightMode ? dark : light);
-        }
+        int toneContainer(String tone) { String[] c = toneColors(tone); return Color.parseColor(nightMode ? c[2] : c[0]); }
+        int toneOn(String tone) { String[] c = toneColors(tone); return Color.parseColor(nightMode ? c[3] : c[1]); }
+        private int pick(String light, String dark) { return Color.parseColor(nightMode ? dark : light); }
 
         private static String[] toneColors(String tone) {
-            String key = tone == null ? "" : tone.toLowerCase(Locale.ROOT);
-            switch (key) {
-                case "blue":
-                    return new String[] { "#FFDBEAFE", "#FF1D4ED8", "#FF172D4F", "#FF60A5FA" };
-                case "violet":
-                    return new String[] { "#FFEDE9FE", "#FF5B21B6", "#FF241B4B", "#FFA78BFA" };
-                case "green":
-                    return new String[] { "#FFD1FAE5", "#FF047857", "#FF0E332B", "#FF34D399" };
-                case "amber":
-                    return new String[] { "#FFFEF3C7", "#FFB45309", "#FF3A280A", "#FFFBBF24" };
-                case "teal":
-                    return new String[] { "#FFCFFAFE", "#FF0E7490", "#FF0D3342", "#FF38BDF8" };
-                case "pink":
-                    return new String[] { "#FFFCE7F3", "#FFBE185D", "#FF3B152C", "#FFF472B6" };
-                case "red":
-                    return new String[] { "#FFFEE2E2", "#FFB91C1C", "#FF3D151A", "#FFF87171" };
-                default:
-                    return new String[] { "#FFE2E8F0", "#FF334155", "#FF1B2738", "#FF94A3B8" };
-            }
+            return switch (tone == null ? "" : tone.toLowerCase(Locale.ROOT)) {
+                case "blue" -> new String[] { "#FFDBEAFE", "#FF1D4ED8", "#FF172D4F", "#FF60A5FA" };
+                case "violet" -> new String[] { "#FFEDE9FE", "#FF5B21B6", "#FF241B4B", "#FFA78BFA" };
+                case "green" -> new String[] { "#FFD1FAE5", "#FF047857", "#FF0E332B", "#FF34D399" };
+                case "amber" -> new String[] { "#FFFEF3C7", "#FFB45309", "#FF3A280A", "#FFFBBF24" };
+                case "teal" -> new String[] { "#FFCFFAFE", "#FF0E7490", "#FF0D3342", "#FF38BDF8" };
+                case "pink" -> new String[] { "#FFFCE7F3", "#FFBE185D", "#FF3B152C", "#FFF472B6" };
+                case "red" -> new String[] { "#FFFEE2E2", "#FFB91C1C", "#FF3D151A", "#FFF87171" };
+                default -> new String[] { "#FFE2E8F0", "#FF334155", "#FF1B2738", "#FF94A3B8" };
+            };
         }
     }
 
-    /**
-     * Owns the search page while it shows and changes it in place as the query changes: rows that
-     * stop matching fold away under a clip so those below slide up, new matches unfold, and the
-     * count, hint and no-results card fold in and out. Row views are cached by result key, so a row
-     * coming back is not built again.
-     */
     private final class SearchResultsList {
-        private LinearLayout root;
-        private LinearLayout list;
-        private GboardFoldFrame hintFrame;
-        private GboardFoldFrame statusFrame;
-        private GboardFoldFrame titleFrame;
-        private TextView hintView;
-        private TextView titleView;
+        private LinearLayout root, list;
+        private GboardFoldFrame hintFrame, statusFrame, titleFrame;
+        private TextView hintView, titleView;
         private final Map<String, View> rowCache = new HashMap<String, View>();
-        private final Map<GboardFoldFrame, String> frameKeys =
-                new HashMap<GboardFoldFrame, String>();
+        private final Map<GboardFoldFrame, String> frameKeys = new HashMap<GboardFoldFrame, String>();
 
-        void clearCache() {
-            rowCache.clear();
-        }
+        void clearCache() { rowCache.clear(); }
 
         void detach() {
-            if (list != null) {
-                for (int index = 0; index < list.getChildCount(); index++) {
-                    ((GboardFoldFrame) list.getChildAt(index)).cancelAnimations();
-                }
-            }
-            GboardFoldFrame[] headerFrames = { hintFrame, statusFrame, titleFrame };
-            for (GboardFoldFrame frame : headerFrames) {
-                if (frame != null) {
-                    frame.cancelAnimations();
-                }
-            }
-            root = null;
-            list = null;
-            hintFrame = null;
-            statusFrame = null;
-            titleFrame = null;
-            hintView = null;
-            titleView = null;
-            frameKeys.clear();
+            if (list != null) for (int i = 0; i < list.getChildCount(); i++) ((GboardFoldFrame) list.getChildAt(i)).cancelAnimations();
+            for (GboardFoldFrame f : new GboardFoldFrame[] { hintFrame, statusFrame, titleFrame }) if (f != null) f.cancelAnimations();
+            root = null; list = null; hintFrame = null; statusFrame = null; titleFrame = null;
+            hintView = null; titleView = null; frameKeys.clear();
         }
 
         void apply(GboardPatchesSettingsContract.Screen screen) {
-            boolean animate = root != null && root.getParent() == panelContainer
-                    && root.isAttachedToWindow();
-            if (!animate) {
-                attach(screen);
-            }
-            GboardPatchesSettingsContract.Section section =
-                    screen.getSections().isEmpty() ? null : screen.getSections().get(0);
-            List<GboardPatchesSettingsContract.Row> rows = section == null
-                    ? Collections.<GboardPatchesSettingsContract.Row>emptyList()
-                    : section.getItems();
+            boolean animate = root != null && root.getParent() == panelContainer && root.isAttachedToWindow();
+            if (!animate) attach(screen);
+            GboardPatchesSettingsContract.Section section = screen.getSections().isEmpty() ? null : screen.getSections().get(0);
+            List<GboardPatchesSettingsContract.Row> rows = section == null ? Collections.<GboardPatchesSettingsContract.Row>emptyList() : section.getItems();
             String hint = section != null && rows.isEmpty() ? section.getDescription() : null;
             String title = rows.isEmpty() ? null : section.getTitle();
-            GboardPatchesSettingsContract.StatusBlock status =
-                    screen.getStatusBlocks().isEmpty() ? null : screen.getStatusBlocks().get(0);
-
-            if (hint != null) {
-                hintView.setText(hint);
-            }
+            GboardPatchesSettingsContract.StatusBlock status = screen.getStatusBlocks().isEmpty() ? null : screen.getStatusBlocks().get(0);
+            if (hint != null) hintView.setText(hint);
             hintFrame.fold(!TextUtils.isEmpty(hint), animate, null);
             if (status != null && !statusFrame.isOpen()) {
-                LinearLayout holder = verticalHolder();
-                holder.addView(createStatusBlockView(status));
-                statusFrame.setContent(holder);
+                LinearLayout holder = vCol(); holder.addView(createStatusBlockView(status)); statusFrame.setContent(holder);
             }
             statusFrame.fold(status != null, animate, null);
-            if (title != null) {
-                titleView.setText(title);
-            }
+            if (title != null) titleView.setText(title);
             titleFrame.fold(!TextUtils.isEmpty(title), animate, null);
             applyRows(rows, animate);
         }
@@ -6422,226 +4406,131 @@ public final class GboardPatchesSettingsActivity extends Activity
         private void attach(GboardPatchesSettingsContract.Screen screen) {
             detach();
             root = buildSectionColumn();
-            hintView = buildSectionSummary("", false);
-            // Built before its text is known, which would otherwise leave it hidden.
-            hintView.setVisibility(View.VISIBLE);
-            hintFrame = foldFrame(hintView);
-            statusFrame = foldFrame(null);
+            hintView = buildSectionSummary("", false); hintView.setVisibility(View.VISIBLE);
+            hintFrame = foldFrame(hintView); statusFrame = foldFrame(null);
             titleView = buildSectionTitleText("");
-            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            titleParams.leftMargin = dp(10);
-            titleParams.rightMargin = dp(10);
-            titleParams.bottomMargin = dp(8);
+            LinearLayout.LayoutParams titleParams = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            titleParams.leftMargin = dp(10); titleParams.rightMargin = dp(10); titleParams.bottomMargin = dp(8);
             titleView.setLayoutParams(titleParams);
             titleFrame = foldFrame(titleView);
             list = buildSegmentList();
-            root.addView(hintFrame);
-            root.addView(statusFrame);
-            root.addView(titleFrame);
-            root.addView(list);
-
+            root.addView(hintFrame); root.addView(statusFrame); root.addView(titleFrame); root.addView(list);
             applyPanelStyle(screen.getPanelStyle());
-            panelContainer.removeAllViews();
-            panelContainer.addView(root);
-            screenActionContainer.removeAllViews();
-            screenActionContainer.setVisibility(View.GONE);
+            panelContainer.removeAllViews(); panelContainer.addView(root);
+            screenActionContainer.removeAllViews(); screenActionContainer.setVisibility(View.GONE);
             updateScreenActionObstruction();
         }
 
         private GboardFoldFrame foldFrame(View content) {
             GboardFoldFrame frame = new GboardFoldFrame(GboardPatchesSettingsActivity.this);
-            if (content != null) {
-                LinearLayout holder = verticalHolder();
-                holder.addView(content);
-                frame.setContent(holder);
-            }
+            if (content != null) { LinearLayout holder = vCol(); holder.addView(content); frame.setContent(holder); }
             frame.fold(false, false, null);
-            frame.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            frame.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             return frame;
-        }
-
-        private LinearLayout verticalHolder() {
-            LinearLayout holder = new LinearLayout(GboardPatchesSettingsActivity.this);
-            holder.setOrientation(LinearLayout.VERTICAL);
-            return holder;
         }
 
         private void applyRows(List<GboardPatchesSettingsContract.Row> rows, boolean animate) {
             List<String> newKeys = new ArrayList<String>(rows.size());
-            Map<String, GboardPatchesSettingsContract.Row> rowsByKey =
-                    new HashMap<String, GboardPatchesSettingsContract.Row>();
+            Map<String, GboardPatchesSettingsContract.Row> rowsByKey = new HashMap<String, GboardPatchesSettingsContract.Row>();
             for (GboardPatchesSettingsContract.Row row : rows) {
-                String key = row instanceof GboardSettingsSearchFeature.ResultRow resultRow
-                        ? resultRow.getKey()
-                        : String.valueOf(row.getTitle());
-                newKeys.add(key);
-                rowsByKey.put(key, row);
+                String key = row instanceof GboardSettingsSearchFeature.ResultRow rr ? rr.getKey() : String.valueOf(row.getTitle());
+                newKeys.add(key); rowsByKey.put(key, row);
             }
-
             Map<String, GboardFoldFrame> existing = new HashMap<String, GboardFoldFrame>();
             List<String> keptInOldOrder = new ArrayList<String>();
-            for (int index = 0; index < list.getChildCount(); index++) {
-                GboardFoldFrame frame = (GboardFoldFrame) list.getChildAt(index);
-                String key = frameKeys.get(frame);
-                existing.put(key, frame);
-                if (rowsByKey.containsKey(key)) {
-                    keptInOldOrder.add(key);
-                }
+            for (int i = 0; i < list.getChildCount(); i++) {
+                GboardFoldFrame f = (GboardFoldFrame) list.getChildAt(i);
+                String k = frameKeys.get(f); existing.put(k, f);
+                if (rowsByKey.containsKey(k)) keptInOldOrder.add(k);
             }
             List<String> keptInNewOrder = new ArrayList<String>();
-            for (String key : newKeys) {
-                if (existing.containsKey(key)) {
-                    keptInNewOrder.add(key);
-                }
-            }
-            if (!keptInOldOrder.equals(keptInNewOrder)) {
-                // Rows trading places would need a move animation; lay them out afresh instead.
-                animate = false;
-            }
+            for (String k : newKeys) if (existing.containsKey(k)) keptInNewOrder.add(k);
+            if (!keptInOldOrder.equals(keptInNewOrder)) animate = false;
             if (!animate) {
-                for (GboardFoldFrame frame : existing.values()) {
-                    frame.cancelAnimations();
-                }
-                list.removeAllViews();
-                frameKeys.clear();
-                existing.clear();
+                for (GboardFoldFrame f : existing.values()) f.cancelAnimations();
+                list.removeAllViews(); frameKeys.clear(); existing.clear();
             }
-
-            for (Map.Entry<String, GboardFoldFrame> entry : existing.entrySet()) {
-                GboardFoldFrame frame = entry.getValue();
-                if (!rowsByKey.containsKey(entry.getKey()) && frame.isOpen()) {
-                    frame.fold(false, true, () -> {
-                        frameKeys.remove(frame);
-                        if (list != null) {
-                            list.removeView(frame);
-                        }
-                    });
+            for (Map.Entry<String, GboardFoldFrame> e : existing.entrySet()) {
+                GboardFoldFrame f = e.getValue();
+                if (!rowsByKey.containsKey(e.getKey()) && f.isOpen()) {
+                    f.fold(false, true, () -> { frameKeys.remove(f); if (list != null) list.removeView(f); });
                 }
             }
-
             int insertAt = 0;
             List<GboardFoldFrame> shown = new ArrayList<GboardFoldFrame>(newKeys.size());
             for (String key : newKeys) {
-                GboardFoldFrame frame = existing.get(key);
-                if (frame == null) {
-                    frame = new GboardFoldFrame(GboardPatchesSettingsActivity.this);
-                    frame.setContent(rowView(key, rowsByKey.get(key)));
-                    frame.fold(false, false, null);
-                    frameKeys.put(frame, key);
-                    list.addView(frame, insertAt, new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT));
+                GboardFoldFrame f = existing.get(key);
+                if (f == null) {
+                    f = new GboardFoldFrame(GboardPatchesSettingsActivity.this);
+                    f.setContent(rowView(key, rowsByKey.get(key)));
+                    f.fold(false, false, null);
+                    frameKeys.put(f, key);
+                    list.addView(f, insertAt, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 }
-                if (!frame.isOpen()) {
-                    frame.fold(true, animate, null);
-                }
-                insertAt = list.indexOfChild(frame) + 1;
-                shown.add(frame);
+                if (!f.isOpen()) f.fold(true, animate, null);
+                insertAt = list.indexOfChild(f) + 1;
+                shown.add(f);
             }
-            for (int index = 0; index < shown.size(); index++) {
-                GboardFoldFrame frame = shown.get(index);
-                frame.setGap(index == 0 ? 0 : dp(SEGMENT_GAP_DP), animate);
-                morphSegmentPosition(frame.getContent(), index, shown.size(), animate);
+            for (int i = 0; i < shown.size(); i++) {
+                GboardFoldFrame f = shown.get(i);
+                f.setGap(i == 0 ? 0 : dp(SEGMENT_GAP_DP), animate);
+                morphSegmentPosition(f.getContent(), i, shown.size(), animate);
             }
         }
 
         private View rowView(String key, GboardPatchesSettingsContract.Row row) {
-            View view = rowCache.get(key);
-            if (view == null) {
-                view = createRowView(row);
-                rowCache.put(key, view);
-            }
-            return view;
+            return rowCache.computeIfAbsent(key, k -> createRowView(row));
         }
     }
 
     private static final class SegmentShapeDrawable extends GradientDrawable {
-        private final float[] baseRadii;
-        private final float[] currentRadii = new float[8];
+        private final float[] baseRadii, currentRadii = new float[8];
         private final float pressedRadius;
-        private final int baseColor;
-        private final int pressedColor;
+        private final int baseColor, pressedColor;
         private final long durationMs;
-        private ValueAnimator animator;
-        private ValueAnimator radiiAnimator;
+        private ValueAnimator animator, radiiAnimator;
         private float progress;
         private boolean pressed;
 
-        SegmentShapeDrawable(int baseColor, int pressedColor, float[] baseRadii,
-                float pressedRadius, long durationMs) {
-            this.baseColor = baseColor;
-            this.pressedColor = pressedColor;
-            this.baseRadii = baseRadii.clone();
-            this.pressedRadius = pressedRadius;
-            this.durationMs = durationMs;
+        SegmentShapeDrawable(int baseColor, int pressedColor, float[] baseRadii, float pressedRadius, long durationMs) {
+            this.baseColor = baseColor; this.pressedColor = pressedColor;
+            this.baseRadii = baseRadii.clone(); this.pressedRadius = pressedRadius; this.durationMs = durationMs;
             setShape(GradientDrawable.RECTANGLE);
             applyProgress(0f);
         }
 
-        @Override
-        public boolean isStateful() {
-            return true;
-        }
+        @Override public boolean isStateful() { return true; }
 
-        @Override
-        protected boolean onStateChange(int[] state) {
+        @Override protected boolean onStateChange(int[] state) {
             super.onStateChange(state);
-            boolean nextPressed = false;
-            boolean enabled = false;
-            if (state != null) {
-                for (int value : state) {
-                    if (value == android.R.attr.state_pressed) {
-                        nextPressed = true;
-                    } else if (value == android.R.attr.state_enabled) {
-                        enabled = true;
-                    }
-                }
+            boolean nextPressed = false, enabled = false;
+            if (state != null) for (int v : state) {
+                if (v == android.R.attr.state_pressed) nextPressed = true;
+                else if (v == android.R.attr.state_enabled) enabled = true;
             }
             nextPressed = nextPressed && enabled;
-            if (nextPressed == pressed) {
-                return false;
-            }
+            if (nextPressed == pressed) return false;
             pressed = nextPressed;
-            animateTo(pressed ? 1f : 0f);
+            if (animator != null) animator.cancel();
+            animator = ValueAnimator.ofFloat(progress, pressed ? 1f : 0f);
+            animator.setDuration(durationMs); animator.setInterpolator(new DecelerateInterpolator());
+            animator.addUpdateListener(a -> applyProgress((float) a.getAnimatedValue()));
+            animator.start();
             return true;
         }
 
-        private void animateTo(float target) {
-            if (animator != null) {
-                animator.cancel();
-            }
-            animator = ValueAnimator.ofFloat(progress, target);
-            animator.setDuration(durationMs);
-            animator.setInterpolator(new DecelerateInterpolator());
-            animator.addUpdateListener(animation ->
-                    applyProgress((float) animation.getAnimatedValue()));
-            animator.start();
-        }
-
-        /** Moves to the corners of another list position, so a row turning first or last eases. */
         void morphRadii(float[] targetRadii, long morphDurationMs, TimeInterpolator easing) {
-            if (radiiAnimator != null) {
-                radiiAnimator.cancel();
-                radiiAnimator = null;
-            }
+            if (radiiAnimator != null) { radiiAnimator.cancel(); radiiAnimator = null; }
             if (morphDurationMs <= 0L) {
                 System.arraycopy(targetRadii, 0, baseRadii, 0, baseRadii.length);
-                applyProgress(progress);
-                return;
+                applyProgress(progress); return;
             }
             float[] fromRadii = baseRadii.clone();
             radiiAnimator = ValueAnimator.ofFloat(0f, 1f);
-            radiiAnimator.setDuration(morphDurationMs);
-            radiiAnimator.setInterpolator(easing);
-            radiiAnimator.addUpdateListener(animation -> {
-                float fraction = animation.getAnimatedFraction();
-                for (int index = 0; index < baseRadii.length; index++) {
-                    baseRadii[index] = fromRadii[index]
-                            + (targetRadii[index] - fromRadii[index]) * fraction;
-                }
+            radiiAnimator.setDuration(morphDurationMs); radiiAnimator.setInterpolator(easing);
+            radiiAnimator.addUpdateListener(a -> {
+                float f = a.getAnimatedFraction();
+                for (int i = 0; i < baseRadii.length; i++) baseRadii[i] = fromRadii[i] + (targetRadii[i] - fromRadii[i]) * f;
                 applyProgress(progress);
             });
             radiiAnimator.start();
@@ -6649,10 +4538,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         private void applyProgress(float value) {
             progress = value;
-            for (int index = 0; index < currentRadii.length; index++) {
-                currentRadii[index] = baseRadii[index]
-                        + ((pressedRadius - baseRadii[index]) * value);
-            }
+            for (int i = 0; i < currentRadii.length; i++) currentRadii[i] = baseRadii[i] + ((pressedRadius - baseRadii[i]) * value);
             setCornerRadii(currentRadii.clone());
             setColor(blendColors(baseColor, pressedColor, value));
         }
@@ -6660,32 +4546,18 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private static final class AspectFitImageView extends ImageView {
         private final int maxHeightPx;
-
-        AspectFitImageView(Context context, int maxHeightPx) {
-            super(context);
-            this.maxHeightPx = maxHeightPx;
-        }
-
-        @Override
-        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            Drawable drawable = getDrawable();
-            int availableWidth = MeasureSpec.getSize(widthMeasureSpec);
-            if (drawable == null
-                    || drawable.getIntrinsicWidth() <= 0
-                    || drawable.getIntrinsicHeight() <= 0
-                    || MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
-                    || availableWidth <= 0) {
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-                return;
+        AspectFitImageView(Context context, int maxHeightPx) { super(context); this.maxHeightPx = maxHeightPx; }
+        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            Drawable d = getDrawable();
+            int availW = MeasureSpec.getSize(widthMeasureSpec);
+            if (d == null || d.getIntrinsicWidth() <= 0 || d.getIntrinsicHeight() <= 0
+                    || MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED || availW <= 0) {
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec); return;
             }
-            float ratio = (float) drawable.getIntrinsicHeight() / drawable.getIntrinsicWidth();
-            int width = availableWidth;
-            int height = Math.round(width * ratio);
-            if (maxHeightPx > 0 && height > maxHeightPx) {
-                height = maxHeightPx;
-                width = Math.max(1, Math.round(height / ratio));
-            }
-            setMeasuredDimension(width, height);
+            float ratio = (float) d.getIntrinsicHeight() / d.getIntrinsicWidth();
+            int w = availW, h = Math.round(w * ratio);
+            if (maxHeightPx > 0 && h > maxHeightPx) { h = maxHeightPx; w = Math.max(1, Math.round(h / ratio)); }
+            setMeasuredDimension(w, h);
         }
     }
 }

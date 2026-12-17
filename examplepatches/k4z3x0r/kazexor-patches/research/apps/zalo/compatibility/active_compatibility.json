@@ -1,0 +1,1670 @@
+{
+  "packageName": "com.zing.zalo",
+  "versionName": "26.12.01",
+  "versionCode": 261201901,
+  "sha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
+  "totalPatchFiles": 153,
+  "totalReferencedClasses": 194,
+  "matchedReferencedClasses": 184,
+  "missingUniqueClassesCount": 1,
+  "missingUniqueClasses": [
+    "org.json.JSONObject"
+  ],
+  "compatibilityRisk": "MEDIUM",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/AmoledThemePatch.kt",
+      "patchNames": [
+        "updateData",
+        "createFromSerialized",
+        "onCreate",
+        "call_backgroundTheme",
+        "addView",
+        "call_videoCallLayout",
+        "onCreate",
+        "call_main_frame",
+        "incall_actvitiy_background",
+        "setBackgroundResource",
+        "True-Black OLED Static Theme"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 4,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/AutoHideKeyboardPatch.kt",
+      "patchNames": [
+        "onInterceptTouchEvent",
+        "onTouchEvent"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/BiometricAppLockPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/BlockBackgroundTrackersPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/BlockRatingPromptsPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/BlockZaloTrackingEndpointsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/BoostCallVolumePatch.kt",
+      "patchNames": [
+        "onCreate"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/BrowserQueriesPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/BugLogPatch.kt",
+      "patchNames": [
+        "Zalo Core & Aurora Hub"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/BugLogRegistry.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/BypassDriveContactsPermissionPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 3,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CallRecordingPatch.kt",
+      "patchNames": [
+        "call_minimizeBtn",
+        "zds_ic_chevron_left_line_24",
+        "onCallState",
+        "onMakeCall",
+        "onIncomingCall",
+        "onCallVideoState",
+        "renderFrame",
+        "resourceName",
+        "renderFrame",
+        "isLowLatencyOutputSupported",
+        "deviceIsBlacklistedForOpenSLESUsage",
+        "BLACKLISTED_OPEN_SL_ES_MODELS",
+        "initPlayout",
+        "stopPlayout",
+        "initRecording",
+        "stopRecording",
+        "run",
+        "nativeAudioTrack",
+        "nativeGetPlayoutData",
+        "run",
+        "nativeAudioRecord",
+        "nativeDataIsRecorded",
+        "onCreate",
+        "call_minimizeBtn",
+        "zds_ic_chevron_left_line_24",
+        "onCallConfirmed",
+        "onCallJoinMeetingSuccess",
+        "onCallEnd"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 7,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChangeAppNamePatch.kt",
+      "patchNames": [
+        "Zalo custom app name"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChangePhotosPickerPackagePatch.kt",
+      "patchNames": [
+        "Google Photos Picker Redirect"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatAvatarCometPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatEntityExtractorPatch.kt",
+      "patchNames": [
+        "equals",
+        "isEmpty",
+        "trim",
+        "getValue"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatFileKeeperPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatFocusReaderPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 4,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatHeadsPatch.kt",
+      "patchNames": [
+        "<clinit>",
+        "SDK_INT",
+        "onCreate",
+        "addAction",
+        "registerReceiver",
+        "getCurrentModeType",
+        "chat_head_full_container",
+        "startActivity",
+        "onPause",
+        "getRootView",
+        "getWindowVisibleDisplayFrame"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 5,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatInfoRowsPatch.kt",
+      "patchNames": [
+        "booleanValue",
+        "run",
+        "addAll"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatPeekPreviewPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ChatScreenGlassPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 3,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CleanChatListPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CleanGlobalSearchPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ClonePackagePatch.kt",
+      "patchNames": [
+        "myPid",
+        "Side-by-side app clone"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CompactInboxLayoutPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ConfigurableBackupIntervalPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ConfirmBeforeCallPatch.kt",
+      "patchNames": [
+        "CSC_HEADER"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ConfirmSendGuardPatch.kt",
+      "patchNames": [
+        "onActivityResult"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 4,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ConfirmStickerSendPatch.kt",
+      "patchNames": [
+        "str_sticker_preview_tip"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ContactNotesPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ConversationContextMenuHook.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ConversationGlassMenuPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CopyMessagePartPatch.kt",
+      "patchNames": [
+        "equals",
+        "isEmpty",
+        "trim",
+        "size",
+        "toArray"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomAccentColorPatch.kt",
+      "patchNames": [
+        "setTheme",
+        "getValue",
+        "getValue",
+        "setTextColor",
+        "setImageDrawable",
+        "setImageResource",
+        "setBackButtonImage",
+        "setImageResource",
+        "<init>",
+        "<init>",
+        "setBackgroundColor",
+        "getMiddleTitleItem",
+        "setTextColor",
+        "getMiddleSubTitleItem",
+        "setTextColor",
+        "isEmpty",
+        "getDrawable",
+        "setCompoundDrawables",
+        "setCompoundDrawablePadding",
+        "setTextColor",
+        "setMiddleTitleTextColor",
+        "FALSE",
+        "setBackgroundResource",
+        "setSubTitleColor",
+        "FALSE",
+        "setTint",
+        "requestLayout",
+        "mImageScaleType",
+        "mTintColor",
+        "mPlaceholderColor",
+        "translate",
+        "icn_tab_contact_o",
+        "icn_tab_message_o",
+        "put",
+        "invoke",
+        "Companion",
+        "PrimaryBackgroundColor",
+        "valueOf",
+        "booleanValue",
+        "<init>",
+        "<init>",
+        "title_branch",
+        "parseColor",
+        "setTextColor",
+        "zaxor_lit_%08x"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 14,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomAppFontScalePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomAppIconPatch.kt",
+      "patchNames": [
+        "<init>",
+        "build",
+        "contentView",
+        "<init>",
+        "setSmallIcon",
+        "setColor",
+        "Adaptive Launcher Icon Studio"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomChatTextColorPatch.kt",
+      "patchNames": [
+        "draw",
+        "getCurrentTimeText",
+        "getBubbleBackgroundType"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 3,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomChatWallpaperPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomDisappearingTtlPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomFontPatch.kt",
+      "patchNames": [
+        "get",
+        "createFromAsset",
+        "getFontKey",
+        "get",
+        "create",
+        "set"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 3,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomizeNavigationTabsPatch.kt",
+      "patchNames": [
+        "add",
+        "size",
+        "indexOf",
+        "getCurrentItem",
+        "animate",
+        "alpha",
+        "withLayer"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomSoundsPatch.kt",
+      "patchNames": [
+        "<init>",
+        "parse",
+        "setDataSource",
+        "setLooping",
+        "prepareAsync",
+        "getDefaultUri",
+        "setDataSource",
+        "start"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DeleteAllChatMediaPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DisableAutoPlayStickersPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DisableAutoShareProfilePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DisableBuiltInDohPatch.kt",
+      "patchNames": [
+        "nativeSetDohUrl"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DisableChatEffectsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DisableSponsoredAdsPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DisableTelemetryPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 4,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DisableTimelinePrecacheAndReloadPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DisableVideoAutoplayPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DriveBackupMicroGPatch.kt",
+      "patchNames": [
+        "isEmpty",
+        "EMAIL_ADDRESS",
+        "matches"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 6,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/DualPaneFoldablePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/EnableE2eeEverywherePatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/EnableGroupNicknamesPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/EnableStrangerNotificationsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/EnhanceVideoCallsPatch.kt",
+      "patchNames": [
+        "<init>",
+        "glLinkProgram",
+        "useProgram",
+        "glUseProgram",
+        "release",
+        "glDeleteProgram",
+        "encodeTexture",
+        "convert",
+        "startCapturing"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 4,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ExactTimestampsPatch.kt",
+      "patchNames": [
+        "getCurrentTimeText"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ExpandMultiSelectLimitPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ExtensionClasses.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/FastNotificationsPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/FilterPromoNotificationsPatch.kt",
+      "patchNames": [
+        "ZALO_VIDEO",
+        "SOCIAL_STORY"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/FixVideoCallVolumePatch.kt",
+      "patchNames": [
+        "getValue",
+        "contains",
+        "EARPIECE",
+        "SPEAKER",
+        "toString",
+        "Video Call Speaker Volume Fix"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ForceHighestVideoQualityPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 3,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ForceHighRefreshRatePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/GoogleMapsMicroGPatch.kt",
+      "patchNames": [
+        "<init>",
+        "CREATOR"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideBirthdayHubPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideBusinessBoxPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideCallEndedToastPatch.kt",
+      "patchNames": [
+        "str_call_other_hangup_toast"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideChatListCallButtonPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideChatTooltipsPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideDeliveryReceiptsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideDiscoveryRedDotsPatch.kt",
+      "patchNames": [
+        "numnotification",
+        "setIdTracking",
+        "badge_dot"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideFeedAdsPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideFeedVideoSectionPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideFriendSuggestionsPatch.kt",
+      "patchNames": [
+        "suggestfriend_title"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideInRecentsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideMediaBoxPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideMessageAdsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideOfficialAccountsPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 1,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideReadReceiptsPatch.kt",
+      "patchNames": [
+        "zds_ic_list_1_line_24",
+        "bringToFront"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideStickerSuggestionsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideStoriesBarPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideStoryViewsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideTextTypingPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideTimelineZVideoTabPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideUpdatePromptsPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideZaloVideoAdsPatch.kt",
+      "patchNames": [
+        "<init>",
+        "length",
+        "length",
+        "length",
+        "length",
+        "TRUE",
+        "getInt",
+        "get"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideZCloudPromptsPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HideZStyleBusinessPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HighQualityVoiceMessagesPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/HoldStoryAtEndPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ImageOcrPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ImproveCameraQualityPatch.kt",
+      "patchNames": [
+        "JPEG_ORIENTATION",
+        "JPEG_QUALITY",
+        "valueOf"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/InboxFilterChipsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/InlineMessageTranslatorPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/InstantDeleteEffectPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/KeepExpiredMediaPatch.kt",
+      "patchNames": [
+        "BIG_FILE_EXPIRED",
+        "BIG_FILE_NOT_EXPIRED"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/KeepScreenOnInChatPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/LiquidGlassNavigationBarPatch.kt",
+      "patchNames": [
+        "onLayout",
+        "layout",
+        "onMeasure",
+        "getResources",
+        "height_tab_main",
+        "getDimensionPixelSize",
+        "makeMeasureSpec",
+        "measure",
+        "maintab_root_layout",
+        "setBottomSpacing",
+        "getOriginMainTabHeight",
+        "setLayoutParams",
+        "maintab_zview",
+        "inflate",
+        "sliding_tabs",
+        "setViewPager",
+        "maintab_tip_container"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 3,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/LocalMessageReminderPatch.kt",
+      "patchNames": [
+        "onNewIntent"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/MediaInfoPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/MessageBookmarksPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/MessageInputLinesPatch.kt",
+      "patchNames": [
+        "setMaxLines",
+        "setHint",
+        "setVerticalScrollBarEnabled",
+        "requestFocus",
+        "setupEditTextState",
+        "setMaxLines"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/MessageMenuHook.kt",
+      "patchNames": [
+        "equals",
+        "isEmpty",
+        "trim",
+        "ROLLED"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/MessageShieldPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/MinimalMediaButtonsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/MinimalTopBarPatch.kt",
+      "patchNames": [
+        "action_bar_qrcode",
+        "action_bar_add_friend_btn"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/MuteAllNotificationsPatch.kt",
+      "patchNames": [
+        "toString",
+        "b",
+        "str_setting_on_notif_newmsg_v2",
+        "<init>",
+        "add",
+        "<init>",
+        "add",
+        "addAll",
+        "TextColor2"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 4,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/NativeSignaturePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationCooldownPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationHistoryPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationMarkAsReadPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationPrivacyShieldPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/NotificationRulesPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/OfflineChatExporterPatch.kt",
+      "patchNames": [
+        "equals",
+        "isEmpty",
+        "trim",
+        "getValue"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/OledNightDimmerPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/OneTapGhostModePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/OpenLinksExternallyPatch.kt",
+      "patchNames": [
+        "Companion",
+        "Companion",
+        "Companion",
+        "str_msg_link_not_found",
+        "n",
+        "run",
+        "qrcode_link_invalid_do_open",
+        "Companion"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 8,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/PasscodeRelockGracePatch.kt",
+      "patchNames": [
+        "currentTimeMillis"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/PerContactSoundPatch.kt",
+      "patchNames": [
+        "<init>",
+        "setSmallIcon",
+        "setColor"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/PhishingLinkGuardPatch.kt",
+      "patchNames": [
+        "Companion",
+        "str_msg_link_not_found",
+        "n",
+        "Companion"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ProtectedChatFreedomPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/QuickRenameInChatHeaderPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ReactionControlsPatch.kt",
+      "patchNames": [
+        "onMeasure",
+        "onLayout"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ReadOnlyChatsPatch.kt",
+      "patchNames": [
+        "setIconResId"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/RecalledMessageVaultPatch.kt",
+      "patchNames": [
+        "UNDO",
+        "DFE",
+        "trim"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 3,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/RemoveBackupMediaLimitPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/RestoreDevToolsMenuPatch.kt",
+      "patchNames": [
+        "about_view",
+        "sv_all_dev_tools"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/RestoreGoogleDriveBackupPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/RestoreProfileMusicPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/RichTextFormattingPatch.kt",
+      "patchNames": [
+        "trim",
+        "getSpans",
+        "setupLayoutRightFunctions",
+        "removeAllViews",
+        "addView",
+        "<init>",
+        "optJSONArray",
+        "size",
+        "toArray"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 4,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/SaveMediaPatch.kt",
+      "patchNames": [
+        "Companion",
+        "zds_ic_warning_line_24",
+        "str_bottom_sheet_menu_report_title",
+        "getInt"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 6,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/SaveStickerPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/SearchRecentContactsGridPatch.kt",
+      "patchNames": [
+        "<init>"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/SendPhotoAsFilePatch.kt",
+      "patchNames": [
+        "isEmpty"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ShareHiddenStickerPacksPatch.kt",
+      "patchNames": [
+        "get"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ShareSheetPinnedPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/SmartAutoReplyPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/StripPhotoExifPatch.kt",
+      "patchNames": [
+        "CHAT_PHOTO_ORIGINAL",
+        "CHAT_PHOTO_HD"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/UnlimitedQuickMessagesPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 1,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/UnlockChatLabelsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/UnlockMyCloudHideAndPinningPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ViewOnlineStatusPrivatelyPatch.kt",
+      "patchNames": [
+        "clear",
+        "isEmpty",
+        "currentTimeMillis",
+        "H0"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 5,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/VoiceNoteToolsPatch.kt",
+      "patchNames": [
+        "setDataSource",
+        "prepareAsync"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/WallCommentGooglePhotosPatch.kt",
+      "patchNames": [
+        "onActivityResult"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 5,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt",
+      "patchNames": [
+        "Punycode Anti-Phishing & Link Redirect Sandbox",
+        "EXIF Scrubber, CCCD Mosaic & Local .kxv Vault",
+        "Biometric App Lock & Relock Grace Timer",
+        "Recents Shield, Message Blur & Lockscreen Redactor",
+        "1-Tap Master Ghost Mode, Stealth Receipts & Peek",
+        "Anti-Recall Keeper & Recalled Message Vault",
+        "Read-Only Composer Lock, Custom TTL & E2EE",
+        "Confirm Call, Send, Sticker & Unfriend/Leave Guards",
+        "Pure-Java 1:1 & Group Voice/Video Call Recorder",
+        "Video Call Beauty, Rotation, Volume Boost & HUD",
+        "Floating Mini Chat Heads & Foldable Bounds Guard",
+        "Pro Camera, Lossless Photos, 1080p Video & Picker",
+        "1-Tap Media, Story Saver, File Keeper & Media Purge",
+        "44.1kHz Studio Voice Notes, Speed & .m4a Saver",
+        "Sticker/GIF Saver, Hidden Packs & Compact Tray",
+        "On-Device Image OCR, QR Scanner & Media Inspector",
+        "Offline VietQR Invoice, Bill Splitter & Entity Studio",
+        "CRM Contact Notes, Bookmarks, Reminders & Drafts",
+        "Glass Inbox Filter Chips, Tags & Work Labels",
+        "My Cloud PIN Hide, 10-Chat Pinning & Group Nicknames",
+        "Offline HTML/TXT Chat History Exporter",
+        "Rich Text Toolbar, Inline VN Calculator & Quick Replies",
+        "Inline 8-Language Chat Translator & Smart Auto-Reply",
+        "Chat Ergonomics, External Links, Copy & Exact Time",
+        "Custom Reactions, Thanos Delete & Disable Chat FX",
+        "PrismGlass AGSL Nav Dock, Chat & Context Menu",
+        "Dynamic Accent Colors, Bubble Text & Avatar Comet",
+        "Custom Wallpaper, Typeface, Font Scale & Timestamps",
+        "OLED Night Comfort Dimmer & 120Hz Refresh Lock",
+        "Bottom Navigation Customizer & Minimal Top Bar",
+        "Inbox Declutter (Hide Media, Business & OA Boxes)",
+        "Timeline, Stories, zCloud & UI Clutter Blocker",
+        "5x2 Contacts Grid, Focus Reader & Profile MP3 Music",
+        "Non-Root Fast Push Accelerator & Keep-Alive",
+        "VN Notification Rules, Quiet Schedule, History & Cooldown",
+        "Notification Quick Mark-Read, Promo & Stranger Filter",
+        "Custom & Per-Contact Notification Ringtones",
+        "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker",
+        "Zero-Telemetry, Background Trackers & QoS Blocker",
+        "Clean Search, Private DNS & Block Update/Rating Nags",
+        "MicroG-RE Drive Backup, OAuth, Intervals & Media Age",
+        "MicroG Dynamite Google Maps Location Bridge",
+        "Hidden Zalo Client Features Lab (Undo, HTTP/3, CameraX, PDF)"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloPolicyKernel.kt",
+      "patchNames": [
+        "Zalo"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloRemoteConfigPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloSharedAnchors.kt",
+      "patchNames": [
+        "messageslist",
+        "recycler_view_msgList",
+        "add",
+        "onPageSelected",
+        "Y6",
+        "<init>",
+        "setMotionEventSplittingEnabled",
+        "<init>",
+        "onDestroy",
+        "zrtc_peer_set_call_state",
+        "equals",
+        "isEmpty",
+        "g",
+        "h",
+        "add"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 16,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloWaveVPatches.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaxorSettingsCore.kt",
+      "patchNames": [
+        "setting_v2_view",
+        "inflate",
+        "itemPrivacy"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

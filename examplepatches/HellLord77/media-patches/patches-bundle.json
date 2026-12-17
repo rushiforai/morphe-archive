@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-04T12:30:24",
-  "description": "## [1.6.0](https://github.com/HellLord77/media-patches/compare/v1.5.0...v1.6.0) (2026-12-04)\n\n### ✨ New Features\n\n* **EpicOn:** Added access content patch ([b90dd05](https://github.com/HellLord77/media-patches/commit/b90dd05b481c68a6837db9021fac11bcf0a040b0))\n* **EpicOn:** Added support for tv ([3d7f94f](https://github.com/HellLord77/media-patches/commit/3d7f94fe2679cfd4e35a85372cb49a555cb974a4))\n\n### 🐛 Bug Fixes\n\n* **Addatimes:** Added heuristically resolved older series ([134b6f4](https://github.com/HellLord77/media-patches/commit/134b6f4bab5c673b96b06b2e5a338e708615de58))",
-  "download_url": "https://github.com/HellLord77/media-patches/releases/download/v1.6.0/patches-1.6.0.mpp",
+  "created_at": "2026-12-16T17:44:15",
+  "description": "## [1.7.0](https://github.com/HellLord77/media-patches/compare/v1.6.0...v1.7.0) (2026-12-16)\n\n### ✨ New Features\n\n* **DocuBay:** Access premium content ([3074d79](https://github.com/HellLord77/media-patches/commit/3074d79f4c7288afc85b3f3c11d9bf596e09279b))\n* **DOCUBAY:** Port patches to TV ([b968761](https://github.com/HellLord77/media-patches/commit/b9687612dd148b8940d0cbd925b73780b70394ea))\n\n### 🐛 Bug Fixes\n\n* **Bongo:** Partially restore contents ([34526fc](https://github.com/HellLord77/media-patches/commit/34526fc0991f43110230273e8d2aad59c26f4859))\n\n### 🚀 Updated App Support\n\n* **EpicOn:** Update to latest version ([91dc4e3](https://github.com/HellLord77/media-patches/commit/91dc4e3161a5b2695871505e5cf63de0bd576b55))",
+  "download_url": "https://github.com/HellLord77/media-patches/releases/download/v1.7.0/patches-1.7.0.mpp",
   "signature_download_url": "",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "public_key": "GZHEvxUV6QpQwIlITR0pi0/wY8JbK+aPruoWcBokGeA="
 }

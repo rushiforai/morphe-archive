@@ -21,8 +21,8 @@ public class FacebookExtensionTest {
     }
 
     @Test
-    public void catalogHas24UniqueFeaturesAndStrictIsAppliedGating() {
-        assertEquals(48, FacebookPatchFeature.values().length);
+    public void catalogHas52UniqueFeaturesAndStrictIsAppliedGating() {
+        assertEquals(52, FacebookPatchFeature.values().length);
         assertFalse(FacebookSettings.isActive(FacebookPatchFeature.SPONSORED_FILTER));
         FacebookSettings.markApplied(FacebookPatchFeature.SPONSORED_FILTER.id);
         assertTrue(FacebookSettings.isApplied(FacebookPatchFeature.SPONSORED_FILTER));
@@ -31,12 +31,32 @@ public class FacebookExtensionTest {
     }
 
     @Test
-    public void linkSanitizerUnwrapsShimStripsTrackersAndFlagsPhishing() {
+    public void linkSanitizerUnwrapsShimStripsTrackersAndCleansInlineText() {
         String raw = "https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.com%2Fpost%3Fid%3D42%26fbclid%3Dabc%26utm_source%3Dfb&h=xyz";
         assertEquals("https://example.com/post?id=42", FacebookLinkSanitizer.sanitizeUrl(raw));
+        assertEquals("example.com", FacebookLinkSanitizer.extractTargetDomain(raw));
+        String prose = "Check this: https://www.facebook.com/reel/123?mibextid=Zl0s&fbclid=xyz999 now";
+        assertEquals("Check this: https://www.facebook.com/reel/123 now",
+                FacebookLinkSanitizer.sanitizeTextWithLinks(prose));
         assertTrue(FacebookLinkSanitizer.isSuspiciousPhishingUrl("https://xn--facebk-9va.com/login"));
         assertTrue(FacebookLinkSanitizer.isSuspiciousPhishingUrl("http://192.168.1.99/verify"));
         assertFalse(FacebookLinkSanitizer.isSuspiciousPhishingUrl("https://www.facebook.com/kazexor"));
+    }
+
+    @Test
+    public void vivoBadgeSyncAndTigonFiltersRespectIsAppliedGating() {
+        assertEquals(7, FacebookHooks.filterLauncherBadgeCount(7));
+        FacebookSettings.markApplied(FacebookPatchFeature.VIVO_LAUNCHER_BADGE_SYNC.id);
+        FacebookSettings.setFeatureEnabled(FacebookPatchFeature.VIVO_LAUNCHER_BADGE_SYNC, true);
+        assertEquals(0, FacebookHooks.filterLauncherBadgeCount(7));
+        assertTrue(FacebookHooks.shouldSilenceLauncherBadges());
+
+        FacebookSettings.markApplied(FacebookPatchFeature.STEALTH_TYPING_STORY_SEEN.id);
+        FacebookSettings.setFeatureEnabled(FacebookPatchFeature.STEALTH_TYPING_STORY_SEEN, true);
+        assertEquals("https://127.0.0.1:9/x0r-blocked",
+                FacebookHooks.filterTigonUrl("https://graph.facebook.com/graphql?doc=story_seen_mutation"));
+        assertEquals("https://graph.facebook.com/live_video/stream",
+                FacebookHooks.filterTigonUrl("https://graph.facebook.com/live_video/stream"));
     }
 
     @Test

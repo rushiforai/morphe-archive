@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
@@ -15,7 +16,7 @@ import org.w3c.dom.Element
 
 internal const val SETTINGS_SECTIONS_NAME = "Settings sections"
 internal const val SETTINGS_SECTIONS_DESCRIPTION =
-    "Organizes RVX settings into sections, with dedicated screens and a search bar. Exclude to keep the classic layout."
+    "Organizes RVX settings into sections with dedicated screens. Exclude to keep the classic layout."
 
 internal const val SETTINGS_SCREEN_PREFIX = "revanced_preference_screen_"
 internal const val PRIVACY_SCREEN = "revanced_settings_screen_privacy_links"
@@ -35,9 +36,17 @@ internal fun ResourcePatchContext.copySettingsSectionsResources() {
     copyResources(
         "shared/settings/sections",
         ResourceGroup("layout", "revanced_settings_section_heading.xml"),
-        ResourceGroup("drawable", "revanced_settings_section_info.xml", "revanced_settings_section_language.xml"),
     )
     copyXmlNode("shared/settings/sections", "values/strings.xml", "resources")
+}
+
+internal fun ResourcePatchContext.copySettingsSearchShortcutResources(includeLanguage: Boolean) {
+    val icons = if (includeLanguage) {
+        arrayOf("revanced_settings_section_info.xml", "revanced_settings_section_language.xml")
+    } else {
+        arrayOf("revanced_settings_section_info.xml")
+    }
+    copyResources("shared/settings/sections", ResourceGroup("drawable", *icons))
 }
 
 internal fun Element.preferenceChildren(): Sequence<Element> = sequence {

@@ -1,0 +1,46 @@
+{
+  "packageName": "com.cloudflare.onedotonedotonedotone",
+  "versionName": "6.38.12",
+  "versionCode": 5722,
+  "sha256": "605a432c2bfb0d351920bd007ee4d97b4f72c386ddc0a4890dc6834ab87c3f92",
+  "totalPatchFiles": 3,
+  "totalReferencedClasses": 6,
+  "matchedReferencedClasses": 6,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/warp1111/shared/Warp1111Constants.kt",
+      "patchNames": [
+        "1.1.1.1 WARP"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/warp1111/shared/Warp1111HookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 5,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/warp1111/Warp1111Patches.kt",
+      "patchNames": [
+        "WARP Command Hub & Instant Launch",
+        "WARP Zero-Telemetry & TLS Security Shield",
+        "WARP Unlimited UI & Pure OLED Studio",
+        "WARP Side-by-Side Clone Package",
+        "WARP Custom App Label & Update Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

@@ -27,7 +27,7 @@ def _read_text(rel_path):
 
 
 def _tracked_files():
-    if os.path.isdir(os.path.join(ROOT, ".git")):
+    if os.path.exists(os.path.join(ROOT, ".git")):
         out = subprocess.check_output(
             ["git", "-C", ROOT, "ls-files"], text=True, encoding="utf-8"
         )

@@ -67,22 +67,40 @@ public final class NetflixSubtitlePickerActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_PICK_SUBTITLE && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
-            String label = resolveDisplayName(uri);
-            String raw = readBoundedSubtitleText(uri);
-            if (raw != null && !raw.isEmpty()) {
-                int loaded = NetflixExternalSubtitles.loadFromContent(label, raw);
-                Toast.makeText(this,
-                        loaded > 0
-                                ? NetflixI18n.t("Đã nạp " + loaded + " dòng phụ đề: " + label,
-                                "Loaded " + loaded + " cues: " + label)
-                                : NetflixI18n.t("File không chứa phụ đề SRT/VTT hợp lệ.",
-                                "No valid SRT/VTT cues found in file."),
-                        Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                if (!app.zaxor.aurora.ExternalDocument.accepts(this, uri)) {
+                    runOnUiThread(this::finish);
+                    return;
+                }
+                String label = resolveDisplayName(uri);
+                String raw = readBoundedSubtitleText(uri);
+                java.util.List<NetflixExternalSubtitles.Cue> cues = null;
+                try {
+                    if (raw != null) cues = NetflixExternalSubtitles.parse(raw);
+                } catch (RuntimeException malformed) {
+                    // Không đưa tên hoặc nội dung tài liệu vào nhật ký.
+                }
+                final java.util.List<NetflixExternalSubtitles.Cue> parsed = cues;
+                runOnUiThread(() -> completeLoad(label, parsed));
+            }, "Subtitle-import").start();
+            return;
+        }
+        finish();
+    }
+
+    private void completeLoad(String label, java.util.List<NetflixExternalSubtitles.Cue> parsed) {
+        if (isFinishing() || isDestroyed()) return;
+        if (!NetflixAppLock.isLocked() && NetflixSettings.isApplied(NetflixPatchFeature.CUSTOM_SUBTITLE_STYLE)) {
+            String message;
+            if (parsed == null) {
+                message = NetflixI18n.t("Không đọc được phụ đề hoặc tệp vượt 2 MiB.", "Cannot read subtitles or file exceeds 2 MiB.");
+            } else if (parsed.isEmpty()) {
+                message = NetflixI18n.t("Không có phụ đề SRT/VTT hợp lệ.", "No valid SRT/VTT cues.");
             } else {
-                Toast.makeText(this,
-                        NetflixI18n.t("Không đọc được nội dung file phụ đề.", "Could not read subtitle file."),
-                        Toast.LENGTH_SHORT).show();
+                int loaded = NetflixExternalSubtitles.installParsed(label, parsed);
+                message = NetflixI18n.t("Đã nạp " + loaded + " dòng phụ đề.", "Loaded " + loaded + " cues.");
             }
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
         }
         finish();
     }
@@ -110,27 +128,22 @@ public final class NetflixSubtitlePickerActivity extends Activity {
 
     private String readBoundedSubtitleText(Uri uri) {
         try (InputStream is = getContentResolver().openInputStream(uri)) {
-            if (is == null) return null;
-            ByteArrayOutputStream out = new ByteArrayOutputStream(8192);
-            byte[] buf = new byte[4096];
-            int total = 0;
-            int read;
-            while ((read = is.read(buf)) != -1) {
-                int allow = Math.min(read, NetflixExternalSubtitles.MAX_INPUT_BYTES - total);
-                if (allow > 0) {
-                    out.write(buf, 0, allow);
-                    total += allow;
-                }
-                if (total >= NetflixExternalSubtitles.MAX_INPUT_BYTES) {
-                    break;
-                }
-            }
-            byte[] bytes = out.toByteArray();
-            return decodeSubtitleBytes(bytes);
-        } catch (Throwable t) {
-            NetflixLogger.error("readBoundedSubtitleText failed", t);
+            return readSubtitle(is);
+        } catch (java.io.IOException | RuntimeException unavailable) {
             return null;
         }
+    }
+
+    static String readSubtitle(InputStream input) throws java.io.IOException {
+        if (input == null) return null;
+        ByteArrayOutputStream out = new ByteArrayOutputStream(8192);
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            if (read == 0 || read > NetflixExternalSubtitles.MAX_INPUT_BYTES - out.size()) return null;
+            out.write(buffer, 0, read);
+        }
+        return decodeSubtitleBytes(out.toByteArray());
     }
 
     public static String decodeSubtitleBytes(byte[] bytes) {

@@ -1,0 +1,11 @@
+{
+  "packageName": "com.cloudflare.onedotonedotonedotone",
+  "baselineVersion": "6.38.12",
+  "versionCode": 5722,
+  "baseApkSha256": "605a432c2bfb0d351920bd007ee4d97b4f72c386ddc0a4890dc6834ab87c3f92",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

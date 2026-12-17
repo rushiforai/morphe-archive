@@ -17,11 +17,12 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.0](https://github.com/nibih/morphe-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.13.0](https://github.com/nibih/morphe-patches/releases/tag/v1.13.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**14 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Clue Period &amp; Cycle Tracker**](PATCHES.md#clue-period--cycle-tracker-comclueandroid) | 6 | `282.0`, `281.0`, `275.0` | [`com.clue.android`](https://play.google.com/store/apps/details?id=com.clue.android) |
+| 2 | [**MovingLife**](PATCHES.md#movinglife-commovingmovinglife) | 8 | `5.13.1` | [`com.moving.movinglife`](https://play.google.com/store/apps/details?id=com.moving.movinglife) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

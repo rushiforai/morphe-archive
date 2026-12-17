@@ -250,7 +250,9 @@ class HttpClient:
 
     def _validate_url(self, url: str) -> None:
         parsed = urllib.parse.urlparse(url)
-        if parsed.scheme != "https" or parsed.hostname not in ALLOWED_API_HOSTS:
+        if (parsed.scheme != "https" or parsed.hostname not in ALLOWED_API_HOSTS
+                or parsed.username is not None or parsed.password is not None
+                or parsed.port not in (None, 443)):
             raise ValueError(f"Blocked disallowed URL host/scheme: {url}")
 
     def request_json(
@@ -261,14 +263,16 @@ class HttpClient:
         extra_headers: Optional[Dict[str, str]] = None,
     ) -> Tuple[int, Optional[Any], Dict[str, str]]:
         self._validate_url(url)
+        github_api = urllib.parse.urlparse(url).hostname == "api.github.com"
         headers: Dict[str, str] = {
             "User-Agent": USER_AGENT,
-            "Accept": "application/vnd.github+json" if "api.github.com" in url else "application/json",
+            "Accept": "application/vnd.github+json" if github_api else "application/json",
         }
-        if self.github_token and "api.github.com" in url:
-            headers["Authorization"] = f"Bearer {self.github_token}"
+        if self.github_token and github_api:
             headers["X-GitHub-Api-Version"] = "2022-11-28"
         if extra_headers:
+            if any(k.lower() in {"authorization", "host", "proxy-authorization"} for k in extra_headers):
+                raise ValueError("Reserved request header")
             headers.update(extra_headers)
 
         body_bytes = None
@@ -277,6 +281,8 @@ class HttpClient:
             headers["Content-Type"] = "application/json"
 
         req = urllib.request.Request(url, data=body_bytes, headers=headers, method=method)
+        if self.github_token and github_api:
+            req.add_unredirected_header("Authorization", f"Bearer {self.github_token}")
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
                 resp_headers = {k.lower(): v for k, v in resp.headers.items()}

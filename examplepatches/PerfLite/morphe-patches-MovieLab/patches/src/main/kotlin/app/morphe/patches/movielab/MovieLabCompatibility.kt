@@ -19,3 +19,19 @@ val MOVIELAB_COMPATIBILITY = Compatibility(
         ),
     ),
 )
+
+val MOVIELAB_TV_COMPATIBILITY = Compatibility(
+    name = "MovieLab TV",
+    packageName = "com.movielab.tv",
+    apkFileType = ApkFileType.APK_REQUIRED,
+    appIconColor = 0xE50914,
+    signatures = setOf("85be87709753003c560d8d07e0cec08a6d5fb001336664597f0143de59c9c569"),
+    targets = listOf(
+        AppTarget(
+            version = "2.0.15-movielab-tv",
+            versionCode = 1,
+            minSdk = 24,
+            description = "MovieLab для Android TV",
+        ),
+    ),
+)

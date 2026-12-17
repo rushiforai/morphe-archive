@@ -208,6 +208,7 @@ if [ -n "${filters[$app_project]:-}" ]; then
   if [ $bundle -eq 1 ]; then
     echo "Building the bundles (./gradlew buildAndroid: patches/ and e2e-patches/)…"
     ./gradlew buildAndroid --no-daemon -q || { echo "The bundle didn't build." >&2; exit 1; }
+    tools/e2e/touch/build.sh > /dev/null || { echo "The touch injector (tools/e2e/touch) didn't build." >&2; exit 1; }
   fi
 
   if [ -z "${E2E_APPIUM_URL:-}" ] || [ -z "${E2E_ADB_SERIAL:-}" ]; then

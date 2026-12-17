@@ -65,8 +65,8 @@ val instagramAccidentalActionGuardPatch = bytecodePatch(
 @Suppress("unused")
 val instagramCopyAndTranslatePatch = bytecodePatch(
     name = "Instagram Bio, Comment Copy & Inline Translator",
-    description = "Unlocks clean 1-tap copying for profile Bios, captions, and comments plus quick inline translation support. [Off by default, toggle live in Aurora X0R]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)

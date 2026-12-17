@@ -110,6 +110,7 @@ public final class RamblerProductionBenchmarkV39Test {
 
         double[] latenciesMs = new double[curatedCases.size()];
         int latIdx = 0;
+        BenchmarkErrorMetrics errorMetrics = new BenchmarkErrorMetrics();
 
         try {
             GboardRamblerBanglaNormalizer.setUserDictionaryWords(Collections.<String>emptySet());
@@ -141,6 +142,9 @@ public final class RamblerProductionBenchmarkV39Test {
                 latenciesMs[latIdx++] = (t1 - t0) / 1_000_000.0;
                 if (actual == null) {
                     actual = "";
+                }
+                if (exact && !expected.isEmpty()) {
+                    errorMetrics.record(expected, actual);
                 }
 
                 String secondPass = executeMode(mode, actual);
@@ -235,6 +239,7 @@ public final class RamblerProductionBenchmarkV39Test {
                 p95Ms,
                 p99Ms,
                 maxMs,
+                errorMetrics,
                 failures);
 
         File moduleReport = new File("build/reports/production_benchmark_v39_spoken_bd.json").getAbsoluteFile();
@@ -247,11 +252,15 @@ public final class RamblerProductionBenchmarkV39Test {
         System.out.println(String.format(
                 Locale.US,
                 "RamblerProductionBenchmarkV39Test: curated=%d/%d rblr=%d nfc=%d/%d well_formed=%d/%d "
-                        + "idempotent=%d/%d latency_ms(mean=%.3f p50=%.3f p95=%.3f max=%.3f) report=%s",
+                        + "idempotent=%d/%d error_metrics(cases=%d raw_wer=%.4f raw_cer=%.4f norm_wer=%.4f norm_cer=%.4f) "
+                        + "latency_ms(mean=%.3f p50=%.3f p95=%.3f max=%.3f) report=%s",
                 curatedPassed, curatedCases.size(), loanRepairEntries,
                 nfcPassed, totalChecked,
                 wellFormedPassed, totalChecked,
                 idempotentPassed, totalChecked,
+                errorMetrics.getScoredCases(),
+                errorMetrics.getRawWer(), errorMetrics.getRawCer(),
+                errorMetrics.getNormWer(), errorMetrics.getNormCer(),
                 meanMs, p50Ms, p95Ms, maxMs,
                 moduleReport.getPath()));
 
@@ -505,6 +514,7 @@ public final class RamblerProductionBenchmarkV39Test {
             double p95Ms,
             double p99Ms,
             double maxMs,
+            BenchmarkErrorMetrics errorMetrics,
             List<FailureRecord> failures) {
         StringBuilder sb = new StringBuilder(8192);
         sb.append("{\n");
@@ -553,6 +563,7 @@ public final class RamblerProductionBenchmarkV39Test {
         sb.append("    \"p99\": ").append(String.format(Locale.US, "%.4f", p99Ms)).append(",\n");
         sb.append("    \"max\": ").append(String.format(Locale.US, "%.4f", maxMs)).append("\n");
         sb.append("  },\n");
+        sb.append(errorMetrics.toJsonBlock("  ")).append(",\n");
         sb.append("  \"failures\": [");
         if (!failures.isEmpty()) {
             sb.append('\n');

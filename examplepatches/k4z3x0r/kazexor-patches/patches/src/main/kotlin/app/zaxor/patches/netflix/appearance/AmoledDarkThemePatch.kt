@@ -64,7 +64,7 @@ val amoledDarkThemePatch = patch(
             "V",
         )
 
-        // 0) Resolve Netflix's base Activity hierarchy from PlayerActivity so ALL R8-relocated Lo/* activities
+        // 0) Resolve Netflix's base Activity hierarchy from PlayerActivity so ALL R8-relocated activities
         // (HomeActivity o.mMW, MyNetflix o.ocN, AppSettings o.piu, ProfileDetails o.oTT, etc.) get AMOLED black!
         val baseActivityTypes = mutableSetOf<String>()
         var cursor: String? = "Lcom/netflix/mediaclient/ui/player/PlayerActivity;"

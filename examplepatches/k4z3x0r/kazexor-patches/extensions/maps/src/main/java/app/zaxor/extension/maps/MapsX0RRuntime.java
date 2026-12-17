@@ -319,6 +319,31 @@ public final class MapsX0RRuntime {
         return MapsDoubleBackExit.shouldBlockExit(activity);
     }
 
+    /** Post-super SurveyActivity dismissal bridge when Disable Survey Prompts is active. */
+    public static boolean interceptSurveyActivity(Activity activity) {
+        if (activity == null) return false;
+        try {
+            ZaxorMapsPrefs.refresh(activity);
+            if (!ZaxorMapsPrefs.disableSurveysPatched()
+                    || ZaxorMapsPrefs.isMasterPaused()
+                    || !ZaxorMapsPrefs.DISABLE_SURVEYS) {
+                return false;
+            }
+            String cls = activity.getClass().getName();
+            if ("com.google.android.libraries.surveys.internal.view.SurveyActivity".equals(cls)
+                    || cls.endsWith(".surveys.internal.view.SurveyActivity")) {
+                activity.finish();
+                ZaxorMapsPrefs.recordHit("survey.dismissed");
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    public static void onSurveyActivityCreated(Activity activity) {
+        interceptSurveyActivity(activity);
+    }
+
     /** Bridges LocationManager.getLastKnownLocation(String) for Virtual GPS Shield & Provider Switcher. */
     public static Location interceptLastKnownLocation(LocationManager lm, String provider) {
         String resolved = MapsDeepPrivacyAndLocationEngine.resolveLocationProvider(provider);
@@ -831,6 +856,10 @@ public final class MapsX0RRuntime {
                 labels.add(vi ? "Thẻ Cấp Cứu SOS Tọa độ GPS" : "Emergency SOS GPS Card");
                 actions.add(() -> MapsSosCard.show(activity, MapsLiveHud.resolveBestKnownLocation(activity)));
             }
+            if (ZaxorMapsPrefs.cleanSharePatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+                labels.add(vi ? "Chuyển Link Maps Đã Chép → Chuẩn Tọa Độ geo:" : "Convert Clipboard Maps Link → Universal geo: URI");
+                actions.add(() -> MapsCoordToolkit.copyClipboardAsGeoUri(activity));
+            }
             labels.add(vi ? "Mở Trung tâm Điều khiển Maps Aurora" : "Open Full Maps Aurora Control Hub");
             actions.add(() -> openSettingsHub(activity));
             labels.add(ZaxorMapsPrefs.isMasterPaused()
@@ -892,6 +921,7 @@ public final class MapsX0RRuntime {
         @Override
         public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
             try {
+                if (interceptSurveyActivity(activity)) return;
                 ZaxorMapsPrefs.refresh(activity);
                 MapsAndroid18CompatGuard.applySafeEdgeToEdgeCutout(activity.getWindow());
                 if (!(activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity)) {

@@ -33,10 +33,11 @@ pluginManagement {
     }
 }
 
-// software.morphe:morphe-patches-gradle-plugin 2.3.0 (the Gradle Plugin Portal's
+// software.morphe:morphe-patches-gradle-plugin 2.3.1 (the Gradle Plugin Portal's
 // software.morphe.patches, which 2.2.0 published as app.morphe.patches on GitHub Packages) brings
 // AGP 9.5.3 and kotlin-gradle-plugin
-// 2.4.21, outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp); 1.3.4 brought 2.4.10, inside it, which
+// 2.4.21, like 2.3.0 (2.3.1, 2026-12-14, only lets its task actions run under the configuration
+// cache), outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp); 1.3.4 brought 2.4.10, inside it, which
 // is why this block used to hold every org.jetbrains.kotlin request at 2.4.21. Since 2.2.0 the
 // classpath resolves kotlin-gradle-plugin, kotlin-stdlib and kotlin-reflect 2.4.21 by itself, so
 // the force went; gradle/verification-metadata.xml is what says which version actually resolved.
@@ -90,7 +91,7 @@ val allowMavenLocal = providers.gradleProperty("allowMavenLocal")
     .getOrElse(false)
 
 plugins {
-    id("software.morphe.patches") version "2.3.0"
+    id("software.morphe.patches") version "2.3.1"
 }
 
 settings {

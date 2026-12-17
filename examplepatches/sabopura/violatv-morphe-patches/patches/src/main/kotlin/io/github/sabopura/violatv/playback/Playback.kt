@@ -98,6 +98,8 @@ private const val MUTED_PARTS = "Lio/github/sabopura/violatv/playback/MutedParts
 private const val CHANNEL_MEMORY = "Lio/github/sabopura/violatv/playback/ChannelMemory;"
 private const val HIDE_LENGTH = "Lio/github/sabopura/violatv/playback/HideLength;"
 private const val STREAM_RHYTHM = "Lio/github/sabopura/violatv/playback/StreamRhythm;"
+private const val LIVE_CAPTIONS = "Lio/github/sabopura/violatv/playback/LiveCaptions;"
+private const val AUDIO_TRACK_RENDERER = "Lcom/amazonaws/ivs/player/AudioTrackRenderer;"
 
 /** Amazon IVS, the player Twitch plays with, keeps its names. */
 private const val IVS_PLAYER = "Lcom/amazonaws/ivs/player/Player;"
@@ -143,7 +145,7 @@ private fun BytecodePatchContext.vodVideo(): String {
 @Suppress("unused")
 val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description = Group.PLAYBACK.description) {
     compatibleWith(TWITCH)
-    dependsOn(ledgerPatch, violaTvPatch)
+    dependsOn(ledgerPatch, violaTvPatch, captionsManifestPatch)
 
     execute {
         applyFeature(Registry.nativePlayer) {
@@ -528,6 +530,31 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             bridge(Ext(CLIP_DOWNLOAD, "titleOf"), "$CLIP_MODEL->getTitle()Ljava/lang/String;")
             bridge(Ext(CLIP_DOWNLOAD, "channelOf"), "$CLIP_MODEL->getBroadcasterDisplayName()Ljava/lang/String;")
             hook(menu, Hook.ReplaceReturn(Ext(CLIP_DOWNLOAD, "menu"), listOf(Arg.This, Arg.Value)))
+        }
+
+        applyFeature(Registry.liveCaptions) {
+            // Taps IVS's AudioTrackRenderer PCM stream and matches its AudioTrack session ID against the on-screen player.
+            usesSharedHooks(Registry.playerHooks.id)
+            val renderer = mutableClassDefBy(AUDIO_TRACK_RENDERER)
+            val configure = renderer.methods.singleOrNull {
+                it.name == "configure" && it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/media/MediaFormat;")
+            } ?: throw PatchException("$AUDIO_TRACK_RENDERER has no configure(MediaFormat)")
+            val render = renderer.methods.singleOrNull {
+                it.name == "render" && it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/nio/ByteBuffer;", "I", "J")
+            } ?: throw PatchException("$AUDIO_TRACK_RENDERER has no render(ByteBuffer, int, long)")
+            val flush = renderer.methods.singleOrNull {
+                it.name == "flush" && it.returnType == "V" && it.parameterTypes.isEmpty()
+            } ?: throw PatchException("$AUDIO_TRACK_RENDERER has no flush()")
+            val release = renderer.methods.singleOrNull {
+                it.name == "release" && it.returnType == "V" && it.parameterTypes.isEmpty()
+            } ?: throw PatchException("$AUDIO_TRACK_RENDERER has no release()")
+            bridge(Ext(LIVE_CAPTIONS, "sessionOfPlayer"), "$IVS_PLAYER->getAudioSessionId()I")
+            hook(configure, Hook.ReplaceCalls("Landroid/media/AudioTrack;->getAudioSessionId()I", Ext(LIVE_CAPTIONS, "onTrackSession"), withThis = true))
+            hook(render, Hook.SkipIf(Ext(LIVE_CAPTIONS, "onRender"), listOf(Arg.This, Arg.Param(0), Arg.Param(1), Arg.Param(2)), Result.Void))
+            hook(flush, Hook.SkipIf(Ext(LIVE_CAPTIONS, "onFlush"), listOf(Arg.This), Result.Void))
+            hook(release, Hook.SkipIf(Ext(LIVE_CAPTIONS, "onRelease"), listOf(Arg.This), Result.Void))
         }
     }
 }

@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.ads.descriptor
+import app.morphe.patches.threads.feed.reaching
 import app.morphe.patches.threads.feed.swipesearch.TABS_NOTE
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.classesNoted
@@ -37,6 +38,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -270,7 +272,9 @@ val floatingTabBarPatch = bytecodePatch(
             compose.call,
             """
                 move-object/from16 v$heldModifier, v$button
-                move/from16 v$heldHidden, v${compose.hiddenRegister}
+                move-object/from16 v$heldHidden, v${compose.slideRegister}
+                invoke-interface { v$heldHidden }, $FUNCTION_0->invoke()Ljava/lang/Object;
+                move-result-object v$heldHidden
                 invoke-static { v$heldModifier, v$heldHidden }, $BUTTON_HOOK
                 move-result-object v$button
                 check-cast v$button, ${sites.modifier}
@@ -598,7 +602,7 @@ private fun Method.collapseGates(content: String): List<Int> {
     }
 }
 
-internal const val BUTTON_HOOK = "$FLOATING_TAB_BAR->button(Ljava/lang/Object;F)Ljava/lang/Object;"
+internal const val BUTTON_HOOK = "$FLOATING_TAB_BAR->button(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 
 /** The mask bits Compose's `graphicsLayer` defaults its first three parameters with, both scales and the alpha, each to 1. */
 internal const val FADE_DEFAULTS = 0x7
@@ -614,25 +618,27 @@ private const val FUNCTION_0 = "Lkotlin/jvm/functions/Function0;"
 /**
  * The compose button Threads keeps under the overlaid bar, all found and checked before anything
  * changes: its call at [call] in the tabs screen's content, its modifier in [modifierRegister] and
- * how far the bar has slid away in [hiddenRegister]. The hook there borrows the two locals in
- * [locals], and the fade's layer gets TdsShape.none's outline, [noneShape].
+ * the lambda answering how far the bar has slid away in [slideRegister]. The hook there borrows the
+ * two locals in [locals], and the fade's layer gets TdsShape.none's outline, [noneShape].
  */
 internal class ComposeButtonSites(
     val call: Int,
     val modifierRegister: Int,
-    val hiddenRegister: Int,
+    val slideRegister: Int,
     val locals: List<Int>,
     val noneShape: String,
 )
 
 /**
  * The compose button, in the screen's content before the overlaid bar is painted: the one static
- * call taking a modifier, a Function0 for the tap and one size, that size last written by the
- * result of the bar's hiding state's one getter of a size, which answers a division (how far the
- * bar has slid away, over the bar's height). The state is what the screen's check keeps or leaves
- * null. The hook takes the button's first modifier, the one Compose's convention puts outside
- * everything else. The graphics layer the fade calls has to default both scales and the alpha to 1
- * with the mask bits Compose gives them, and the clip has to pass those bits.
+ * call taking a modifier and, in place of a size, a Function0 one of whose lambdas answers the bar's
+ * hiding state's one getter of a size, boxed (in a merged lambda class, in the case its key picks),
+ * and that getter answers a division (how far the bar
+ * has slid away, over the bar's height). Through 458 the button took that size itself; 459 hands it
+ * a lambda so the button reads it as it draws. The state is what the screen's check keeps or leaves
+ * null. The hook asks the lambda and takes the button's first modifier, the one Compose's convention
+ * puts outside everything else. The graphics layer the fade calls has to default both scales and
+ * the alpha to 1 with the mask bits Compose gives them, and the clip has to pass those bits.
  */
 internal fun BytecodePatchContext.composeButtonSites(sites: FloatingTabBarSites): ComposeButtonSites {
     if ((sites.layerMask and FADE_DEFAULTS) != FADE_DEFAULTS) {
@@ -662,28 +668,188 @@ internal fun BytecodePatchContext.composeButtonSites(sites: FloatingTabBarSites)
 
     val content = sites.content
     val code = content.code()
-    val calls = (0 until sites.background).filter { at ->
-        val call = code[at].staticCall() ?: return@filter false
+    val answers = HashMap<MadeLambda, Boolean>()
+    // Each candidate call and the lambdas it's handed, with whether each answers the slide, for the refusal.
+    val seen = mutableListOf<String>()
+    val calls = (0 until sites.background).mapNotNull { at ->
+        val call = code[at].staticCall() ?: return@mapNotNull null
         val takes = call.parameters()
-        if (call.returnType != "V" || sites.modifier !in takes || FUNCTION_0 !in takes || takes.count { it == "F" } != 1) return@filter false
-        val size = code[at].namedRegisters()[call.slotOf(takes.indexOf("F"))]
-        val write = (at - 1 downTo 1).firstOrNull { code[it].writes(size) } ?: return@filter false
-        val read = code[write - 1]
-        code[write].opcode == Opcode.MOVE_RESULT &&
-            (read.opcode == Opcode.INVOKE_VIRTUAL || read.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
-            read.getReference<MethodReference>()?.same(getter) == true
+        if (call.returnType != "V" || sites.modifier !in takes || "F" in takes) return@mapNotNull null
+        val passed = code[at].namedRegisters()
+        val handed = takes.indices.filter { takes[it] == FUNCTION_0 }.map { passed[call.slotOf(it)] }.associateWith { register ->
+            content.lambdasAt(at, register).associateWith { made -> answers.getOrPut(made) { answersSlide(made, getter) } }
+        }
+        if (handed.isNotEmpty()) {
+            seen += "$at " + handed.values.flatMap { it.entries }
+                .joinToString(",") { (made, answer) -> "${made.type}${made.keys.values}=$answer" }
+        }
+        handed.filterValues { lambdas -> lambdas.values.any { it } }.keys.singleOrNull()?.let { at to it }
     }
-    val call = calls.singleOrPatchException("$FLOATING_PATCH: the compose button, handed how far the bar has slid away")
+    if (calls.size != 1) {
+        throw PatchException("$FLOATING_PATCH: the compose button, handed how far the bar has slid away: expected exactly one " +
+            "match, found ${calls.size} (calls handed lambdas in ${content.descriptor()}: ${seen.joinToString("; ")})")
+    }
+    val (call, slideRegister) = calls.single()
     val reference = code[call].staticCall()!!
     val takes = reference.parameters()
     val passed = code[call].namedRegisters()
     val modifierRegister = passed[reference.slotOf(takes.indexOf(sites.modifier))]
-    val hiddenRegister = passed[reference.slotOf(takes.indexOf("F"))]
     requireByteRegister(modifierRegister, "the compose button's modifier")
     content.requireStraightInto(call, "the call of the compose button")
     content.requireUnreadAfter(call, setOf(modifierRegister), "the compose button's modifier")
     val locals = content.freeLocalsAt("$FLOATING_PATCH: the compose button's call", call, 2, excluding = passed)
-    return ComposeButtonSites(call, modifierRegister, hiddenRegister, locals, "$TDS_SHAPE->none:${sites.shape}")
+    return ComposeButtonSites(call, modifierRegister, slideRegister, locals, "$TDS_SHAPE->none:${sites.shape}")
+}
+
+/** Kotlin's box for a float, which a lambda answering a size returns it through. */
+private const val FLOAT_BOX = "Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"
+
+/**
+ * A lambda made by `new-instance`: its class, the constructor it was made with (null when none is
+ * called on it), and the constant each of that constructor's int parameters was handed, by
+ * parameter, null where it isn't one constant on every path.
+ */
+private data class MadeLambda(val type: String, val init: MethodReference?, val keys: Map<Int, Int?>)
+
+/**
+ * The lambdas the one in [register] at [at] can have been made as: back through its casts and
+ * copies to each `new-instance`. A lambda Compose remembers comes out of the composer on one path,
+ * which names no class, and is made on the other.
+ */
+private fun Method.lambdasAt(at: Int, register: Int, depth: Int = 0): Set<MadeLambda> {
+    if (depth > 4) return emptySet()
+    val code = code()
+    return reaching(at, setOf(register)).writes.flatMap { write ->
+        val instruction = code[write]
+        when (instruction.opcode) {
+            Opcode.NEW_INSTANCE -> listOfNotNull(instruction.getReference<TypeReference>()?.type?.let { madeAt(write, it) })
+            Opcode.CHECK_CAST -> lambdasAt(write, register, depth + 1)
+            in OBJECT_MOVES -> lambdasAt(write, (instruction as TwoRegisterInstruction).registerB, depth + 1)
+            else -> emptyList()
+        }
+    }.toSet()
+}
+
+/** The lambda of [type] the `new-instance` at [at] makes, with its constructor's int constants. */
+private fun Method.madeAt(at: Int, type: String): MadeLambda {
+    val code = code()
+    val made = (code[at] as OneRegisterInstruction).registerA
+    val init = (at + 1 until code.size).firstOrNull { index ->
+        code[index].opcode in CONSTRUCTOR_CALLS && code[index].getReference<MethodReference>()
+            ?.let { it.definingClass == type && it.name == "<init>" } == true && code[index].namedRegisters().firstOrNull() == made
+    } ?: return MadeLambda(type, null, emptyMap())
+    val constructor = code[init].getReference<MethodReference>()!!
+    val passed = code[init].namedRegisters()
+    val keys = constructor.parameterTypes.indices.filter { constructor.parameterTypes[it].toString() == "I" }.associateWith { parameter ->
+        // `this` is the call's first register.
+        constantIn(init, passed[1 + constructor.slotOf(parameter)])
+    }
+    return MadeLambda(type, constructor, keys)
+}
+
+/**
+ * The one int constant [register] holds at [at] on every path there, back through plain copies
+ * (Redex loads a constant once into a high register and copies it down where a call needs it,
+ * as 459's x86 tabs screen does for the slide lambda's key), or null.
+ */
+private fun Method.constantIn(at: Int, register: Int, depth: Int = 0): Int? {
+    if (depth > 4) return null
+    val code = code()
+    val reaching = reaching(at, setOf(register))
+    if (reaching.fromEntry || reaching.writes.isEmpty()) return null
+    val literals = reaching.writes.map { write ->
+        val instruction = code[write]
+        when (instruction.opcode) {
+            in CONSTANTS -> (instruction as NarrowLiteralInstruction).narrowLiteral
+            in INT_MOVES -> constantIn(write, (instruction as TwoRegisterInstruction).registerB, depth + 1) ?: return null
+            else -> return null
+        }
+    }
+    return literals.distinct().singleOrNull()
+}
+
+private val INT_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
+
+/**
+ * Whether [made]'s no-argument invoke answers [getter]'s size, boxed straight after reading it.
+ * Redex merges look-alike lambdas into one class whose invoke switches on an int field each
+ * constructor stores from one of its int parameters; for one of those only the case [made]'s key
+ * leads to counts, read straight from the case up to its first branch (459's slide is case 0x17 of
+ * one on 288, and another case of a class merged the same way answers it for something else).
+ */
+private fun BytecodePatchContext.answersSlide(made: MadeLambda, getter: MethodReference): Boolean {
+    val classDef = classDefByOrNull(made.type) ?: return false
+    val invoke = classDef.methods.singleOrNull {
+        it.name == "invoke" && it.parameterTypes.isEmpty() && it.returnType == JAVA_OBJECT && it.implementation != null
+    } ?: return false
+    val body = invoke.code()
+    val keyed = body.indices.filter { body[it].opcode in SWITCHES }.mapNotNull { at -> invoke.keyField(at, made.type)?.let { at to it } }
+    if (keyed.isEmpty()) return body.indices.any { body.boxesAt(it, getter) }
+    val (switchAt, field) = keyed.singleOrNull() ?: return false
+    val init = made.init ?: return false
+    val constructor = classDef.methods.singleOrNull { it.name == "<init>" && it.same(init) } ?: return false
+    val key = constructor.keyParameterOrNull(field)?.let { made.keys[it] } ?: return false
+    val flow = ControlFlow.of(invoke)
+    var at = invoke.caseOf(switchAt, key)
+    repeat(CASE_READ) {
+        if (body.boxesAt(at, getter)) return true
+        at = flow.normal[at].singleOrNull() ?: return false
+    }
+    return false
+}
+
+/** How far into a merged lambda's case the slide's getter and its box are looked for. */
+private const val CASE_READ = 16
+
+private val SWITCHES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH)
+private val CONSTRUCTOR_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
+
+/** Whether [at] calls [getter], the next instruction takes its float and the one after boxes it. */
+private fun List<Instruction>.boxesAt(at: Int, getter: MethodReference): Boolean {
+    val result = getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction ?: return false
+    return this[at].getReference<MethodReference>()?.same(getter) == true &&
+        getOrNull(at + 2)?.getReference<MethodReference>()?.toString() == FLOAT_BOX &&
+        this[at + 2].namedRegisters() == listOf(result.registerA)
+}
+
+/** The int field of [type] the switch at [at] reads its key from, or null when it reads anything else. */
+private fun Method.keyField(at: Int, type: String): FieldReference? {
+    val body = code()
+    val reaching = reaching(at, setOf((body[at] as OneRegisterInstruction).registerA))
+    if (reaching.fromEntry || reaching.writes.isEmpty()) return null
+    val fields = reaching.writes.map { write ->
+        val field = body[write].takeIf { it.opcode == Opcode.IGET }?.getReference<FieldReference>() ?: return null
+        if (field.definingClass != type || field.type != "I") return null
+        "${field.name}:${field.type}" to field
+    }.toMap()
+    return fields.values.singleOrNull()
+}
+
+/** The declared int parameter this constructor stores in [field], untouched before the store, or null. */
+private fun Method.keyParameterOrNull(field: FieldReference): Int? {
+    val body = code()
+    val store = body.indexOfFirst {
+        it.opcode == Opcode.IPUT && it.getReference<FieldReference>()?.let { stored ->
+            stored.definingClass == field.definingClass && stored.name == field.name && stored.type == field.type
+        } == true
+    }
+    if (store < 0) return null
+    val value = (body[store] as TwoRegisterInstruction).registerA
+    val parameter = parameterTypes.indices.firstOrNull { parameterTypes[it].toString() == "I" && parameterRegisterNumber(it) == value }
+        ?: return null
+    val reaching = reaching(store, setOf(value))
+    return parameter.takeIf { reaching.fromEntry && reaching.writes.isEmpty() }
+}
+
+/** Where the switch at [switchAt] goes for [key]: its case, or the instruction after it when no case lists the key. */
+private fun Method.caseOf(switchAt: Int, key: Int): Int {
+    val body = code()
+    val addresses = body.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+    fun indexAt(address: Int) = addresses.indexOf(address).also {
+        if (it < 0 || it >= body.size) throw PatchException("$FLOATING_PATCH: ${descriptor()} switches at $switchAt to between instructions")
+    }
+    val payload = body[indexAt(addresses[switchAt] + (body[switchAt] as OffsetInstruction).codeOffset)] as SwitchPayload
+    return payload.switchElements.firstOrNull { it.key == key }?.let { indexAt(addresses[switchAt] + it.offset) } ?: (switchAt + 1)
 }
 
 /**

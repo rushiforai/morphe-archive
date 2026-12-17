@@ -79,7 +79,7 @@ private val dhizukuResourcePatch = resourcePatch(
     name = "Dhizuku & native installer resources",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_AURORA)
+    compatibleWith(COMPATIBILITY_AURORA_485)
 
     execute {
         document("AndroidManifest.xml").use { document ->
@@ -165,10 +165,10 @@ private val dhizukuResourcePatch = resourcePatch(
 @Suppress("unused")
 val dhizukuInstallerPatch = bytecodePatch(
     name = "Dhizuku & native installer picker",
-    description = "Adds direct Dhizuku (Device Owner) installer with split APK & shared library support, silent background updates, and manual system installer picker.",
+    description = "Adds direct Dhizuku (Device Owner) installer with split APK & shared library support, silent background updates, and manual system installer picker (4.8.5 only — Dhizuku is built into Aurora Store 4.8.6+).",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_AURORA)
+    compatibleWith(COMPATIBILITY_AURORA_485)
     dependsOn(dhizukuResourcePatch)
     extendWith("extensions/extension.mpe")
 

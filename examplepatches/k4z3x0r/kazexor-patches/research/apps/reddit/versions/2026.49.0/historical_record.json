@@ -1,0 +1,12 @@
+{
+  "classification": "Historical Research",
+  "slug": "reddit",
+  "appName": "Reddit",
+  "packageName": "com.reddit.frontpage",
+  "versionName": "2026.49.0",
+  "supersededBy": "2026.50.0",
+  "status": "ARCHIVED_HISTORICAL_REFERENCE",
+  "note": "Preserved historical compatibility & research reference. Active patch targets have moved to the current baseline.",
+  "relatedDocs": [],
+  "archivedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

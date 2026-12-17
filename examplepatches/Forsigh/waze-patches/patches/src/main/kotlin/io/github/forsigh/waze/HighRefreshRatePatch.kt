@@ -2,12 +2,19 @@ package io.github.forsigh.waze
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.intOption
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21lh
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21lh
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 
 /**
@@ -40,6 +47,15 @@ private const val SIXTY_HZ_LITERAL = 0x404e000000000000L
 
 private val DisplayModeCeilingFingerprint = Fingerprint(
     strings = listOf(MODE_REJECTED_LOG),
+)
+
+private val MapTouchBoostFingerprint = Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = listOf(
+        string("motionEvent"),
+        methodCall(definingClass = "Landroid/view/MotionEvent;", name = "obtain"),
+    ),
 )
 
 @Suppress("unused")
@@ -107,6 +123,51 @@ val highRefreshRatePatch = bytecodePatch(
             )
         }
 
-        println("highRefreshRatePatch: display-mode ceiling raised to ${rate}Hz at ${sites.size} site(s)")
+        // Waze's GL frame-rate limiter (`com.waze.map.opengl.m.a()`, invoked on map touch) also
+        // caps active rendering at 60 fps (`c(60)` -> 1000 / 60 = 16 ms -> ~62 fps). Raise it to
+        // `rate` so the map actually renders above 60 fps on high-refresh displays.
+        val touchInsns = MapTouchBoostFingerprint.method.implementation?.instructions
+            ?: error("highRefreshRatePatch: map touch handler has no implementation")
+        val boostRef = touchInsns
+            .filter { it.opcode == Opcode.INVOKE_VIRTUAL }
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .firstOrNull {
+                it.parameterTypes.isEmpty() &&
+                    it.returnType == "V" &&
+                    it.definingClass.startsWith("Lcom/waze/map/opengl/")
+            }
+            ?: error("highRefreshRatePatch: GL frame-rate boost call not found in map touch handler")
+
+        val boostClass = mutableClassDefBy(boostRef.definingClass)
+        val boostMethod = boostClass.methods.firstOrNull {
+            it.name == boostRef.name && it.parameterTypes.isEmpty() && it.returnType == "V"
+        } ?: error("highRefreshRatePatch: GL frame-rate boost method missing on ${boostRef.definingClass}")
+        val boostInsns = boostMethod.implementation?.instructions?.toList()
+            ?: error("highRefreshRatePatch: GL frame-rate boost method has no implementation")
+
+        val glSites = boostInsns.indices.filter { index ->
+            val instruction = boostInsns[index]
+            instruction.opcode == Opcode.CONST_16 &&
+                instruction is NarrowLiteralInstruction &&
+                instruction.narrowLiteral == 60 &&
+                boostInsns.subList(index + 1, minOf(index + 4, boostInsns.size)).any {
+                    it.opcode == Opcode.INVOKE_VIRTUAL
+                }
+        }
+        if (glSites.isEmpty()) {
+            error("highRefreshRatePatch: no 60 fps GL limiter found in ${boostRef.definingClass}")
+        }
+        glSites.asReversed().forEach { index ->
+            val old = boostInsns[index] as OneRegisterInstruction
+            boostMethod.replaceInstruction(
+                index,
+                BuilderInstruction21s(Opcode.CONST_16, old.registerA, rate),
+            )
+        }
+
+        println(
+            "highRefreshRatePatch: display-mode ceiling raised to ${rate}Hz at ${sites.size} site(s), " +
+                "GL limiter raised at ${glSites.size} site(s)",
+        )
     }
 }

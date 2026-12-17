@@ -1,0 +1,125 @@
+{
+  "slug": "waze",
+  "appName": "Waze",
+  "packageName": "com.waze",
+  "versionName": "5.30.0.0",
+  "versionCode": 1030761,
+  "sha256": "3036155ecbab6c8c2aac938ad1ca50b6328b08a1f729f999c049fc822b7bca44",
+  "applicationClass": "com.waze.mobile.WazeMobileApplication",
+  "launchableActivity": null,
+  "obfuscationRatio": 0.4252,
+  "topPackages": [
+    {
+      "package": "androidx.compose.foundation",
+      "classCount": 3979
+    },
+    {
+      "package": "com.waze.jni",
+      "classCount": 3834
+    },
+    {
+      "package": "androidx.compose.material3",
+      "classCount": 3428
+    },
+    {
+      "package": "androidx.compose.ui",
+      "classCount": 3312
+    },
+    {
+      "package": "k.a",
+      "classCount": 2133
+    },
+    {
+      "package": "androidx.camera.camera2",
+      "classCount": 1983
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 1708
+    },
+    {
+      "package": "com.waze.car_lib",
+      "classCount": 1536
+    },
+    {
+      "package": "androidx.media3.exoplayer",
+      "classCount": 1513
+    },
+    {
+      "package": "androidx.compose.material",
+      "classCount": 1368
+    },
+    {
+      "package": "androidx.camera.core",
+      "classCount": 1074
+    },
+    {
+      "package": "androidx.compose.runtime",
+      "classCount": 1074
+    },
+    {
+      "package": "com.waze.ui",
+      "classCount": 937
+    },
+    {
+      "package": "com.waze.main_screen",
+      "classCount": 928
+    },
+    {
+      "package": "com.google.firebase",
+      "classCount": 841
+    },
+    {
+      "package": "androidx.car.app",
+      "classCount": 783
+    },
+    {
+      "package": "com.google.k",
+      "classCount": 758
+    },
+    {
+      "package": "androidx.compose.animation",
+      "classCount": 651
+    },
+    {
+      "package": "androidx.media3.common",
+      "classCount": 591
+    },
+    {
+      "package": "com.waze.map",
+      "classCount": 585
+    },
+    {
+      "package": "h.b.l",
+      "classCount": 562
+    },
+    {
+      "package": "androidx.media3.extractor",
+      "classCount": 551
+    },
+    {
+      "package": "com.google.d",
+      "classCount": 533
+    },
+    {
+      "package": "com.waze.sharedrive",
+      "classCount": 521
+    },
+    {
+      "package": "androidx.camera.video",
+      "classCount": 498
+    }
+  ],
+  "counts": {
+    "classes": 62603,
+    "methods": 481034,
+    "fields": 260143,
+    "strings": 7086,
+    "resources": 15037,
+    "xrefs": 95,
+    "native_libs": 8,
+    "entry_points": 103,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

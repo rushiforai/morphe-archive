@@ -47,8 +47,9 @@ def verify_on_device(serial, path, label, out):
     if not pathlib.Path(path).is_file():
         setup_failed(f"{label}: {path} does not exist, so there is nothing to verify")
     suffix = pathlib.Path(path).suffix
-    remote = f"{REMOTE}/{label}"
-    adb(serial, "shell", f"rm -rf {REMOTE}; mkdir -p {REMOTE}")
+    remote_dir = f"{REMOTE}-{os.getpid()}"
+    remote = f"{remote_dir}/{label}"
+    adb(serial, "shell", f"rm -rf {remote_dir}; mkdir -p {remote_dir}")
     adb(serial, "push", str(path), remote + suffix)
     abi = adb(serial, "shell", "getprop ro.product.cpu.abi").strip()
     if abi not in ISAS:
@@ -58,17 +59,17 @@ def verify_on_device(serial, path, label, out):
     adb(serial, "logcat", "-c")
     started = time.time()
     result = adb(serial, "shell",
-                 f"cd {REMOTE}; /apex/com.android.art/bin/dex2oat64 --dex-file={label}{suffix} "
+                 f"cd {remote_dir}; /apex/com.android.art/bin/dex2oat64 --dex-file={label}{suffix} "
                  f"--dex-location={label}{suffix} --oat-file={label}.odex --compiler-filter=verify "
                  f"--instruction-set={isa} '--class-loader-context=PCL[]' --runtime-arg -verbose:verifier -j1; "
                  f"echo dex2oat-exit $?")
     seconds = time.time() - started
     log = adb(serial, "logcat", "-d", "-s", "dex2oat64:*", "dex2oat:*")
-    adb(serial, "shell", f"cd {REMOTE}; /apex/com.android.art/bin/oatdump --oat-file={label}.odex "
+    adb(serial, "shell", f"cd {remote_dir}; /apex/com.android.art/bin/oatdump --oat-file={label}.odex "
                          f"--dex-file={label}{suffix} --no-disassemble --no-dump:vmap --method-filter=__none__ "
                          f"--output={label}.status.txt")
     adb(serial, "pull", f"{remote}.status.txt", str(out / f"{label}.status.txt"))
-    adb(serial, "shell", f"rm -rf {REMOTE}")
+    adb(serial, "shell", f"rm -rf {remote_dir}")
     (out / f"{label}.log").write_text(log, encoding="utf-8")
     if "dex2oat-exit 0" not in result or "dex2oat took" not in log:
         setup_failed(f"{label}: dex2oat did not run\n{result[-500:]}")
@@ -151,8 +152,13 @@ def verify_original_cached(serial, original, out, cache_dir):
         print(f"original: reused cached verification ({digest}-{abi})")
         return log, status
     log, status = verify_on_device(serial, original, "original", out)
-    log_file.write_text(log, encoding="utf-8")
-    status_file.write_text(status, encoding="utf-8")
+    for dst, content in ((log_file, log), (status_file, status)):
+        tmp = cache / f".{dst.name}.{os.getpid()}"
+        tmp.write_text(content, encoding="utf-8")
+        try:
+            os.replace(tmp, dst)
+        except OSError:
+            tmp.unlink(missing_ok=True)
     return log, status
 
 

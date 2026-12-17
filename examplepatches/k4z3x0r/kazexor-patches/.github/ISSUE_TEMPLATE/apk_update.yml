@@ -18,7 +18,6 @@ body:
         # catalog:start
         - "1.1.1.1 WARP (com.cloudflare.onedotonedotonedotone)"
         - "Booking (com.booking)"
-        - "CapCut (com.lemon.lvoverseas)"
         - "Duolingo (com.duolingo)"
         - "Facebook (com.facebook.katana)"
         - "Facebook Lite (com.facebook.lite)"

@@ -49,6 +49,7 @@ public final class AppleCanvas {
      * hit, and without a token or a hit the public album page is read instead.
      */
     static String[] find(String title, String artist, String album, long songMs, boolean tall) throws Exception {
+        title = appleTitle(title);
         // the square art: Morphe's lookup (Morphe ships it: ours goes); the tall clip only ours has
         if (!tall && MorpheApple.available()) {
             String url = MorpheApple.find(title, artist, album, songMs);
@@ -61,58 +62,115 @@ public final class AppleCanvas {
             throw new IllegalStateException("no Apple token"); // an error, not a miss: not saved
         }
         Log.i(TAG, "canvas: token ok (" + bearer.length() + " chars)");
-        String store = Locale.getDefault().getCountry().length() == 2
+        String device = Locale.getDefault().getCountry().length() == 2
                 ? Locale.getDefault().getCountry().toLowerCase(Locale.ROOT) : "us";
-        String term = term(title, artist, album);
-        JSONObject root = new JSONObject(get(AMP + store + "/search?types=songs&limit=10&extend=editorialVideo&include=albums&term="
-                + URLEncoder.encode(term, "UTF-8"), bearer));
-        JSONObject songs = root.optJSONObject("results") == null ? null : root.optJSONObject("results").optJSONObject("songs");
-        JSONArray hits = songs == null ? null : songs.optJSONArray("data");
-        if (hits == null) {
-            Log.i(TAG, "canvas: no Apple songs for '" + term + "' in store " + store);
-            return applePage(artist, title, tall);
-        }
-        Log.i(TAG, "canvas: " + hits.length() + " Apple hits for '" + term + "' in store " + store);
-
-        // every hit that passes, best first (ties in Apple's order)
-        Integer[] scores = new Integer[hits.length()];
-        for (int i = 0; i < hits.length(); i++) {
-            JSONObject a = hits.getJSONObject(i).optJSONObject("attributes");
-            scores[i] = a == null ? null : score(a.optString("name"), a.optString("artistName"), a.optString("albumName"), title, artist, album);
-        }
-        int[] passing = rank(scores);
-        if (passing.length == 0) Log.i(TAG, "canvas: no Apple hit scored " + MIN_SCORE + "+ for '" + title + "'");
-        int albumsRead = 0;
-        for (int k = 0; k < passing.length && albumsRead < 3; k++) {
-            JSONObject best = hits.getJSONObject(passing[k]);
-            JSONObject attrs = best.getJSONObject("attributes");
-            String[] urls = motion(attrs.optJSONObject("editorialVideo"), tall);
-            if (urls != null) return urls;
-            String albumId = null;
-            JSONObject rel = best.optJSONObject("relationships");
-            if (rel != null && rel.optJSONObject("albums") != null) {
-                JSONArray d = rel.getJSONObject("albums").optJSONArray("data");
-                if (d != null && d.length() > 0) albumId = d.getJSONObject(0).optString("id", null);
-            }
-            if (albumId == null) {
-                Matcher m = Pattern.compile("/album/[^?]*/(\\d+)").matcher(attrs.optString("url"));
-                if (m.find()) albumId = m.group(1);
-            }
-            Log.i(TAG, "canvas: hit '" + attrs.optString("name") + "' by " + attrs.optString("artistName")
-                    + " (score " + scores[passing[k]] + "), album " + albumId + " / " + attrs.optString("albumName"));
-            if (albumId == null || albumId.startsWith("pl.")) continue;
-            albumsRead++;
-            JSONObject record = new JSONObject(get(AMP + store + "/albums/" + albumId + "?extend=editorialVideo", bearer))
-                    .getJSONArray("data").getJSONObject(0).getJSONObject("attributes");
-            if (compilation(record.optString("name"))) {
-                Log.i(TAG, "canvas: album '" + record.optString("name") + "' is a compilation, next hit");
+        // canvas.md §3 rules 9-11 (Morphe 2.6.0 findMotionArtwork; audit B5-3): the device's storefront,
+        // then us; in each, the album in the term first, then without it; an album read once per storefront
+        boolean anyPassed = false;
+        java.util.Map<String, java.util.Set<String>> albumsRead = new java.util.HashMap<>();
+        for (String[] ask : searches(device, album)) {
+            String store = ask[0], term = term(title, artist, ask[1]);
+            java.util.Set<String> read = albumsRead.computeIfAbsent(store, k -> new java.util.HashSet<>());
+            JSONObject root = new JSONObject(get(AMP + store + "/search?types=songs&limit=10&extend=editorialVideo&include=albums&term="
+                    + URLEncoder.encode(term, "UTF-8"), bearer));
+            JSONObject songs = root.optJSONObject("results") == null ? null : root.optJSONObject("results").optJSONObject("songs");
+            JSONArray hits = songs == null ? null : songs.optJSONArray("data");
+            if (hits == null) {
+                Log.i(TAG, "canvas: no Apple songs for '" + term + "' in store " + store);
                 continue;
             }
-            String[] clip = motion(record.optJSONObject("editorialVideo"), tall);
-            Log.i(TAG, "canvas: album '" + record.optString("name") + "' " + (clip == null ? "has no motion art" : "has motion art"));
-            if (clip != null) return clip;
+            Log.i(TAG, "canvas: " + hits.length() + " Apple hits for '" + term + "' in store " + store);
+
+            // every hit that passes, best first (ties in Apple's order); one of another length is rejected (rule 10)
+            Integer[] scores = new Integer[hits.length()];
+            for (int i = 0; i < hits.length(); i++) {
+                JSONObject a = hits.getJSONObject(i).optJSONObject("attributes");
+                scores[i] = a == null || !lengthMatches(a.optLong("durationInMillis", -1), songMs) ? null
+                        : score(a.optString("name"), a.optString("artistName"), a.optString("albumName"), title, artist, album);
+            }
+            int[] passing = rank(scores);
+            if (passing.length == 0) {
+                Log.i(TAG, "canvas: no Apple hit scored " + MIN_SCORE + "+ for '" + title + "' in store " + store);
+                continue;
+            }
+            anyPassed = true;
+            int albumsReadHere = 0;
+            for (int k = 0; k < passing.length && albumsReadHere < 3; k++) {
+                JSONObject best = hits.getJSONObject(passing[k]);
+                JSONObject attrs = best.getJSONObject("attributes");
+                String[] urls = motion(attrs.optJSONObject("editorialVideo"), tall);
+                if (urls != null) return urls;
+                String albumId = null;
+                JSONObject rel = best.optJSONObject("relationships");
+                if (rel != null && rel.optJSONObject("albums") != null) {
+                    JSONArray d = rel.getJSONObject("albums").optJSONArray("data");
+                    if (d != null && d.length() > 0) albumId = d.getJSONObject(0).optString("id", null);
+                }
+                if (albumId == null) {
+                    Matcher m = Pattern.compile("/album/[^?]*/(\\d+)").matcher(attrs.optString("url"));
+                    if (m.find()) albumId = m.group(1);
+                }
+                Log.i(TAG, "canvas: hit '" + attrs.optString("name") + "' by " + attrs.optString("artistName")
+                        + " (score " + scores[passing[k]] + "), album " + albumId + " / " + attrs.optString("albumName"));
+                if (albumId == null || albumId.startsWith("pl.") || !read.add(albumId)) continue;
+                albumsReadHere++;
+                JSONObject record = new JSONObject(get(AMP + store + "/albums/" + albumId + "?extend=editorialVideo", bearer))
+                        .getJSONArray("data").getJSONObject(0).getJSONObject("attributes");
+                if (compilation(record.optString("name"))) {
+                    Log.i(TAG, "canvas: album '" + record.optString("name") + "' is a compilation, next hit");
+                    continue;
+                }
+                String[] clip = motion(record.optJSONObject("editorialVideo"), tall);
+                Log.i(TAG, "canvas: album '" + record.optString("name") + "' " + (clip == null ? "has no motion art" : "has motion art"));
+                if (clip != null) return clip;
+            }
         }
-        return passing.length == 0 ? applePage(artist, title, tall) : null;
+        return anyPassed ? null : applePage(artist, title, tall);
+    }
+
+    /** Rule 9 and 11's searches in order: {storefront, album or null}; the device's, then us; with the album first. */
+    static java.util.List<String[]> searches(String device, String album) {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        java.util.LinkedHashSet<String> stores = new java.util.LinkedHashSet<>(java.util.Arrays.asList(device, "us"));
+        boolean withAlbum = album != null && !album.trim().isEmpty();
+        for (String st : stores) {
+            if (withAlbum) out.add(new String[]{st, album});
+            out.add(new String[]{st, null});
+        }
+        return out;
+    }
+
+    /** Rule 10: a hit more than 5000 ms off the playing song's length is rejected; an unknown length never is. */
+    static boolean lengthMatches(long hitMs, long songMs) {
+        return hitMs <= 0 || songMs <= 0 || Math.abs(hitMs - songMs) <= 5000;
+    }
+
+    private static final java.util.Set<String> YT_TAG_WORDS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "official", "audio", "video", "music", "videoclip", "clip", "lyric", "lyrics",
+            "visualizer", "visualiser", "hd", "hq", "4k", "mv", "m/v"));
+    private static final java.util.regex.Pattern BRACKET = java.util.regex.Pattern.compile("\\s*[(\\[]([^()\\[\\]]*)[)\\]]");
+
+    /**
+     * canvas.md §3 rule 12: YouTube's own tags in brackets ("(Audio)", "[Official Music Video]") leave
+     * the title before the search and the score; Apple finds nothing for a term with "(Audio)" (JYT
+     * "Which One (Audio)", 2026-12-16). Other brackets stay; a title of tags only is kept as it is.
+     */
+    static String appleTitle(String title) {
+        String src = title == null ? "" : title;
+        java.util.regex.Matcher m = BRACKET.matcher(src);
+        StringBuffer b = new StringBuffer();
+        while (m.find()) {
+            boolean tags = false;
+            String inner = m.group(1).toLowerCase(Locale.ROOT).trim();
+            if (!inner.isEmpty()) {
+                tags = true;
+                for (String w : inner.split("\\s+")) if (!YT_TAG_WORDS.contains(w)) { tags = false; break; }
+            }
+            m.appendReplacement(b, tags ? "" : java.util.regex.Matcher.quoteReplacement(m.group()));
+        }
+        m.appendTail(b);
+        String t = b.toString().replaceAll("\\s+", " ").trim();
+        return t.isEmpty() ? src.trim() : t;
     }
 
     /** BitChord's search term: the artist (unless the title holds it), the title, and the album (unless the title holds it). */
@@ -143,7 +201,7 @@ public final class AppleCanvas {
      * Prism's applePage: the iTunes search for the album (named [album], often the single's title)
      * by every credited artist, and the motion clips in its public page's markup.
      */
-    private static String[] applePage(String artist, String album, boolean tall) {
+    private static String[] applePage(String artist, String album, boolean tall) throws Exception {
         try {
             JSONArray results = new JSONObject(get("https://itunes.apple.com/search?media=music&entity=album&limit=5&term="
                     + URLEncoder.encode(artist + " " + album, "UTF-8"), null)).optJSONArray("results");
@@ -165,8 +223,10 @@ public final class AppleCanvas {
                 String[] p = pair(square, tallUrl, tall);
                 return p == null ? null : trustedPair(p[0], p[1]);
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
+            // a failed lookup (a server error, an answer that can't be read), never a 24 h miss (canvas.md §2 rule 1)
             Log.w(TAG, "canvas: album page failed: " + t);
+            throw t;
         }
         return null;
     }
@@ -429,10 +489,11 @@ public final class AppleCanvas {
 
         /** A 429 at [now]; [retryAfterSec] is Apple's Retry-After (0 or less: none). Answers the wait in ms. */
         synchronized long tooMany(long now, long retryAfterSec) {
-            ms = Math.min(MAX_MS, ms > 0 ? ms * 2 : FIRST_MS);
-            long wait = retryAfterSec > 0 ? Math.min(retryAfterSec * 1000, MAX_MS) : ms;
-            until = now + wait;
-            return wait;
+            // doubled once per wait: 429s of requests in flight together are one (PC audit 2026-12-16)
+            if (now >= until) ms = Math.min(MAX_MS, ms > 0 ? ms * 2 : FIRST_MS);
+            long wait = retryAfterSec > 0 ? Math.min(retryAfterSec, MAX_MS / 1000) * 1000 : ms;
+            until = Math.max(until, now + wait);
+            return until - now;
         }
 
         /** A good answer: the next 429 waits 5 min again. */

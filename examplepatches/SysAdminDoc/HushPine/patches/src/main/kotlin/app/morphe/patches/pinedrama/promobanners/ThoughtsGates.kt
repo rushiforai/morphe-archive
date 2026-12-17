@@ -30,7 +30,7 @@ internal const val THOUGHTS_CONSUMPTION_KEY = "story_note_enable_consumption"
 private const val THOUGHTS_WHAT = "Turn on Thoughts"
 
 /**
- * PineDrama's two Thoughts gates, `X.0Yo9.LIZ()` (publish) and `X.0Gup.LIZ()` (consumption) on
+ * PineDrama's two Thoughts gates, `X.0Uf8.LIZ()` (publish) and `X.0GuT.LIZ()` (consumption) on
  * 47.5.3, and `X.07fW.LIZ()` (publish) alone on 48.2.3 (see [THOUGHTS_CONSUMPTION_INLINED]).
  * Each is a static no-argument boolean on a class of its own that reads its key's lazy
  * value and answers yes when it is 1 and the account's Stories experiment (tt_story2_exp) is
@@ -42,13 +42,13 @@ internal class ThoughtsGates(val publish: MutableMethod, val consumption: Mutabl
 
 /**
  * Builds where R8 inlined the consumption gate into its readers, so no method of the gate's shape
- * reads [THOUGHTS_CONSUMPTION_KEY]. On 48.2.3 its lazy value sits alone in a class with no getter,
+ * reads [THOUGHTS_CONSUMPTION_KEY]. On 48.2.4 its lazy value sits alone in a class with no getter,
  * and its only two readers, the helper that ORs the gates and the profile picture's onViewCreated,
  * both ask the publish gate first and skip the consumption read when it says yes. The publish gate
  * is the whole switch there. ProfileThoughtsAnchorsTest holds every reader of the key to that on
  * each build listed here, and holds every other declared build to having the gate.
  */
-internal val THOUGHTS_CONSUMPTION_INLINED = setOf("48.2.3")
+internal val THOUGHTS_CONSUMPTION_INLINED = setOf("48.2.4")
 
 /** A Thoughts gate's shape: a no-argument boolean that reads its key's lazy value. */
 internal fun isThoughtsGate(method: Method): Boolean =

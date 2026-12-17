@@ -25,6 +25,9 @@ public final class BookingSettings {
     public static final String KEY_SAFE_MODE = "bk_safe_mode";
     public static final String KEY_FLOATING_PILL = "bk_floating_pill";
     public static final String KEY_DIMMER_ALPHA = "bk_dimmer_alpha";
+    public static final String KEY_REMEMBERED_SORT_ID = "bk_remembered_sort_id";
+
+    private static volatile String memoryRememberedSortId = null;
 
     private static volatile Context appContext;
     private static volatile SharedPreferences prefs;
@@ -107,9 +110,26 @@ public final class BookingSettings {
         return p != null ? Math.max(10, Math.min(75, p.getInt(KEY_DIMMER_ALPHA, 30))) : 30;
     }
 
+    public static String getRememberedSortId() {
+        SharedPreferences p = prefs;
+        if (p != null) {
+            String stored = p.getString(KEY_REMEMBERED_SORT_ID, null);
+            if (stored != null && !stored.isEmpty()) return stored;
+        }
+        return memoryRememberedSortId;
+    }
+
+    public static void setRememberedSortId(String sortId) {
+        if (sortId == null || sortId.isEmpty()) return;
+        memoryRememberedSortId = sortId;
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putString(KEY_REMEMBERED_SORT_ID, sortId).apply();
+    }
+
     static void clearTestState() {
         APPLIED_PATCHES.clear();
         prefs = null;
         appContext = null;
+        memoryRememberedSortId = null;
     }
 }

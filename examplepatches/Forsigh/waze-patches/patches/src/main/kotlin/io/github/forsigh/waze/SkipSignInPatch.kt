@@ -4,10 +4,13 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 
 /**
@@ -241,6 +244,14 @@ internal val Nd4cNeedsApprovalV4Fingerprint = Fingerprint(
     returnType = "Z",
 )
 
+/** GuestLoginState failure callback: fires when guest signup fails (offline, server error). */
+internal val GuestLoginFailureFingerprint = Fingerprint(
+    definingClass = "Lcom/waze/uid/state_impl/d/b;",
+    name = "a",
+    parameters = listOf("Lcom/waze/sharedui/b;"),
+    returnType = "V",
+)
+
 /** ProfileStatus.isAgeConfirmed - the age-block controller consults it; treat as confirmed. */
 internal val AgeConfirmedFingerprint = Fingerprint(
     definingClass = "Lcom/waze/sharedui/profile/ProfileStatus;",
@@ -260,20 +271,66 @@ val skipSignInPatch = bytecodePatch(
 
     execute {
     markPresent("skip-sign-in")
+        val welcome = resolveAnchor(
+            "welcome carousel", WelcomeStateFingerprint, WelcomeStateV2Fingerprint,
+        )
+        val guestFailure = runCatching { GuestLoginFailureFingerprint.method }.getOrNull()
+        // Instance method with 1 object param (p0, p1): need >= 3 registers so v0 is a true local.
+        if (guestFailure != null && (guestFailure.implementation?.registerCount ?: 0) >= 3) {
+            // If guest signup fails (offline first launch, server error), returning false forever
+            // from WelcomeState.h() leaves no earlier state to go back to and traps Waze in an
+            // infinite "Quit Waze?" loop. Flip a static flag on failure so the user lands back on
+            // the Welcome screen cleanly and can retry or sign in.
+            val welcomeClass = mutableClassDefBy(welcome.definingClass)
+            val flagName = "forsighGuestFailed"
+            if (welcomeClass.staticFields.none { it.name == flagName }) {
+                welcomeClass.staticFields.add(
+                    ImmutableField(
+                        welcome.definingClass,
+                        flagName,
+                        "Z",
+                        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                        null,
+                        null,
+                        null,
+                    ).toMutable(),
+                )
+            }
+            guestFailure.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    sput-boolean v0, ${welcome.definingClass}->$flagName:Z
+                """.trimIndent(),
+            )
+            // p1 is unused in WelcomeState.h(e): safe scratch register that preserves p0 (this).
+            welcome.addInstructions(
+                0,
+                """
+                    sget-boolean p1, ${welcome.definingClass}->$flagName:Z
+                    if-nez p1, :forsigh_show_welcome
+                    const/4 p1, 0x0
+                    return p1
+                    :forsigh_show_welcome
+                """.trimIndent(),
+            )
+        } else {
+            welcome.addInstructions(0, "const/4 p0, 0x0\n\nreturn p0\n")
+        }
         val screensToSkip = listOf(
-            "welcome carousel" to resolveAnchor(
-                "welcome carousel", WelcomeStateFingerprint, WelcomeStateV2Fingerprint,
-            ),
             "age request" to RequestUserAgeFingerprint.method,
             "ND4C consent" to Nd4cConsentFingerprint.method,
             "privacy flow select" to resolveAnchor(
                 "privacy flow select", PrivacyFlowSelectFingerprint, PrivacyFlowSelectV2Fingerprint,
             ),
         )
-        for ((label, method) in screensToSkip) {
+        for ((_, method) in screensToSkip) {
             method.addInstructions(0, "const/4 p0, 0x0\n\nreturn p0\n")
         }
-        println("skipSignInPatch: gated off ${screensToSkip.size} screens")
+        println(
+            "skipSignInPatch: gated off ${screensToSkip.size + 1} screens" +
+                if (guestFailure != null) " (with guest-failure fallback)" else "",
+        )
 
         val checkDefault = CheckDefaultResultFingerprint.method
         val instructions = checkDefault.implementation?.instructions?.toList()

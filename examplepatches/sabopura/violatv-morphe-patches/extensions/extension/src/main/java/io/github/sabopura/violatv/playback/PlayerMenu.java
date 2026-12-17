@@ -86,6 +86,10 @@ final class PlayerMenu {
             rows.add(new Row(TouchLock::muteLabel, TouchLock::toggleMute, false, TouchLock::muteShown));
             rows.add(new Row(() -> Notice.text("Lock the screen", "画面をロックする"), TouchLock::lock, true, TouchLock::on));
         }
+        if (PlayerEvents.applied(Features.PLAYBACK_LIVE_CAPTIONS) && LiveCaptions.on()) {
+            rows.add(new Row(LiveCaptions::menuToggleLabel, LiveCaptions::toggleFromMenu, false));
+            rows.add(new Row(LiveCaptions::menuRecapLabel, LiveCaptions::requestRecapFromMenu, true, LiveCaptions::recapShown));
+        }
         return rows;
     }
 

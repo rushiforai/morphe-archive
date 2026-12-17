@@ -1,0 +1,31 @@
+# Zalo — Feature Research & Patch Catalog
+
+- **Active Baseline:** `26.12.01` (`versionCode=261201901`)
+- **Live Registered Patches:** `50` (source: `patches-list.json`)
+- **Patch Constants:** `patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloPolicyKernel.kt`
+- **Existing Project Docs Linked:** 25
+  - `docs/zalo/RESEARCH_AND_CATALOG.md`
+  - `docs/zalo/task_registry.json`
+  - `docs/zalo/TEST_MATRIX_AND_NON_ROOT.md`
+  - `engineering/2026-12-11-zalo-20-flagship-aurora-v5-renovation-checkpoint.md`
+  - `engineering/2026-12-11-zalo-blue-glass-badges-focus-reader-redesign-checkpoint.md`
+  - `engineering/2026-12-11-zalo-everyday-vietqr-card-and-inline-calc-checkpoint.md`
+  - `engineering/2026-12-11-zalo-light-mode-glass-inbox-composer-ui-hotfix-checkpoint.md`
+  - `engineering/2026-12-11-zalo-location-16kb-liquid-glass-video-beauty-checkpoint.md`
+  - `engineering/2026-12-11-zero-collision-clean-room-and-zalo-comet-fix-checkpoint.md`
+  - `engineering/2026-12-12-zalo-20-feature-cleanroom-wave-checkpoint.md`
+  - `engineering/2026-12-12-zalo-crystal-prism-ui-and-callrec-checkpoint.md`
+  - `engineering/2026-12-12-zalo-issues-107-109-110-checkpoint.md`
+  - `engineering/2026-12-12-zalo-locket-issues-115-116-117-checkpoint.md`
+  - `engineering/2026-12-12-zalo-maps-issues-107-112-113-114-115-checkpoint.md`
+  - `engineering/2026-12-13-zalo-crystal-prism-glass-v4-checkpoint.md`
+  - `engineering/2026-12-13-zalo-final-wave-tiktok-beauty-swipe-94-flags.md`
+  - `engineering/2026-12-13-zalo-hidden-features-and-ad-telemetry-sweep.md`
+  - `engineering/2026-12-13-zalo-inbox-black-gap-khac-and-remove-vline.md`
+  - `engineering/2026-12-13-zalo-issue-107-timeline-fullbleed-and-137-triage.md`
+  - `engineering/2026-12-13-zalo-ultimate-wave-goldmines-1-2.md`
+  - `engineering/2026-12-14-zalo-apex-elite-wave-17-features-checkpoint.md`
+  - `engineering/2026-12-15-zalo-camera-keeper-purger-cleanroom-checkpoint.md`
+  - `engineering/2026-12-15-zalo-integration.md`
+  - `engineering/MESSENGER_ZALO_20261215.md`
+  - `engineering/ZALO_APEX_UPGRADE_20261212.md`

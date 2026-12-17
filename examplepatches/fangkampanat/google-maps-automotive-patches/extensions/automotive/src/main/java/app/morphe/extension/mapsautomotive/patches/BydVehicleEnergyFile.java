@@ -282,8 +282,17 @@ final class BydVehicleEnergyFile {
      */
     byte[] encode(int massKg, int batteryLevelWh, int capacityWh, int externalTempC, int peakMotorPowerW,
                   int maxChargingRateW) throws IOException {
+        return encode(massKg, batteryLevelWh, capacityWh, externalTempC, peakMotorPowerW, maxChargingRateW, null);
+    }
+
+    /**
+     * {@link #encode} with this car's DC curves ({@link BydDcCurve#curves}, null for none): they replace the table's DC
+     * curves and the borrowed ones, after the table's AC curves, where the table {@link #takesDcCurves}.
+     */
+    byte[] encode(int massKg, int batteryLevelWh, int capacityWh, int externalTempC, int peakMotorPowerW,
+                  int maxChargingRateW, List<byte[]> dcCurves) throws IOException {
         return assemble(massKg, batteryLevelWh, capacityWh, externalTempC, peakMotorPowerW, maxChargingRateW, roadLoad,
-                drivetrainLosses, drainAtTimeEntries(externalTempC), drainAtTemp);
+                drivetrainLosses, drainAtTimeEntries(externalTempC), drainAtTemp, dcCurves);
     }
 
     /**
@@ -299,9 +308,15 @@ final class BydVehicleEnergyFile {
      */
     byte[] encodeLearned(int massKg, int batteryLevelWh, int capacityWh, int externalTempC, int peakMotorPowerW,
                          int maxChargingRateW, BydModelParts.Sent sent) throws IOException {
+        return encodeLearned(massKg, batteryLevelWh, capacityWh, externalTempC, peakMotorPowerW, maxChargingRateW, sent, null);
+    }
+
+    /** {@link #encodeLearned} with this car's DC curves, as {@link #encode} takes them. */
+    byte[] encodeLearned(int massKg, int batteryLevelWh, int capacityWh, int externalTempC, int peakMotorPowerW,
+                         int maxChargingRateW, BydModelParts.Sent sent, List<byte[]> dcCurves) throws IOException {
         if (sent == null) throw new IOException("learned model: none");
         if (sent.isTable()) {
-            return encode(massKg, batteryLevelWh, capacityWh, externalTempC, peakMotorPowerW, maxChargingRateW);
+            return encode(massKg, batteryLevelWh, capacityWh, externalTempC, peakMotorPowerW, maxChargingRateW, dcCurves);
         }
         checkMultiplier(sent.rolling, "rolling");
         checkMultiplier(sent.linear, "linear");
@@ -312,7 +327,7 @@ final class BydVehicleEnergyFile {
             return assemble(massKg, batteryLevelWh, capacityWh, externalTempC, peakMotorPowerW, maxChargingRateW,
                     scaledRoadLoad(sent.rolling, sent.linear, sent.drag), scaledLosses(sent.driveLoss, sent.regenLoss),
                     sent.drainAtTime == null ? drainAtTimeEntries(externalTempC) : sentDrainAtTime(sent.drainAtTime),
-                    sent.drainTemps == null ? drainAtTemp : sentDrainAtTemp(sent.drainTemps, sent.drainTotals));
+                    sent.drainTemps == null ? drainAtTemp : sentDrainAtTemp(sent.drainTemps, sent.drainTotals), dcCurves);
         } catch (IllegalArgumentException error) {
             throw new IOException("learned model: " + error.getMessage());
         }
@@ -321,11 +336,11 @@ final class BydVehicleEnergyFile {
     /**
      * The model's fields in number order: this car's vehicle info, the given road load and drivetrain losses, the max
      * regen and battery losses as {@link #encode} picks them, the given drain entries, the charging curves as sent
-     * ({@link #chargingCurves}).
+     * ({@link #chargingCurves}), with this car's DC curves where given and the table {@link #takesDcCurves}.
      */
     private byte[] assemble(int massKg, int batteryLevelWh, int capacityWh, int externalTempC, int peakMotorPowerW,
                             int maxChargingRateW, byte[] road, byte[] losses, List<byte[]> drainTime,
-                            List<byte[]> drainTemp) throws IOException {
+                            List<byte[]> drainTemp, List<byte[]> dcCurves) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream(4096);
         writeMessage(out, VEHICLE_INFO, vehicleInfo(massKg, batteryLevelWh, capacityWh, externalTempC,
                 peakMotorPowerW, maxChargingRateW));
@@ -339,7 +354,8 @@ final class BydVehicleEnergyFile {
         }
         for (byte[] entry : drainTime) writeMessage(out, DRAIN_AT_TIME, entry);
         for (byte[] entry : drainTemp) writeMessage(out, DRAIN_AT_TEMP, entry);
-        if (chargingCurves != null) writeMessage(out, CHARGING_CURVES, chargingCurves(capacityWh));
+        if (dcCurves != null && takesDcCurves()) writeMessage(out, CHARGING_CURVES, chargingCurves(capacityWh, dcCurves));
+        else if (chargingCurves != null) writeMessage(out, CHARGING_CURVES, chargingCurves(capacityWh));
         return out.toByteArray();
     }
 
@@ -928,6 +944,82 @@ final class BydVehicleEnergyFile {
         return borrowedDcTable;
     }
 
+    /**
+     * Whether this car's DC curves can replace the table's: no curve, or top-level ones only (every table read so far). A
+     * table with per-temperature curves keeps its own.
+     */
+    boolean takesDcCurves() {
+        return chargingCurves == null || topLevelCurvesOnly;
+    }
+
+    /** Whether the table has a top-level curve at an AC charger's power ({@link #MAX_AC_POWER_W} or less). */
+    boolean hasAcCurve() {
+        if (chargingCurves == null) return false;
+        for (Reader field = new Reader(chargingCurves); field.next(); ) {
+            if (field.is(CURVE_AT_POWER, LENGTH_DELIMITED) && chargerPowerW(field.message()) <= MAX_AC_POWER_W) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The shape of the DC curve with the highest charger power, the table's own or the borrowed one, as Maps reads it
+     * ({@link #toFull}): each stretch between two points as a share of the fastest; null without a DC curve or when its
+     * points are not usable.
+     */
+    BydDcCurve.Shape dcShape() {
+        byte[] best = null;
+        long bestPower = 0;
+        int full = 0;
+        String from = null;
+        if (chargingCurves != null && topLevelCurvesOnly) {
+            for (Reader field = new Reader(chargingCurves); field.next(); ) {
+                if (!field.is(CURVE_AT_POWER, LENGTH_DELIMITED)) continue;
+                long power = chargerPowerW(field.message());
+                if (power > MAX_AC_POWER_W && power > bestPower) {
+                    best = field.message();
+                    bestPower = power;
+                    full = fileCapacityWh;
+                    from = table();
+                }
+            }
+        }
+        for (byte[] curve : borrowedDcCurves) {
+            long power = chargerPowerW(curve);
+            if (power > bestPower) {
+                best = curve;
+                bestPower = power;
+                full = borrowedDcCapacityWh;
+                from = borrowedDcTable;
+            }
+        }
+        if (best == null) return null;
+        byte[] toFull = toFull(best, full);
+        List<long[]> points = new ArrayList<>();
+        points.add(new long[]{0, 0});
+        for (Reader field = new Reader(toFull != null ? toFull : best); field.next(); ) {
+            if (!field.is(TIME_TO_FULL, LENGTH_DELIMITED)) continue;
+            long energy = 0, seconds = 0;
+            for (Reader value = new Reader(field.message()); value.next(); ) {
+                if (value.is(ENERGY_TO_FULL, VARINT)) energy = value.varint;
+                else if (value.is(TIME_TO_FULL_SECS, VARINT)) seconds = value.varint;
+            }
+            long[] last = points.get(points.size() - 1);
+            if (energy == 0 && seconds == 0) continue;
+            if (energy <= last[0] || seconds <= last[1]) return null;
+            points.add(new long[]{energy, seconds});
+        }
+        long top = points.get(points.size() - 1)[0];
+        if (points.size() < 2 || top <= 0) return null;
+        // From empty (the last point) up: each stretch's SOC range and power.
+        List<double[]> segments = new ArrayList<>();
+        for (int i = points.size() - 1; i >= 1; i--) {
+            long[] low = points.get(i), high = points.get(i - 1);
+            segments.add(new double[]{100.0 * (top - low[0]) / top, 100.0 * (top - high[0]) / top,
+                    (low[0] - high[0]) * 3600.0 / (low[1] - high[1])});
+        }
+        return BydDcCurve.Shape.fromSegments("table:" + from, segments);
+    }
+
     /** For the log and the report: "table" (its own DC curves), the table they were taken from, or "none". */
     String dcCurveSource() {
         return borrowedDcTable != null ? borrowedDcTable : ownDcCurve ? "table" : "none";
@@ -1014,6 +1106,20 @@ final class BydVehicleEnergyFile {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(scaled, 0, scaled.length);
         for (byte[] curve : borrowedDcCurves) writeMessage(out, CURVE_AT_POWER, sentCurve(curve, borrowedDcCapacityWh, capacityWh));
+        return out.toByteArray();
+    }
+
+    /** The table's AC curves as sent for the capacity ({@link #sentCurve}), then this car's DC curves. */
+    private byte[] chargingCurves(int capacityWh, List<byte[]> dcCurves) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        if (chargingCurves != null) {
+            for (Reader field = new Reader(chargingCurves); field.next(); ) {
+                if (field.is(CURVE_AT_POWER, LENGTH_DELIMITED) && chargerPowerW(field.message()) <= MAX_AC_POWER_W) {
+                    writeMessage(out, CURVE_AT_POWER, sentCurve(field.message(), fileCapacityWh, capacityWh));
+                }
+            }
+        }
+        for (byte[] curve : dcCurves) writeMessage(out, CURVE_AT_POWER, curve);
         return out.toByteArray();
     }
 

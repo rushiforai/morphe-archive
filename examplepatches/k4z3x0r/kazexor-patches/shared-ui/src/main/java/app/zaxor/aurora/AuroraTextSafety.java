@@ -12,6 +12,7 @@
 package app.zaxor.aurora;
 
 import android.content.Context;
+import android.graphics.Paint;
 import android.text.Layout;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -95,5 +96,44 @@ public final class AuroraTextSafety {
         if (row == null || ctx == null) return;
         float dp = ctx.getResources().getDisplayMetrics().density;
         row.setMinimumHeight(Math.round(AuroraGeometry.MIN_ROW_HEIGHT_DP * dp));
+    }
+
+    /**
+     * Tofu Shield: verifies that the device's system typeface can render non-ASCII glyphs in
+     * {@code text} via {@link Paint#hasGlyph(String)} (API 23+, AnimalSniffer API 26 clean).
+     * Returns {@code false} if an unrenderable glyph (missing script font) is detected so callers
+     * can cleanly fall back to English or transliterated text instead of rendering tofu boxes.
+     */
+    public static boolean canRenderSafely(Paint paint, CharSequence text) {
+        if (paint == null || text == null || text.length() == 0) return true;
+        try {
+            int i = 0;
+            int len = text.length();
+            while (i < len) {
+                int cp = Character.codePointAt(text, i);
+                int count = Character.charCount(cp);
+                if (cp > 0x7F && !Character.isWhitespace(cp)
+                        && Character.getType(cp) != Character.FORMAT) {
+                    String glyph = new String(Character.toChars(cp));
+                    if (!paint.hasGlyph(glyph)) {
+                        return false;
+                    }
+                }
+                i += count;
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    /**
+     * Wraps mixed LTR technical tokens (versions, counts, URLs, ASCII IDs) inside Unicode
+     * Left-to-Right Isolate ({@code U+2066..U+2069}) so RTL strings (Arabic, Hebrew, Persian, Urdu)
+     * never invert version numbers or punctuation.
+     */
+    public static String isolateBiDi(String text) {
+        if (text == null || text.isEmpty()) return "";
+        return "\u2066" + text + "\u2069";
     }
 }

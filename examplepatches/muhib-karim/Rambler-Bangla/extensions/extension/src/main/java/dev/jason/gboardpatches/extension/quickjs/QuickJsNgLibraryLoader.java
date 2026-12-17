@@ -4,15 +4,20 @@ import android.content.Context;
 import android.os.Build;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.security.MessageDigest;
+import java.util.zip.GZIPInputStream;
 
 import dev.jason.gboardpatches.extension.toprowswipe.quickjs.QuickJsNgNativePayload;
 
 final class QuickJsNgLibraryLoader {
     private static final String SUPPORTED_ABI = "arm64-v8a";
     private static final String PAYLOAD_DIR = "quickjs-ng";
+    private static final int IO_BUFFER_BYTES = 16 * 1024;
+    private static final char[] HEX_DIGITS = "0123456789abcdef".toCharArray();
 
     private static boolean loaded;
 
@@ -24,6 +29,13 @@ final class QuickJsNgLibraryLoader {
             return;
         }
         verifySupportedAbi();
+        try {
+            System.loadLibrary("gboardpatches_quickjs");
+            loaded = true;
+            return;
+        } catch (UnsatisfiedLinkError ignored) {
+            // Fall back to streaming the compressed asset into private read-only storage.
+        }
         Context context = applicationContext();
         if (context == null) {
             throw new UnsatisfiedLinkError("Application context unavailable for QuickJS payload");
@@ -86,23 +98,60 @@ final class QuickJsNgLibraryLoader {
             return requireReadOnly(targetFile);
         }
 
-        byte[] payloadBytes = decodeBase64(QuickJsNgNativePayload.base64());
         File tempFile = new File(payloadDirectory,
                 QuickJsNgNativePayload.libraryName() + ".tmp");
         deleteForReplacement(tempFile, "stale QuickJS temporary payload");
-        try (FileOutputStream outputStream = new FileOutputStream(tempFile, false)) {
+        try (InputStream rawStream = openPayloadStream(context);
+                GZIPInputStream gzipStream = new GZIPInputStream(rawStream, IO_BUFFER_BYTES);
+                FileOutputStream outputStream = new FileOutputStream(tempFile, false)) {
             requireReadOnly(tempFile);
-            outputStream.write(payloadBytes);
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[IO_BUFFER_BYTES];
+            int read;
+            while ((read = gzipStream.read(buffer)) != -1) {
+                if (read > 0) {
+                    digest.update(buffer, 0, read);
+                    outputStream.write(buffer, 0, read);
+                }
+            }
             outputStream.flush();
+            String actualSha256 = toHex(digest.digest());
+            if (!QuickJsNgNativePayload.sha256().equals(actualSha256)) {
+                throw new UnsatisfiedLinkError("QuickJS payload SHA-256 mismatch");
+            }
         } catch (Throwable throwable) {
+            deleteQuietly(tempFile);
+            if (throwable instanceof UnsatisfiedLinkError error) {
+                throw error;
+            }
             throw new UnsatisfiedLinkError("Failed to write QuickJS payload: "
                     + throwable.getMessage());
         }
         deleteForReplacement(targetFile, "existing QuickJS payload");
         if (!tempFile.renameTo(targetFile)) {
+            deleteQuietly(tempFile);
             throw new UnsatisfiedLinkError("Failed to finalize QuickJS payload");
         }
         return requireReadOnly(targetFile);
+    }
+
+    private static InputStream openPayloadStream(Context context) {
+        String assetPath = QuickJsNgNativePayload.assetPath();
+        if (context != null) {
+            try {
+                InputStream assetStream = context.getAssets().open(assetPath);
+                if (assetStream != null) {
+                    return assetStream;
+                }
+            } catch (Throwable ignored) {
+                // Fall back to classpath resource in unit tests or bundled environments.
+            }
+        }
+        InputStream resourceStream = QuickJsNgLibraryLoader.class.getResourceAsStream("/" + assetPath);
+        if (resourceStream == null) {
+            throw new UnsatisfiedLinkError("QuickJS native asset not found: " + assetPath);
+        }
+        return resourceStream;
     }
 
     private static File requireReadOnly(File file) {
@@ -124,33 +173,36 @@ final class QuickJsNgLibraryLoader {
         }
     }
 
-    private static byte[] decodeBase64(String value) {
-        try {
-            return android.util.Base64.decode(value, android.util.Base64.DEFAULT);
-        } catch (Throwable ignored) {
-            try {
-                Class<?> base64Class = Class.forName("java.util.Base64");
-                Object decoder = base64Class.getDeclaredMethod("getDecoder").invoke(null);
-                return (byte[]) decoder.getClass()
-                        .getDeclaredMethod("decode", String.class)
-                        .invoke(decoder, value);
-            } catch (Throwable throwable) {
-                throw new UnsatisfiedLinkError("Failed to decode QuickJS payload");
-            }
+    private static void deleteQuietly(File file) {
+        if (file != null && file.exists()) {
+            file.setWritable(true);
+            file.delete();
         }
     }
 
     private static String sha256(File file) {
-        try {
-            byte[] bytes = java.nio.file.Files.readAllBytes(file.toPath());
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
-            StringBuilder builder = new StringBuilder(digest.length * 2);
-            for (byte value : digest) {
-                builder.append(String.format("%02x", value));
+        try (InputStream inputStream = new FileInputStream(file)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[IO_BUFFER_BYTES];
+            int read;
+            while ((read = inputStream.read(buffer)) != -1) {
+                if (read > 0) {
+                    digest.update(buffer, 0, read);
+                }
             }
-            return builder.toString();
+            return toHex(digest.digest());
         } catch (Throwable ignored) {
             return "";
         }
+    }
+
+    private static String toHex(byte[] digest) {
+        char[] out = new char[digest.length * 2];
+        for (int index = 0; index < digest.length; index++) {
+            int value = digest[index] & 0xFF;
+            out[index * 2] = HEX_DIGITS[value >>> 4];
+            out[index * 2 + 1] = HEX_DIGITS[value & 0x0F];
+        }
+        return new String(out);
     }
 }

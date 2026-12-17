@@ -37,7 +37,7 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 @Suppress("unused")
 val acceptAareHostPatch = bytecodePatch(
     name = "Accept AARE as car host",
-    description = "Lets AARE and other non-Google hosts show Waze's car screen.",
+    description = "Allows non-Google car hosts like AARE to show Waze's car screen.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)

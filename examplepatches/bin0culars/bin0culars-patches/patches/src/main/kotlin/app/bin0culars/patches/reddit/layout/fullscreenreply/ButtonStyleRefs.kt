@@ -32,8 +32,14 @@ internal fun findButtonStyleFieldByName(name: String): FieldReference {
     if (defaultKeys.size != 1) {
         fail("Expected 1 non-switch button style in ${styleClass.type}.<clinit>, found ${defaultKeys.size}")
     }
-    val nameToKey = buttonStyleNameToKey(styleClass.type, toStringInstructions, payload, switchIdx) +
-        (defaultString to defaultKeys.single())
+    val switchNameToKey = buttonStyleNameToKey(styleClass.type, toStringInstructions, payload, switchIdx)
+    if (switchNameToKey.size != payload.switchElements.size || defaultString in switchNameToKey) {
+        fail("Duplicate button style name in ${styleClass.type}.toString")
+    }
+    val nameToKey = switchNameToKey + (defaultString to defaultKeys.single())
+    if (nameToKey.size != styleInits.size) {
+        fail("Expected ${styleInits.size} button style names in ${styleClass.type}.toString, found ${nameToKey.size}")
+    }
 
     val targetKey = nameToKey[name]
         ?: fail("Could not find $name button style in ${styleClass.type}.toString")
@@ -52,15 +58,12 @@ private fun buttonStyleDefaultString(
     styleType: String,
     toStringInstructions: List<Instruction>,
     switchIdx: Int,
-): String {
-    val defaultString = toStringInstructions.drop(switchIdx + 1)
+): String =
+    toStringInstructions.drop(switchIdx + 1)
+        .takeWhile { it.opcode != Opcode.RETURN_OBJECT }
         .firstOrNull { it.opcode == Opcode.CONST_STRING }
         ?.let { ((it as ReferenceInstruction).reference as StringReference).string }
-    if (defaultString != "Secondary") {
-        fail("Secondary is not the default branch of $styleType.toString")
-    }
-    return defaultString
-}
+        ?: fail("Could not find default branch string in $styleType.toString")
 
 private fun buttonStyleNameToKey(
     styleType: String,

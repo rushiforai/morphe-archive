@@ -1,0 +1,125 @@
+{
+  "slug": "locket",
+  "appName": "Locket Widget",
+  "packageName": "com.locket.Locket",
+  "versionName": "2.5.0",
+  "versionCode": 678,
+  "sha256": "15192388f032542b72219b7238adce4df1ab5cc96d16c7e1b74f1d286479212a",
+  "applicationClass": "com.locket.app.LocketApplication",
+  "launchableActivity": null,
+  "obfuscationRatio": 0.7544,
+  "topPackages": [
+    {
+      "package": "defpackage",
+      "classCount": 17296
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 4770
+    },
+    {
+      "package": "com.appsflyer.internal",
+      "classCount": 367
+    },
+    {
+      "package": "io.sentry",
+      "classCount": 231
+    },
+    {
+      "package": "io.sentry.android",
+      "classCount": 154
+    },
+    {
+      "package": "androidx.camera.camera2",
+      "classCount": 61
+    },
+    {
+      "package": "okhttp3",
+      "classCount": 51
+    },
+    {
+      "package": "okhttp3.internal.http2",
+      "classCount": 49
+    },
+    {
+      "package": "okhttp3.internal.platform",
+      "classCount": 43
+    },
+    {
+      "package": "io.sentry.protocol",
+      "classCount": 41
+    },
+    {
+      "package": "org.chromium.support_lib_boundary",
+      "classCount": 41
+    },
+    {
+      "package": "org.chromium.net",
+      "classCount": 38
+    },
+    {
+      "package": "com.google.firebase",
+      "classCount": 33
+    },
+    {
+      "package": "androidx.camera.video",
+      "classCount": 26
+    },
+    {
+      "package": "com.appsflyer",
+      "classCount": 25
+    },
+    {
+      "package": "com.locket.Locket",
+      "classCount": 24
+    },
+    {
+      "package": "okhttp3.internal.connection",
+      "classCount": 24
+    },
+    {
+      "package": "io.sentry.transport",
+      "classCount": 20
+    },
+    {
+      "package": "io.sentry.util",
+      "classCount": 20
+    },
+    {
+      "package": "okhttp3.internal.ws",
+      "classCount": 19
+    },
+    {
+      "package": "okhttp3.internal.cache",
+      "classCount": 18
+    },
+    {
+      "package": "androidx.camera.core",
+      "classCount": 16
+    },
+    {
+      "package": "kotlin.text",
+      "classCount": 16
+    },
+    {
+      "package": "io.sentry.cache",
+      "classCount": 16
+    },
+    {
+      "package": "okhttp3.internal.http",
+      "classCount": 15
+    }
+  ],
+  "counts": {
+    "classes": 23843,
+    "methods": 102779,
+    "fields": 88513,
+    "strings": 2967,
+    "resources": 3214,
+    "xrefs": 29,
+    "native_libs": 5,
+    "entry_points": 83,
+    "dependencies": 97
+  },
+  "compatibilityRisk": "HIGH"
+}

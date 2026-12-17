@@ -149,7 +149,7 @@ public final class NavigationTabsPage {
             }
             String current = NavigationTabs.startTab(context);
             int checked = Math.max(0, keys.indexOf(current));
-            new android.app.AlertDialog.Builder(context)
+            new android.app.AlertDialog.Builder(context, ZaloUi.dialogTheme(ZaloUi.auroraPalette(context, darkMode).dark))
                 .setTitle(startTitle)
                 .setSingleChoiceItems(labels.toArray(new String[0]), checked, (dialog, which) -> {
                     NavigationTabs.setStartTab(context, keys.get(which));

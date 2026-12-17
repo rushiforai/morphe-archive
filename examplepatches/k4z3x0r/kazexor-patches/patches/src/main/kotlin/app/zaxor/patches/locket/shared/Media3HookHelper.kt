@@ -104,12 +104,20 @@ private val editedMediaItemJsonFingerprint = Fingerprint(
  *    names, injecting an adaptive bitrate override right before `DefaultEncoderFactory.<init>` returns.
  */
 internal fun installVideoTransformerAndEncoderHooks() {
-    val cropMethod = cropVideoFingerprint.methodOrNull ?: return
-    if (!cropMethod.containsCallTo(LOCKET_VIDEO_HELPER_CLASS)) {
-        hookVideoTransformerCropVideo(cropMethod)
-        hookMedia3DefaultEncoderFactory()
+    val cropMethod = cropVideoFingerprint.methodOrNull
+    if (cropMethod != null) {
+        if (!cropMethod.containsCallTo(LOCKET_VIDEO_HELPER_CLASS)) {
+            hookVideoTransformerCropVideo(cropMethod)
+            hookMedia3DefaultEncoderFactory()
+        }
+        hookVideoTransformerCompletionCleanup()
+        return
     }
-    hookVideoTransformerCompletionCleanup()
+    if (videoEncoderSettingsToStringFingerprint.methodOrNull != null &&
+        defaultEncoderFactoryAnchorFingerprint.methodOrNull != null
+    ) {
+        runCatching { hookMedia3DefaultEncoderFactory() }
+    }
 }
 
 /**
@@ -125,14 +133,28 @@ internal fun installVideoTransformerAndEncoderHooks() {
  *    hardcoded R8 names) and registers them in `MainApplication.onCreate`.
  */
 internal fun installVideoEffectsAndOverlayHooks() {
-    val cropMethod = cropVideoFingerprint.methodOrNull ?: return
+    val cropMethod = cropVideoFingerprint.methodOrNull
     installVideoTransformerAndEncoderHooks()
-    if (!cropMethod.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "resolveVideoLayout")) {
-        hookCropVideoLayoutAndOverlayEffects(cropMethod)
+    if (cropMethod != null) {
+        if (!cropMethod.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "resolveVideoLayout")) {
+            hookCropVideoLayoutAndOverlayEffects(cropMethod)
+        }
+        hookMedia3DefaultShaderProgramRgbMatrix()
+        registerDynamicMedia3OverlayClasses()
+        ensurePlayerViewTextureModeHooked()
+        return
     }
-    hookMedia3DefaultShaderProgramRgbMatrix()
-    registerDynamicMedia3OverlayClasses()
-    ensurePlayerViewTextureModeHooked()
+    if (defaultShaderProgramDrawFingerprint.methodOrNull != null &&
+        defaultShaderProgramStageOneFactoryFingerprint.methodOrNull != null
+    ) {
+        runCatching { hookMedia3DefaultShaderProgramRgbMatrix() }
+    }
+    if (overlayShaderProgramFingerprint.classDefOrNull != null &&
+        bitmapOverlayTexFingerprint.classDefOrNull != null
+    ) {
+        runCatching { registerDynamicMedia3OverlayClasses() }
+    }
+    runCatching { ensurePlayerViewTextureModeHooked() }
 }
 
 /**
@@ -158,7 +180,7 @@ private fun installEditedMediaItemSpeedAndMuteHooks(editedCtor: MutableMethod) {
     val editedClassType = editedCtor.definingClass
 
     // 1. Dynamically locate `removeAudio:Z` field from `EditedMediaItem.toJson()` right after `"removeAudio"`.
-    val jsonMethod = editedMediaItemJsonFingerprint.method
+    val jsonMethod = editedMediaItemJsonFingerprint.methodOrNull ?: return
     var removeAudioFieldName: String? = null
     var sawRemoveAudioStr = false
     for (insn in jsonMethod.instructions) {

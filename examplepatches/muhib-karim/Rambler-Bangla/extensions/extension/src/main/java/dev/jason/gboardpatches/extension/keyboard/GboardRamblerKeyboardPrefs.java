@@ -134,6 +134,8 @@ public final class GboardRamblerKeyboardPrefs {
     public static final String WAVEFORM_LISTENING_PERPLEXITY_SONAR = "perplexity_sonar";
     public static final String WAVEFORM_LISTENING_CLAUDE_SPARK = "claude_spark";
     public static final String WAVEFORM_LISTENING_GEMINI_STARLIGHT = "gemini_starlight";
+    public static final String WAVEFORM_LISTENING_SIRI_AURA = "siri_aura";
+    public static final String WAVEFORM_LISTENING_LIQUID_GLASS = "liquid_glass";
     public static final String WAVEFORM_LISTENING_STOCK = "stock";
     public static final String WAVEFORM_LISTENING_STOCK_GRADIENT = "stock_gradient";
     public static final String DEFAULT_WAVEFORM_LISTENING_STYLE = WAVEFORM_LISTENING_HEX_DOT_SCOPE;
@@ -758,11 +760,20 @@ public final class GboardRamblerKeyboardPrefs {
 
     public static String readWaveformBadge(Context context) {
         String style = readWaveformListeningStyle(context);
+        if (style.startsWith("matrix_")) {
+            return "Matrix";
+        }
+        if (style.startsWith("plasma_")) {
+            return "Plasma";
+        }
+        if (style.startsWith("sphere_")) {
+            return "3D Sphere";
+        }
         switch (style) {
             case WAVEFORM_LISTENING_HEX_DOT_SCOPE:
-                return "Hex Dot";
+                return "Dot Scope";
             case WAVEFORM_LISTENING_HEX_ANDROID_WAVE:
-                return "Hex Wave";
+                return "Dot Wave";
             case WAVEFORM_LISTENING_LIQUID_RIBBON:
                 return "Liquid";
             case WAVEFORM_LISTENING_SPECTRUM_BARS:
@@ -779,6 +790,10 @@ public final class GboardRamblerKeyboardPrefs {
                 return "Claude";
             case WAVEFORM_LISTENING_GEMINI_STARLIGHT:
                 return "Gemini";
+            case WAVEFORM_LISTENING_SIRI_AURA:
+                return "Siri Aura";
+            case WAVEFORM_LISTENING_LIQUID_GLASS:
+                return "Liquid Glass";
             case WAVEFORM_LISTENING_STOCK:
                 return "Stock";
             case WAVEFORM_LISTENING_STOCK_GRADIENT:

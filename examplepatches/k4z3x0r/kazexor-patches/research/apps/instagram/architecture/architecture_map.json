@@ -1,0 +1,125 @@
+{
+  "slug": "instagram",
+  "appName": "Instagram",
+  "packageName": "com.instagram.android",
+  "versionName": "459.0.0.47.68",
+  "versionCode": 386513489,
+  "sha256": "d12d15e633ce9d76ccf903eec5f950e99404c2ca28d62d8ac2c99b89e58c79d3",
+  "applicationClass": "com.instagram.app.InstagramAppShell",
+  "launchableActivity": null,
+  "obfuscationRatio": 0.909,
+  "topPackages": [
+    {
+      "package": "X",
+      "classCount": 235435
+    },
+    {
+      "package": "com.instagram.api",
+      "classCount": 2586
+    },
+    {
+      "package": "com.meta.hatch",
+      "classCount": 2139
+    },
+    {
+      "package": "com.facebook.wearable",
+      "classCount": 662
+    },
+    {
+      "package": "com.meta.maps",
+      "classCount": 644
+    },
+    {
+      "package": "com.facebook.rsys",
+      "classCount": 636
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 626
+    },
+    {
+      "package": "com.crossapp.graphql",
+      "classCount": 526
+    },
+    {
+      "package": "com.instagram.direct",
+      "classCount": 498
+    },
+    {
+      "package": "com.facebook.messenger",
+      "classCount": 420
+    },
+    {
+      "package": "com.instagram.creation",
+      "classCount": 383
+    },
+    {
+      "package": "com.instagram.basel",
+      "classCount": 316
+    },
+    {
+      "package": "com.facebook.assistant",
+      "classCount": 315
+    },
+    {
+      "package": "com.facebook.cameracore",
+      "classCount": 293
+    },
+    {
+      "package": "com.facebook.traffic",
+      "classCount": 276
+    },
+    {
+      "package": "com.facebook.common",
+      "classCount": 271
+    },
+    {
+      "package": "org.webrtc",
+      "classCount": 269
+    },
+    {
+      "package": "com.fasterxml.jackson",
+      "classCount": 254
+    },
+    {
+      "package": "com.meta.foa",
+      "classCount": 245
+    },
+    {
+      "package": "com.facebook.browser",
+      "classCount": 244
+    },
+    {
+      "package": "com.instagram.common",
+      "classCount": 228
+    },
+    {
+      "package": "com.meta.wearable",
+      "classCount": 216
+    },
+    {
+      "package": "com.instagram.barcelona",
+      "classCount": 216
+    },
+    {
+      "package": "com.meta.arfx",
+      "classCount": 215
+    },
+    {
+      "package": "com.facebook.react",
+      "classCount": 188
+    }
+  ],
+  "counts": {
+    "classes": 259111,
+    "methods": 906664,
+    "fields": 860075,
+    "strings": 25000,
+    "resources": 37831,
+    "xrefs": 95,
+    "native_libs": 16,
+    "entry_points": 758,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "MEDIUM"
+}

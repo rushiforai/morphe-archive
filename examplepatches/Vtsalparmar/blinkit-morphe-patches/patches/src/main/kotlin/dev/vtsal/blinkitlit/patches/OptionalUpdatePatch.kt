@@ -15,7 +15,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 private const val UPDATE = "Lcom/blinkit/app/update/nonplaystore/e;"
 private const val TYPE = "Lcom/blinkit/app/update/core/constants/AppUpdateType;"
 private object OptionalSheetAllowed : Fingerprint(
-    definingClass = UPDATE, name = "U",
+    definingClass = UPDATE, name = "d0",
     parameters = listOf("Lcom/blinkit/app/update/core/configuration/OptionalUpdateConfiguration;",
         "Lcom/blinkit/app/update/core/configuration/MandatoryUpdateConfiguration;", TYPE),
     returnType = "Z"
@@ -30,8 +30,8 @@ val disableOptionalUpdateReminders = patch(
     compatibleWith(Compatibility(
         name = "Blinkit Lit", packageName = "com.grofers.customerapp.lit",
         apkFileType = ApkFileType.APK, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.43.0",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180430), isExperimental = false))
+        targets = listOf(AppTarget(version = "18.45.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))
     ))
     execute {
         document("AndroidManifest.xml").use { markInstalled(it, "optional_update") }

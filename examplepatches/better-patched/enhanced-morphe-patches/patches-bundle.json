@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T14:58:56",
-  "description": "## [1.2.0](https://github.com/better-patched/enhanced-morphe-patches/compare/v1.1.1...v1.2.0) (2026-12-14)\n\n### New Features\n\n* add MicroG-RE & GmsCore support patch for Aurora Store ([cbb40ac](https://github.com/better-patched/enhanced-morphe-patches/commit/cbb40acdafad6051e110f903fba7f6991bcadf18))",
-  "download_url": "https://github.com/better-patched/enhanced-morphe-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "created_at": "2026-12-17T00:27:28",
+  "description": "## [1.3.0](https://github.com/better-patched/enhanced-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-17)\n\n### New Features\n\n* add Aurora Store 4.8.6 support, MicroG-RE picker, and Custom accent color patch ([de70cc1](https://github.com/better-patched/enhanced-morphe-patches/commit/de70cc12b2781cbb89d0659e2c241d33aa0bbd0a))",
+  "download_url": "https://github.com/better-patched/enhanced-morphe-patches/releases/download/v1.3.0/patches-1.3.0.mpp",
   "signature_download_url": "",
-  "version": "1.2.0"
+  "version": "1.3.0"
 }

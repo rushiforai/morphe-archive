@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-11-10
  */
@@ -22,6 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -47,6 +49,7 @@ public final class NativePlaylistStore {
     private static final String PREFERENCES = "rvx_native_playlists";
     private static final String UNSORTED = "rvx:not_in_playlist";
     private static final String DATABASE_NAME = "music_sideloaded_playlist_database";
+    private static final Set<String> savedSources = ConcurrentHashMap.newKeySet();
     private static final AtomicBoolean refreshQueued = new AtomicBoolean();
     private static final AtomicBoolean refreshRequested = new AtomicBoolean();
 
@@ -80,6 +83,7 @@ public final class NativePlaylistStore {
                 throw new IOException("Could not remember the native playlist");
             }
             committed = true;
+            savedSources.add(sourceId);
         } finally {
             if (!committed) store.rvxDeletePlaylist(created).get();
         }
@@ -102,6 +106,18 @@ public final class NativePlaylistStore {
             }
         }
         return playlists;
+    }
+
+    /** Initializes the native-source exclusion before the stream marker registry is published as ready. */
+    static Map<String, Long> loadSavedSources() {
+        Map<String, Long> playlists = savedPlaylists();
+        savedSources.addAll(playlists.keySet());
+        return playlists;
+    }
+
+    /** In-memory only; call after the stream marker registry has loaded. */
+    static boolean hasSavedSource(String sourceId) {
+        return savedSources.contains(sourceId);
     }
 
     /** The MediaStore ids of every native playlist's tracks in position order, by playlist id. */

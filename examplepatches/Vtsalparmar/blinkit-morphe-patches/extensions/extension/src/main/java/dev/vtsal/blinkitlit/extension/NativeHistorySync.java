@@ -108,7 +108,7 @@ public final class NativeHistorySync{
     }
     private static byte[] account(boolean observe){
         try{
-            Object pref=type("com.blinkit.preferences.b").getMethod("c").invoke(null);
+            Object pref=type("com.blinkit.preferences.a").getMethod("c").invoke(null);
             if(observe){
                 Object nativePrefs=field(pref,"a");
                 if(nativePrefs instanceof SharedPreferences&&watched!=nativePrefs){
@@ -162,7 +162,7 @@ public final class NativeHistorySync{
     }
     static String details(){
         if(!RuntimePreferences.showDashboard()||!same(visibleAccount,account(false)))return status();
-        return "Blinkit 0.0.5 · "+status()+"\nOrder Again cart: "+LocalCartStrip.diagnostic()+"\nCart glow: "+CartPillGlow.diagnostic()+"\nInsights navigation: "+InsightsNavigation.diagnostic()+"\nRequest stage: "+requestStage+"\nNative model: "+modelKind+"\nRoute type: "+pathKind+"\nRequest method: "+methodKind+"\nHTTP status: "+(httpStatus==0?"Unavailable":String.valueOf(httpStatus))+"\nResponse type: "+responseKind+"\nFailure: "+failure+"\nPages received this run: "+pages+"\nUnparsed candidates: "+unknown+
+        return "Blinkit Lit 0.0.8 · "+status()+"\nOrder Again cart: "+LocalCartStrip.diagnostic()+"\nCart glow: "+CartPillGlow.diagnostic()+"\nInsights navigation: "+InsightsNavigation.diagnostic()+"\nRequest stage: "+requestStage+"\nNative model: "+modelKind+"\nRoute type: "+pathKind+"\nRequest method: "+methodKind+"\nHTTP status: "+(httpStatus==0?"Unavailable":String.valueOf(httpStatus))+"\nResponse type: "+responseKind+"\nFailure: "+failure+"\nPages received this run: "+pages+"\nUnparsed candidates: "+unknown+
             "\nCached orders: "+rows().size()+"\nOrders missing year: "+SpendingLedger.missingYears(rows())+"\nYear inference: newest-first sequence, anchored to scan date\nUnresolved order years: "+SpendingLedger.missingYears(SpendingLedger.estimateDates(rows(),snapshotDate()))+"\nSnapshot: "+(snapshot==null?"none":new java.text.SimpleDateFormat("dd MMM, HH:mm",Locale.ENGLISH).format(new Date(snapshot.timestamp)))+
             "\nTotals use delivered order values from available history.\nModel types / redacted field formats:\n"+String.join("\n",shapes);
     }
@@ -193,7 +193,7 @@ public final class NativeHistorySync{
                         modelKind="Compose";run.repo=type("com.blinkit.commonwidgetized.compose.repository.helper.d").getConstructor().newInstance();
                     }else if(LEGACY.equals(name)){
                         modelKind="Legacy";run.legacy=true;
-                        Class<?> transformer=type("com.google.firebase.perf.logging.b");
+                        Class<?> transformer=type("com.google.firebase.heartbeatinfo.e");
                         Object t=transformer.getConstructor(byte.class).newInstance((byte)14);
                         run.repo=type("com.blinkit.commonwidgetized.ui.ui.repository.helper.b").getConstructor(Class.class,transformer)
                             .newInstance(type("com.blinkit.commonwidgetized.ui.repository.api.a"),t);
@@ -254,7 +254,7 @@ public final class NativeHistorySync{
             if(!run.guard.accept(android.util.Base64.encodeToString(digest,android.util.Base64.NO_WRAP))){
                 stop("History sync stopped at page safety limit or repeated cursor");return;
             }
-            // APK classes4.dex: c0.F(Function2) delegates to c0.G with
+            // APK classes4.dex: b0.F(Function2) delegates to b0.G with
             // EmptyCoroutineContext. E installs its event loop, creates a
             // native blocking coroutine/Job, starts the suspend function and
             // waits for completion. Run this exclusively on the IO executor.
@@ -265,8 +265,8 @@ public final class NativeHistorySync{
             // Stock BaseApiVMImpl suspend operation calls repository interface i().
             // Its o.x implementation runs F()/z() to prepare native request body
             // before reaching y(). Alpha 9 skipped this entire preparation.
-            Method request=type("com.blinkit.commonwidgetized.core.repository.n").getMethod("i",type(PARAM),type("com.blinkit.commons.core.models.CacheParams"),boolean.class,type("kotlin.coroutines.d"));
-            Method runner=type("kotlinx.coroutines.c0").getMethod("F",function);
+            Method request=type("com.blinkit.commonwidgetized.core.repository.m").getMethod("i",type(PARAM),type("com.blinkit.commons.core.models.CacheParams"),boolean.class,type("kotlin.coroutines.d"));
+            Method runner=type("kotlinx.coroutines.b0").getMethod("F",function);
             Object operation=identityProxy(function,(p,m,args)->{
                 run.workerStage="Native coroutine invoked";
                 if(!"G".equals(m.getName())||args==null||args.length!=2||!impl.isInstance(args[1]))throw new IllegalStateException();

@@ -32,17 +32,32 @@ private fun isBackgroundCall(inst: Instruction): Boolean {
         params[1] == "J" && params[2].startsWith("L") && ref.returnType == params[0]
 }
 
-private fun colorsFieldAt(
+private fun colorsTypeAt(
     method: MutableMethod,
     i: Int,
     themeRefs: ThemeRefs,
-): FieldReference? {
-    val prevInst = method.instructions[i - 1]
-    val fieldRef = (prevInst as? ReferenceInstruction)?.reference as? FieldReference
-    return if (prevInst.opcode == Opcode.IGET_OBJECT && fieldRef?.toSmali() == themeRefs.colorsFieldRef) {
-        fieldRef
+): String? {
+    val instructions = method.instructions
+    val prevInst = instructions[i - 1]
+    return if (themeRefs.colorsInvoke == null) {
+        val fieldRef = (prevInst as? ReferenceInstruction)?.reference as? FieldReference
+        if (prevInst.opcode == Opcode.IGET_OBJECT && fieldRef?.toSmali() == themeRefs.colorsRef) {
+            themeRefs.colorsType
+        } else {
+            null
+        }
     } else {
-        null
+        val getterInst = instructions.getOrNull(i - 2) ?: return null
+        val methodRef = (getterInst as? ReferenceInstruction)?.reference as? MethodReference
+        val isGetterInvoke = getterInst.opcode == Opcode.INVOKE_VIRTUAL || getterInst.opcode == Opcode.INVOKE_INTERFACE
+        if (prevInst.opcode == Opcode.MOVE_RESULT_OBJECT &&
+            isGetterInvoke &&
+            methodRef?.toSmali() == themeRefs.colorsRef
+        ) {
+            themeRefs.colorsType
+        } else {
+            null
+        }
     }
 }
 
@@ -71,8 +86,7 @@ private fun stripHitAt(
     i: Int,
     themeRefs: ThemeRefs,
 ): StripHit? {
-    val fieldRef = colorsFieldAt(method, i, themeRefs) ?: return null
-    val coloursType = fieldRef.type
+    val coloursType = colorsTypeAt(method, i, themeRefs) ?: return null
     val methodRef = stripGetterAt(method, i, coloursType, themeRefs)
     val instructions = method.instructions
     val searchEnd = minOf(instructions.size - 1, i + 5)

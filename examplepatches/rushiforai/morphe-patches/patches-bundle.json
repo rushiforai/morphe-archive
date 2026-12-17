@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T18:32:29",
-  "description": "## [1.24.0-dev.1](https://github.com/rushiforai/morphe-patches/compare/v1.23.2-dev.1...v1.24.0-dev.1) (2026-12-15)\n\n### ✨ New Features\n\n* **life360:** support 26.45.0 (2945440) ([db62a6a](https://github.com/rushiforai/morphe-patches/commit/db62a6a70454d17efa27c2a2b464b53586bf8b74))",
-  "download_url": "https://github.com/rushiforai/morphe-patches/releases/download/v1.24.0-dev.1/patches-1.24.0-dev.1.mpp",
+  "created_at": "2026-12-16T17:56:06",
+  "description": "## [1.24.0](https://github.com/rushiforai/morphe-patches/compare/v1.23.1...v1.24.0) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **Blek:** bypass unsupported version dialog ([7bb8057](https://github.com/rushiforai/morphe-patches/commit/7bb8057d0f1fc1c4260fa630160ac8d660fe4093))\n* **flightradar24:** support 11.16.1 ([b4c0d92](https://github.com/rushiforai/morphe-patches/commit/b4c0d92d1273cfc0479c6fb6cb2dfbdf3835749d)), closes [#1301](https://github.com/rushiforai/morphe-patches/issues/1301)\n* **Google Photos:** Hide \"Uncertified device\" dialog ([3736f83](https://github.com/rushiforai/morphe-patches/commit/3736f83762cfb60524ce5ca3dd2d0128ac30751d))\n* Merge pull request [#1304](https://github.com/rushiforai/morphe-patches/issues/1304) from rushiforai/dev ([95b5f5a](https://github.com/rushiforai/morphe-patches/commit/95b5f5a06410f621fd63dea7093ce3b57a4b55e7))\n\n### ✨ New Features\n\n* **life360:** support 26.45.0 (2945440) ([db62a6a](https://github.com/rushiforai/morphe-patches/commit/db62a6a70454d17efa27c2a2b464b53586bf8b74))",
+  "download_url": "https://github.com/rushiforai/morphe-patches/releases/download/v1.24.0/patches-1.24.0.mpp",
   "signature_download_url": "",
-  "version": "1.24.0-dev.1"
+  "version": "1.24.0"
 }

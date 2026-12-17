@@ -1625,11 +1625,6 @@
     <string name="revanced_settings_search_recent_searches">Нещодавні пошуки</string>
     <string name="revanced_settings_search_remove">Видалити з історії пошуку</string>
     <string name="revanced_settings_search_remove_message">Видалити з історії пошуку?</string>
-    <string name="revanced_settings_search_tips_summary">"• Натисніть на шлях, щоб відкрити його
-• Натисніть і утримуйте налаштування, щоб перейти до нього
-• Натисніть Enter, щоб зберегти пошуковий запит в історію
-• Пошук ігнорує регістр і розділові знаки
-• Батьківські налаштування показуються над вимкненими дочірніми налаштуваннями"</string>
     <string name="revanced_settings_search_tips_title">Поради щодо пошуку</string>
     <string name="revanced_settings_search_title">Пошук %s</string>
     <string name="revanced_settings_section_app">Застосунок</string>

@@ -24,7 +24,16 @@ public class ClueWidgetGraphs {
         final int markerHalo;
 
         GraphColors(String theme) {
-            if ("dark".equals(theme) || "transparent".equals(theme)) {
+            if ("amoled".equals(theme)) {
+                track = 0x29FFFFFF;
+                period = 0xFFFF6B6E;
+                fertile = 0xFF5CC8E8;
+                ovulation = 0xFFA4EAFF;
+                pms = 0xFFC09BFF;
+                textPrimary = 0xFFFFFFFF;
+                textMuted = 0xA8FFFFFF;
+                markerHalo = 0xFF000000;
+            } else if ("dark".equals(theme) || "transparent".equals(theme)) {
                 track = 0x2EFFFFFF;
                 period = 0xFFFF6B6E;
                 fertile = 0xFF5CC8E8;

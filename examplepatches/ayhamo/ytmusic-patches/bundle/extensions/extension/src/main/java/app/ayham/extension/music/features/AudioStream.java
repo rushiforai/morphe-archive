@@ -224,8 +224,11 @@ public final class AudioStream {
         try {
             return fetch(dir, videoId, source);
         } catch (Refused e) {
-            if (!source.downloadClient || !discardVisitorId(source.client)) throw e;
-            Log.i(TAG, videoId + ": " + e.getMessage() + " from " + source.from + ", asking again with a new visitor id");
+            // a playback stream refused (its address gone stale): the download clients' (audit B1-3);
+            // a download client's: again with a new visitor id
+            if (source.downloadClient && !discardVisitorId(source.client)) throw e;
+            Log.i(TAG, videoId + ": " + e.getMessage() + " from " + source.from
+                    + (source.downloadClient ? ", asking again with a new visitor id" : ", asking the download clients"));
             source = downloadClients(videoId);
             if (source == null) throw new IOException("no stream for " + videoId);
             return fetch(dir, videoId, source);
@@ -253,8 +256,10 @@ public final class AudioStream {
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
         File out = new File(dir, videoId + (pick.mime.contains("mp4") ? ".m4a" : ".webm"));
+        // written aside and renamed once whole: a reader never sees a part, two writers never share one (audit B1-4)
+        File part = new File(dir, out.getName() + "." + Thread.currentThread().getId() + ".part");
         byte[] buffer = new byte[64 * 1024];
-        try (FileOutputStream os = new FileOutputStream(out)) {
+        try (FileOutputStream os = new FileOutputStream(part)) {
             String url = pick.url;
             long got = 0;
             for (long start = 0; start < pick.length; start += RANGE) {
@@ -307,8 +312,17 @@ public final class AudioStream {
             if (got != pick.length) throw new IOException("got " + got + " of " + pick.length + " bytes");
         } catch (Exception e) {
             //noinspection ResultOfMethodCallIgnored
-            out.delete();
+            part.delete();
             throw e;
+        }
+        if (!part.renameTo(out)) {
+            //noinspection ResultOfMethodCallIgnored
+            out.delete();
+            if (!part.renameTo(out)) {
+                //noinspection ResultOfMethodCallIgnored
+                part.delete();
+                throw new IOException("not saved as " + out.getName());
+            }
         }
         return out;
     }

@@ -45,6 +45,8 @@ import app.morphe.extension.shared.settings.LongSetting;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.settings.StringSetting;
+import app.morphe.extension.shared.settings.search.AiSearchAvailability;
+import app.morphe.extension.shared.settings.search.AiSearchType;
 import app.morphe.extension.music.patches.lyrics.MiniLyricsFormatter;
 import app.morphe.extension.shared.spoof.ClientType;
 import app.morphe.extension.shared.utils.Logger;
@@ -52,6 +54,10 @@ import app.morphe.extension.shared.utils.Utils;
 
 @SuppressWarnings("unused")
 public class Settings extends SharedYouTubeSettings {
+    public static final EnumSetting<AiSearchType> AI_SEARCH_TYPE = new EnumSetting<>(
+            "morphe_settings_ai_search_type", AiSearchType.NONE, false, false, null,
+            new AiSearchAvailability(PatchStatus::SettingsAssistant));
+
     /** Enables the notification-dot picker for every theme except Material You. */
     private static Setting.Availability notificationDotColorAvailability() {
         return new Setting.Availability() {
@@ -201,7 +207,8 @@ public class Settings extends SharedYouTubeSettings {
             "morphe_music_hide_you_may_also_like_section", FALSE, true);
     public static final BooleanSetting HIDE_BUTTON_SHELF = new BooleanSetting("revanced_hide_button_shelf", FALSE, true);
     public static final BooleanSetting HIDE_CAROUSEL_SHELF = new BooleanSetting("revanced_hide_carousel_shelf", FALSE, true);
-    public static final BooleanSetting HIDE_CAST_BUTTON = new BooleanSetting("revanced_hide_cast_button", TRUE);
+    public static final BooleanSetting HIDE_CAST_BUTTON =
+            new BooleanSetting("revanced_hide_cast_button", !PatchStatus.Casting());
     public static final BooleanSetting HIDE_CATEGORY_BAR = new BooleanSetting("revanced_hide_category_bar", FALSE, true);
     public static final BooleanSetting HIDE_FLOATING_BUTTON = new BooleanSetting("revanced_hide_floating_button", FALSE, true);
     public static final BooleanSetting HIDE_HISTORY_BUTTON = new BooleanSetting("revanced_hide_history_button", FALSE);
@@ -371,6 +378,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting CHANGE_NAVIGATION_BAR_COLOR =
             new BooleanSetting("revanced_music_change_navigation_bar_color", FALSE, true, parent(CHANGE_MINIPLAYER_COLOR));
     public static final BooleanSetting CHANGE_PLAYER_BACKGROUND_COLOR = new BooleanSetting("revanced_change_player_background_color", FALSE, true);
+    public static final BooleanSetting CASTING = new BooleanSetting("rvx_music_casting", FALSE, true);
     public static final BooleanSetting DISABLE_AUDIO_DUCKING =
             new BooleanSetting("morphe_music_disable_audio_ducking", FALSE, true);
     public static final BooleanSetting CROSSFADE_ENABLED = new BooleanSetting("morphe_music_crossfade_enabled", FALSE, true);

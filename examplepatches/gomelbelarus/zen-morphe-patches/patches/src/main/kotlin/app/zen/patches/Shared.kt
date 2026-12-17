@@ -12,7 +12,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-/** Приложение «Дзен» (ru.zen.android). Патчи проверены на 26.11.2. */
+/** Приложение «Дзен» (ru.zen.android). Патчи проверены на 26.12.0 и 26.11.2. */
 val ZEN_COMPATIBILITY = Compatibility(
     name = "Дзен",
     packageName = "ru.zen.android",
@@ -20,6 +20,7 @@ val ZEN_COMPATIBILITY = Compatibility(
     appIconColor = 0x000000,
     targets = listOf(
         // 1.0.0 experimental: Morphe Manager показывает значок «Экспериментальный».
+        AppTarget(version = "26.12.0", isExperimental = true),
         AppTarget(version = "26.11.2", isExperimental = true),
         AppTarget(version = null, isExperimental = true),
     ),

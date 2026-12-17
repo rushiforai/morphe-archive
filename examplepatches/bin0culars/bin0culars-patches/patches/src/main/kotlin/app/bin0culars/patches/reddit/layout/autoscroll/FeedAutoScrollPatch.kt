@@ -45,7 +45,7 @@ private fun allInterfaces(type: String): Set<String> {
 val feedAutoScrollPatch =
     patch(
         name = "Feed auto-scroll",
-        description = "Adds a play button to the navigation bar that slowly scrolls the feed on screen. Speed is set in bin0culars mods.",
+        description = "Adds a play/pause button to the navigation bar that slowly scrolls the feed on screen.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
@@ -62,8 +62,8 @@ val feedAutoScrollPatch =
                     section = FEED,
                     title = "Feed auto-scroll",
                     summary =
-                    "Adds a play button to the navigation bar (on phones, just above it) that slowly scrolls the feed on screen. Tap stop or touch the screen to stop.",
-                    aiHint = "Hands-free reading with a floating button to move down posts automatically",
+                    "Adds a play/pause button to the navigation bar that slowly scrolls the feed on screen. Move it in the navigation bar editor. Tap pause or touch the screen to stop.",
+                    aiHint = "Hands-free reading with a button to move down posts automatically",
                     default = false,
                 ),
             )
@@ -83,6 +83,14 @@ val feedAutoScrollPatch =
                     ),
                     defaultChoice = "medium",
                 ),
+            )
+
+            fillBridge(
+                "isPatchIncluded",
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """,
             )
 
             val listInterfaces = allInterfaces("Landroidx/compose/foundation/lazy/b;")

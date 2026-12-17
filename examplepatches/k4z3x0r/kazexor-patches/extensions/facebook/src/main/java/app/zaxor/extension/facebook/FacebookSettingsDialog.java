@@ -12,11 +12,14 @@
 package app.zaxor.extension.facebook;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -40,6 +43,23 @@ public final class FacebookSettingsDialog {
     private static final int FB_CYAN = 0xFF06B6D4;
     private static final int FB_INDIGO = 0xFF6366F1;
 
+    private static final String[][] DORMANT_NATIVE_LABS = {
+            {"com.facebook.mobileconfig.ui.MobileConfigPreferenceActivity", "MobileConfig Preference Lab", "Phòng thí nghiệm MobileConfig"},
+            {"com.facebook.navigation.tabbar.ui.tabcustomization.TabBarBadgeSettingsActivity", "Tab Bar Badge Settings", "Cài đặt chấm thông báo thanh Tab"},
+            {"com.facebook.navigation.tabbar.ui.tabcustomization.TabCustomizationSettingsActivity", "Navigation Tab Customization", "Tùy biến thanh điều hướng"},
+            {"com.facebook.feed.prefs.NativeFeedSettingsActivity", "Native Feed Debug Settings", "Cài đặt bảng tin nội bộ"},
+            {"com.facebook.video.settings.VideoAutoPlaySettingsActivity", "Video Auto-Play Settings", "Cài đặt tự phát Video"},
+            {"com.facebook.datasensitivity.DataSavingsModeSettingsActivity", "Data Savings Mode Settings", "Cài đặt tiết kiệm dữ liệu"},
+            {"com.facebook.abtest.gkprefs.GkSettingsListActivity", "Gatekeeper (GK) Flags", "Cờ ẩn Gatekeeper (GK)"},
+            {"com.facebook.abtest.qe.settings.QuickExperimentListActivity", "Quick Experiments (QE)", "Thử nghiệm nhanh (QE)"}
+    };
+
+    private static final String[] ICON_LABELS_EN = {
+            "Default Classic Blue", "Meta Blue FB", "Katana Edition", "Quiet Cool",
+            "Dreamy Aura", "Loved Rose", "Fierce Flame", "Vaporwave Neon",
+            "Fab Prism", "WorldCup Gold"
+    };
+
     private FacebookSettingsDialog() {}
 
     static AuroraTokens.BrandSpec brandSpec(Context context) {
@@ -47,16 +67,16 @@ public final class FacebookSettingsDialog {
         String hostVer = AuroraHubChrome.resolveHostVersion(context);
         String[] changelog = vi
                 ? new String[]{
-                        "Giao diện Aurora v6.0 Glassmorphism với công tắc vật lý & lọc tính năng tức thì",
-                        "24 bản vá Clean-Room cho Facebook 589: Mở trình duyệt ngoài, Gỡ fbclid/utm, Chặn Sponsored & Meta AI",
-                        "Nền đen thuần OLED, Màng lọc đêm, 120Hz, Khóa sinh trắc học & Úp máy che màn hình",
-                        "100% không cần Root, giữ nguyên quyền riêng tư & cài song song Facebook X0R"
+                        "Giao diện Aurora v6.0 Glassmorphism với công tắc vật lý & lọc isApplied tuyệt đối",
+                        "Đồng bộ & xóa chấm đỏ thông báo Vivo OriginOS / iQOO (#248) không mất thông báo hệ thống",
+                        "52 tính năng Clean-Room cho Facebook 590.1.0.55.111: Tải Media HD Tigon, 10 biểu tượng sẵn & Tương thích Meta",
+                        "100% không cần Root, Nền đen OLED, 120Hz, Chống chói HDR & Khóa sinh trắc học"
                 }
                 : new String[]{
                         "Aurora v6.0 Glassmorphism Control Hub with live toggles & strict isApplied gating",
-                        "24 Clean-Room Facebook 589 patches: External Browser, Tracking Stripper, Sponsored & Meta AI Hider",
-                        "OLED Pure Black, Bedtime Dimmer, 120Hz, Biometric App Lock & Flip-to-Hide Panic Shield",
-                        "100% non-root architecture with Side-by-Side Clone coexistence"
+                        "Vivo OriginOS / iQOO launcher badge synchronization (#248) without cancelling notifications",
+                        "52 Clean-Room Facebook 590.1.0.55.111 controls: Tigon HD Media Vault, 10 Built-In Icons & Meta Coexistence",
+                        "100% non-root architecture with OLED Pure Black, 120Hz, Force SDR Anti-HDR & Biometric Lock"
                 };
         return new AuroraTokens.BrandSpec(
                 "Facebook X0R",
@@ -136,23 +156,29 @@ public final class FacebookSettingsDialog {
                     FacebookRuntime.syncFloatingPill(activity);
                 }));
 
-        content.addView(AuroraComponents.makeButton(activity, p,
-                vi ? "🧪 Mở Menu Ẩn Gatekeeper & Quick Experiments" : "🧪 Open Hidden Gatekeeper & Quick Experiments",
-                1, v -> {
-                    try {
-                        Intent i = new Intent();
-                        i.setClassName(activity.getPackageName(), "com.facebook.abtest.gkprefs.GkSettingsListActivity");
-                        activity.startActivity(i);
-                    } catch (Throwable t) {
-                        try {
-                            Intent i2 = new Intent();
-                            i2.setClassName(activity.getPackageName(), "com.facebook.abtest.qe.settings.QuickExperimentListActivity");
-                            activity.startActivity(i2);
-                        } catch (Throwable ignored) {
-                            Toast.makeText(activity, vi ? "Menu ẩn bị hạn chế trên bản build này" : "Hidden lab menu restricted on this build", Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                }));
+        if (FacebookSettings.isApplied(FacebookPatchFeature.HD_MEDIA_REELS_SAVER)
+                || FacebookSettings.isApplied(FacebookPatchFeature.FORCE_HD_PHOTO)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    vi ? "⬇️ Mở Kho Tải Video, Reels & Ảnh HD" : "⬇️ Open HD Video, Reels & Photo Saver",
+                    1, v -> showMediaSaverSheet(activity, vi)));
+        }
+
+        if (FacebookSettings.isApplied(FacebookPatchFeature.LIVE_ICON_NATIVE_LABS)
+                || FacebookSettings.isApplied(FacebookPatchFeature.SETTINGS_HUB)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    vi ? "🎨 Đổi 10 Biểu Tượng Facebook Có Sẵn" : "🎨 Switch Built-In Facebook App Icon (10 Themes)",
+                    1, v -> showIconSwitcherDialog(activity, vi)));
+
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    vi ? "🧪 Mở Phòng Thí Nghiệm MobileConfig & Cài Đặt Ẩn" : "🧪 Open Dormant MobileConfig & Native Settings Lab",
+                    1, v -> showNativeLabsDialog(activity, vi)));
+        }
+
+        if (FacebookSettings.isApplied(FacebookPatchFeature.KEYWORD_FILTER)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    vi ? "🔇 Chỉnh danh sách từ khóa ẩn bài viết" : "🔇 Edit muted feed keywords",
+                    1, v -> showMutedKeywordsDialog(activity, vi)));
+        }
 
         for (FacebookPatchFeature.Section sec : FacebookPatchFeature.Section.values()) {
             List<FacebookPatchFeature> secFeatures = new ArrayList<>();
@@ -163,13 +189,18 @@ public final class FacebookSettingsDialog {
             }
             if (secFeatures.isEmpty()) continue;
 
-            TextView header = AuroraComponents.makeSectionHeading(activity, p, vi ? sec.vi : sec.en);
+            TextView header = AuroraComponents.makeSectionHeading(activity, p, sec.label(vi));
             content.addView(header);
             for (final FacebookPatchFeature f : secFeatures) {
                 content.addView(AuroraComponents.makeSwitchRow(activity, p,
                         f.title(vi), f.description(vi),
                         FacebookSettings.getFeatureEnabled(f),
                         (sw, checked) -> {
+                            if (checked && f == FacebookPatchFeature.BIOMETRIC_APP_LOCK
+                                    && !app.zaxor.aurora.AuroraDeviceAuth.canEnable(activity, vi)) {
+                                sw.setChecked(false);
+                                return;
+                            }
                             FacebookSettings.setFeatureEnabled(f, checked);
                             FacebookRuntime.applyPolicies(activity);
                             Toast.makeText(activity,
@@ -183,5 +214,102 @@ public final class FacebookSettingsDialog {
             dialog.setOnDismissListener(d -> onDismiss.run());
         }
         dialog.show();
+    }
+
+    private static void showIconSwitcherDialog(final Activity activity, final boolean vi) {
+        new AlertDialog.Builder(activity)
+                .setTitle(vi ? "Đổi Biểu Tượng Facebook Có Sẵn" : "Switch Facebook Launcher Icon")
+                .setItems(ICON_LABELS_EN, (d, which) -> {
+                    boolean ok = FacebookRuntime.switchBuiltInLauncherIcon(
+                            activity, FacebookRuntime.BUILTIN_LAUNCHER_ICON_ALIASES[which]);
+                    Toast.makeText(activity,
+                            ok ? ((vi ? "✅ Đã đổi biểu tượng: " : "✅ Switched icon: ") + ICON_LABELS_EN[which])
+                                    : (vi ? "Launcher hiện tại không cho phép đổi alias" : "Launcher rejected icon alias change"),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(vi ? "Đóng" : "Close", null)
+                .show();
+    }
+
+    private static void showNativeLabsDialog(final Activity activity, final boolean vi) {
+        String[] labels = new String[DORMANT_NATIVE_LABS.length];
+        for (int i = 0; i < DORMANT_NATIVE_LABS.length; i++) {
+            labels[i] = DORMANT_NATIVE_LABS[i][vi ? 2 : 1];
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle(vi ? "Phòng Thí Nghiệm Cài Đặt Ẩn Facebook" : "Facebook Dormant Native Settings Lab")
+                .setItems(labels, (d, which) -> {
+                    String targetCls = DORMANT_NATIVE_LABS[which][0];
+                    try {
+                        Intent i = new Intent();
+                        i.setClassName(activity.getPackageName(), targetCls);
+                        activity.startActivity(i);
+                    } catch (Throwable ignored) {
+                        Toast.makeText(activity,
+                                vi ? "Màn hình nội bộ này bị giới hạn quyền trên bản build hiện tại"
+                                        : "This internal screen is restricted on the current build",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(vi ? "Đóng" : "Close", null)
+                .show();
+    }
+
+    private static void showMediaSaverSheet(final Activity activity, final boolean vi) {
+        final List<String> urls = FacebookRuntime.getObservedMediaUrls();
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = AuroraMotion.dp(activity, 16);
+        box.setPadding(pad, pad, pad, pad);
+
+        final EditText input = new EditText(activity);
+        input.setHint("https://...");
+        input.setSingleLine(true);
+        if (!urls.isEmpty()) {
+            input.setText(urls.get(0));
+        }
+        box.addView(input);
+
+        if (!urls.isEmpty()) {
+            int max = Math.min(8, urls.size());
+            for (int i = 0; i < max; i++) {
+                final String candidate = urls.get(i);
+                TextView row = new TextView(activity);
+                row.setText((i + 1) + ". " + (candidate.length() > 62 ? candidate.substring(0, 62) + "…" : candidate));
+                row.setTextColor(Color.parseColor("#38BDF8"));
+                row.setPadding(0, pad / 3, 0, pad / 3);
+                row.setOnClickListener(v -> input.setText(candidate));
+                box.addView(row);
+            }
+        }
+
+        new AlertDialog.Builder(activity)
+                .setTitle(vi ? ("Tải Media HD (" + urls.size() + " luồng đã bắt)") : ("HD Media Saver (" + urls.size() + " streams)"))
+                .setView(box)
+                .setPositiveButton(vi ? "Lưu về Thư viện" : "Save to Gallery", (d, w) -> {
+                    String u = input.getText() != null ? input.getText().toString().trim() : "";
+                    if (!u.startsWith("https://")) {
+                        Toast.makeText(activity, vi ? "Cần đường dẫn https:// hợp lệ" : "Valid https:// URL required", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    FacebookRuntime.downloadMediaUrlToGallery(activity, u, vi);
+                })
+                .setNegativeButton(vi ? "Đóng" : "Close", null)
+                .show();
+    }
+
+    private static void showMutedKeywordsDialog(final Activity activity, final boolean vi) {
+        final EditText input = new EditText(activity);
+        input.setHint(vi ? "vd: tài xỉu, vay nóng, drama" : "e.g. giveaway, crypto, spoiler");
+        input.setText(FacebookSettings.getMutedKeywords());
+        new AlertDialog.Builder(activity)
+                .setTitle(vi ? "Từ khóa ẩn bài viết (cách nhau dấu phẩy)" : "Muted feed keywords (comma-separated)")
+                .setView(input)
+                .setPositiveButton(vi ? "Lưu" : "Save", (d, w) -> {
+                    FacebookSettings.setMutedKeywords(input.getText() != null ? input.getText().toString() : "");
+                    Toast.makeText(activity, vi ? "Đã lưu bộ lọc từ khóa" : "Saved keyword filter", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(vi ? "Hủy" : "Cancel", null)
+                .show();
     }
 }

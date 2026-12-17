@@ -1,7 +1,7 @@
-name: Stable v0.0.7 build and release
+name: Stable v0.0.8 build and release
 on:
   push:
-    branches: [main, feature/post-delivery-review]
+    branches: [main, feature/lit-18.45.1]
   workflow_dispatch:
 concurrency:
   group: blinkit-release-${{ github.ref }}
@@ -22,15 +22,27 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Verify only intended runtime and patch changes
+      - name: Verify stable Blinkit functional source is unchanged
         run: |
           python3 - <<'PY'
           import subprocess
-          expected={f"patches/src/main/kotlin/dev/vtsal/{ns}/patches/ComfortPatches.kt" for ns in ("blinkit","blinkitlit")}
-          expected|={f"extensions/extension/src/main/java/dev/vtsal/{ns}/extension/{cls}.java" for ns in ("blinkit","blinkitlit") for cls in ("RuntimePreferences","PatchSettingsActivity")}
-          expected.update({".github/workflows/release.yml","gradle.properties"})
-          changed=set(subprocess.check_output(["git","diff","--name-only","47c4812c6489af0673ba2cbc55eda911708c0799","HEAD"],text=True).splitlines())
-          assert changed==expected,(changed,expected)
+          from pathlib import Path
+          base="df6dd68d485b7838fd2fd641c7178d3623d64347"
+          changed=subprocess.check_output(["git","diff","--name-only",base,"HEAD"],text=True).splitlines()
+          prefix="extensions/extension/src/main/java/dev/vtsal/blinkit/extension/"
+          version_only={
+              prefix+"PatchSettingsActivity.java":("morphe blinkit 0.0.8","morphe blinkit 0.0.7"),
+              prefix+"NativeHistorySync.java":("Blinkit 0.0.8 ·","Blinkit 0.0.5 ·"),
+          }
+          allowed={"gradle.properties",".github/workflows/release.yml","tests/verify_android_bundle.py",
+                   "patches/build.gradle.kts","tests/verify_0_0_8_candidate.py","tests/verify_lit_runtime.py",
+                   "tests/LitIconChoicePolicyTest.java","tests/verify_lit_apk_contract.py",
+                   "docs/device-tests.md"}
+          assert all(p.startswith("patches/src/main/kotlin/dev/vtsal/blinkitlit/") or p.startswith("extensions/extension/src/main/java/dev/vtsal/blinkitlit/") or p in allowed or p in version_only for p in changed),changed
+          for path,(new,old) in version_only.items():
+              original=subprocess.check_output(["git","show",base+":"+path],text=True)
+              assert Path(path).read_text().replace(new,old)==original,path
+          print("Regular Blinkit functional source unchanged; only version labels updated")
           PY
       - name: Test OSM geometry and JavaScript syntax
         run: |
@@ -90,11 +102,13 @@ jobs:
           mkdir -p /tmp/blinkit-shopping-habits
           javac -d /tmp/blinkit-shopping-habits extensions/extension/src/main/java/dev/vtsal/blinkit/extension/SpendingLedger.java extensions/extension/src/main/java/dev/vtsal/blinkit/extension/ShoppingHabits.java tests/ShoppingHabitsTest.java
           java -cp /tmp/blinkit-shopping-habits ShoppingHabitsTest
+      - name: Test all 12 Lit runtime policies
+        run: python3 tests/verify_lit_runtime.py
       - name: Verify Insights integration source contracts
         run: python3 tests/verify_insights_integration.py
       - name: Verify cart glow drawing scope
         run: python3 tests/verify_cart_glow.py
-      - name: Build Blinkit 0.0.7 test bundle
+      - name: Build Blinkit 0.0.8 test bundle
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid --no-daemon
@@ -103,24 +117,16 @@ jobs:
       - name: Preserve Android-ready bundle before metadata generation
         run: |
           mkdir -p release-staging
-          cp patches/build/libs/patches-0.0.7.mpp release-staging/patches-0.0.7.mpp
-          python3 tests/verify_android_bundle.py release-staging/patches-0.0.7.mpp 0.0.7
+          cp patches/build/libs/patches-0.0.8.mpp release-staging/patches-0.0.8.mpp
+          python3 tests/verify_android_bundle.py release-staging/patches-0.0.8.mpp 0.0.8 18.45.1 0.0.8
       - name: Generate patch compatibility metadata
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:generatePatchesList --no-daemon
       - name: Verify exact 32-patch dual-app test metadata
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path("tests/verify_unified_candidate.py").read_text().replace("0.0.6","0.0.7")
-          s=s.replace('assert len(m["patches"])==30','expected.add("Hide post-delivery review prompt")\nassert len(m["patches"])==32')
-          s=s.replace("30 unique patches, 15 per package","32 unique patches, 16 per package")
-          Path("/tmp/verify_review_candidate.py").write_text(s)
-          PY
-          python3 /tmp/verify_review_candidate.py release-staging/patches-0.0.7.mpp
+        run: python3 tests/verify_0_0_8_candidate.py release-staging/patches-0.0.8.mpp
       - name: Verify staged Android bundle after metadata generation
-        run: python3 tests/verify_android_bundle.py release-staging/patches-0.0.7.mpp 0.0.7
+        run: python3 tests/verify_android_bundle.py release-staging/patches-0.0.8.mpp 0.0.8 18.45.1 0.0.8
       - name: Generate candidate source metadata and documentation
         run: |
           python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" main patches-list.json README.md
@@ -128,11 +134,68 @@ jobs:
           cp patches-list.json PATCHES.md README.md release-metadata/
       - name: Generate test bundle checksum
         run: |
-          (cd release-staging && sha256sum patches-0.0.7.mpp) > release-staging/SHA256SUMS
-      - name: Upload verified test MPP
+          (cd release-staging && sha256sum patches-0.0.8.mpp) > release-staging/SHA256SUMS
+      - name: Download and verify exact Lit APK and official CLI
+        env:
+          LIT_FILE: 1XKoOCWcOc37nrqGDx0_ruQ_p8ooq5jgf
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/lit-patch-test"
+          python3 -m pip install --quiet 'gdown==5.2.0' 'androguard==4.1.3'
+          python3 -m gdown --quiet "$LIT_FILE" -O "$RUNNER_TEMP/lit-patch-test/input.apk"
+          echo "4e9490e31059856db162da12d9fb345a60f9cdb379219264998735ddc0e30a99  $RUNNER_TEMP/lit-patch-test/input.apk" | sha256sum -c -
+          gh release download v2.7.0 --repo MorpheApp/morphe-cli --pattern 'morphe-desktop-2.7.0-all.jar' --dir "$RUNNER_TEMP/lit-patch-test" || gh release download v2.7.0 --repo MorpheApp/morphe-desktop --pattern 'morphe-desktop-2.7.0-all.jar' --dir "$RUNNER_TEMP/lit-patch-test"
+      - name: Verify Lit APK runtime reflection contracts
+        run: python3 tests/verify_lit_apk_contract.py "$RUNNER_TEMP/lit-patch-test/input.apk"
+      - name: Apply all 16 Lit patches using only default selection
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/lit-patch-test"
+          export JAVA_TOOL_OPTIONS="-Xmx5g"
+          mapfile -t names < <(jq -r '.patches[]|select(.compatiblePackages[0].packageName=="com.grofers.customerapp.lit")|.name' patches-list.json)
+          test "${#names[@]}" = 16
+          java -jar "$work/morphe-desktop-2.7.0-all.jar" patch -p "$PWD/release-staging/patches-0.0.8.mpp" --continue-on-error --unsigned --result-file "$work/result.json" -o "$work/patched.apk" "$work/input.apk" 2>&1 | tee "$work/patch.log"
+          test -s "$work/patched.apk"
+          test -s "$work/result.json"
+          python3 - <<'PY'
+          import json,os,zipfile
+          from pathlib import Path
+          from androguard.core.apk import APK
+          from loguru import logger
+          logger.remove()
+          work=Path(os.environ["RUNNER_TEMP"])/"lit-patch-test"
+          result=json.loads((work/"result.json").read_text())
+          # Print the CLI's structured results for an explicit per-patch audit.
+          print("PATCH_RESULT",json.dumps(result))
+          metadata=json.loads(Path("patches-list.json").read_text())
+          expected={p["name"] for p in metadata["patches"] if p["compatiblePackages"][0]["packageName"]=="com.grofers.customerapp.lit"}
+          applied=result["appliedPatches"]
+          assert len(expected)==16 and len(applied)==16 and set(applied)==expected, (expected-set(applied), result["failedPatches"])
+          assert result["success"] and not result["failedPatches"] and all(s["success"] for s in result["stepResults"]), result
+          a=APK(str(work/"patched.apk"))
+          assert a.get_package()=="com.grofers.customerapp.lit" and a.get_androidversion_name()=="18.45.1"
+          root=a.get_android_manifest_xml()
+          ns="{http://schemas.android.com/apk/res/android}"
+          names={e.attrib.get(ns+"name") for e in root.findall("./application/meta-data")}
+          print("PATCH_MARKERS",sorted(x for x in names if x and "vtsal" in x))
+          aliases={e.attrib[ns+"name"]:e.attrib[ns+"targetActivity"] for e in root.findall("./application/activity-alias")}
+          stock={f"com.grofers.customerapp.{x}" for x in ("DEFAULT","HFS","CHRISTMAS")}
+          gallery={f"com.grofers.customerapp.lit.PATCH_{x}" for x in ("MIDNIGHT","GROCERY","ROSE","FESTIVE")}
+          assert stock|gallery <= aliases.keys() and all(aliases[x]=="com.blinkit.home.HomeActivity" for x in stock|gallery), aliases
+          assert any("post_delivery_review" in x for x in names if x)
+          assert any("cart_value" in x for x in names if x)
+          assert any("spending_dashboard" in x for x in names if x)
+          with zipfile.ZipFile(work/"patched.apk") as z: assert z.testzip() is None
+          PY
+      - name: Remove proprietary APKs and temporary test files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/lit-patch-test"
+      - name: Upload stable-target candidate MPP
         uses: actions/upload-artifact@v4
         with:
-          name: stable-0.0.7-candidate-mpp
+          name: lit-18.45.1-0.0.8-stable-candidate-mpp
           path: release-staging/
           if-no-files-found: error
           retention-days: 14
@@ -140,14 +203,14 @@ jobs:
       - name: Upload candidate source metadata
         uses: actions/upload-artifact@v4
         with:
-          name: stable-0.0.7-candidate-metadata
+          name: stable-0.0.8-candidate-metadata
           path: release-metadata/
           if-no-files-found: error
           retention-days: 14
 
   publish:
     if: >-
-      github.repository == 'Vtsalparmar/blinkit-morphe-patches' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && github.event.head_commit.message == 'release: approve stable v0.0.7') || github.event_name == 'workflow_dispatch')
+      github.repository == 'Vtsalparmar/blinkit-morphe-patches' && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && github.event.head_commit.message == 'release: approve stable v0.0.8') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -159,40 +222,72 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Retrieve exact verified v0.0.7 artifacts
+      - name: Retrieve exact verified v0.0.8 artifacts
         run: |
           set -euo pipefail
-          gh api repos/$GITHUB_REPOSITORY/actions/runs/49762901627 | jq -e '.conclusion=="success" and .head_sha=="75f515ab64534f63d772bcb9694e0a19da99f20f"'
-          git diff --exit-code 75f515ab64534f63d772bcb9694e0a19da99f20f HEAD -- patches extensions gradle.properties gradle settings.gradle.kts build.gradle.kts scripts tests
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/49877431204 | jq -e '.conclusion=="success" and .head_sha=="da007d0da477cd586bc8b1ca8106aadf0b26fece"'
+          python3 - <<'PY'
+          import subprocess
+          changed=set(subprocess.check_output(["git","diff","--name-only","da007d0da477cd586bc8b1ca8106aadf0b26fece","HEAD"],text=True).splitlines())
+          allowed={".github/workflows/release.yml","docs/device-tests.md","CHANGELOG.md","patches-list.json","patches-bundle.json","README.md","PATCHES.md"}
+          assert changed <= allowed, changed-allowed
+          PY
           git fetch origin main
           test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
-          gh run download 49762901627 --name stable-0.0.7-candidate-mpp --dir release-staging
-          gh run download 49762901627 --name stable-0.0.7-candidate-metadata --dir release-metadata
+          gh run download 49877431204 --name lit-18.45.1-0.0.8-stable-candidate-mpp --dir release-staging
+          gh run download 49877431204 --name stable-0.0.8-candidate-metadata --dir release-metadata
           (cd release-staging && sha256sum -c SHA256SUMS)
-          python3 tests/verify_android_bundle.py release-staging/patches-0.0.7.mpp 0.0.7
-          jq -e '.version=="0.0.7" and (.patches|length)==32 and ([.patches[].default]|all)' release-metadata/patches-list.json
+          echo "f8ccccdb56fe780d25903dcc97594a01862171710ad5babae484efdd67ac0f18  release-staging/patches-0.0.8.mpp" | sha256sum -c -
+          (cd release-metadata && sha256sum -c <<'EOF'
+          ae460aabfb139a27080cc5a537fa1ac7c6eafc7b596436a3854a244b6987a31d  PATCHES.md
+          772e7b3e2588d554a59ebe671a0ac1a65fdd565979808df335e64c58ebf421a3  README.md
+          60f00d1318ddc0ba6470a84ee069013f545c1e62773adb361459856ed1e1d202  patches-list.json
+          EOF
+          )
+          python3 tests/verify_android_bundle.py release-staging/patches-0.0.8.mpp 0.0.8 18.45.1 0.0.8
+          python3 - <<'PY'
+          import json, collections
+          data=json.load(open("release-metadata/patches-list.json"))
+          assert data["version"]=="0.0.8"
+          packages=collections.Counter()
+          names=set()
+          for patch in data["patches"]:
+              assert patch["default"] is True and len(patch["compatiblePackages"])==1
+              compat=patch["compatiblePackages"][0]
+              pkg=compat["packageName"]
+              assert pkg in ("com.grofers.customerapp","com.grofers.customerapp.lit")
+              assert compat["apkFileType"]==("APK" if pkg.endswith(".lit") else "APKM")
+              assert len(compat["targets"])==1
+              t=compat["targets"][0]
+              assert t["version"]=="18.45.1" and t["versionCodes"]=={"ARM64_V8A":280180451} and t["isExperimental"] is False
+              packages[pkg]+=1
+              assert (pkg,patch["name"]) not in names
+              names.add((pkg,patch["name"]))
+          assert packages=={"com.grofers.customerapp":16,"com.grofers.customerapp.lit":16}
+          PY
       - name: Publish verified stable release and update Morphe source
         run: |
           set -euo pipefail
-          tag=v0.0.7
-          file=patches-0.0.7.mpp
+          tag=v0.0.8
+          file=patches-0.0.8.mpp
           digest="$(sha256sum "release-staging/$file" | cut -d' ' -f1)"
-          marker="<!-- candidate-run:49762901627 sha256:$digest -->"
+          marker="<!-- candidate-run:49877431204 sha256:$digest -->"
           cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
-          # vts:) patches v0.0.7
+          # vts:) patches v0.0.8
 
           ### What's new
-          - **Hide post-delivery review prompt:** Automatically suppresses the in-app review prompt triggered by the order flow, including scheduled prompts.
-          - **Runtime control:** Profile → Patches Settings → Feedback. Default ON; no repatching to switch it OFF.
-          - Manual order and rider rating code remains unchanged.
-          - All previous patches are retained, including maps, Insights, live cart value, icons and appearance controls.
+          - **Blinkit Lit 18.45.1:** Full compatibility with the latest tested build, including maps, live cart value, Insights and the Order Again tab.
+          - **Automatic patch selection:** All 16 compatible patches per app are enabled by default.
+          - Resolved the experimental compatibility warning for the exact supported builds.
+          - Improved custom icon selection when upgrading from older seasonal icons.
+          - All previous patches and in-app settings are retained.
 
           ### Compatibility
           - Blinkit 18.45.1 · ARM64-v8a · APKM
-          - Blinkit Lit 18.43.0 · ARM64-v8a · APK
-          - 16 patches per app, 32 total.
+          - Blinkit Lit 18.45.1 · ARM64-v8a · APK
+          - Build 280180451 · 16 patches per app, 32 total.
 
-          CI and bundle integrity checks passed. The new review suppression feature has not yet been confirmed on a real device. Please report issues in the Telegram community.
+          The release uses the exact device-approved candidate. CI completed all 36 steps successfully, and all 16 Lit patches applied automatically with zero failures.
 
           [Installation](https://github.com/Vtsalparmar/blinkit-morphe-patches#installation) · [Telegram](https://t.me/vtspatches)
           EOF
@@ -201,7 +296,7 @@ jobs:
             jq -e --arg marker "$marker" '(.body|contains($marker)) and (.isPrerelease|not)' "$RUNNER_TEMP/state.json"
           else
             test -z "$(git ls-remote --tags origin "refs/tags/$tag")"
-            gh release create "$tag" "release-staging/$file" --target main --title "vts:) patches v0.0.7" --notes-file "$RUNNER_TEMP/release-notes.md" --draft --latest=false
+            gh release create "$tag" "release-staging/$file" --target main --title "vts:) patches v0.0.8" --notes-file "$RUNNER_TEMP/release-notes.md" --draft --latest=false
             gh release view "$tag" --json isDraft > "$RUNNER_TEMP/state.json"
           fi
           mkdir -p "$RUNNER_TEMP/release-check"
@@ -211,7 +306,7 @@ jobs:
             gh release edit "$tag" --draft=false --prerelease=false --latest=false
           fi
           gh release view "$tag" --json tagName,isDraft,isPrerelease,assets,publishedAt > "$RUNNER_TEMP/published.json"
-          jq -e '.tagName=="v0.0.7" and (.isDraft|not) and (.isPrerelease|not) and ([.assets[].name]==["patches-0.0.7.mpp"])' "$RUNNER_TEMP/published.json"
+          jq -e '.tagName=="v0.0.8" and (.isDraft|not) and (.isPrerelease|not) and ([.assets[].name]==["patches-0.0.8.mpp"])' "$RUNNER_TEMP/published.json"
           curl --fail --location --retry 3 --silent --show-error "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" -o "$RUNNER_TEMP/public.mpp"
           echo "$digest  $RUNNER_TEMP/public.mpp" | sha256sum -c -
           git fetch origin main
@@ -221,16 +316,16 @@ jobs:
           import json,sys
           from pathlib import Path
           release=json.load(open(sys.argv[1]))
-          metadata={"created_at":release["publishedAt"].removesuffix("Z"),"description":Path(sys.argv[2]).read_text().split("<!-- candidate-run:")[0].strip(),"download_url":release["assets"][0]["url"],"signature_download_url":"","version":"0.0.7"}
-          assert metadata["download_url"].endswith("/v0.0.7/patches-0.0.7.mpp")
+          metadata={"created_at":release["publishedAt"].removesuffix("Z"),"description":Path(sys.argv[2]).read_text().split("<!-- candidate-run:")[0].strip(),"download_url":release["assets"][0]["url"],"signature_download_url":"","version":"0.0.8"}
+          assert metadata["download_url"].endswith("/v0.0.8/patches-0.0.8.mpp")
           Path("patches-bundle.json").write_text(json.dumps(metadata,indent=2)+"\n")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add patches-list.json patches-bundle.json README.md PATCHES.md
           if ! git diff --cached --quiet; then
-            git commit -m "chore: publish vts:) patches v0.0.7 source metadata [skip ci]"
+            git commit -m "chore: publish vts:) patches v0.0.8 source metadata [skip ci]"
             git push origin HEAD:main
           fi
           gh release edit "$tag" --prerelease=false --latest
-          gh release view "$tag" --json tagName,isDraft,isPrerelease,url | jq -e '.tagName=="v0.0.7" and (.isDraft|not) and (.isPrerelease|not)'
+          gh release view "$tag" --json tagName,isDraft,isPrerelease,url | jq -e '.tagName=="v0.0.8" and (.isDraft|not) and (.isPrerelease|not)'

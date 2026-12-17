@@ -40,7 +40,8 @@ public class GboardLanguageModelRuntimeTest {
         pending().set(false);
         Field observations = GboardLanguageModelRuntime.class.getDeclaredField("effective");
         observations.setAccessible(true); ((Map<?, ?>) observations.get(null)).clear();
-        set(GboardLanguageModelRuntime.class, "snapshot", GboardLanguageModelSettings.fromValues(Map.of()));
+        set(GboardLanguageModelRuntime.class, "snapshot",
+                GboardLanguageModelSettings.fromValues(Map.of(GboardLanguageModelSettings.ENABLED, false)));
         JSONObject bindings = new JSONObject()
                 .put("language_models_nwp_manager_factory", member(Manager.class, "create()V"))
                 .put("language_models_pack_metadata", member(Pack.class, "metadata()Ljava/lang/Object;"))
@@ -77,6 +78,20 @@ public class GboardLanguageModelRuntimeTest {
                 new Flag("hmm_superpacks_manifest_version"), 2026101403L));
         assertEquals(99L, GboardLanguageModelRuntime.applyOverriddenFlagValue(new Flag("other"), 99L));
         assertEquals(99L, GboardLanguageModelRuntime.applyOverriddenFlagValue(new Object(), 99L));
+    }
+
+    @Test public void freshDefaultSnapshotEnablesFlagshipNwpKeyCorrectionAndDelight() throws Exception {
+        set(GboardLanguageModelRuntime.class, "snapshot", GboardLanguageModelSettings.fromValues(Map.of()));
+        assertEquals(true, GboardLanguageModelRuntime.applyOverriddenFlagValue(
+                new Flag("enable_nwp_tflite_engine"), false));
+        assertEquals(20240611L, GboardLanguageModelRuntime.applyOverriddenFlagValue(
+                new Flag("nwp_manifest_version"), 20210507L));
+        assertEquals(true, GboardLanguageModelRuntime.applyOverriddenFlagValue(
+                new Flag("enable_tflite_triggering_model"), false));
+        assertEquals(2024052201L, GboardLanguageModelRuntime.applyOverriddenFlagValue(
+                new Flag("key_correction_tflite_model_superpacks_manifest_version"), 2020062001L));
+        assertEquals(2026110200L, GboardLanguageModelRuntime.applyOverriddenFlagValue(
+                new Flag("delight_latest_metadata_version"), 2026092900L));
     }
 
     @Test public void newerNwpCacheIsClosedAndRejectedWhenReturningToApkDefaults() {

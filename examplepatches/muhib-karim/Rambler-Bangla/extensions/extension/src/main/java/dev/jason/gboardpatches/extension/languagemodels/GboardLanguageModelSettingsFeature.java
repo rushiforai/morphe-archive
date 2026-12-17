@@ -27,7 +27,8 @@ public final class GboardLanguageModelSettingsFeature implements GboardPatchesSe
     @Override public String getEntryBadge(Context context) {
         GboardLanguageModelSettings.Snapshot state =
                 GboardLanguageModelSettings.read(GboardPatchesSettings.preferencesOrNull(context));
-        return state != null && state.enabled ? "Custom" : "Default";
+        boolean enabled = state != null ? state.enabled : GboardLanguageModelSettings.DEFAULT_ENABLED;
+        return enabled ? "On" : "APK";
     }
     @Override public int getEntryIcon() { return GboardPatchesIcons.KEYBOARD; }
     @Override public String getEntryTone() { return "teal"; }

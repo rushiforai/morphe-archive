@@ -137,7 +137,10 @@ private fun BytecodePatchContext.hookSyncCallbacks() {
 
     hostCls.methods.firstOrNull {
         it.name == "onSyncErrorDataAvailable" && it.parameterTypes.size == 2
-    }?.addInstructions(0, "invoke-static {}, $BRIDGE_CLASS->onSyncError()V")
+    }?.addInstructions(
+        0,
+        "invoke-static/range {p1 .. p2}, $BRIDGE_CLASS->onSyncErrorDataAvailable([Ljava/lang/Object;Ljava/lang/String;)V",
+    )
 
     hostCls.methods.firstOrNull {
         it.name == "onDirtySave" && it.parameterTypes.isEmpty()

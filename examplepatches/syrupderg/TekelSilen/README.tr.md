@@ -2,10 +2,12 @@
 
 [English](README.md) | **Türkçe**
 
-Uygulamalardaki reklamları kaldıran, kullanımlarını daha keyifli hale getiren [Morphe](https://github.com/MorpheApp/morphe-manager) yamaları.
+Uygulamalardaki reklamları kaldıran, kullanımlarını daha keyifli hale getiren [Reseam](https://reseam.app) yamaları.
+
+[![Reseam'e ekle](.github/assets/add-to-reseam.svg)](https://reseam.app/add/?url=https%3A%2F%2Fgithub.com%2Fsyrupderg%2FTekelSilen)
 
 > [!IMPORTANT]
-> Bu resmî bir proje değildir. Morphe veya uygulamaların geliştiricileriyle bir bağlantısı yoktur ve onlar tarafından desteklenmez. Değiştirilmiş uygulamalar, uygulamanın kullanım koşullarına aykırı olabilir. Yamaları kullanmanın sorumluluğu size aittir.
+> Bu resmî bir proje değildir. Reseam veya uygulamaların geliştiricileriyle bir bağlantısı yoktur ve onlar tarafından desteklenmez. Değiştirilmiş uygulamalar, uygulamanın kullanım koşullarına aykırı olabilir. Yamaları kullanmanın sorumluluğu size aittir.
 
 ## Desteklenen uygulamalar
 
@@ -17,10 +19,15 @@ Uygulamalardaki reklamları kaldıran, kullanımlarını daha keyifli hale getir
 
 ## Kurulum
 
-1. [Morphe Manager](https://github.com/MorpheApp/morphe-manager) uygulamasını yükleyin.
-2. [Sürümler](https://github.com/syrupderg/TekelSilen/releases) sayfasından en yeni `.mpp` dosyasını indirin ve Morphe Manager'a yama kaynağı olarak ekleyin.
+1. [Reseam Manager](https://reseam.app) uygulamasını yükleyin.
+2. Telefonunuzda yukarıdaki **Add to Reseam** düğmesine dokunun. İsterseniz [Sürümler](../../releases) sayfasından en yeni `.reseam` dosyasını indirin ve Reseam Manager'a yama kaynağı olarak ekleyin. Orada şu açık anahtarın göründüğünü kontrol edin:
+
+   ```text
+   0fe8a14cca4572d8be0fc08e2bcab196ed6ac1a0098b077e42cf7ec49cfe016b
+   ```
+
 3. Yamalamak istediğiniz uygulamanın desteklenen sürümünü edinin. Uygulamalar burada paylaşılmaz.
-4. Morphe Manager'da uygulamayı seçin, yamalayın ve çıkan uygulamayı yükleyin.
+4. Reseam Manager'da uygulamayı seçin, yamalayın ve çıkan uygulamayı yükleyin.
 
 Tüm yamalar varsayılan olarak açıktır. Yamalarken istemediklerinizi seçimden çıkarabilirsiniz. Bilmeniz gereken diğer ayrıntılar için aşağıda uygulamanın kendi bölümüne bakın.
 
@@ -30,11 +37,9 @@ Reklamları, açılır pencereleri ve TOBi asistanını kaldırır; koyu tema, a
 
 - **Gereksinimler:** Android 8.0 veya üzeri, koyu tema için Android 10 veya üzeri. Yalnızca Android 16'da test edildi.
 - **Dosya:** Uygulamanın APK paketi (bundle) gerekir. Türkçe seçili olduğu halde uygulamanın bir kısmı İngilizce görünüyorsa, pakette Türkçe dil dosyası (`split_config.tr.apk`) eksiktir.
-- **Yükleme:** "Change package name" yamasıyla, yamalı uygulama orijinalinin yanına ayrı bir uygulama olarak yüklenir. Bu yamayı kullanmazsanız önce orijinal uygulamayı kaldırmanız gerekir. Her iki durumda da yeniden giriş yapmanız gerekir.
+- **Yükleme:** "Paket adını değiştir" yamasıyla, yamalı uygulama orijinalinin yanına ayrı bir uygulama olarak yüklenir. Bu yamayı kullanmazsanız önce orijinal uygulamayı kaldırmanız gerekir. Her iki durumda da yeniden giriş yapmanız gerekir. Bu yamaların Morphe sürümü yüklüyse önce onu kaldırın.
 
 ### Yamalar
-
-Yama adları, Morphe Manager'da göründükleri gibi İngilizce yazılmıştır.
 
 <details>
 <summary>22 yamanın tümünü göster</summary>
@@ -43,43 +48,43 @@ Yama adları, Morphe Manager'da göründükleri gibi İngilizce yazılmıştır.
 
 | Yama | Ne yapar? |
 | --- | --- |
-| Disable popups | Kampanya pencerelerini, anlık bildirimlerle açılan pencereleri ve puan verme isteğini engeller. |
-| Hide home promotions | Ana sayfadaki teklif afişini, hikayeleri, mağaza ürünlerini, kampanya simgesini ve diğer tanıtımları gizler. |
-| Hide category tiles | Ana sayfadaki Vodafone Pay, Happy, Premium gibi kutucukları gizler. |
-| Hide account menu promotions | Yanımda Premium ve Puanlar Yanımda kutucuklarını gizler. |
-| Hide tariff page banners | "Tarifem ve Paketlerim" ile "Taahhüt Detaylarım" sayfalarındaki tanıtımları gizler. |
-| Hide remaining usage banner | Kalan kullanımlar sayfasındaki tarife reklamını gizler. |
-| Only tariff notifications | Yalnızca "Tarife ve paketler" kategorisindeki bildirimleri gösterir. **Hatırlatmalar dahil diğer tüm bildirimler de gizlenir.** |
+| Açılır pencereleri engelle | Kampanya pencerelerini, anlık bildirimlerle açılan pencereleri ve puan verme isteğini engeller. |
+| Ana sayfa reklamlarını gizle | Ana sayfadaki teklif afişini, hikayeleri, mağaza ürünlerini, kampanya simgesini ve diğer tanıtımları gizler. |
+| Kategori kutucuklarını gizle | Ana sayfadaki Vodafone Pay, Happy, Premium gibi kutucukları gizler. |
+| Hesabım reklamlarını gizle | Yanımda Premium ve Puanlar Yanımda kutucuklarını gizler. |
+| Tarife sayfası reklamlarını gizle | "Tarifem ve Paketlerim" ile "Taahhüt Detaylarım" sayfalarındaki tanıtımları gizler. |
+| Kalan kullanım reklamını gizle | Kalan kullanımlar sayfasındaki tarife reklamını gizler. |
+| Sadece tarife bildirimleri | Yalnızca "Tarife ve paketler" kategorisindeki bildirimleri gösterir. **Hatırlatmalar dahil diğer tüm bildirimler de gizlenir.** |
 
 #### Menüler ve TOBi
 
 | Yama | Ne yapar? |
 | --- | --- |
-| Hide Avantajlar tab | Alt menüdeki, kampanyaların listelendiği Avantajlar sekmesini gizler. |
-| Hide Dijital servisler | Tarife sekmesindeki Dijital servisler girişini gizler. |
-| Remove promotional shortcuts | Uygulama simgesine basılı tutunca çıkan "Eğlence" ve "Bana ne var?" kısayollarını kaldırır. |
-| Remove TOBi button | TOBi asistanını alt menüden kaldırır. |
-| Hide floating TOBi icon | Fatura, tarife, kullanım, ayarlar ve mağaza sayfalarındaki hareketli TOBi simgesini gizler. |
-| Hide TOBi speech bubble | Ana sayfadaki konuşma balonunu gizler ve TOBi'nin kendiliğinden açılmasını engeller. |
+| Avantajlar sekmesini gizle | Alt menüdeki, kampanyaların listelendiği Avantajlar sekmesini gizler. |
+| Dijital servisleri gizle | Tarife sekmesindeki Dijital servisler girişini gizler. |
+| Reklam kısayollarını kaldır | Uygulama simgesine basılı tutunca çıkan "Eğlence" ve "Bana ne var?" kısayollarını kaldırır. |
+| TOBi düğmesini kaldır | TOBi asistanını alt menüden kaldırır. |
+| Hareketli TOBi simgesini gizle | Fatura, tarife, kullanım, ayarlar ve mağaza sayfalarındaki hareketli TOBi simgesini gizler. |
+| TOBi konuşma balonunu gizle | Ana sayfadaki konuşma balonunu gizler ve TOBi'nin kendiliğinden açılmasını engeller. |
 
 #### Eklenenler
 
 | Yama | Ne yapar? |
 | --- | --- |
-| Dark mode | Telefonun temasına uyan koyu tema ekler. Android 12 veya üzerinde uygulama her zaman koyu da olabilir. |
-| Remaining usage on home screen | Tarife kartını ve ek paketleri ana sayfada gösterir. Yalnızca faturalı hatlarda çalışır. |
-| Hediye Çarkı on home screen | Faturanın yanına Hediye Çarkı kartı ekler. Yalnızca faturalı hatlarda çalışır. |
-| Show used amounts | Yalnızca kalanı değil, ne kadar internet, dakika ve SMS kullandığınızı da gösterir. |
-| Skip Vodafone Happy animation | Vodafone Happy veya Hediye Çarkı açılırken oynatılan animasyonu ve sesi atlar. |
-| Settings menu | Hesabım menüsüne "Tekel Silen" sayfasını ekler. |
+| Koyu tema | Telefonun temasına uyan koyu tema ekler. Android 12 veya üzerinde uygulama her zaman koyu da olabilir. |
+| Ana sayfada kalan kullanımlar | Tarife kartını ve ek paketleri ana sayfada gösterir. Yalnızca faturalı hatlarda çalışır. |
+| Ana sayfada Hediye Çarkı | Faturanın yanına Hediye Çarkı kartı ekler. Yalnızca faturalı hatlarda çalışır. |
+| Kullanılan miktarları göster | Yalnızca kalanı değil, ne kadar internet, dakika ve SMS kullandığınızı da gösterir. |
+| Vodafone Happy animasyonunu atla | Vodafone Happy veya Hediye Çarkı açılırken oynatılan animasyonu ve sesi atlar. |
+| Ayarlar menüsü | Hesabım menüsüne "Tekel Silen" sayfasını ekler. |
 
 #### Düzeltmeler ve güncellemeler
 
 | Yama | Ne yapar? |
 | --- | --- |
-| Fix account menu | Uygulama Türkçe dil dosyası olmadan yüklendiğinde Hesabım menüsündeki ayarlar, gizlilik ve güvenlik bölümlerinin hiç yüklenmemesi sorununu düzeltir. |
-| Disable update prompts | Uygulamanın güncelleme istemesini veya güncellemeye zorlamasını engeller. |
-| Change package name | Uygulamanın paket adını `com.vodafone.selfservis.tekelsilen` yapar. Böylece Play Store bu uygulama için güncelleme sunmaz. |
+| Hesabım menüsünü düzelt | Uygulama Türkçe dil dosyası olmadan yüklendiğinde Hesabım menüsündeki ayarlar, gizlilik ve güvenlik bölümlerinin hiç yüklenmemesi sorununu düzeltir. |
+| Güncelleme isteklerini kapat | Uygulamanın güncelleme istemesini veya güncellemeye zorlamasını engeller. |
+| Paket adını değiştir | Uygulamanın paket adını `com.vodafone.selfservis.tekelsilen` yapar. Böylece Play Store bu uygulama için güncelleme sunmaz. |
 
 </details>
 
@@ -87,23 +92,22 @@ Yama adları, Morphe Manager'da göründükleri gibi İngilizce yazılmıştır.
 
 Temayı seçmek ve yamaları açıp kapatmak için uygulamada **Hesabım → Yamalar → Tekel Silen** yolunu izleyin. Yamalarda yaptığınız değişiklikler, uygulama yeniden başlatıldıktan sonra geçerli olur.
 
-"Change package name", "Disable update prompts" ve "Fix account menu" yamalarının ayarı yoktur. Bunları geri almak için uygulamayı bu yamalar olmadan yeniden yamalayın.
+"Paket adını değiştir", "Güncelleme isteklerini kapat" ve "Hesabım menüsünü düzelt" yamalarının ayarı yoktur. Bunları geri almak için uygulamayı bu yamalar olmadan yeniden yamalayın.
 
 ## Derleme
 
-JDK, platform 36 yüklü Android SDK ve Morphe'nin derleme araçlarını indirebilmek için `read:packages` iznine sahip bir GitHub belirteci (token) gerekir.
+JDK 17 veya 21, `ANDROID_HOME` ayarlanmış Android SDK ve `PATH` üzerinde ya da `RESEAM_BIN` ile belirtilmiş [Reseam CLI](https://reseam.app/docs/cli/install/) 1.6.0 gerekir. Yamalar kendi anahtarınızla imzalanır; anahtarı yalnızca bir kez oluşturmanız yeterlidir:
 
 ```bash
-export GITHUB_ACTOR=kullanici-adiniz
-export GITHUB_TOKEN=belirteciniz
-./gradlew :patches:buildAndroid
+reseam bundle keygen --out ~/.reseam/bundle-signing.key
+./gradlew bundle
 ```
 
-Derlenen yamalar `patches/build/libs` klasöründe yer alır.
+Derlenen yamalar `build/reseam` klasöründe yer alır.
 
 ## Sorun bildirme
 
-[Issues](https://github.com/syrupderg/TekelSilen/issues) sayfasında yeni bir kayıt açın. Uygulamayı, Android sürümünüzü, kullandığınız yamaları ve yaşadığınız sorunu yazın. Ekran görüntülerinde adınız ve telefon numaranız gibi kişisel bilgileri gizleyin.
+[Issues](../../issues) sayfasında yeni bir kayıt açın. Uygulamayı, Android sürümünüzü, kullandığınız yamaları ve yaşadığınız sorunu yazın. Ekran görüntülerinde adınız ve telefon numaranız gibi kişisel bilgileri gizleyin.
 
 ## Lisans
 

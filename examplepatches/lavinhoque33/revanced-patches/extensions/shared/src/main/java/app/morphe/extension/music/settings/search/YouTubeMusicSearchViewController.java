@@ -1,14 +1,18 @@
 package app.morphe.extension.music.settings.search;
 
 import android.app.Activity;
-import android.preference.Preference;
+import android.app.Dialog;
 import android.preference.PreferenceScreen;
-import android.view.View;
 import android.widget.Toolbar;
 
-import app.morphe.extension.music.settings.preference.YouTubeMusicPreferenceFragment;
-import app.morphe.extension.shared.settings.search.BaseSearchResultItem;
-import app.morphe.extension.shared.settings.search.BaseSearchResultsAdapter;
+import androidx.annotation.Nullable;
+
+import java.util.List;
+
+import app.morphe.extension.music.patches.utils.PatchStatus;
+import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.shared.settings.preference.ToolbarPreferenceFragment;
+import app.morphe.extension.shared.settings.search.AiSearchType;
 import app.morphe.extension.shared.settings.search.BaseSearchViewController;
 
 /**
@@ -17,66 +21,20 @@ import app.morphe.extension.shared.settings.search.BaseSearchViewController;
 @SuppressWarnings("deprecation")
 public class YouTubeMusicSearchViewController extends BaseSearchViewController {
 
-    public static YouTubeMusicSearchViewController addSearchViewComponents(Activity activity, Toolbar toolbar,
-                                                                           YouTubeMusicPreferenceFragment fragment) {
-        return new YouTubeMusicSearchViewController(activity, toolbar, fragment);
-    }
-
-    private YouTubeMusicSearchViewController(Activity activity, Toolbar toolbar, YouTubeMusicPreferenceFragment fragment) {
-        super(activity, toolbar, new PreferenceFragmentAdapter(fragment));
+    public YouTubeMusicSearchViewController(Activity activity, Toolbar toolbar, ToolbarPreferenceFragment fragment,
+                                           List<PreferenceScreen> pagePath, @Nullable Dialog dialog,
+                                           @Nullable BaseSearchViewController rootController) {
+        super(activity, toolbar, fragment, pagePath, dialog, rootController);
     }
 
     @Override
-    protected void addGroupedToolbarShortcuts() {
-        addGroupedToolbarShortcut("revanced_app_info", "revanced_app_info_title", "revanced_settings_section_info");
+    protected boolean isOnDeviceSearchSelected() {
+        return PatchStatus.SettingsAssistant() && Settings.AI_SEARCH_TYPE.get() != AiSearchType.NONE;
     }
 
     @Override
-    protected BaseSearchResultsAdapter createSearchResultsAdapter() {
-        return new YouTubeMusicSearchResultsAdapter(activity, filteredSearchItems, fragment, this);
+    protected void addToolbarShortcuts() {
+        addToolbarShortcut("revanced_app_info", "revanced_app_info_title", "revanced_settings_section_info");
     }
 
-    @Override
-    protected boolean isSpecialPreferenceGroup(Preference preference) {
-        // YouTube Music doesn't have SponsorBlock, so no special groups.
-        return false;
-    }
-
-    @Override
-    protected void setupSpecialPreferenceListeners(BaseSearchResultItem item) {
-        // YouTube Music doesn't have special preferences.
-        // This method can be empty or handle music-specific preferences if any.
-    }
-
-    public static boolean handleBackPress(YouTubeMusicSearchViewController searchViewController) {
-        return !handleFinish(searchViewController);
-    }
-
-    public static boolean handleFinish(YouTubeMusicSearchViewController searchViewController) {
-        if (searchViewController != null && searchViewController.isSearchActive()) {
-            searchViewController.closeSearch();
-            return true;
-        }
-        return false;
-    }
-
-    // Adapter to wrap YouTubeMusicPreferenceFragment to BasePreferenceFragment interface.
-    private record PreferenceFragmentAdapter(
-            YouTubeMusicPreferenceFragment fragment) implements BasePreferenceFragment {
-
-        @Override
-        public PreferenceScreen getPreferenceScreenForSearch() {
-            return fragment.getPreferenceScreenForSearch();
-        }
-
-        @Override
-        public View getView() {
-            return fragment.getView();
-        }
-
-        @Override
-        public Activity getActivity() {
-            return fragment.getActivity();
-        }
-    }
 }

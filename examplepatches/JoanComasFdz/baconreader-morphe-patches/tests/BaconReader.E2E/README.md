@@ -292,6 +292,9 @@ arguments: a Markdown table is `Scores\n\n¦ Player ¦ Score ¦\n¦---¦---¦\n�
 | `second account: <name>` | an account besides the test account, which logs in with `SecondAccount.PasswordOf(<name>)` |
 | `late media: <post title> \| <seconds>` | the post's image or GIF answered that late |
 | `fail media: <post title> \| <status>` | the post's image or GIF answered with that status |
+| `fail video: <post title> \| <status>` | every file of the video post's video answered with that status, its playlists included |
+| `refuse hls: <post title>` | the video post's HLS files answered 403, as v.redd.it answers for Reddit's newer videos, which have only a DASH playlist |
+| `real dash: <post title> \| <v.redd.it id>` | the video post plays a real v.redd.it video: its DASH playlist, read from v.redd.it, names its files there, and its HLS files answer 403. Needs the phone online; never in a scenario |
 | `fail thumbnail: <post title> \| <status> \| <times>` | the post's thumbnail answered with that status the first times |
 | `imgur album: <title> \| <images>`, `imgur video album: <title> \| <videos>`, `imgur gallery post: <title> \| <images>` | an Imgur album of that many JPEGs, or MP4 videos, or an album on Imgur's gallery |
 | `imgur album post: <subreddit> \| <title> \| <album>` | a link post to that Imgur album, at Imgur's address |

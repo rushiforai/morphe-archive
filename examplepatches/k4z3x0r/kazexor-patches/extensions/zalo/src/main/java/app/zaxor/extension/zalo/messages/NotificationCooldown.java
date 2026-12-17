@@ -33,8 +33,11 @@ public final class NotificationCooldown {
 
     private static final String TAG = "NotificationCooldown";
     private static final int MAX_TRACKED_CONVERSATIONS = 128;
+    private static final long DUPLICATE_CONTENT_WINDOW_MS = 180_000L;
     private static final Object LOCK = new Object();
     private static final LinkedHashMap<String, Long> LAST_ALERT_MS = new LinkedHashMap<>(32, 0.75f, true);
+    private static final LinkedHashMap<String, String> LAST_CONTENT_SIG = new LinkedHashMap<>(32, 0.75f, true);
+    private static final LinkedHashMap<String, Long> LAST_CONTENT_MS = new LinkedHashMap<>(32, 0.75f, true);
 
     /** Allowed cooldown values in seconds; 0 disables burst silencing. */
     public static int clampSeconds(int seconds) {
@@ -72,16 +75,20 @@ public final class NotificationCooldown {
                 return;
             }
             String title = "";
+            String text = "";
             if (extras != null) {
                 CharSequence cs = extras.getCharSequence(Notification.EXTRA_TITLE);
                 if (cs != null) title = cs.toString().trim();
+                CharSequence tx = extras.getCharSequence(Notification.EXTRA_TEXT);
+                if (tx != null) text = tx.toString().trim();
             }
             String key = buildKey(notificationId, channelId, title);
             long nowMs = SystemClock.elapsedRealtime();
-            if (shouldSuppressAlert(key, nowMs, sec * 1000L)) {
+            if (shouldSuppressAlert(key, nowMs, sec * 1000L)
+                    || shouldSuppressDuplicateContent(key, title + "\u0000" + text, nowMs, DUPLICATE_CONTENT_WINDOW_MS)) {
                 notification.flags |= Notification.FLAG_ONLY_ALERT_ONCE;
                 ZaxorLog.i(Patch.NOTIFICATION_BURST_COOLDOWN, TAG,
-                    "burst muted id=" + notificationId + " cooldownSec=" + sec);
+                    "burst/dup muted id=" + notificationId + " cooldownSec=" + sec);
             }
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.NOTIFICATION_BURST_COOLDOWN, TAG, "cooldown apply failed", failure);
@@ -115,6 +122,35 @@ public final class NotificationCooldown {
                 if (it.hasNext()) {
                     it.next();
                     it.remove();
+                }
+            }
+            return false;
+        }
+    }
+
+    /**
+     * Suppresses repeated alert sound/vibration when the exact same notification content
+     * (e.g., already-read group re-posted on reconnect/sync) arrives within {@code windowMs}.
+     * Legitimate new messages have different text and are never suppressed.
+     */
+    public static boolean shouldSuppressDuplicateContent(String key, String contentSignature, long nowMs, long windowMs) {
+        if (key == null || key.isEmpty() || contentSignature == null || contentSignature.isEmpty() || windowMs <= 0L) {
+            return false;
+        }
+        synchronized (LOCK) {
+            String prevSig = LAST_CONTENT_SIG.get(key);
+            Long prevMs = LAST_CONTENT_MS.get(key);
+            if (contentSignature.equals(prevSig) && prevMs != null && nowMs >= prevMs && (nowMs - prevMs) < windowMs) {
+                return true;
+            }
+            LAST_CONTENT_SIG.put(key, contentSignature);
+            LAST_CONTENT_MS.put(key, nowMs);
+            if (LAST_CONTENT_SIG.size() > MAX_TRACKED_CONVERSATIONS) {
+                Iterator<Map.Entry<String, String>> it = LAST_CONTENT_SIG.entrySet().iterator();
+                if (it.hasNext()) {
+                    String k = it.next().getKey();
+                    it.remove();
+                    LAST_CONTENT_MS.remove(k);
                 }
             }
             return false;

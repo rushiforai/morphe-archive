@@ -991,11 +991,6 @@ API Key를 발급받는 방법을 보려면 여기를 탭하세요"</string>
     <string name="revanced_settings_search_recent_searches">최근 검색어</string>
     <string name="revanced_settings_search_remove">검색 기록에서 제거</string>
     <string name="revanced_settings_search_remove_message">검색 기록에서 제거하시겠습니까?</string>
-    <string name="revanced_settings_search_tips_summary">"• 경로를 탭하여 설정 카테고리로 이동할 수 있습니다
-• 설정을 길게 탭하여 설정 위치로 이동할 수 있습니다
-• 엔터키를 탭하여 검색어를 기록에 저장할 수 있습니다
-• 검색할 경우에 대소문자와 구두점이 무시됩니다
-• 상위 설정이 비활성화된 하위 설정 위에 표시됩니다"</string>
     <string name="revanced_settings_search_tips_title">검색 팁</string>
     <string name="revanced_settings_search_title">%s 검색</string>
     <string name="revanced_settings_show_slider_summaries_summary">슬라이더 설정에 대한 요약을 표시하거나 숨길 수 있습니다</string>

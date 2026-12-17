@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "generatedUtc": "2026-12-15T18:28:23.232832+00:00",
+  "repository": "https://github.com/k4z3x0r/kazexor-patches",
+  "principle": "Research is cumulative. APKs are replaceable. Knowledge is permanent.",
+  "totalApps": 19,
+  "apps": [
+    {
+      "id": 1,
+      "slug": "warp1111",
+      "appName": "1.1.1.1 WARP",
+      "packageName": "com.cloudflare.onedotonedotonedotone",
+      "activeBaseline": "6.38.12",
+      "versionCode": 5722,
+      "baseApkSha256": "605a432c2bfb0d351920bd007ee4d97b4f72c386ddc0a4890dc6834ab87c3f92",
+      "historicalVersions": [],
+      "patchCount": 5,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/warp1111"
+    },
+    {
+      "id": 2,
+      "slug": "booking",
+      "appName": "Booking",
+      "packageName": "com.booking",
+      "activeBaseline": "71.8",
+      "versionCode": 32253,
+      "baseApkSha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
+      "historicalVersions": [],
+      "patchCount": 6,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/booking"
+    },
+    {
+      "id": 3,
+      "slug": "capcut",
+      "appName": "CapCut",
+      "packageName": "com.lemon.lvoverseas",
+      "activeBaseline": "20.6.0",
+      "versionCode": 20601600,
+      "baseApkSha256": "9cad12ba2dafbeea9cd21e71dbf7038f747caa213dd8e920174e431ed08c934f",
+      "historicalVersions": [
+        "20.5.0"
+      ],
+      "patchCount": 6,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/capcut"
+    },
+    {
+      "id": 4,
+      "slug": "duolingo",
+      "appName": "Duolingo",
+      "packageName": "com.duolingo",
+      "activeBaseline": "6.108.3",
+      "versionCode": 2514,
+      "baseApkSha256": "2bffd094fdbcfaa8e0f1878190dd237b2d2c9d581384f3d80956b7a3513e2e2f",
+      "historicalVersions": [],
+      "patchCount": 6,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/duolingo"
+    },
+    {
+      "id": 5,
+      "slug": "facebook",
+      "appName": "Facebook",
+      "packageName": "com.facebook.katana",
+      "activeBaseline": "590.1.0.55.111",
+      "versionCode": 708024990,
+      "baseApkSha256": "18739b87227485ff304bd488e54cbacd430625995182cd61ae444560c143b208",
+      "historicalVersions": [
+        "589.0.0.100.55"
+      ],
+      "patchCount": 6,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/facebook"
+    },
+    {
+      "id": 6,
+      "slug": "fblite",
+      "appName": "Facebook Lite",
+      "packageName": "com.facebook.lite",
+      "activeBaseline": "542.0.0.7.103",
+      "versionCode": 517801948,
+      "baseApkSha256": "ba68aa25f2b36c6ebce33ee78c4797a63f7fe3bc5650304b95c7ad43bff4fa96",
+      "historicalVersions": [],
+      "patchCount": 50,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/fblite"
+    },
+    {
+      "id": 7,
+      "slug": "maps",
+      "appName": "Google Maps",
+      "packageName": "com.google.android.apps.maps",
+      "activeBaseline": "26.49.00.1032234246",
+      "versionCode": 1068916962,
+      "baseApkSha256": "6a1d9904b7bf92ba5007d04549bf65198bd19a16a937389d8a2de5d51f734527",
+      "historicalVersions": [],
+      "patchCount": 50,
+      "compatibilityRisk": "MEDIUM",
+      "path": "research/apps/maps"
+    },
+    {
+      "id": 8,
+      "slug": "photos",
+      "appName": "Google Photos",
+      "packageName": "com.google.android.apps.photos",
+      "activeBaseline": "8.4.0.1038368332",
+      "versionCode": 52841733,
+      "baseApkSha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
+      "historicalVersions": [
+        "8.3.0.1035852144"
+      ],
+      "patchCount": 35,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/photos"
+    },
+    {
+      "id": 9,
+      "slug": "instagram",
+      "appName": "Instagram",
+      "packageName": "com.instagram.android",
+      "activeBaseline": "459.0.0.47.68",
+      "versionCode": 386513489,
+      "baseApkSha256": "d12d15e633ce9d76ccf903eec5f950e99404c2ca28d62d8ac2c99b89e58c79d3",
+      "historicalVersions": [
+        "458.0.0.58.163"
+      ],
+      "patchCount": 250,
+      "compatibilityRisk": "MEDIUM",
+      "path": "research/apps/instagram"
+    },
+    {
+      "id": 10,
+      "slug": "locket",
+      "appName": "Locket Widget",
+      "packageName": "com.locket.Locket",
+      "activeBaseline": "2.5.0",
+      "versionCode": 678,
+      "baseApkSha256": "15192388f032542b72219b7238adce4df1ab5cc96d16c7e1b74f1d286479212a",
+      "historicalVersions": [
+        "2.4.1",
+        "2.2.3"
+      ],
+      "patchCount": 100,
+      "compatibilityRisk": "HIGH",
+      "path": "research/apps/locket"
+    },
+    {
+      "id": 11,
+      "slug": "messenger",
+      "appName": "Messenger",
+      "packageName": "com.facebook.orca",
+      "activeBaseline": "590.0.0.61.199",
+      "versionCode": 348023597,
+      "baseApkSha256": "332b80b0de078f2cf3b500568a32f72cfccfd027da6b457ca31320debaa7ad1e",
+      "historicalVersions": [],
+      "patchCount": 200,
+      "compatibilityRisk": "HIGH",
+      "path": "research/apps/messenger"
+    },
+    {
+      "id": 12,
+      "slug": "netflix",
+      "appName": "Netflix",
+      "packageName": "com.netflix.mediaclient",
+      "activeBaseline": "9.95.0 build 3 74836",
+      "versionCode": 74836,
+      "baseApkSha256": "d81a052df2e7451a1fb7d6bc59aa491cc4da72d48c4e43260bb522216ebbdcd2",
+      "historicalVersions": [],
+      "patchCount": 50,
+      "compatibilityRisk": "HIGH",
+      "path": "research/apps/netflix"
+    },
+    {
+      "id": 13,
+      "slug": "reddit",
+      "appName": "Reddit",
+      "packageName": "com.reddit.frontpage",
+      "activeBaseline": "2026.50.0",
+      "versionCode": 2650001,
+      "baseApkSha256": "862256ef1e56d1929fde38c86285f00ec9edcc256a0a76c3a936af0deca36aac",
+      "historicalVersions": [
+        "2026.49.0"
+      ],
+      "patchCount": 6,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/reddit"
+    },
+    {
+      "id": 14,
+      "slug": "soundcloud",
+      "appName": "SoundCloud",
+      "packageName": "com.soundcloud.android",
+      "activeBaseline": "2026.12.04-release",
+      "versionCode": 384070,
+      "baseApkSha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
+      "historicalVersions": [],
+      "patchCount": 6,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/soundcloud"
+    },
+    {
+      "id": 15,
+      "slug": "spotify",
+      "appName": "Spotify",
+      "packageName": "com.spotify.music",
+      "activeBaseline": "9.2.8.2987",
+      "versionCode": 149442989,
+      "baseApkSha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+      "historicalVersions": [],
+      "patchCount": 49,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/spotify"
+    },
+    {
+      "id": 16,
+      "slug": "threads",
+      "appName": "Threads",
+      "packageName": "com.instagram.barcelona",
+      "activeBaseline": "459.0.0.50.69",
+      "versionCode": 512908289,
+      "baseApkSha256": "d1c09211960cda3289c0e36597488d7ae806893d6651c4e2a37ff3984b260046",
+      "historicalVersions": [
+        "458.0.0.54.164"
+      ],
+      "patchCount": 6,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/threads"
+    },
+    {
+      "id": 17,
+      "slug": "tinder",
+      "appName": "Tinder",
+      "packageName": "com.tinder",
+      "activeBaseline": "17.47.0",
+      "versionCode": 17470025,
+      "baseApkSha256": "264b4d8503c8f6c3b02859362c888300451f9223f802b022b37e017adb2d5be0",
+      "historicalVersions": [
+        "17.46.1"
+      ],
+      "patchCount": 6,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/tinder"
+    },
+    {
+      "id": 18,
+      "slug": "waze",
+      "appName": "Waze",
+      "packageName": "com.waze",
+      "activeBaseline": "5.30.0.0",
+      "versionCode": 1030761,
+      "baseApkSha256": "3036155ecbab6c8c2aac938ad1ca50b6328b08a1f729f999c049fc822b7bca44",
+      "historicalVersions": [
+        "5.29.5.0"
+      ],
+      "patchCount": 6,
+      "compatibilityRisk": "LOW",
+      "path": "research/apps/waze"
+    },
+    {
+      "id": 19,
+      "slug": "zalo",
+      "appName": "Zalo",
+      "packageName": "com.zing.zalo",
+      "activeBaseline": "26.12.01",
+      "versionCode": 261201901,
+      "baseApkSha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
+      "historicalVersions": [],
+      "patchCount": 50,
+      "compatibilityRisk": "MEDIUM",
+      "path": "research/apps/zalo"
+    }
+  ]
+}

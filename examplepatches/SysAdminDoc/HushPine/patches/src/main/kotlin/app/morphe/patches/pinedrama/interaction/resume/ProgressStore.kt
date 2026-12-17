@@ -101,7 +101,7 @@ internal fun progressStoreAt(method: Method, putIndex: Int, classOf: (String) ->
         ?: fail("the progress cache does not come out of a plain call.")
     val cacheCall = call.getReference<MethodReference>()
         ?: fail("the progress cache does not come out of a method call.")
-    // 48.2.3: the holder's own static accessor, `()Landroid/util/LruCache;`.
+    // 48.2.4: the holder's own static accessor, `()Landroid/util/LruCache;`.
     val accessor = call.opcode == Opcode.INVOKE_STATIC && call.registerCount == 0 &&
         cacheCall.parameterTypes.isEmpty() && cacheCall.returnType == "Landroid/util/LruCache;"
     if (!accessor && (

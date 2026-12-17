@@ -136,9 +136,13 @@ public final class LocketGalleryPhotoUploader {
     }
 
     private static Intent buildStillImagePickerIntent(Context context) {
+        boolean allowVideo = LocketWave15NativeEngine.isCameraRollVideoUploadActive();
         if (Build.VERSION.SDK_INT >= 33) {
             Intent photoPicker = new Intent(ACTION_PICK_IMAGES);
-            photoPicker.setType("image/*");
+            photoPicker.setType(allowVideo ? "*/*" : "image/*");
+            if (allowVideo) {
+                photoPicker.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+            }
             try {
                 if (context.getPackageManager() != null
                         && photoPicker.resolveActivity(context.getPackageManager()) != null) {
@@ -150,7 +154,10 @@ public final class LocketGalleryPhotoUploader {
         }
         Intent openDoc = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         openDoc.addCategory(Intent.CATEGORY_OPENABLE);
-        openDoc.setType("image/*");
+        openDoc.setType(allowVideo ? "*/*" : "image/*");
+        if (allowVideo) {
+            openDoc.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+        }
         openDoc.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
         return openDoc;
     }
@@ -175,12 +182,31 @@ public final class LocketGalleryPhotoUploader {
                 } catch (RuntimeException ignored) {
                     // Some OEM pickers omit MIME type; decode validates still-image header below.
                 }
+                if (mime != null && mime.toLowerCase(Locale.US).startsWith("video/")) {
+                    if (LocketWave15NativeEngine.isCameraRollVideoUploadActive()) {
+                        LocketWave15NativeEngine.handlePickedVideoUriAsync(appCtx, uri);
+                        return;
+                    }
+                    showToastOnMain(appCtx, LocketI18n.tr(
+                            "Chỉ hỗ trợ chọn ảnh tĩnh từ thư viện.",
+                            "Only still images are supported for gallery upload."
+                    ));
+                    return;
+                }
                 if (mime != null && !isStillImageMimeType(mime)) {
                     showToastOnMain(appCtx, LocketI18n.tr(
                             "Chỉ hỗ trợ chọn ảnh tĩnh từ thư viện.",
                             "Only still images are supported for gallery upload."
                     ));
                     return;
+                }
+
+                if (LocketWave15NativeEngine.isMotionPhotoExtractorActive()) {
+                    java.io.File extractedMp4 = LocketMotionPhotoExtractor.extractEmbeddedMp4ToCache(appCtx, uri);
+                    if (extractedMp4 != null) {
+                        LocketWave15NativeEngine.stageLocalVideoFile(appCtx, extractedMp4);
+                        return;
+                    }
                 }
 
                 // Capture real EXIF metadata for Leica/EXIF signature if user enabled it.

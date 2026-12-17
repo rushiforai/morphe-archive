@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val UNIT_RESULT = """
-    sget-object v0, Lvv0/f0;->a:Lvv0/f0;
+    sget-object v0, Lkp0/e0;->a:Lkp0/e0;
     return-object v0
 """
 
@@ -26,12 +26,12 @@ private const val TRUE_RESULT = """
 """
 
 private const val EMPTY_LIST_RESULT = """
-    sget-object v0, Lwv0/v;->a:Lwv0/v;
+    sget-object v0, Llp0/z;->a:Llp0/z;
     return-object v0
 """
 
 private const val EMPTY_MAP_RESULT = """
-    sget-object v0, Lwv0/w;->a:Lwv0/w;
+    sget-object v0, Llp0/a0;->a:Llp0/a0;
     return-object v0
 """
 
@@ -201,7 +201,7 @@ val disableAnalyticsAndTrackersPatch = bytecodePatch(
         omicronNetworkRequestFingerprint.method.addInstructions(
             0,
             """
-                sget-object v0, Lw51/e;->ERROR:Lw51/e;
+                sget-object v0, Llz0/e;->ERROR:Llz0/e;
                 return-object v0
             """
         )
@@ -313,7 +313,7 @@ val restrictBackgroundWorkAndServicesPatch = bytecodePatch(
         autoUpdateForegroundRestrictionFingerprint.method.apply {
             val foregroundRead = implementation!!.instructions.withIndex().single { (_, instruction) ->
                 instruction.opcode == Opcode.IGET_BOOLEAN &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Le13/b;->c:Z"
+                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Ldu2/c;->c:Z"
             }
             val register = (foregroundRead.value as OneRegisterInstruction).registerA
             // Keep the existing update-permission and status checks.
@@ -496,7 +496,7 @@ val blockRemoteNetworkPolicyPatch = bytecodePatch(
         networkPolicyConstructorFingerprint.method.addInstructions(
             0,
             """
-                invoke-static {}, Ler0/o;->a()Ler0/d;
+                invoke-static {}, Ltk0/n;->a()Ltk0/d;
                 move-result-object p2
             """
         )

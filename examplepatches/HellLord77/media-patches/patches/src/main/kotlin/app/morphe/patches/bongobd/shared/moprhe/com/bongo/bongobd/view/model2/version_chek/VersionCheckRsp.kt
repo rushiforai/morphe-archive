@@ -1,4 +1,4 @@
-@file:Suppress("PackageNaming", "ktlint:standard:package-name")
+@file:Suppress("ktlint:standard:package-name")
 
 package app.morphe.patches.bongobd.shared.moprhe.com.bongo.bongobd.view.model2.version_chek
 

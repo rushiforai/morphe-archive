@@ -67,6 +67,8 @@ public final class SpotifySettings {
     public static final String KEY_STEREO_BALANCE_PCT = "sp_stereo_balance_pct";
     public static final String KEY_SKIP_BLACKLIST_CSV = "sp_skip_blacklist_csv";
     public static final String KEY_BASS_BOOST_PCT = "sp_bass_boost_pct";
+    public static final String KEY_SPONSORBLOCK_CATEGORIES = "sp_sponsorblock_categories_csv";
+    public static final String KEY_SPONSORBLOCK_SKIP_TOAST = "sp_sponsorblock_skip_toast";
 
     // Hidden Features Lab (bytecode-verified RemoteConfig boolean groups; opt-in live toggles)
     public static final String KEY_LAB_KARAOKE = "sp_lab_karaoke_vocal_removal";
@@ -117,6 +119,7 @@ public final class SpotifySettings {
     public static void markApplied(String featureId) {
         if (featureId != null && !featureId.isEmpty()) {
             APPLIED_FEATURES.add(featureId);
+            if ("podcast_sponsors".equals(featureId)) PodcastSponsors.sync();
         }
     }
 
@@ -175,6 +178,7 @@ public final class SpotifySettings {
 
     public static void setMasterPaused(boolean paused) {
         putBoolean(KEY_PAUSED, paused);
+        PodcastSponsors.sync();
     }
 
     /**
@@ -223,6 +227,7 @@ public final class SpotifySettings {
     public static void setFeatureToggledOn(SpotifyPatchFeature feature, boolean enabled) {
         if (feature == null || feature.prefKey == null) return;
         putBoolean(feature.prefKey, enabled);
+        if (feature == SpotifyPatchFeature.PODCAST_SPONSORS) PodcastSponsors.sync();
         if (feature == SpotifyPatchFeature.CUSTOM_ACCENT_THEME_STUDIO) {
             SpotifyProAudioSuite.refreshAccentCache();
         }
@@ -431,6 +436,30 @@ public final class SpotifySettings {
 
     public static int getAppLockTimeoutSeconds() {
         return Math.max(0, Math.min(1800, getInt(KEY_APP_LOCK_TIMEOUT_SEC, 30)));
+    }
+
+    public static Set<String> getSponsorBlockCategories() {
+        String raw = getString(KEY_SPONSORBLOCK_CATEGORIES, "sponsor");
+        return PodcastSegments.sanitizeCategoriesCsv(raw);
+    }
+
+    public static void setSponsorBlockCategories(Set<String> categories) {
+        Set<String> clean = PodcastSegments.normalizeCategorySet(categories);
+        StringBuilder sb = new StringBuilder();
+        for (String cat : clean) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(cat);
+        }
+        putString(KEY_SPONSORBLOCK_CATEGORIES, sb.toString());
+        PodcastSponsors.sync();
+    }
+
+    public static boolean isSponsorBlockToastEnabled() {
+        return getBoolean(KEY_SPONSORBLOCK_SKIP_TOAST, true);
+    }
+
+    public static void setSponsorBlockToastEnabled(boolean enabled) {
+        putBoolean(KEY_SPONSORBLOCK_SKIP_TOAST, enabled);
     }
 
     public static void resetForTests() {

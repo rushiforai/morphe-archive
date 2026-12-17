@@ -263,7 +263,7 @@ public final class GboardRamblerBanglaNormalizer {
             "সবকিছু", "সব", "কিছু", "এখন", "তখন", "একদম", "খুব", "ভালো", "এখানে", "ওখানে",
             "সেখানে", "সত্যি", "অনেক", "কথা", "একটা", "একটি", "পুরোটা", "পুরাটা", "এটা", "ওটা",
             "সেটা", "সবটা", "সহজে", "সাথে");
-    private static final Set<String> JOINABLE_CASE_SUFFIXES = buildSet(
+    static final Set<String> JOINABLE_CASE_SUFFIXES = buildSet(
             "কে", "টা", "টি", "তে", "এর", "রা", "গুলো", "গুলা", "ই", "ও");
     private static final Set<String> LOAN_CASE_SUFFIXES = buildSet(
             "টা", "টি", "টার", "টির", "টাকে", "টাতে", "টায়", "টাও", "টাই", "কে", "তে",

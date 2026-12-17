@@ -22,7 +22,7 @@ import app.zaxor.patches.photos.shared.markPhotosFeatureApplied
 @Suppress("unused")
 val photosImmichWebdavNasBridgePatch = bytecodePatch(
     name = "Immich & WebDAV local NAS backup bridge",
-    description = "Adds a zero-telemetry LAN/HTTPS backup mirror bridge allowing 1-tap redundant uploads of recent camera media to your self-hosted Immich server or local WebDAV/NAS without leaving Google Photos. [Off by default, toggle live in Aurora X0R]",
+    description = "Checks the saved endpoint format and selects Immich or WebDAV locally. This preview does not upload or back up photos.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)

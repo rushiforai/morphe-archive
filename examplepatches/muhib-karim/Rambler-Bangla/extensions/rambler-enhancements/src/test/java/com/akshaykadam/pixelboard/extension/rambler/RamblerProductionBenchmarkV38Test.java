@@ -148,6 +148,7 @@ public final class RamblerProductionBenchmarkV38Test {
 
         double[] latenciesMs = new double[curatedCases.size() + evalCases.size()];
         int latIdx = 0;
+        BenchmarkErrorMetrics errorMetrics = new BenchmarkErrorMetrics();
 
         try {
             GboardRamblerBanglaNormalizer.setUserDictionaryWords(Collections.<String>emptySet());
@@ -213,6 +214,9 @@ public final class RamblerProductionBenchmarkV38Test {
                 latenciesMs[latIdx++] = (t1 - t0) / 1_000_000.0;
                 if (actual == null) {
                     actual = "";
+                }
+                if (exact && !expected.isEmpty()) {
+                    errorMetrics.record(expected, actual);
                 }
 
                 String secondPass = executeMode(mode, actual);
@@ -296,6 +300,7 @@ public final class RamblerProductionBenchmarkV38Test {
                 if (actual == null) {
                     actual = "";
                 }
+                errorMetrics.record(say, actual);
 
                 String secondPass = executeMode(mode, actual);
                 if (secondPass == null) {
@@ -422,6 +427,7 @@ public final class RamblerProductionBenchmarkV38Test {
                 p95Ms,
                 p99Ms,
                 maxMs,
+                errorMetrics,
                 failures);
 
         // Write report to module build/reports AND root build/reports
@@ -435,13 +441,18 @@ public final class RamblerProductionBenchmarkV38Test {
         System.out.println(String.format(
                 Locale.US,
                 "RamblerProductionBenchmarkV38Test: curated=%d/%d eval_bn=%d/%d (fp=%d) eval_mixed=%d/%d "
-                        + "nfc=%d/%d well_formed=%d/%d idempotent=%d/%d latency_ms(mean=%.3f p50=%.3f p95=%.3f max=%.3f) report=%s",
+                        + "nfc=%d/%d well_formed=%d/%d idempotent=%d/%d "
+                        + "error_metrics(cases=%d raw_wer=%.4f raw_cer=%.4f norm_wer=%.4f norm_cer=%.4f) "
+                        + "latency_ms(mean=%.3f p50=%.3f p95=%.3f max=%.3f) report=%s",
                 curatedPassed, curatedCases.size(),
                 evalBnPassed, evalBnTotal, evalBnFp,
                 evalMixedPassed, evalMixedTotal,
                 nfcPassed, totalChecked,
                 wellFormedPassed, totalChecked,
                 idempotentPassed, totalChecked,
+                errorMetrics.getScoredCases(),
+                errorMetrics.getRawWer(), errorMetrics.getRawCer(),
+                errorMetrics.getNormWer(), errorMetrics.getNormCer(),
                 meanMs, p50Ms, p95Ms, maxMs,
                 moduleReport.getPath()));
 
@@ -592,56 +603,7 @@ public final class RamblerProductionBenchmarkV38Test {
     }
 
     static boolean isWellFormedBengali(String text) {
-        if (text == null || text.isEmpty()) {
-            return true;
-        }
-        int n = text.length();
-        for (int i = 0; i < n; i++) {
-            char c = text.charAt(i);
-            if (isBnSign(c)) {
-                if (i == 0 || !isBnBase(text.charAt(i - 1))) {
-                    return false;
-                }
-            }
-            if (c == '\u09bc' && i > 0) {
-                char prev = text.charAt(i - 1);
-                if (prev == '\u09bc' || prev == '\u09dc' || prev == '\u09dd' || prev == '\u09df') {
-                    return false;
-                }
-            }
-            if (c == '\u09df' && i > 0 && text.charAt(i - 1) == '\u09cd') {
-                return false;
-            }
-            if (c == '\u09bc' && i >= 2 && text.charAt(i - 1) == '\u09af' && text.charAt(i - 2) == '\u09cd') {
-                return false;
-            }
-            if (c == '\u09cd') {
-                if (i + 1 == n || !isBnWordChar(text.charAt(i + 1))) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    private static boolean isBnSign(char c) {
-        return (c >= '\u09be' && c <= '\u09cc') || c == '\u09d7';
-    }
-
-    private static boolean isBnBase(char c) {
-        return (c >= '\u0995' && c <= '\u09b9')
-                || (c >= '\u09dc' && c <= '\u09df')
-                || c == '\u09bc';
-    }
-
-    private static boolean isBnWordChar(char c) {
-        if (c >= '\u0980' && c <= '\u09ff') {
-            if (c >= '\u09e6' && c <= '\u09ef') {
-                return false;
-            }
-            return c != '\u0964' && c != '\u0965' && c != '\u09f7';
-        }
-        return c == '\u200c' || c == '\u200d';
+        return GboardRamblerPayloadCodec.isWellFormedBengali(text);
     }
 
     private static double percentile(double[] sorted, double p) {
@@ -782,6 +744,7 @@ public final class RamblerProductionBenchmarkV38Test {
             double p95Ms,
             double p99Ms,
             double maxMs,
+            BenchmarkErrorMetrics errorMetrics,
             List<FailureRecord> failures) {
         StringBuilder sb = new StringBuilder(16384);
         sb.append("{\n");
@@ -861,6 +824,7 @@ public final class RamblerProductionBenchmarkV38Test {
         sb.append("    \"p99\": ").append(String.format(Locale.US, "%.4f", p99Ms)).append(",\n");
         sb.append("    \"max\": ").append(String.format(Locale.US, "%.4f", maxMs)).append("\n");
         sb.append("  },\n");
+        sb.append(errorMetrics.toJsonBlock("  ")).append(",\n");
         sb.append("  \"failures\": [");
         if (!failures.isEmpty()) {
             sb.append('\n');

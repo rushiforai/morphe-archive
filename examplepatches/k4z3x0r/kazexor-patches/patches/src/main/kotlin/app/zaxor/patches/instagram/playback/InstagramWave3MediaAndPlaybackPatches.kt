@@ -70,8 +70,8 @@ val instagramSmartNamingBatchSaverPatch = bytecodePatch(
 @Suppress("unused")
 val instagramReelsSeekFeed2xHoldPatch = bytecodePatch(
     name = "Instagram Reels Double-Tap Seek & Feed 2x Hold",
-    description = "Adds left/right double-tap skip on Reels, press-and-hold 2x playback on feed videos, and feed/story scrub seekbar controls. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -100,8 +100,8 @@ val instagramReelsScrollLockQuotaPatch = bytecodePatch(
 @Suppress("unused")
 val instagramBackgroundAudioLivePipPatch = bytecodePatch(
     name = "Instagram Background Audio & Clean Live PiP",
-    description = "Keeps Reels and Live audio playing in the background, adds Clean Live overlay declutter, and supports Picture-in-Picture windowing. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -115,8 +115,8 @@ val instagramBackgroundAudioLivePipPatch = bytecodePatch(
 @Suppress("unused")
 val instagramStartWithSoundAutoScrollPatch = bytecodePatch(
     name = "Instagram Start Media With Sound & Auto-Scroll",
-    description = "Starts feed videos, Reels, and Stories with sound enabled, disables forced video looping, and adds optional auto-scroll for Reels and Carousels. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -130,8 +130,8 @@ val instagramStartWithSoundAutoScrollPatch = bytecodePatch(
 @Suppress("unused")
 val instagramReelsAudioCaptionExtractorPatch = bytecodePatch(
     name = "Instagram Reels Audio Track & Caption Extractor",
-    description = "Extracts standalone audio tracks from Reels into Music/InstagramX0R and copies or exports live Closed Captions with 1 tap. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -145,8 +145,8 @@ val instagramReelsAudioCaptionExtractorPatch = bytecodePatch(
 @Suppress("unused")
 val instagramStoryLoopMentionsLedgerPatch = bytecodePatch(
     name = "Instagram Story Loop, Mentions & Viewer Ledger",
-    description = "Loops active Stories, surfaces hidden story mentions, tracks local viewer and like history, and disables swipe-up quick reactions. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -160,8 +160,8 @@ val instagramStoryLoopMentionsLedgerPatch = bytecodePatch(
 @Suppress("unused")
 val instagramUploadExifStripperHdrPatch = bytecodePatch(
     name = "Instagram Upload EXIF Stripper & HDR Preservation",
-    description = "Strips GPS and device EXIF metadata before uploads while supporting HDR preservation and an offline 3x3 profile grid preview studio. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)

@@ -1,6 +1,7 @@
 package io.github.forsigh.waze
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -21,11 +22,7 @@ private const val CAR_CARD = "Lio/github/forsigh/waze/extension/audioapps/radars
 @Suppress("unused")
 val radarbotPatch = bytecodePatch(
     name = "Speed cameras",
-    description = "Radarbot's fixed cameras, about a kilometre ahead, as a card on the phone and as an " +
-        "Android Auto alert: type, your speed against the limit, position precision and distance. " +
-        "Cameras Waze does not show itself get a limit-sign icon on the map, phone and car alike. " +
-        "Country databases are fetched at runtime and refreshed weekly; the switch and the units live " +
-        "in Forsigh Patches.",
+    description = "Shows fixed speed cameras from Radarbot, on the phone and Android Auto.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WAZE_529)
@@ -51,7 +48,32 @@ val radarbotPatch = bytecodePatch(
 
         hookCar()
         hookMapIcons()
+        hookRoute()
     }
+}
+
+private const val ROUTE_MANAGER = "Lcom/waze/navigate/ActiveNavigationRouteNativeManagerBase;"
+
+/**
+ * The route Waze guides along. Its native side pushes the polyline to Java through JNI callbacks;
+ * JNI binds them by name, so these names (and the class holding them) survive every obfuscation pass.
+ * With the route the radars know the driver's road exactly instead of guessing it from the heading.
+ */
+private fun app.morphe.patcher.patch.BytecodePatchContext.hookRoute() {
+    val manager = mutableClassDefBy(ROUTE_MANAGER)
+    val geometry = manager.methods.singleOrNull { m ->
+        m.name == "onRouteGeometryUpdatedJNI" && m.parameterTypes.singleOrNull() == "[B" && m.implementation != null
+    } ?: throw PatchException("radarbotPatch: no onRouteGeometryUpdatedJNI([B)")
+    geometry.addInstructions(0, "invoke-static {p1}, $RADARS->onRouteGeometry([B)V")
+    var cleared = 0
+    for ((name, hook) in listOf("onRoutingDestinationClearJNI" to "onRouteCleared", "onRoutingIdClearedJNI" to "onRouteIdCleared")) {
+        val method = manager.methods.singleOrNull { m ->
+            m.name == name && m.parameterTypes.isEmpty() && m.implementation != null
+        } ?: continue
+        method.addInstructions(0, "invoke-static {}, $RADARS->$hook()V")
+        cleared++
+    }
+    println("radarbotPatch: route geometry hooked, $cleared clear callback(s)")
 }
 
 /** Android Auto: Waze draws its own car map, so the card has to be one of its alerts. */
@@ -62,11 +84,16 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookCar() {
         throw PatchException("radarbotPatch: WazeCarAppService.onCreateSession not found")
     }
     for (session in sessions) {
+        val hasInfo = session.parameterTypes.singleOrNull() == "Landroidx/car/app/SessionInfo;"
         val instructions = session.implementation!!.instructions.toList()
         val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_OBJECT }
         for (index in returns.reversed()) {
             val register = (instructions[index] as OneRegisterInstruction).registerA
-            session.addInstructions(index, "invoke-static {v$register}, $CAR_CARD->attach(Ljava/lang/Object;)V")
+            session.addInstructions(index + 1, "return-object v$register")
+            session.replaceInstruction(index, "invoke-static/range {v$register .. v$register}, $CAR_CARD->attach(Ljava/lang/Object;)V")
+        }
+        if (hasInfo) {
+            session.addInstructions(0, "invoke-static/range {p1 .. p1}, $CAR_CARD->onSessionInfo(Ljava/lang/Object;)V")
         }
     }
 

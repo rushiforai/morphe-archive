@@ -27,6 +27,23 @@ public final class LocketPatchesRuntime {
     private LocketPatchesRuntime() {
     }
 
+    /**
+     * Native 2.5.0+ {@link android.media.MediaActionSound#play(int)} interceptor silencing
+     * {@link android.media.MediaActionSound#SHUTTER_CLICK} ({@code 0}) when
+     * {@link LocketPatchFeature#FORCE_SILENT_SHUTTER} is active.
+     */
+    public static void playMediaActionSoundIfAllowed(android.media.MediaActionSound sound, int soundName) {
+        if (sound == null) {
+            return;
+        }
+        if (soundName == android.media.MediaActionSound.SHUTTER_CLICK
+                && LocketPatchesSettings.isApplied(LocketPatchFeature.FORCE_SILENT_SHUTTER)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.FORCE_SILENT_SHUTTER)) {
+            return;
+        }
+        sound.play(soundName);
+    }
+
     public static void addConfigConstants(Map values) {
         if (values == null) {
             LocketPatchesLogger.warn("Runtime", "addConfigConstants called with null map");

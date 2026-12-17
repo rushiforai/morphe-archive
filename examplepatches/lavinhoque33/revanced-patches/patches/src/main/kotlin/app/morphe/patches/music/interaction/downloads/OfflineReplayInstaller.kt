@@ -1265,7 +1265,7 @@ private fun BytecodePatchContext.prepareReplayNext(
     val parser = mutableClassDefBy(parserOwner).methods.single {
         it.name == "parseFrom" && it.parameterTypes == listOf(parserOwner, "[B", REGISTRY)
     }
-    val shuffle = prepareSavedPlaylistShuffle(response, requestType, protoType)
+    val shuffle = prepareSavedPlaylistShuffle(response, requestType, protoDefault, parser)
     val attachShuffle = shuffle?.let {
         """
             iput-boolean p2, v1, ${it.marker}

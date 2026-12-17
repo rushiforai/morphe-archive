@@ -1,0 +1,40 @@
+// Copyright 2019 The Chromium Authors
+// Licensed under the BSD 3-Clause license reproduced in NOTICE.
+// Modified by lavin33, 2026-12-04
+// Source: Open Screen cast/common/certificate/proto/revocation.proto at
+// c5af1e9b9dbe0b24bba64e049b42a56d4387999d (package and Java options adapted).
+
+syntax = "proto2";
+
+package app.morphe.extension.shared.cast;
+
+option optimize_for = LITE_RUNTIME;
+option java_package = "app.morphe.extension.shared.cast";
+option java_outer_classname = "CastRevocation";
+
+message CrlBundle {
+    // Supported versions of the same revocation list.
+    repeated Crl crls = 1;
+}
+
+message Crl {
+    optional bytes tbs_crl = 1;
+    optional bytes signer_cert = 2;
+    optional bytes signature = 3;
+}
+
+message TbsCrl {
+    // Version 0: SHA-256 SPKI hashes and RSA PKCS#1 v1.5 with SHA-256 signatures.
+    optional uint64 version = 1 [default = 0];
+    optional uint64 not_before_seconds = 2;
+    optional uint64 not_after_seconds = 3;
+    repeated bytes revoked_public_key_hashes = 4;
+    repeated SerialNumberRange revoked_serial_number_ranges = 5;
+}
+
+message SerialNumberRange {
+    optional bytes issuer_public_key_hash = 1;
+    // Inclusive range of positive serial numbers that fit within 64 bits.
+    optional uint64 first_serial_number = 2;
+    optional uint64 last_serial_number = 3;
+}

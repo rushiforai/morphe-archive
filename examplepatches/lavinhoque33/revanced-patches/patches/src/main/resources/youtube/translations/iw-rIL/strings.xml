@@ -1379,11 +1379,6 @@
     <string name="revanced_settings_search_recent_searches">חיפושים אחרונים</string>
     <string name="revanced_settings_search_remove">הסר מהיסטוריית החיפוש</string>
     <string name="revanced_settings_search_remove_message">להסיר מהיסטוריית החיפוש?</string>
-    <string name="revanced_settings_search_tips_summary">"• הקש על נתיב כדי לנווט אליו
-• לחיצה ארוכה על הגדרה כדי לנווט אליה
-• לחץ על Enter כדי לשמור שאילתת חיפוש להיסטוריה
-• החיפוש מתעלם מאותיות גדולות/קטנות וסימני פיסוק
-• הגדרות הורים מופיעות מעל הגדרות ילדים מושבתות"</string>
     <string name="revanced_settings_search_tips_title">טיפים לחיפוש</string>
     <string name="revanced_share_copy_url_success">כתובת URL הועתקה אל הלוח</string>
     <string name="revanced_share_copy_url_timestamp_success">כתובת URL עם חותמת זמן הועתקה</string>

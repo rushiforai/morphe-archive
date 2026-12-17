@@ -19,12 +19,12 @@ import app.ayham.extension.music.addons.Quality;
 /**
  * YT's players, captured from their constructors, and the stats line: the audio format YT's ExoPlayer is
  * decoding. Players (`ctb`, the class Morphe gives ExoPlayerAccess) are captured from their
- * constructors; the audio Format (Media3 `Format`, obfuscated `cdr`, found by its "Format("
+ * constructors; the audio Format (Media3 `Format`, obfuscated `bnb` in 9.35.54, found by its "Format("
  * toString) is found by walking the player's fields once, then that field path is reused.
  */
 public final class PlayerTap {
     private static final String TAG = "Ayham";
-    private static final String FORMAT_CLASS = "cdr";
+    private static final String FORMAT_CLASS = "bnb";
     private static final List<WeakReference<Object>> players = new ArrayList<>();
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static List<Field> path;
@@ -163,13 +163,18 @@ public final class PlayerTap {
         Object f = known == null ? null : follow(player, known);
         if (f != null) return f;
         ourPath = null;
+        // (a search that found nothing is not run again for 5 s: audit B1-2)
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now < nextOurSearch) return null;
         List<Field>[] found = newPath();
         f = search(player, found);
         if (f != null) ourPath = found[0];
+        else nextOurSearch = now + 5000;
         return f;
     }
 
     private static volatile List<Field> ourPath;
+    private static volatile long nextOurSearch;
     /** The stats line on screen is the addon's; the last line() came from the addon. */
     private static boolean addonLine, fromAddon;
     /**
@@ -225,8 +230,24 @@ public final class PlayerTap {
         return null;
     }
 
+    /** Media3's Format class once seen (its R8 name moves with each YT version: audit B1-2). */
+    private static volatile Class<?> formatClass;
+
     private static boolean isAudioFormat(Object o) {
-        if (o == null || !o.getClass().getName().equals(FORMAT_CLASS)) return false;
+        if (o == null) return false;
+        Class<?> c = o.getClass(), known = formatClass;
+        if (known != null) {
+            if (c != known) return false;
+        } else {
+            String n = c.getName();
+            if (!n.equals(FORMAT_CLASS) && (n.startsWith("java.") || n.startsWith("android.") || n.indexOf('.') >= 0)) return false;
+            try {
+                if (!o.toString().startsWith("Format(")) return false;
+            } catch (Throwable t) {
+                return false;
+            }
+            formatClass = c;
+        }
         return o.toString().contains("audio/");
     }
 

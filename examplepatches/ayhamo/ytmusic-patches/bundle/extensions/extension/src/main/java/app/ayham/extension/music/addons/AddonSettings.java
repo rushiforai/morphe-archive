@@ -134,6 +134,7 @@ public final class AddonSettings {
         Protocol.Url u = Protocol.parse(link == null ? "" : link.trim());
         if (u == null) return "Not a link";
         if (!"https".equals(u.scheme)) return "Only https links";
+        if (!Protocol.allowed(link.trim(), false)) return "Only https links (not this device)";   // (audit B4-08)
         return null;
     }
 }

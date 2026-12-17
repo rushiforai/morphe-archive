@@ -982,11 +982,6 @@ L'ID del video che guardi viene inviato all'API di Return YouTube Dislike, e i t
     <string name="revanced_settings_search_recent_searches">Ricerche recenti</string>
     <string name="revanced_settings_search_remove">Rimuovere dalla cronologia di ricerca</string>
     <string name="revanced_settings_search_remove_message">Rimuovere dalla cronologia di ricerca?</string>
-    <string name="revanced_settings_search_tips_summary">"• Tocca un percorso per accedervi
-• Premi a lungo un'impostazione per accedervi
-• Premi Invio per salvare una query di ricerca nella cronologia
-• La ricerca ignora maiuscole/minuscole e punteggiatura
-• Le impostazioni padre appaiono sopra le impostazioni figlio disabilitate"</string>
     <string name="revanced_settings_search_tips_title">Suggerimenti per la ricerca</string>
     <string name="revanced_settings_search_title">Cerca su %s</string>
     <string name="revanced_settings_show_slider_summaries_summary">Mostra o nasconde i riepiloghi sotto le impostazioni dello slider</string>

@@ -27,6 +27,9 @@ import app.zaxor.patches.threads.shared.ThreadsFeatureId
 import app.zaxor.patches.threads.shared.ensureThreadsAppCreateHook
 import app.zaxor.patches.threads.shared.ensureThreadsBrowserHook
 import app.zaxor.patches.threads.shared.ensureThreadsCrossAppPromoHook
+import app.zaxor.patches.threads.shared.ensureThreadsLocationPrivacyHook
+import app.zaxor.patches.threads.shared.ensureThreadsTelemetryHook
+import app.zaxor.patches.threads.shared.ensureThreadsTigonFilterHook
 import app.zaxor.patches.threads.shared.markThreadsFeatureApplied
 import org.w3c.dom.Element
 
@@ -105,6 +108,9 @@ val thPrivacyTelemetrySuitePatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         ensureThreadsCrossAppPromoHook()
+        ensureThreadsBrowserHook()
+        ensureThreadsTelemetryHook()
+        ensureThreadsTigonFilterHook()
         markThreadsFeatureApplied(ThreadsFeatureId.EXTERNAL_BROWSER)
         markThreadsFeatureApplied(ThreadsFeatureId.LINK_SANITIZER)
         markThreadsFeatureApplied(ThreadsFeatureId.ANTIPHISHING_GUARD)
@@ -133,9 +139,11 @@ val thMediaPowerToolsSuitePatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         ensureThreadsBrowserHook()
+        ensureThreadsTigonFilterHook()
         markThreadsFeatureApplied(ThreadsFeatureId.THREAD_UNROLL_COPY)
         markThreadsFeatureApplied(ThreadsFeatureId.MEDIA_CAROUSEL_VOICE_SAVER)
         markThreadsFeatureApplied(ThreadsFeatureId.DISABLE_PROFILE_SWIPE)
+        markThreadsFeatureApplied(ThreadsFeatureId.DISABLE_SWIPE_TO_SEARCH)
         markThreadsFeatureApplied(ThreadsFeatureId.EXACT_TIMESTAMP_CLARITY)
         markThreadsFeatureApplied(ThreadsFeatureId.DISABLE_AUTOPLAY_CLIPS)
         markThreadsFeatureApplied(ThreadsFeatureId.DISABLE_DOUBLETAP_LIKE)
@@ -243,12 +251,19 @@ private val thLabelAndShieldManifestPatch = resourcePatch {
         title = "Custom app name",
         description = "Home screen display name for Threads.",
     )
+    val versionCodeOpt = stringOption(
+        key = "versionCode",
+        default = "2147483647",
+        title = "Custom version code",
+        description = "Numeric android:versionCode written to AndroidManifest.xml.",
+    )
     execute {
         val appLabel = labelOpt.value?.trim().takeUnless { it.isNullOrEmpty() } ?: "Threads X0R"
+        val verCode = versionCodeOpt.value?.trim()?.filter { it.isDigit() }.takeUnless { it.isNullOrEmpty() } ?: "2147483647"
         document("AndroidManifest.xml").use { doc ->
             val app = doc.getElementsByTagName("application").item(0) as? Element
             app?.setAttribute("android:label", appLabel)
-            doc.documentElement.setAttribute("android:versionCode", "2147483647")
+            doc.documentElement.setAttribute("android:versionCode", verCode)
         }
     }
 }
@@ -266,5 +281,43 @@ val thCustomLabelUpdateLockPatch = bytecodePatch(
     execute {
         markThreadsFeatureApplied(ThreadsFeatureId.CUSTOM_APP_NAME)
         markThreadsFeatureApplied(ThreadsFeatureId.PLAY_STORE_SHIELD)
+    }
+}
+
+// ── 7 / 8 · Precise Location & Clipboard Privacy Guard ───────────────────────
+
+@Suppress("unused")
+val thLocationAndClipboardGuardPatch = bytecodePatch(
+    name = "Threads Precise Location & Clipboard Privacy Guard",
+    description = "Hooks LocationPluginImpl to block background precise GPS reads and automatically strips xmt, igshid, and fbclid trackers from copied Threads URLs.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_PRIVACY)
+    dependsOn(thCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureThreadsLocationPrivacyHook()
+        ensureThreadsTelemetryHook()
+        markThreadsFeatureApplied(ThreadsFeatureId.DISABLE_PRECISE_LOCATION)
+        markThreadsFeatureApplied(ThreadsFeatureId.INCOGNITO_CLIPBOARD)
+    }
+}
+
+// ── 8 / 8 · EXIF Scrubber & High-Res Media Vault ─────────────────────────────
+
+@Suppress("unused")
+val thExifScrubberMediaVaultPatch = bytecodePatch(
+    name = "Threads EXIF Scrubber & High-Res Media Vault",
+    description = "Adds lossless JPEG APP1 EXIF/GPS metadata scrubbing before sharing photos and captures original Tigon photo, video, carousel, and voice streams for one-tap saving.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(thCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureThreadsTigonFilterHook()
+        markThreadsFeatureApplied(ThreadsFeatureId.EXIF_METADATA_SCRUBBER)
     }
 }

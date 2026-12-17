@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import org.w3c.dom.Element
 
 private const val WIDGET_BRIDGE_CLASS = "Lapp/template/extension/ClueWidgetBridge;"
+private const val WIDGET_CONFIG_ACTIVITY = "app.template.extension.ClueWidgetConfigActivity"
 
 private val WidgetThemeGetterFingerprint = Fingerprint(
     custom = { method: Method, classDef: ClassDef ->
@@ -65,6 +66,8 @@ private val AnalysisConstructorFingerprint = Fingerprint(
 )
 
 private data class WidgetPalette(
+    val cardDrawable: String,
+    val tileDrawable: String,
     val bgSolid: String,
     val bgStroke: String,
     val tileSolid: String,
@@ -86,7 +89,9 @@ private data class WidgetPalette(
 
 private fun paletteFor(theme: String): WidgetPalette = when (theme) {
     "dark" -> WidgetPalette(
-        bgSolid = "#F21B1B20",
+        cardDrawable = "@drawable/clue_bg_dark",
+        tileDrawable = "@drawable/clue_tile_dark",
+        bgSolid = "#FF1B1B20",
         bgStroke = "#26FFFFFF",
         tileSolid = "#FF26262D",
         tileStroke = "#1AFFFFFF",
@@ -104,19 +109,42 @@ private fun paletteFor(theme: String): WidgetPalette = when (theme) {
         trackColor = "#2EFFFFFF",
         useShadow = false,
     )
+    "amoled" -> WidgetPalette(
+        cardDrawable = "@drawable/clue_bg_amoled",
+        tileDrawable = "@drawable/clue_tile_amoled",
+        bgSolid = "#FF000000",
+        bgStroke = "#29FFFFFF",
+        tileSolid = "#FF141418",
+        tileStroke = "#22FFFFFF",
+        titleColor = "#FFFFFFFF",
+        secondaryColor = "#B8FFFFFF",
+        mutedColor = "#80FFFFFF",
+        badgeNeutralBg = "#24FFFFFF",
+        badgeNeutralText = "#FFE0E0E0",
+        badgePeriodBg = "#2EFF6B6E",
+        badgeFertileBg = "#2E5CC8E8",
+        badgePmsBg = "#2EC09BFF",
+        periodColor = "#FFFF6B6E",
+        fertileColor = "#FF5CC8E8",
+        pmsColor = "#FFC09BFF",
+        trackColor = "#29FFFFFF",
+        useShadow = false,
+    )
     "transparent" -> WidgetPalette(
-        bgSolid = "#00000000",
-        bgStroke = "#00000000",
-        tileSolid = "#2B000000",
+        cardDrawable = "@drawable/clue_bg_transparent",
+        tileDrawable = "@drawable/clue_tile_transparent",
+        bgSolid = "#FF16161B",
+        bgStroke = "#29FFFFFF",
+        tileSolid = "#FF000000",
         tileStroke = "#26FFFFFF",
         titleColor = "#FFFFFFFF",
         secondaryColor = "#E0FFFFFF",
-        mutedColor = "#B3FFFFFF",
+        mutedColor = "#B8FFFFFF",
         badgeNeutralBg = "#33000000",
         badgeNeutralText = "#FFFFFFFF",
-        badgePeriodBg = "#40FF6B6E",
-        badgeFertileBg = "#405CC8E8",
-        badgePmsBg = "#40C09BFF",
+        badgePeriodBg = "#38FF6B6E",
+        badgeFertileBg = "#385CC8E8",
+        badgePmsBg = "#38C09BFF",
         periodColor = "#FFFF6B6E",
         fertileColor = "#FF5CC8E8",
         pmsColor = "#FFC09BFF",
@@ -124,6 +152,8 @@ private fun paletteFor(theme: String): WidgetPalette = when (theme) {
         useShadow = true,
     )
     "material_you" -> WidgetPalette(
+        cardDrawable = "@drawable/clue_bg_material_you",
+        tileDrawable = "@drawable/clue_tile_material_you",
         bgSolid = "@android:color/system_neutral1_900",
         bgStroke = "@android:color/system_accent1_500",
         tileSolid = "@android:color/system_neutral1_800",
@@ -144,6 +174,8 @@ private fun paletteFor(theme: String): WidgetPalette = when (theme) {
     )
     else -> WidgetPalette(
         // Clue Native (warm cream card, soft linen tiles, charcoal ink, Clue red/teal/purple accents)
+        cardDrawable = "@drawable/clue_bg_light",
+        tileDrawable = "@drawable/clue_tile_light",
         bgSolid = "#FFFCFCF8",
         bgStroke = "#FFE6E4DE",
         tileSolid = "#FFF3F1EB",
@@ -273,7 +305,7 @@ private fun buildCompactLayoutXml(p: WidgetPalette, preview: Boolean): String {
     val sh = shadowAttrs(p)
     val ringSrc = if (preview) "@drawable/clue_preview_ring" else "@drawable/ic_clue_logo_widget"
     val barSrcAttr = if (preview) """
-        android:src="@drawable/clue_preview_bar"""" else ""
+            android:src="@drawable/clue_preview_bar"""" else ""
     val titleText = if (preview) "Period in 10 days" else "Clue"
     val subText = if (preview) "Cycle Day 14 of 24" else "Open Clue once to sync"
     val badgeBg = if (preview) "@drawable/clue_badge_fertile_bg" else "@drawable/clue_better_widget_badge_bg"
@@ -282,92 +314,104 @@ private fun buildCompactLayoutXml(p: WidgetPalette, preview: Boolean): String {
     val badgeVis = if (preview) "visible" else "gone"
 
     return """<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/clue_compact_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/clue_better_widget_bg"
-    android:gravity="center_vertical"
-    android:orientation="vertical"
-    android:paddingLeft="14dp"
-    android:paddingTop="10dp"
-    android:paddingRight="14dp"
-    android:paddingBottom="10dp">
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/clue_compact_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription=""
+        android:scaleType="fitXY"
+        android:src="${p.cardDrawable}" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:id="@+id/clue_compact_ring"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:layout_marginRight="12dp"
-            android:contentDescription="Cycle ring"
-            android:scaleType="fitCenter"
-            android:src="$ringSrc" />
+        android:orientation="vertical"
+        android:paddingLeft="14dp"
+        android:paddingTop="10dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="10dp">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:paddingRight="8dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/clue_compact_ring"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginRight="12dp"
+                android:contentDescription="Cycle ring"
+                android:scaleType="fitCenter"
+                android:src="$ringSrc" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingRight="8dp">
+
+                <TextView
+                    android:id="@+id/clue_compact_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"$sh
+                    android:text="$titleText"
+                    android:textColor="${p.titleColor}"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/clue_compact_subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"$sh
+                    android:text="$subText"
+                    android:textColor="${p.secondaryColor}"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/clue_compact_title"
-                android:layout_width="match_parent"
+                android:id="@+id/clue_compact_badge"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:background="$badgeBg"
                 android:ellipsize="end"
                 android:includeFontPadding="false"
-                android:maxLines="1"$sh
-                android:text="$titleText"
-                android:textColor="${p.titleColor}"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/clue_compact_subtitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"$sh
-                android:text="$subText"
-                android:textColor="${p.secondaryColor}"
-                android:textSize="12sp" />
+                android:maxLines="1"
+                android:paddingLeft="10dp"
+                android:paddingTop="5dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="5dp"
+                android:text="$badgeText"
+                android:textColor="$badgeColor"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="$badgeVis" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/clue_compact_badge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="$badgeBg"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:paddingLeft="10dp"
-            android:paddingTop="5dp"
-            android:paddingRight="10dp"
-            android:paddingBottom="5dp"
-            android:text="$badgeText"
-            android:textColor="$badgeColor"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="$badgeVis" />
+        <ImageView
+            android:id="@+id/clue_compact_bar"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:layout_marginTop="6dp"
+            android:contentDescription="Cycle timeline"
+            android:scaleType="fitCenter"$barSrcAttr />
     </LinearLayout>
-
-    <ImageView
-        android:id="@+id/clue_compact_bar"
-        android:layout_width="match_parent"
-        android:layout_height="14dp"
-        android:layout_marginTop="6dp"
-        android:contentDescription="Cycle timeline"
-        android:scaleType="fitCenter"$barSrcAttr />
-</LinearLayout>
+</FrameLayout>
 """
 }
 
@@ -377,38 +421,50 @@ private fun buildDiscreetLayoutXml(p: WidgetPalette, preview: Boolean): String {
     val text = if (preview) "D14 · -10d" else "--"
 
     return """<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/clue_discreet_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/clue_better_widget_bg"
-    android:gravity="center"
-    android:orientation="horizontal"
-    android:paddingLeft="14dp"
-    android:paddingTop="8dp"
-    android:paddingRight="14dp"
-    android:paddingBottom="8dp">
+    android:layout_height="match_parent">
 
     <ImageView
-        android:id="@+id/clue_discreet_dot"
-        android:layout_width="8dp"
-        android:layout_height="8dp"
-        android:layout_marginRight="8dp"
-        android:contentDescription="Phase"
-        android:src="$dotSrc" />
+        android:id="@+id/clue_discreet_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription=""
+        android:scaleType="fitXY"
+        android:src="${p.cardDrawable}" />
 
-    <TextView
-        android:id="@+id/clue_discreet_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:includeFontPadding="false"
-        android:maxLines="1"$sh
-        android:text="$text"
-        android:textColor="${p.titleColor}"
-        android:textSize="15sp"
-        android:textStyle="bold" />
-</LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingLeft="14dp"
+        android:paddingTop="8dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="8dp">
+
+        <ImageView
+            android:id="@+id/clue_discreet_dot"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:layout_marginRight="8dp"
+            android:contentDescription="Phase"
+            android:src="$dotSrc" />
+
+        <TextView
+            android:id="@+id/clue_discreet_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"$sh
+            android:text="$text"
+            android:textColor="${p.titleColor}"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</FrameLayout>
 """
 }
 
@@ -416,7 +472,7 @@ private fun buildDashboardLayoutXml(p: WidgetPalette, preview: Boolean): String 
     val sh = shadowAttrs(p)
     val ringSrc = if (preview) "@drawable/clue_preview_ring" else "@drawable/ic_clue_logo_widget"
     val barSrcAttr = if (preview) """
-        android:src="@drawable/clue_preview_bar"""" else ""
+            android:src="@drawable/clue_preview_bar"""" else ""
     val headerText = if (preview) "Period in 10 days" else "Clue"
     val badgeBg = if (preview) "@drawable/clue_badge_fertile_bg" else "@drawable/clue_better_widget_badge_bg"
     val badgeColor = if (preview) p.fertileColor else p.badgeNeutralText
@@ -427,186 +483,225 @@ private fun buildDashboardLayoutXml(p: WidgetPalette, preview: Boolean): String 
     val fertileText = if (preview) "Apr 12–17" else "--"
 
     return """<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/clue_dash_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/clue_better_widget_bg"
-    android:orientation="vertical"
-    android:paddingLeft="16dp"
-    android:paddingTop="14dp"
-    android:paddingRight="16dp"
-    android:paddingBottom="14dp">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:id="@+id/clue_dash_ring"
-            android:layout_width="74dp"
-            android:layout_height="74dp"
-            android:layout_marginRight="14dp"
-            android:contentDescription="Cycle ring"
-            android:scaleType="fitCenter"
-            android:src="$ringSrc" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/clue_dash_header"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:paddingRight="8dp"$sh
-                    android:text="$headerText"
-                    android:textColor="${p.titleColor}"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/clue_dash_badge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="$badgeBg"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:paddingLeft="10dp"
-                    android:paddingTop="5dp"
-                    android:paddingRight="10dp"
-                    android:paddingBottom="5dp"
-                    android:text="$badgeText"
-                    android:textColor="$badgeColor"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:visibility="$badgeVis" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/clue_dash_footer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="2"$sh
-                android:text="$subText"
-                android:textColor="${p.secondaryColor}"
-                android:textSize="12sp" />
-        </LinearLayout>
-    </LinearLayout>
+    android:layout_height="match_parent">
 
     <ImageView
-        android:id="@+id/clue_dash_bar"
+        android:id="@+id/clue_dash_bg"
         android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:layout_marginTop="8dp"
-        android:contentDescription="Cycle timeline"
-        android:scaleType="fitCenter"$barSrcAttr />
+        android:layout_height="match_parent"
+        android:contentDescription=""
+        android:scaleType="fitXY"
+        android:src="${p.cardDrawable}" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="16dp"
+        android:paddingTop="14dp"
+        android:paddingRight="16dp"
+        android:paddingBottom="14dp">
 
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginRight="5dp"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@drawable/clue_better_widget_tile_bg"
-            android:orientation="vertical"
-            android:paddingLeft="12dp"
-            android:paddingTop="8dp"
-            android:paddingRight="12dp"
-            android:paddingBottom="8dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="NEXT PERIOD"
-                android:textColor="${p.mutedColor}"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/clue_dash_ring"
+                android:layout_width="74dp"
+                android:layout_height="74dp"
+                android:layout_marginRight="14dp"
+                android:contentDescription="Cycle ring"
+                android:scaleType="fitCenter"
+                android:src="$ringSrc" />
 
-            <TextView
-                android:id="@+id/clue_dash_period"
-                android:layout_width="match_parent"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"$sh
-                android:text="$periodText"
-                android:textColor="${p.titleColor}"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/clue_dash_header"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingRight="8dp"$sh
+                        android:text="$headerText"
+                        android:textColor="${p.titleColor}"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/clue_dash_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="$badgeBg"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingLeft="10dp"
+                        android:paddingTop="5dp"
+                        android:paddingRight="10dp"
+                        android:paddingBottom="5dp"
+                        android:text="$badgeText"
+                        android:textColor="$badgeColor"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="$badgeVis" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/clue_dash_footer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="2"$sh
+                    android:text="$subText"
+                    android:textColor="${p.secondaryColor}"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
+        <ImageView
+            android:id="@+id/clue_dash_bar"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginTop="8dp"
+            android:contentDescription="Cycle timeline"
+            android:scaleType="fitCenter"$barSrcAttr />
+
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="5dp"
-            android:layout_weight="1"
-            android:background="@drawable/clue_better_widget_tile_bg"
-            android:orientation="vertical"
-            android:paddingLeft="12dp"
-            android:paddingTop="8dp"
-            android:paddingRight="12dp"
-            android:paddingBottom="8dp">
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
 
-            <TextView
-                android:layout_width="match_parent"
+            <FrameLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="FERTILE &amp; CYCLE"
-                android:textColor="${p.mutedColor}"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:layout_marginRight="5dp"
+                android:layout_weight="1">
 
-            <TextView
-                android:id="@+id/clue_dash_fertile"
-                android:layout_width="match_parent"
+                <ImageView
+                    android:id="@+id/clue_dash_tile1_bg"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription=""
+                    android:scaleType="fitXY"
+                    android:src="${p.tileDrawable}" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="12dp"
+                    android:paddingBottom="8dp">
+
+                    <TextView
+                        android:id="@+id/clue_dash_period_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="NEXT PERIOD"
+                        android:textColor="${p.mutedColor}"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/clue_dash_period"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"$sh
+                        android:text="$periodText"
+                        android:textColor="${p.titleColor}"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <FrameLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"$sh
-                android:text="$fertileText"
-                android:textColor="${p.titleColor}"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:layout_marginLeft="5dp"
+                android:layout_weight="1">
+
+                <ImageView
+                    android:id="@+id/clue_dash_tile2_bg"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription=""
+                    android:scaleType="fitXY"
+                    android:src="${p.tileDrawable}" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="12dp"
+                    android:paddingBottom="8dp">
+
+                    <TextView
+                        android:id="@+id/clue_dash_fertile_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="FERTILE &amp; CYCLE"
+                        android:textColor="${p.mutedColor}"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/clue_dash_fertile"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"$sh
+                        android:text="$fertileText"
+                        android:textColor="${p.titleColor}"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </FrameLayout>
         </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>
 """
 }
 
 private const val COMPACT_WIDGET_INFO_XML = """<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="$WIDGET_CONFIG_ACTIVITY"
     android:initialLayout="@layout/clue_compact_widget"
     android:minHeight="68dp"
     android:minResizeHeight="56dp"
@@ -617,11 +712,13 @@ private const val COMPACT_WIDGET_INFO_XML = """<?xml version="1.0" encoding="utf
     android:targetCellHeight="1"
     android:targetCellWidth="5"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />
 """
 
 private const val DISCREET_WIDGET_INFO_XML = """<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="$WIDGET_CONFIG_ACTIVITY"
     android:initialLayout="@layout/clue_discreet_widget"
     android:minHeight="48dp"
     android:minResizeHeight="40dp"
@@ -632,11 +729,13 @@ private const val DISCREET_WIDGET_INFO_XML = """<?xml version="1.0" encoding="ut
     android:targetCellHeight="1"
     android:targetCellWidth="2"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />
 """
 
 private const val DASHBOARD_WIDGET_INFO_XML = """<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="$WIDGET_CONFIG_ACTIVITY"
     android:initialLayout="@layout/clue_dashboard_widget"
     android:minHeight="164dp"
     android:minResizeHeight="132dp"
@@ -647,18 +746,19 @@ private const val DASHBOARD_WIDGET_INFO_XML = """<?xml version="1.0" encoding="u
     android:targetCellHeight="2"
     android:targetCellWidth="5"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />
 """
 
 /**
  * Adds three full-width Clue-styled home-screen widgets (Clue Compact, Clue Dashboard, and
- * Clue Discreet) with live previews and resize-aware graphics, while leaving Clue's built-in
- * widgets untouched.
+ * Clue Discreet) with live previews, resize-aware graphics, and an on-device theme & opacity
+ * configuration screen, while leaving Clue's built-in widgets untouched.
  */
 @Suppress("unused")
 val clueBetterWidgetsPatch = bytecodePatch(
     name = "Better widgets",
-    description = "Adds Clue-styled home-screen widgets (Clue Compact, Clue Dashboard with cycle ring, labeled timeline & stat tiles, and Clue Discreet) with live previews.",
+    description = "Adds Clue-styled home-screen widgets (Clue Compact, Clue Dashboard, and Clue Discreet) with live previews and an on-device theme & opacity configurator.",
     default = false,
 ) {
     compatibleWith(CLUE_COMPATIBILITY)
@@ -666,46 +766,62 @@ val clueBetterWidgetsPatch = bytecodePatch(
 
     val widgetTheme by stringOption(
         key = "widgetTheme",
-        default = "clue",
+        default = "auto",
         values = mapOf(
-            "Clue Native (default)" to "clue",
+            "Auto (System Day/Night)" to "auto",
+            "Clue Native" to "clue",
             "Clue Dark" to "dark",
+            "AMOLED Black" to "amoled",
             "Transparent" to "transparent",
             "Material You (Android 12+)" to "material_you",
         ),
-        title = "Widget theme",
-        description = "Visual style for the custom Clue widgets.",
+        title = "Default widget theme",
+        description = "Default theme for new widgets (can be customized per widget on-device).",
         required = true,
     )
 
     dependsOn(
         resourcePatch {
             execute {
-                val themeKey = widgetTheme ?: "clue"
-                val palette = paletteFor(themeKey)
+                val themeKey = widgetTheme ?: "auto"
+                val previewPalette = paletteFor(if (themeKey == "auto") "clue" else themeKey)
+                val lightPalette = paletteFor("clue")
+                val darkPalette = paletteFor("dark")
+                val amoledPalette = paletteFor("amoled")
+                val transparentPalette = paletteFor("transparent")
+                val materialPalette = paletteFor("material_you")
 
-                // Write custom widget drawables, layouts, live preview layouts, and provider info XMLs.
+                // Write runtime card/tile shapes for every theme, phase badges/dots, layouts,
+                // live preview layouts, and reconfigurable provider info XMLs.
                 // Never write under res/values/ (ARSCLib throws XmlEncode on new values XMLs).
                 val resDir = this["res", false]
                 mapOf(
-                    "drawable/clue_better_widget_bg.xml" to buildRectShapeXml(palette.bgSolid, palette.bgStroke, 24),
-                    "drawable/clue_better_widget_tile_bg.xml" to buildRectShapeXml(palette.tileSolid, palette.tileStroke, 16),
-                    "drawable/clue_better_widget_badge_bg.xml" to buildRectShapeXml(palette.badgeNeutralBg, null, 14),
-                    "drawable/clue_badge_period_bg.xml" to buildRectShapeXml(palette.badgePeriodBg, null, 14),
-                    "drawable/clue_badge_fertile_bg.xml" to buildRectShapeXml(palette.badgeFertileBg, null, 14),
-                    "drawable/clue_badge_pms_bg.xml" to buildRectShapeXml(palette.badgePmsBg, null, 14),
-                    "drawable/clue_dot_period.xml" to buildDotXml(palette.periodColor),
-                    "drawable/clue_dot_fertile.xml" to buildDotXml(palette.fertileColor),
-                    "drawable/clue_dot_pms.xml" to buildDotXml(palette.pmsColor),
-                    "drawable/clue_dot_neutral.xml" to buildDotXml(palette.mutedColor),
-                    "drawable/clue_preview_ring.xml" to buildPreviewRingVectorXml(palette),
-                    "drawable/clue_preview_bar.xml" to buildPreviewBarVectorXml(palette),
-                    "layout/clue_compact_widget.xml" to buildCompactLayoutXml(palette, preview = false),
-                    "layout/clue_compact_widget_preview.xml" to buildCompactLayoutXml(palette, preview = true),
-                    "layout/clue_discreet_widget.xml" to buildDiscreetLayoutXml(palette, preview = false),
-                    "layout/clue_discreet_widget_preview.xml" to buildDiscreetLayoutXml(palette, preview = true),
-                    "layout/clue_dashboard_widget.xml" to buildDashboardLayoutXml(palette, preview = false),
-                    "layout/clue_dashboard_widget_preview.xml" to buildDashboardLayoutXml(palette, preview = true),
+                    "drawable/clue_bg_light.xml" to buildRectShapeXml(lightPalette.bgSolid, lightPalette.bgStroke, 24),
+                    "drawable/clue_bg_dark.xml" to buildRectShapeXml(darkPalette.bgSolid, darkPalette.bgStroke, 24),
+                    "drawable/clue_bg_amoled.xml" to buildRectShapeXml(amoledPalette.bgSolid, amoledPalette.bgStroke, 24),
+                    "drawable/clue_bg_transparent.xml" to buildRectShapeXml(transparentPalette.bgSolid, transparentPalette.bgStroke, 24),
+                    "drawable/clue_bg_material_you.xml" to buildRectShapeXml(materialPalette.bgSolid, materialPalette.bgStroke, 24),
+                    "drawable/clue_tile_light.xml" to buildRectShapeXml(lightPalette.tileSolid, lightPalette.tileStroke, 16),
+                    "drawable/clue_tile_dark.xml" to buildRectShapeXml(darkPalette.tileSolid, darkPalette.tileStroke, 16),
+                    "drawable/clue_tile_amoled.xml" to buildRectShapeXml(amoledPalette.tileSolid, amoledPalette.tileStroke, 16),
+                    "drawable/clue_tile_transparent.xml" to buildRectShapeXml(transparentPalette.tileSolid, transparentPalette.tileStroke, 16),
+                    "drawable/clue_tile_material_you.xml" to buildRectShapeXml(materialPalette.tileSolid, materialPalette.tileStroke, 16),
+                    "drawable/clue_better_widget_badge_bg.xml" to buildRectShapeXml(previewPalette.badgeNeutralBg, null, 14),
+                    "drawable/clue_badge_period_bg.xml" to buildRectShapeXml("#24E03034", null, 14),
+                    "drawable/clue_badge_fertile_bg.xml" to buildRectShapeXml("#241C7898", null, 14),
+                    "drawable/clue_badge_pms_bg.xml" to buildRectShapeXml("#247E57C2", null, 14),
+                    "drawable/clue_dot_period.xml" to buildDotXml(previewPalette.periodColor),
+                    "drawable/clue_dot_fertile.xml" to buildDotXml(previewPalette.fertileColor),
+                    "drawable/clue_dot_pms.xml" to buildDotXml(previewPalette.pmsColor),
+                    "drawable/clue_dot_neutral.xml" to buildDotXml(previewPalette.mutedColor),
+                    "drawable/clue_preview_ring.xml" to buildPreviewRingVectorXml(previewPalette),
+                    "drawable/clue_preview_bar.xml" to buildPreviewBarVectorXml(previewPalette),
+                    "layout/clue_compact_widget.xml" to buildCompactLayoutXml(previewPalette, preview = false),
+                    "layout/clue_compact_widget_preview.xml" to buildCompactLayoutXml(previewPalette, preview = true),
+                    "layout/clue_discreet_widget.xml" to buildDiscreetLayoutXml(previewPalette, preview = false),
+                    "layout/clue_discreet_widget_preview.xml" to buildDiscreetLayoutXml(previewPalette, preview = true),
+                    "layout/clue_dashboard_widget.xml" to buildDashboardLayoutXml(previewPalette, preview = false),
+                    "layout/clue_dashboard_widget_preview.xml" to buildDashboardLayoutXml(previewPalette, preview = true),
                     "xml/clue_compact_widget_info.xml" to COMPACT_WIDGET_INFO_XML,
                     "xml/clue_discreet_widget_info.xml" to DISCREET_WIDGET_INFO_XML,
                     "xml/clue_dashboard_widget_info.xml" to DASHBOARD_WIDGET_INFO_XML,
@@ -715,7 +831,7 @@ val clueBetterWidgetsPatch = bytecodePatch(
                     target.writeText(content)
                 }
 
-                // Register all three custom AppWidgetProvider receivers in AndroidManifest.xml.
+                // Register custom widget receivers and the on-device theme configuration activity.
                 document("AndroidManifest.xml").use { doc ->
                     val appNode = doc.getElementsByTagName("application").item(0) as? Element ?: return@use
 
@@ -760,6 +876,26 @@ val clueBetterWidgetsPatch = bytecodePatch(
                         label = "Clue Discreet",
                         infoResource = "@xml/clue_discreet_widget_info",
                     )
+
+                    val existingActivities = doc.getElementsByTagName("activity")
+                    val configAlreadyAdded = (0 until existingActivities.length).any { i ->
+                        (existingActivities.item(i) as? Element)?.getAttribute("android:name") == WIDGET_CONFIG_ACTIVITY
+                    }
+                    if (!configAlreadyAdded) {
+                        val activity = doc.createElement("activity")
+                        activity.setAttribute("android:name", WIDGET_CONFIG_ACTIVITY)
+                        activity.setAttribute("android:exported", "true")
+                        activity.setAttribute("android:label", "Widget Theme")
+                        activity.setAttribute("android:theme", "@android:style/Theme.DeviceDefault.NoActionBar")
+
+                        val filter = doc.createElement("intent-filter")
+                        val action = doc.createElement("action")
+                        action.setAttribute("android:name", "android.appwidget.action.APPWIDGET_CONFIGURE")
+                        filter.appendChild(action)
+                        activity.appendChild(filter)
+
+                        appNode.appendChild(activity)
+                    }
                 }
             }
         },
@@ -771,7 +907,7 @@ val clueBetterWidgetsPatch = bytecodePatch(
             "invoke-static/range { p0 .. p0 }, $WIDGET_BRIDGE_CLASS->init(Landroid/content/Context;)V",
         )
 
-        val themeKey = widgetTheme ?: "clue"
+        val themeKey = widgetTheme ?: "auto"
         WidgetThemeGetterFingerprint.methodOrNull?.addInstructions(
             0,
             """

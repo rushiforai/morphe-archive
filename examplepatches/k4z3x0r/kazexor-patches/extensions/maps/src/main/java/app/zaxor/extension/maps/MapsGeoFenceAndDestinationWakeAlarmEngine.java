@@ -167,9 +167,15 @@ public final class MapsGeoFenceAndDestinationWakeAlarmEngine {
             if (!fired.isEmpty() && activity != null) persist(activity);
         }
         if (nearestDist < Double.MAX_VALUE) {
-            nearestSummaryBadge = nearestDist >= 1000.0
-                    ? String.format(Locale.US, "WAKE %.1fkm", nearestDist / 1000.0)
-                    : String.format(Locale.US, "WAKE %dm", Math.round(nearestDist));
+            if (ZaxorMapsPrefs.HUD_IMPERIAL) {
+                nearestSummaryBadge = nearestDist >= 160.9344
+                        ? String.format(Locale.US, "WAKE %.1fmi", nearestDist / 1609.344)
+                        : String.format(Locale.US, "WAKE %dft", Math.round(nearestDist * 3.28084));
+            } else {
+                nearestSummaryBadge = nearestDist >= 1000.0
+                        ? String.format(Locale.US, "WAKE %.1fkm", nearestDist / 1000.0)
+                        : String.format(Locale.US, "WAKE %dm", Math.round(nearestDist));
+            }
         } else {
             nearestSummaryBadge = "";
         }
@@ -296,7 +302,9 @@ public final class MapsGeoFenceAndDestinationWakeAlarmEngine {
         box.addView(etCoords);
 
         final int[] radii = { 200, 500, 1000, 2000, 5000, 10000 };
-        final String[] labels = { "200 m", "500 m", "1 km", "2 km", "5 km", "10 km" };
+        final String[] labels = ZaxorMapsPrefs.HUD_IMPERIAL
+                ? new String[]{ "650 ft", "0.3 mi", "0.6 mi", "1.2 mi", "3.1 mi", "6.2 mi" }
+                : new String[]{ "200 m", "500 m", "1 km", "2 km", "5 km", "10 km" };
         final Spinner spRadius = new Spinner(activity);
         spRadius.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item, labels));
         spRadius.setSelection(2); // 1 km default

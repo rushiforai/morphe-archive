@@ -174,20 +174,29 @@ private fun Method.isCacheForSession(cache: String) =
     AccessFlags.STATIC.isSet(accessFlags) && returnType == cache && parameterTypes.map(Any::toString) == listOf(USER_SESSION)
 
 /**
+ * Whether this method of the class [type] is the user cache's own store of a [user]: a static
+ * taking the user and the cache up to 458, and from 459, where Redex made it an instance method,
+ * a private one taking the user alone.
+ */
+internal fun Method.storesUser(user: String, type: String): Boolean {
+    if (returnType != "V") return false
+    val parameters = parameterTypes.map(Any::toString)
+    return if (AccessFlags.STATIC.isSet(accessFlags)) parameters == listOf(user, type)
+    else AccessFlags.PRIVATE.isSet(accessFlags) && parameters == listOf(user)
+}
+
+/**
  * The user cache, a class Redex renames since 458: the one class answering itself for a session,
- * with a static method putting a [user] into it. The signed-in accounts' store also answers
- * itself for a session and a user for an id, but stores none that way.
+ * with a method of its own putting a [user] into it ([storesUser]). The signed-in accounts' store
+ * also answers itself for a session and a user for an id, but stores a user only through a public
+ * method.
  */
 internal fun BytecodePatchContext.userCache(user: String): String {
     val caches = mutableListOf<String>()
     classDefForEach { classDef ->
         val type = classDef.type
         if (classDef.methods.none { it.isCacheForSession(type) }) return@classDefForEach
-        val stores = classDef.methods.any {
-            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
-                it.parameterTypes.map(Any::toString) == listOf(user, type)
-        }
-        if (stores) caches += type
+        if (classDef.methods.any { it.storesUser(user, type) }) caches += type
     }
     return caches.singleOrNull()
         ?: throw PatchException("$PATCH: expected one user cache that stores a $user for a session, found ${caches.ifEmpty { listOf("none") }}")

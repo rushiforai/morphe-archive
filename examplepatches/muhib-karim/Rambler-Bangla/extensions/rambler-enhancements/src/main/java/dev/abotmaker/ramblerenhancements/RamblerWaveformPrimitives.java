@@ -21,7 +21,7 @@ import android.util.TypedValue;
 
 /**
  * Shared zero-allocation Canvas, shader-cache, math, contour-sampling, palette, and vector-icon
- * primitives used across the Voice Orb, Floating Toolbar, Radial Wheel, and 26 Waveform Renderers.
+ * primitives used across the Voice Orb, Floating Toolbar, Radial Wheel, and 56 Waveform Renderers.
  */
 final class RamblerWaveformPrimitives {
     static final float TAU = HexDotScopeSimulation.TAU;
@@ -393,6 +393,13 @@ final class RamblerWaveformPrimitives {
         return spec != null ? spec : BRAND_GEMINI;
     }
 
+    private static final int[] MATRIX_DARK_CHORD = {0xFF1D355E, 0xFF3B6FD8, 0xFF6BA6FF, 0xFF9EC9FF, 0xFFEAF4FF};
+    private static final int[] MATRIX_LIGHT_CHORD = {0xFFBFDBFE, 0xFF60A5FA, 0xFF2563EB, 0xFF1D4ED8, 0xFF1E3A8A};
+    private static final int[] PLASMA_DARK_CHORD = {0xFF4F6BF8, 0xFF7B85FF, 0xFFA48EFF, 0xFFD0A8FF, 0xFFF7F5FF};
+    private static final int[] PLASMA_LIGHT_CHORD = {0xFF4338CA, 0xFF6366F1, 0xFF8B5CF6, 0xFFA855F7, 0xFF312E81};
+    private static final int[] SPHERE_DARK_CHORD = {0xFF1E3A8A, 0xFF2563EB, 0xFF4F8EF7, 0xFF7CB4FF, 0xFFDBEAFE};
+    private static final int[] SPHERE_LIGHT_CHORD = {0xFF93C5FD, 0xFF3B82F6, 0xFF2563EB, 0xFF1D4ED8, 0xFF1E3A8A};
+
     static float resolveEffectiveSlotPalette(
             String style, String colorSpec, boolean isDark, int themeAccent, boolean isProcessing,
             float[] outBase, float[] outCore, float[] hsvScratch) {
@@ -403,8 +410,36 @@ final class RamblerWaveformPrimitives {
             unpackRgb24(isDark ? spec.darkCore : spec.lightCore, outCore);
             return 1.0f;
         }
+        int fullAreaFamily = RamblerWaveformSettings.isHexDefault(colorSpec)
+                ? RamblerWaveformSettings.fullAreaFamilyOf(style) : 0;
+        if (fullAreaFamily == 1) {
+            unpackRgb24(isDark ? (isProcessing ? 0x6CA8FF : 0x5B9BFF) : 0x2563EB, outBase);
+            unpackRgb24(isDark ? 0xE6F2FF : 0x1D4ED8, outCore);
+            return 1.0f;
+        } else if (fullAreaFamily == 2) {
+            unpackRgb24(isDark ? (isProcessing ? 0x9B7EFF : 0x7C83FF) : 0x5B4CE6, outBase);
+            unpackRgb24(isDark ? 0xF5F3FF : 0x3730A3, outCore);
+            return 1.0f;
+        } else if (fullAreaFamily == 3) {
+            unpackRgb24(isDark ? (isProcessing ? 0x60A5FA : 0x4F8EF7) : 0x1D4ED8, outBase);
+            unpackRgb24(isDark ? 0xDBEAFE : 0x1E3A8A, outCore);
+            return 1.0f;
+        }
         return HexDotScopeRenderer.resolveSlotColors(
                 colorSpec, isDark, themeAccent, isProcessing, outBase, outCore, hsvScratch);
+    }
+
+    static void resolveFullAreaChord5(
+            int family, String colorSpec, boolean isDark, int baseRgb24, int coreRgb24,
+            int[] out5, float[] hsvScratch) {
+        if (RamblerWaveformSettings.isHexDefault(colorSpec)) {
+            int[] src = family == 1 ? (isDark ? MATRIX_DARK_CHORD : MATRIX_LIGHT_CHORD)
+                    : family == 2 ? (isDark ? PLASMA_DARK_CHORD : PLASMA_LIGHT_CHORD)
+                    : (isDark ? SPHERE_DARK_CHORD : SPHERE_LIGHT_CHORD);
+            System.arraycopy(src, 0, out5, 0, 5);
+            return;
+        }
+        resolveChord5(RamblerWaveformSettings.brandIdForColor(colorSpec), isDark, baseRgb24, coreRgb24, out5, hsvScratch);
     }
 
     static void resolveChord5(

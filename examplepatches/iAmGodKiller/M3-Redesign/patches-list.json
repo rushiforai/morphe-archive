@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.254",
+  "version": "1.0.257",
   "patches": [
     {
       "name": "Audio stream info",
@@ -57,6 +57,99 @@
             },
             {
               "version": "9.15.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fullscreen player layout",
+      "description": "Interactive 7-zone visual designer allowing every fullscreen control (Title, Channel name, Play/Pause, Prev/Next, Action Bar, More Videos, Timestamp, Chapter, 4K/Top Addons, Cast, Autoplay, Captions, Settings, and Bottom Addons) to be moved, reordered, or hidden.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0033",
+          "signatures": [
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.49.127-SECONDARY",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "21.49.124",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.35.448",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.28.208",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.23.492",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "20.26.46",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -327,6 +420,49 @@
       "options": []
     },
     {
+      "name": "Move Reels handle to top",
+      "description": "Moves the Reels creator @handle together with its same-row Follow / Subscribe button from the bottom of each Reel to the top of the screen while keeping avatar taps, handle taps, and Follow actions working natively.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#E1306C",
+          "signatures": [
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305",
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "reelsHandleOnTop",
+          "title": "Enabled by default",
+          "description": "Whether moving the Reels @handle and Follow button to the top starts enabled by default. Can also be toggled live inside HushGram Settings > Tab bar.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "true",
+          "values": {
+            "Enabled": "true",
+            "Disabled": "false"
+          }
+        }
+      ]
+    },
+    {
       "name": "Navigation bar icon outline shadow",
       "description": "Adds a customizable outline shadow or soft drop shadow around all icons in YouTube's navigation bar (and optionally tab labels) for sharper contrast over glass and video thumbnails.",
       "default": false,
@@ -485,6 +621,99 @@
       "options": []
     },
     {
+      "name": "Portrait player aspect ratio",
+      "description": "Restructures YouTube's inline player window aspect ratio in portrait (phones and tablets) to eliminate black letterbox bars above and below non-16:9 videos, with auto-matching or custom aspect ratio presets and configurable max height.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0033",
+          "signatures": [
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.49.127-SECONDARY",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "21.49.124",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.35.448",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.28.208",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.23.492",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "20.26.46",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove top black bar",
       "description": "Removes the black status-bar gap above YouTube videos on tablets and phones (portrait and landscape) across stable and experimental versions including 21.49.127-SECONDARY, allowing true edge-to-edge playback.",
       "default": false,
@@ -578,8 +807,8 @@
       "options": []
     },
     {
-      "name": "Saved tab on tab bar",
-      "description": "Adds a Saved bookmark tab to Instagram's bottom tab bar that opens Saved natively on the current tab (keeping Instagram's real tab bar and HushGram's real Glass/Liquid Glass bar persistent with zero bottom black bar), replaces the profile photo with a crisp vector profile icon, and moves the Reels creator @handle + Follow button all the way to the top of the screen.",
+      "name": "Replace profile photo with icon",
+      "description": "Replaces your profile photo and circular border ring on Instagram's bottom tab bar with a crisp vector person silhouette (outlined when unselected, filled when selected) matching sibling tab icon sizes and GlassTabBar / AccentTheme colors.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -607,52 +836,12 @@
       ],
       "options": [
         {
-          "key": "savedTabEnabledByDefault",
-          "title": "Show Saved tab by default",
-          "description": "Whether the Saved bookmark button starts enabled on the bottom tab bar. Can be toggled live anytime inside HushGram Settings > Tab bar or by long-pressing the Saved button.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "false",
-          "values": {
-            "Enabled (show on tab bar)": "true",
-            "Disabled (turn on in Settings)": "false"
-          }
-        },
-        {
-          "key": "savedTabPosition",
-          "title": "Default Saved tab position",
-          "description": "Where the Saved bookmark button sits on Instagram's bottom tab bar by default. Can be changed live anytime inside HushGram Settings > Tab bar or by long-pressing the Saved button.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "before_profile",
-          "values": {
-            "Before Profile (default)": "before_profile",
-            "After Home": "after_home",
-            "After Search": "after_search",
-            "Middle": "middle",
-            "End (after Profile)": "end",
-            "Start (before Home)": "start"
-          }
-        },
-        {
           "key": "swapProfilePhotoIcon",
-          "title": "Replace profile photo with icon",
-          "description": "Replaces your profile photo on Instagram's bottom tab bar with a clean vector profile icon matching the other tab icons. Can be toggled live inside HushGram Settings > Tab bar.",
+          "title": "Enabled by default",
+          "description": "Whether the vector profile icon replaces your profile photo by default. Can also be toggled live inside HushGram Settings > Tab bar.",
           "required": false,
           "type": "kotlin.String",
-          "default": "false",
-          "values": {
-            "Enabled": "true",
-            "Disabled": "false"
-          }
-        },
-        {
-          "key": "reelsHandleOnTop",
-          "title": "Move Reels handle to top",
-          "description": "Moves the creator's @handle and Follow button from the bottom of Reels all the way to the top of the screen while keeping taps and Follow working natively. Can be toggled live inside HushGram Settings > Tab bar.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "false",
+          "default": "true",
           "values": {
             "Enabled": "true",
             "Disabled": "false"
@@ -663,192 +852,6 @@
     {
       "name": "Scroll away home toolbar",
       "description": "Makes YouTube's top toolbar act like the top of the page everywhere across the app (Home, Subscriptions, Library, Channels, and more) so it scrolls away cleanly with the feed instead of staying persistent or popping back mid-page.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube",
-          "name": "YouTube",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#FF0033",
-          "signatures": [
-            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
-            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "21.49.127-SECONDARY",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": "21.49.124",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": "21.49.128",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.47.485",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.46.524",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.28.208",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.23.492",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": null
-            },
-            {
-              "version": "20.26.46",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Sleep timer player button",
-      "description": "Adds a quick-access Sleep timer button right onto YouTube's video player overlay so you can open YouTube's native Sleep timer in one tap instead of digging through the Settings menu.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube",
-          "name": "YouTube",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#FF0033",
-          "signatures": [
-            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
-            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "21.49.127-SECONDARY",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": "21.49.124",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": "21.49.128",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.47.485",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.46.524",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.28.208",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.23.492",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": null
-            },
-            {
-              "version": "20.26.46",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Subscriptions tab search",
-      "description": "Adds a dedicated Subscriptions search icon to YouTube's toolbar on the Subscriptions tab to search your subscription feed videos and subscribed channels.",
       "default": false,
       "category": null,
       "compatiblePackages": [

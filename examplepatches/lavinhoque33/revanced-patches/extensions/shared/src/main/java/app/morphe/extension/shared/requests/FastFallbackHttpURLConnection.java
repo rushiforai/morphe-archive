@@ -74,6 +74,7 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
     private BufferedBody requestBody;
     private volatile Call call;
     private volatile Response response;
+    private volatile boolean disconnected;
     private IOException failure;
 
     FastFallbackHttpURLConnection(URL url) {
@@ -98,6 +99,7 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
 
     @Override
     public void disconnect() {
+        disconnected = true;
         Call sent = call;
         if (sent != null) sent.cancel();
         Response received = response;
@@ -243,6 +245,7 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
     private synchronized Response execute() throws IOException {
         if (response != null) return response;
         if (failure != null) throw failure;
+        if (disconnected) throw new IOException("HTTP request was disconnected");
 
         connected = true;
         try {
@@ -259,9 +262,15 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
             }
             Call sending = builder.build().newCall(request);
             call = sending;
+            // The call and disconnect flag are both published before reading the other.
+            if (disconnected) sending.cancel();
             Response received = sending.execute();
-            url = received.request().url().url();
             response = received;
+            if (disconnected) {
+                received.close();
+                throw new IOException("HTTP request was disconnected");
+            }
+            url = received.request().url().url();
             return received;
         } catch (IOException ex) {
             failure = ex;

@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "asset_dir": "extensions/rambler-enhancements/src/main/resources/rambler_ml",
+  "assets": [
+    {
+      "asset_name": "banglish.bin.gz",
+      "java_class": "GboardRamblerBanglishData",
+      "java_asset_field": "ASSET_NAME",
+      "java_sha256_field": "ASSET_SHA256",
+      "gz_bytes": 125393,
+      "gz_sha256": "3a58a13b27076f9c02eb47b47d34d9b0f485faa70cbe231a956e00e1d3c6dd5f",
+      "raw_bytes": 712528,
+      "raw_sha256": "49399c48fc14ade21ac586c662d07f1067795438abd60ff7069a8dc787d207d8"
+    },
+    {
+      "asset_name": "english_words.bin.gz",
+      "java_class": "GboardRamblerEnglishWords",
+      "java_asset_field": "ASSET_NAME",
+      "java_sha256_field": "ASSET_SHA256",
+      "gz_bytes": 46654,
+      "gz_sha256": "88731eac06157f6fe26e03fa7b31dc8e2bdd08a3fa83f8a8388b583d2b47b520",
+      "raw_bytes": 155521,
+      "raw_sha256": "aa9ce5a734e75f17946bd25a1329abadc1edb9b46990922042a708a83b7b2825"
+    },
+    {
+      "asset_name": "lexicon_spoken.bin.gz",
+      "java_class": "GboardRamblerBanglaLexiconData",
+      "java_asset_field": "SPOKEN_ASSET_NAME",
+      "java_sha256_field": "SPOKEN_ASSET_SHA256",
+      "gz_bytes": 140857,
+      "gz_sha256": "3acab4ed2c31ac42e2a159d4dc6190490fe2766ba81245024f8aa4b402b8a38d",
+      "raw_bytes": 642910,
+      "raw_sha256": "a6b7c7b3d5687ea90a7a75763d169cef5787c73ff2a0372d91e8654aca087057"
+    },
+    {
+      "asset_name": "lexicon_valid.bin.gz",
+      "java_class": "GboardRamblerBanglaLexiconData",
+      "java_asset_field": "VALID_ASSET_NAME",
+      "java_sha256_field": "VALID_ASSET_SHA256",
+      "gz_bytes": 272814,
+      "gz_sha256": "6b0f77e5b02f506ad78b89b849e7cabd8191116df7f878fe35b2c7518c01a2ae",
+      "raw_bytes": 1386486,
+      "raw_sha256": "660987a4716ec1265cce35d1aa1fe9345e3dde1733b07f94b508fe352b856be9"
+    },
+    {
+      "asset_name": "loan_table.bin.gz",
+      "java_class": "GboardRamblerLoanTableData",
+      "java_asset_field": "ASSET_NAME",
+      "java_sha256_field": "ASSET_SHA256",
+      "gz_bytes": 134299,
+      "gz_sha256": "86a5f8e6b42607985fd1df71b8e025a00b24a580596b3c5369093b1dc78b860a",
+      "raw_bytes": 631634,
+      "raw_sha256": "27c7b5c1972a9a3f4e3a26d071c9a5bd71f82aa33d54f71eed904a107c05cb9a"
+    },
+    {
+      "asset_name": "rbcs_v2.bin.gz",
+      "java_class": "GboardRamblerCodeSwitchData",
+      "java_asset_field": "ASSET_NAME",
+      "java_sha256_field": "ASSET_SHA256",
+      "gz_bytes": 11571,
+      "gz_sha256": "8209c31d49025d601a77453f3cd4a2c41d796f07d4f80157c8c7980baf4360eb",
+      "raw_bytes": 18719,
+      "raw_sha256": "c41e2873b94df9962544f180e63154b1b4bfd19a1fbe2b66ce1e012351007a59"
+    },
+    {
+      "asset_name": "rblm_v5.bin.gz",
+      "java_class": "GboardRamblerBanglaLMData",
+      "java_asset_field": "ASSET_NAME",
+      "java_sha256_field": "ASSET_SHA256",
+      "gz_bytes": 1081182,
+      "gz_sha256": "826b68c15d8c2610597020df8f2acc2da0312ecdfaf15a00a526619ad094420b",
+      "raw_bytes": 2618613,
+      "raw_sha256": "eb2add7fcf56c725e4c7293fecdf54edcc541f675bf51b166aa28ffdf0095e36"
+    },
+    {
+      "asset_name": "rblr_v2.bin.gz",
+      "java_class": "GboardRamblerLoanRepairData",
+      "java_asset_field": "ASSET_NAME",
+      "java_sha256_field": "ASSET_SHA256",
+      "gz_bytes": 90219,
+      "gz_sha256": "0c60bd3c2582353d1f77c672a02a2aa325febbdc6a643215bcd0a003576478ea",
+      "raw_bytes": 978055,
+      "raw_sha256": "e52563850ee3051a940699c02a6bc44cd02e461f638d1039070e9fcc79ebc3aa"
+    },
+    {
+      "asset_name": "rbpn_v2.bin.gz",
+      "java_class": "GboardRamblerPunctuationData",
+      "java_asset_field": "ASSET_NAME",
+      "java_sha256_field": "ASSET_SHA256",
+      "gz_bytes": 74360,
+      "gz_sha256": "a86c1fcd2542984e2dc3dcbf318cc0302ecfbeeaa379d0a2294ffd3b0f11fbeb",
+      "raw_bytes": 134196,
+      "raw_sha256": "e9d96d2487e143fb630d93efed0a10c2872ac59ab3b2fd854488d0f0dffd39d5"
+    }
+  ]
+}

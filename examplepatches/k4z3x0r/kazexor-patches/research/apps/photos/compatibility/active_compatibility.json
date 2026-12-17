@@ -1,0 +1,166 @@
+{
+  "packageName": "com.google.android.apps.photos",
+  "versionName": "8.4.0.1038368332",
+  "versionCode": 52841733,
+  "sha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
+  "totalPatchFiles": 13,
+  "totalReferencedClasses": 3,
+  "matchedReferencedClasses": 3,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/feed/PhotosCleanAndAiPatches.kt",
+      "patchNames": [
+        "Hide AI & Gemini tools",
+        "Hide Google One, storage & print store promos",
+        "Hide Memories nags & top stories carousel",
+        "Customize bottom nav, floating dock & Story fonts",
+        "Photos zero-telemetry privacy shield"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/feed/PhotosWave25EcosystemApexPatches.kt",
+      "patchNames": [
+        "Restore Creations & Made-for-You archive",
+        "Proactive on-device AI & MDD prefetcher",
+        "Pro AI video boost, stabilization & relighting",
+        "Local face clustering & private album filters",
+        "RAW retention & Locked Folder readiness"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/feed/PhotosWave26SignatureApexPatches.kt",
+      "patchNames": [
+        "Immich & WebDAV local NAS backup bridge"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/media/PhotosMediaAndDcimPatches.kt",
+      "patchNames": [
+        "DCIM Camera roll & per-folder backup control",
+        "Local, SD card & USB OTG media scanner",
+        "Lift 200 MiB media cap to 10 GiB (4K)",
+        "Smart 4K upload cap, grace window & power guard",
+        "Timeline folder filter & filename EXIF date restorer"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/privacy/PhotosPrivacyAndSecurityPatches.kt",
+      "patchNames": [
+        "Clean share, EXIF scrub, link sanitizer & profiles",
+        "Biometric & PBKDF2 PIN app lock",
+        "Recents thumbnail & capture privacy shield",
+        "Safe Delete & Cloud-Sync 2-tap warning guard"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/settings/PhotosPhenotypeLabPatch.kt",
+      "patchNames": [
+        "Photos Phenotype & Dynamic Flag Lab"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/settings/PhotosSettingsMenuPatch.kt",
+      "patchNames": [
+        "Photos Aurora Settings Hub",
+        "Storage hygiene, cache & screenshot auto-expiry"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosConstants.kt",
+      "patchNames": [
+        "Google Photos"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosPatchKernel.kt",
+      "patchNames": [
+        "..."
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/system/PhotosLockedFolderFix.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/system/PhotosSystemAndCoexistPatches.kt",
+      "patchNames": [
+        "Spoof Pixel device profile",
+        "GmsCore / MicroG-RE support",
+        "Install beside stock Photos (Clone)",
+        "Custom app name & launcher icons",
+        "Photos Play Store update shield"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/photos/viewer/PhotosViewerAndDisplayPatches.kt",
+      "patchNames": [
+        "AMOLED pure black dark theme",
+        "120Hz gallery refresh & keep viewer awake",
+        "Viewer brightness, OLED night dimmer & Ultra HDR SDR",
+        "TV Cast 2-tap guard & double-back exit",
+        "MX-style edge brightness & volume viewer gestures",
+        "Live EXIF & camera info viewer HUD",
+        "Video speed, loop, autoplay & grid preview guard"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

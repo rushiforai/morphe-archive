@@ -131,6 +131,8 @@ final class ReportBuilder {
                 .put("setup", setup(context))
                 .put("push", ReportDiagnostics.push(context))
                 .put("network", ReportDiagnostics.network(context))
+                // Read now in whichever process builds the report: the last GPS fix's age, never its position.
+                .put("gps", gpsFix(context))
                 .put("byd", orNull(BydBatteryPatch.reportByd(context)))
                 .put("battery", !SafeMode.included(SafeMode.BYD_BATTERY) ? JSONObject.NULL
                         : reportProcess ? fromSnapshot(snapshot, "battery") : BydBatteryPatch.reportBattery(context))
@@ -244,6 +246,14 @@ final class ReportBuilder {
             ReportStore.saveSnapshot(context, snapshot);
         } catch (JSONException | RuntimeException error) {
             ReportLog.w(ReportPatch.TAG, "state for the report not saved", error);
+        }
+    }
+
+    private static Object gpsFix(Context context) {
+        try {
+            return BydAltitude.reportFix(context);
+        } catch (JSONException | RuntimeException error) {
+            return JSONObject.NULL;
         }
     }
 
@@ -464,12 +474,14 @@ final class ReportBuilder {
                 .put("cluster_satellite", ClusterSatellite.report())
                 .put("home_work", SafeMode.included(SafeMode.HOME_WORK) ? HomeWorkShortcuts.report() : JSONObject.NULL)
                 .put("search_card_collapsed", SafeMode.included(SafeMode.SEARCH_CARD_COLLAPSED) ? SearchCard.report() : JSONObject.NULL)
+                .put("traffic_delay", SafeMode.included(SafeMode.TRAFFIC_DELAY) ? TrafficDelay.report(context) : JSONObject.NULL)
                 .put("battery_icon", SafeMode.included(SafeMode.BATTERY_ICON) ? BatteryIcon.report(context) : JSONObject.NULL)
                 .put("navigation_speech", SafeMode.included(SafeMode.NAVIGATION_SPEECH) ? NavigationSpeech.report() : JSONObject.NULL)
                 .put("floating_maps", SafeMode.included(SafeMode.FLOATING_MAPS) ? FloatingMaps.report(context) : JSONObject.NULL)
                 .put("gps_interval", SafeMode.included(SafeMode.GPS_INTERVAL) ? GpsInterval.report() : JSONObject.NULL)
                 .put("motion_sensors", SafeMode.included(SafeMode.MOTION_SENSORS) ? MotionSensors.report() : JSONObject.NULL)
                 .put("wheel_speed", SafeMode.included(SafeMode.WHEEL_SPEED) ? WheelSpeed.report() : JSONObject.NULL)
+                .put("car_speed_probe", SafeMode.included(SafeMode.WHEEL_SPEED) ? CarSpeedProbe.report() : JSONObject.NULL)
                 .put("smooth_arrow", SafeMode.included(SafeMode.SMOOTH_ARROW) ? SmoothArrow.report(context) : JSONObject.NULL)
                 .put("tunnel_arrow", SafeMode.included(SafeMode.TUNNEL_ARROW) ? TunnelArrow.report(context) : JSONObject.NULL)
                 .put("tunnel_rhythm", SafeMode.included(SafeMode.TUNNEL_RHYTHM) ? TunnelRhythm.report(context) : JSONObject.NULL)

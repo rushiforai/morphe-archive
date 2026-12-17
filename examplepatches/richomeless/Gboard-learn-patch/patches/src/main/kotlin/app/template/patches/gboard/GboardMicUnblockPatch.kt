@@ -80,7 +80,8 @@ internal val micUnblockManifestPatch = resourcePatch {
 val autoUnblockMicPatch = patch(
     name = "Auto unblock microphone",
     description = "When you tap Gboard's voice typing key, unblocks the microphone through Shizuku " +
-        "(cmd sensor_privacy) and blocks it again when voice typing ends. If the keyboard drops " +
+        "(cmd sensor_privacy) and blocks it again 90 seconds after voice typing ends, or shortly " +
+        "after the keyboard closes. If the keyboard drops " +
         "right after a voice session aborts, it is reopened once automatically. Needs Shizuku " +
         "running and Gboard allowed in Shizuku.",
     default = false

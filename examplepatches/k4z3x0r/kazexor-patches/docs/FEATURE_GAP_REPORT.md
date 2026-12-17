@@ -1,14 +1,29 @@
-# KazeXor Patches — 4-App Feature Gap & Candidate Accountability Report
+# KazeXor 18-Application Global Feature Gap Matrix
 
-- **Updated:** `2026-12-11` (Full 4-App Curated 71-Suite Flagship Consolidation + 8 Exclusive Zalo VN Studios + Universal Aurora X0R v5.0 Pro Weapons)
-- **Portfolio Applications:** **4 applications (`4` package channels)**
-- **Total Live KazeXor Patches:** **`71` flagship suites** (matching `patches-list.json` 1:1, **`0`** exact patch-name collisions across 332 external repos)
-- **Total Unique External Candidates Accounted For:** **`244`** (**`0`** unresolved)
-- **Global Status Breakdown:** `{'ALREADY_IMPLEMENTED': 220, 'DUPLICATE': 3, 'EXCLUDED': 18, 'VERIFIED': 2, 'INCOMPATIBLE': 1}`
+- **Generated:** `2026-12-16T17:02:17Z`
+- **Portfolio Applications Covered:** `18/18`
+- **Total Live KazeXor Modular Patches:** `970`
+- **Total Accounted Research Candidates:** `375`
+- **Repositories & Cross-Platform Sources Probed:** `400`
+- **Clean-Room Integrity:** `modified_by = 0` (100% independent clean-room implementations)
 
-| App | Package | Live Patches | Candidates | Status Breakdown |
-| :--- | :--- | ---: | ---: | :--- |
-| **Zalo** | `com.zing.zalo` | 20 | 105 | `ALREADY_IMPLEMENTED=97, DUPLICATE=2, EXCLUDED=5, INCOMPATIBLE=1` |
-| **Google Photos** | `com.google.android.apps.photos` | 19 | 22 | `ALREADY_IMPLEMENTED=20, DUPLICATE=1, EXCLUDED=1` |
-| **Locket Widget** | `com.locket.Locket` | 18 | 105 | `ALREADY_IMPLEMENTED=91, EXCLUDED=12, VERIFIED=2` |
-| **Netflix** | `com.netflix.mediaclient` | 14 | 12 | `ALREADY_IMPLEMENTED=12` |
+| # | Application | Package | Target Version | Live Patches | Accounted Candidates | Implemented / Verified | Excluded (Sec. 22) |
+|---:|---|---|---|---:|---:|---:|---:|
+| 1 | **1.1.1.1 WARP** | `com.cloudflare.onedotonedotonedotone` | `6.38.12` | 5 | 7 | 4 | 3 |
+| 2 | **Booking** | `com.booking` | `71.8` | 19 | 7 | 5 | 2 |
+| 3 | **Duolingo** | `com.duolingo` | `6.108.3` | 12 | 9 | 5 | 4 |
+| 4 | **Facebook** | `com.facebook.katana` | `590.1.0.55.111` | 10 | 15 | 14 | 1 |
+| 5 | **Facebook Lite** | `com.facebook.lite` | `542.0.0.7.103` | 50 | 2 | 2 | 0 |
+| 6 | **Google Maps** | `com.google.android.apps.maps` | `26.49.00.1032234246` | 50 | 5 | 4 | 1 |
+| 7 | **Google Photos** | `com.google.android.apps.photos` | `8.4.0.1038368332` | 35 | 29 | 25 | 3 |
+| 8 | **Instagram** | `com.instagram.android` | `459.0.0.47.68` | 250 | 3 | 3 | 0 |
+| 9 | **Locket Widget** | `com.locket.Locket` | `2.5.1` | 108 | 109 | 95 | 14 |
+| 10 | **Messenger** | `com.facebook.orca` | `590.0.0.61.199` | 200 | 3 | 3 | 0 |
+| 11 | **Netflix** | `com.netflix.mediaclient` | `9.95.0 build 3 74836` | 50 | 19 | 17 | 2 |
+| 12 | **Reddit** | `com.reddit.frontpage` | `2026.50.0` | 18 | 8 | 6 | 2 |
+| 13 | **SoundCloud** | `com.soundcloud.android` | `2026.12.04-release` | 13 | 13 | 10 | 3 |
+| 14 | **Spotify** | `com.spotify.music` | `9.2.8.2987` | 49 | 8 | 5 | 3 |
+| 15 | **Threads** | `com.instagram.barcelona` | `459.0.0.50.69` | 19 | 9 | 9 | 0 |
+| 16 | **Tinder** | `com.tinder` | `17.47.0` | 14 | 10 | 6 | 4 |
+| 17 | **Waze** | `com.waze` | `5.30.0.0` | 18 | 7 | 5 | 2 |
+| 18 | **Zalo** | `com.zing.zalo` | `26.12.01` | 50 | 112 | 101 | 8 |

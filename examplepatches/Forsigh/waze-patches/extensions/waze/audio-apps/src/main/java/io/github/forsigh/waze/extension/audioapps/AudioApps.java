@@ -235,12 +235,14 @@ public final class AudioApps {
      */
     private static Object entry(String packageName, String appName, String installUrl)
             throws ReflectiveOperationException {
-        Object entry = ENTRIES.get(packageName);
-        if (entry == null) {
-            entry = newEntry(packageName, appName, installUrl);
-            ENTRIES.put(packageName, entry);
+        synchronized (ENTRIES) {
+            Object entry = ENTRIES.get(packageName);
+            if (entry == null) {
+                entry = newEntry(packageName, appName, installUrl);
+                ENTRIES.put(packageName, entry);
+            }
+            return entry;
         }
-        return entry;
     }
 
     /** Waze's partner entry (com.waze.sdk.av on 5.29). Its constructor is package-private, hence reflection. */

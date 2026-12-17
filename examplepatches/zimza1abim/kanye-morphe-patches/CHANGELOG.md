@@ -1,3 +1,10 @@
+## [0.5.11](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.10...v0.5.11) (2026-12-17)
+
+### 🚀 Updated App Support
+
+* support Titanium 159.0.8154.107
+
+
 ## [0.5.10](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.9...v0.5.10) (2026-12-15)
 
 ### 🚀 Updated App Support

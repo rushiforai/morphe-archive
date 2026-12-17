@@ -1,6 +1,33 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0** (`main`) · **34 patches** across **17 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.0** (`main`) · **39 patches** across **19 apps** · back to [README](README.md)
+
+---
+
+## Chess Patterns (com.chesspatterns.app)
+
+<img src="https://publicmetadata.co.uk/com.chesspatterns.app" width="48" height="48" alt="">
+
+**Supported versions:** `1.6.0`
+
+| Patch | Details |
+|---|---|
+| **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
+| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
+| **Unlock Pro** | Unlocks Chess Patterns Pro features by injecting active subscription data into RevenueCat CustomerInfoFactory and removing PairIP protection. |
+
+---
+
+## Chill Wallpaper (com.chilllive.chillwallpaperproject)
+
+<img src="https://publicmetadata.co.uk/com.chilllive.chillwallpaperproject" width="48" height="48" alt="">
+
+**Supported versions:** `1.2.7.6`
+
+| Patch | Details |
+|---|---|
+| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
+| **Unlock Ultimate Chill Pass Permanent** | Permanently unlocks the Ultimate Chill Pass, lifetime subscription, and all premium wallpaper packs in Chill Wallpaper. |
 
 ---
 

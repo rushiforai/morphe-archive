@@ -5,7 +5,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B-3DDC84" alt="Platform Android 9+">
   <img src="https://img.shields.io/badge/Telegram-13.4.6%20Play%20%7C%20telegram.org-2AABEE" alt="Telegram 13.4.6 from Google Play and telegram.org">
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.10.2%2B-8A2BE2" alt="For Morphe Manager 2.10.2 or newer">
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.11.0%2B-8A2BE2" alt="For Morphe Manager 2.11.0 or newer">
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@ The latest release is [v0.0.29](https://github.com/SysAdminDoc/HushTelegram/rele
 
 ## Install
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.10.2 or newer.
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.11.0 or newer.
 2. Open the [add-source link](https://morphe.software/add-source?github=SysAdminDoc%2FHushTelegram) on your phone to add HushTelegram as a patch source.
 3. Get Telegram 13.4.6 from [Google Play](https://play.google.com/store/apps/details?id=org.telegram.messenger) (version code 74211), or from telegram.org's [Download button](https://telegram.org/android) (version code 74219). [APKMirror](https://www.apkmirror.com/apk/telegram-fz-llc/telegram/) carries the Google Play build too. telegram.org always hands out its newest build, so once it moves past 13.4.6, Telegram's own [Telegram APKs for Android](https://t.me/TAndroidAPK) channel still has this one. Check the [checksum](#supported-telegram-builds) before you patch.
 4. Pick the file in Morphe Manager, keep the default selection and patch. It has every patch that comes with a switch.

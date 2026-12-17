@@ -1,0 +1,47 @@
+{
+  "packageName": "com.reddit.frontpage",
+  "versionName": "2026.50.0",
+  "versionCode": 2650001,
+  "sha256": "862256ef1e56d1929fde38c86285f00ec9edcc256a0a76c3a936af0deca36aac",
+  "totalPatchFiles": 3,
+  "totalReferencedClasses": 4,
+  "matchedReferencedClasses": 4,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/reddit/RedditPatches.kt",
+      "patchNames": [
+        "Reddit Command Hub & Declutter Suite",
+        "Reddit Privacy, Telemetry & Ad Shield",
+        "Reddit Media, Browser & Power Tools",
+        "Reddit OLED Display & Hardware Studio",
+        "Reddit Side-by-Side Clone Package",
+        "Reddit Custom App Label & Update Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/reddit/shared/RedditConstants.kt",
+      "patchNames": [
+        "Reddit"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/reddit/shared/RedditHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 3,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

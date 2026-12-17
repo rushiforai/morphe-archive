@@ -30,6 +30,8 @@ public class AuthUtils {
     @NonNull
     private static volatile String visitorId = "";
     private static volatile boolean incognitoStatus = false;
+    @Nullable
+    private static Runnable accountChangeListener;
 
     // Strict account state is separate from the legacy, last-seen headers used by read-only requests.
     // Updated under the AuthUtils monitor; readers get one consistent identity and credential snapshot.
@@ -87,6 +89,21 @@ public class AuthUtils {
         incognitoStatus = newlyLoadedIncognitoStatus;
     }
 
+    public static boolean isIncognito() {
+        return watchedAccount.isIncognito();
+    }
+
+    public static Object getAccountEpoch() {
+        return watchedAccount.getEpoch();
+    }
+
+    /**
+     * Registers a callback for identity changes. It runs under the auth monitor and must only queue work.
+     */
+    public static synchronized void setAccountChangeListener(@NonNull Runnable listener) {
+        accountChangeListener = listener;
+    }
+
     public static Map<String, String> getRequestHeader() {
         return new HashMap<>() {{
             put(AUTHORIZATION_HEADER, authorization);
@@ -121,7 +138,11 @@ public class AuthUtils {
         selectedPage = accountPage;
         stableAccountId = incognito || StringUtils.isEmpty(id) ? "" : sha256(id + '\n' + accountPage);
         previousAuthorization = Objects.equals(id, lastAuthenticatedAccount) ? "" : lastAuthenticatedAuthorization;
-        watchedAccount = new AccountSnapshot("", "", "", incognito, "", watchedAccount.sessionGeneration + 1);
+        watchedAccount = new AccountSnapshot("", "", "", incognito, "", watchedAccount.sessionGeneration + 1,
+                new Object());
+        if (accountChangeListener != null) {
+            accountChangeListener.run();
+        }
     }
 
     private static void captureWatchedHeaders(String auth, String visitor, @Nullable String headerPage) {
@@ -137,7 +158,7 @@ public class AuthUtils {
 
         if (!auth.equals(watchedAccount.authorization) || !visitor.equals(watchedAccount.visitorId)) {
             watchedAccount = new AccountSnapshot(auth, visitor, selectedPage, false,
-                    selectedAccount, watchedAccount.sessionGeneration);
+                    selectedAccount, watchedAccount.sessionGeneration, watchedAccount.epoch);
         }
         lastAuthenticatedAccount = selectedAccount;
         lastAuthenticatedAuthorization = auth;
@@ -176,23 +197,25 @@ public class AuthUtils {
         private final boolean incognito;
         private final String selectedAccount;
         private final long sessionGeneration;
+        private final Object epoch;
         @Nullable
         private volatile String accountKey;
 
         public AccountSnapshot(@Nullable String authorization, @Nullable String visitorId,
                                @Nullable String pageId, boolean incognito) {
-            this(authorization, visitorId, pageId, incognito, "", 0);
+            this(authorization, visitorId, pageId, incognito, "", 0, new Object());
         }
 
         private AccountSnapshot(@Nullable String authorization, @Nullable String visitorId,
                                 @Nullable String pageId, boolean incognito, String selectedAccount,
-                                long sessionGeneration) {
+                                long sessionGeneration, Object epoch) {
             this.authorization = authorization == null ? "" : authorization;
             this.visitorId = visitorId == null ? "" : visitorId;
             this.pageId = pageId == null ? "" : pageId;
             this.incognito = incognito;
             this.selectedAccount = selectedAccount;
             this.sessionGeneration = sessionGeneration;
+            this.epoch = epoch;
         }
 
         public boolean isSignedIn() {
@@ -205,6 +228,11 @@ public class AuthUtils {
 
         public long getSessionGeneration() {
             return sessionGeneration;
+        }
+
+        /** The committed identity of these credentials, unchanged by token renewal. */
+        public Object getEpoch() {
+            return epoch;
         }
 
         /**

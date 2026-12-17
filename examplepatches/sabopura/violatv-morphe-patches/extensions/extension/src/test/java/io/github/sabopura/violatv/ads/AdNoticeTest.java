@@ -108,7 +108,7 @@ public class AdNoticeTest {
 
     @Test
     public void theLineIsHiddenWhenABreakIsAvoidedAndGetsTwitchsText() {
-        StitchedAds.avoided("tanukininja", System.currentTimeMillis());
+        StitchedAds.avoided("tanukininja", StitchedAds.now());
         AdNotice.text(line, thanks);
         AdNotice.text(line, thanks);
         InOrder order = inOrder(line);
@@ -153,7 +153,7 @@ public class AdNoticeTest {
 
     @Test
     public void theLineComesBackDuringTheBreakWhenItNoLongerGoes() {
-        StitchedAds.avoided("tanukininja", System.currentTimeMillis());
+        StitchedAds.avoided("tanukininja", StitchedAds.now());
         AdNotice.text(line, thanks);
         Switches.set(Features.ADS_AD_NOTICE, false);
         runChecks();
@@ -179,27 +179,27 @@ public class AdNoticeTest {
      */
     @Test
     public void anotherChannelsAvoidedBreakLeavesTheLine() {
-        StitchedAds.avoided("someone_else", System.currentTimeMillis());
+        StitchedAds.avoided("someone_else", StitchedAds.now());
         assertFalse(AdNotice.hides(thanks));
         assertTrue("a line that names no channel goes with any avoided break", AdNotice.hides(BEFORE + "tanukininja."));
-        StitchedAds.avoided("TanukiNinja", System.currentTimeMillis());
+        StitchedAds.avoided("TanukiNinja", StitchedAds.now());
         assertTrue("its own channel's, by the user name in its brackets", AdNotice.hides(thanks));
-        StitchedAds.avoided(null, System.currentTimeMillis());
+        StitchedAds.avoided(null, StitchedAds.now());
         assertEquals("a break of no known channel is noted only as any", 2, StitchedAds.AVOIDED_ON.size());
-        StitchedAds.avoided("later", System.currentTimeMillis() + StitchedAds.AVOIDING_MILLIS);
+        StitchedAds.avoided("later", StitchedAds.now() + StitchedAds.AVOIDING_MILLIS);
         assertEquals("the channels long done are let go", 1, StitchedAds.AVOIDED_ON.size());
         assertFalse(StitchedAds.avoiding(null));
     }
 
     @Test
     public void onlyTheChannelsNameIsReadNotTheWordsAroundIt() {
-        StitchedAds.avoided("tanukininja", System.currentTimeMillis());
+        StitchedAds.avoided("tanukininja", StitchedAds.now());
         SupportTest.support("this", "ad", "thanks", "support", "watching");
         assertTrue("streamers named like the text's words don't keep it", AdNotice.hides(thanks));
         SupportTest.support("TanukiNinja");
         assertFalse("the user name in a display name's brackets", AdNotice.hides(thanks));
         assertFalse("a name as it is", AdNotice.hides(text("tanukininja")));
-        StitchedAds.avoided("someone_else", System.currentTimeMillis());
+        StitchedAds.avoided("someone_else", StitchedAds.now());
         assertTrue(AdNotice.hides(text("someone_else")));
         assertTrue("text without spans names no one", AdNotice.hides(BEFORE + "tanukininja."));
         assertTrue(AdNotice.hides(null));
@@ -243,7 +243,7 @@ public class AdNoticeTest {
         runChecks();
         assertTrue("no parent", checks.isEmpty());
         when(line.getParent()).thenReturn(bar);
-        AdNotice.Written old = new AdNotice.Written(thanks, System.currentTimeMillis() - AdNotice.WATCH_MILLIS - 1);
+        AdNotice.Written old = new AdNotice.Written(thanks, StitchedAds.now() - AdNotice.WATCH_MILLIS - 1);
         AdNotice.text(line, thanks);
         checks.clear();
         AdNotice.check(line, old);
@@ -259,7 +259,7 @@ public class AdNoticeTest {
 
     @Test
     public void aFailureShowsTheLineAndTwitchsTextStillGoesIn() {
-        StitchedAds.avoided("tanukininja", System.currentTimeMillis());
+        StitchedAds.avoided("tanukininja", StitchedAds.now());
         AdNotice.text(line, thanks);
         try (MockedStatic<Settings> settings = mockStatic(Settings.class)) {
             settings.when(() -> Settings.enabled(Features.ADS_AD_NOTICE)).thenThrow(new IllegalStateException("not loaded"));

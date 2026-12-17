@@ -1,3 +1,11 @@
+## [0.0.8](https://github.com/Vtsalparmar/blinkit-morphe-patches/compare/v0.0.7...v0.0.8)
+
+- Support the exact Blinkit Lit 18.45.1 ARM64 build (280180451) as stable.
+- Retain all 16 compatible patches per app, enabled by default.
+- Fix selection fallback for removed seasonal launcher icons.
+- Correct version labels and strengthen the independent Lit runtime and APK checks.
+- Publish the exact device-approved, checksum-verified bundle.
+
 ## [0.0.3](https://github.com/Vtsalparmar/blinkit-morphe-patches/compare/v0.0.2...v0.0.3)
 
 - Rename patches to Force highest refresh rate and Fixed Order Again tab.

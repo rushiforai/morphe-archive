@@ -1,14 +1,11 @@
 package dev.jason.gboardpatches.extension.lanftp.runtime.fs;
 
+import java.io.IOException;
 import java.util.Objects;
-
-import org.apache.ftpserver.ftplet.FileSystemView;
-import org.apache.ftpserver.ftplet.FtpException;
-import org.apache.ftpserver.ftplet.FtpFile;
 
 import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpPath;
 
-public final class LanFtpFileSystemView implements FileSystemView {
+public final class LanFtpFileSystemView implements FtpFileSystemView {
     private final LanFtpDocumentStore store;
     private final String ownerName;
     private final boolean readOnly;
@@ -31,7 +28,7 @@ public final class LanFtpFileSystemView implements FileSystemView {
     }
 
     @Override
-    public boolean changeWorkingDirectory(String requestedPath) throws FtpException {
+    public boolean changeWorkingDirectory(String requestedPath) throws IOException {
         FtpFile target = getFile(requestedPath);
         if (!target.doesExist() || !target.isDirectory() || !target.isReadable()) {
             return false;
@@ -41,11 +38,11 @@ public final class LanFtpFileSystemView implements FileSystemView {
     }
 
     @Override
-    public FtpFile getFile(String requestedPath) throws FtpException {
+    public FtpFile getFile(String requestedPath) throws IOException {
         try {
             return file(LanFtpPath.resolve(workingDirectory, requestedPath));
         } catch (IllegalArgumentException exception) {
-            throw new FtpException("Unsafe FTP path", exception);
+            throw new IOException("Unsafe FTP path", exception);
         }
     }
 

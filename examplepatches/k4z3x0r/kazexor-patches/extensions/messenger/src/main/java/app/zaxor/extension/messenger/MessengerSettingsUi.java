@@ -140,26 +140,26 @@ final class MessengerSettingsUi {
         this.aurora = AuroraTokens.resolve(context, !requestedLight, auroraConfig, brandSpec(context));
         this.light = !aurora.dark;
 
-        background = aurora.bgMid;
-        surface = aurora.cardBase;
-        surfaceElevated = aurora.cardElevated;
-        dockSurface = aurora.dockBg;
-        dialog = aurora.cardBase;
-        rimBorder = aurora.cardBorder;
-        divider = aurora.divider;
+        background = light ? 0xFFF2F4F8 : aurora.bgMid;
+        surface = light ? 0xFFFFFFFF : aurora.cardBase;
+        surfaceElevated = light ? 0xFFFFFFFF : aurora.cardElevated;
+        dockSurface = light ? 0xFAFFFFFF : aurora.dockBg;
+        dialog = light ? 0xFFFFFFFF : aurora.cardBase;
+        rimBorder = light ? 0xFFE2E8F0 : aurora.cardBorder;
+        divider = light ? 0xFFEDF1F7 : aurora.divider;
 
-        text = aurora.textPrimary;
-        muted = aurora.textSecondary;
-        subtle = aurora.textMuted;
-        hint = aurora.textMuted;
+        text = light ? 0xFF0F172A : aurora.textPrimary;
+        muted = light ? 0xFF475569 : aurora.textSecondary;
+        subtle = light ? 0xFF64748B : aurora.textMuted;
+        hint = light ? 0xFF94A3B8 : aurora.textMuted;
 
-        accent = aurora.accent;
-        accentFill = aurora.accent;
-        accentDeep = aurora.accentSecondary;
-        onAccent = aurora.onAccent;
-        accentTintSurface = withAlpha(aurora.accent, light ? 0x1A : 0x28);
+        accent = light ? 0xFF0066FF : aurora.accent;
+        accentFill = light ? 0xFF0066FF : aurora.accent;
+        accentDeep = light ? 0xFF2563EB : aurora.accentSecondary;
+        onAccent = light ? 0xFFFFFFFF : aurora.onAccent;
+        accentTintSurface = withAlpha(accent, light ? 0x14 : 0x28);
 
-        switchOff = light ? 0xFFCBD5E1 : 0xFF2D3344;
+        switchOff = light ? 0xFFD5DCE6 : 0xFF2D3344;
         switchDisabled = light ? 0xFFE2E8F0 : 0xFF1E222F;
         ripple = withAlpha(accentFill, 0x28);
         selection = withAlpha(accentFill, 0x3D);
@@ -265,24 +265,50 @@ final class MessengerSettingsUi {
         return shape(fill, border, radiusDp, strokeDp, false);
     }
 
-    /** Sculpted Aurora X0R frosted glass card background honoring corner radius, specular rim & holo mode. */
+    /** Full-screen canvas background (crisp Porcelain Silk in Light Mode, Aurora canvas in Dark Mode). */
+    Drawable canvasBg() {
+        if (light) {
+            return new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xFFF7F9FC, 0xFFF2F4F8, 0xFFEEF2F7});
+        }
+        return AuroraGraphics.makeCanvasBackground(aurora);
+    }
+
+    /** Sculpted Aurora X0R card background (100% opaque crisp white in Light Mode to avoid muddy elevation artifacts). */
     Drawable sculptedCardBg(int radiusDp) {
+        if (light) {
+            int strokePx = Math.max(1, Math.round(context.getResources().getDisplayMetrics().density * 0.85f));
+            return shape(0xFFFFFFFF, 0xFFE2E8F0, radiusDp, strokePx, true);
+        }
         return AuroraGraphics.makeGlassCard(context, aurora, false, false, 0);
     }
 
-    /** Centerpiece ambient Hero Bento card gradient driven by Aurora tokens. */
+    /** Centerpiece ambient Hero Bento card gradient (crisp porcelain-azure silk in Light Mode). */
     GradientDrawable heroBentoBg() {
+        int strokePx = Math.max(1, Math.round(context.getResources().getDisplayMetrics().density * 0.9f));
+        if (light) {
+            GradientDrawable d = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFFFFFFFF, 0xFFF5F9FF, 0xFFEAF2FF});
+            d.setCornerRadius(dp(BENTO_RADIUS));
+            d.setStroke(strokePx, 0xFFCFE0FF);
+            return d;
+        }
         GradientDrawable d = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 new int[]{aurora.heroStart, aurora.heroMid, aurora.heroEnd});
         d.setCornerRadius(dp(Math.max(12, aurora.cornerRadiusDp + 2)));
-        d.setStroke(Math.max(1, Math.round(context.getResources().getDisplayMetrics().density * 0.9f)),
-                aurora.cardBorder);
+        d.setStroke(strokePx, aurora.cardBorder);
         return d;
     }
 
-    /** Floating frosted bottom pill navigation dock background powered by Aurora glass engine. */
+    /** Floating frosted bottom pill navigation dock background. */
     Drawable dockBg() {
+        if (light) {
+            int strokePx = Math.max(1, Math.round(context.getResources().getDisplayMetrics().density * 0.9f));
+            return shape(0xFAFFFFFF, 0xFFDCE4F0, 28, strokePx, true);
+        }
         return AuroraGraphics.makeGlassCard(context, aurora, true, false, 0);
     }
 

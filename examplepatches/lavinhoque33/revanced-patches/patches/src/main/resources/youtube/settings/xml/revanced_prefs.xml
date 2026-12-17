@@ -845,6 +845,33 @@
     <!-- PREFERENCE_SCREEN: PLAYER
     <PreferenceScreen android:title="@string/revanced_preference_screen_player_title" android:key="revanced_preference_screen_player">PREFERENCE_SCREEN: PLAYER -->
 
+        <!-- SETTINGS: CASTING
+        <PreferenceScreen
+            android:key="rvx_cast_screen"
+            android:title="@string/rvx_cast_screen_title"
+            android:summary="@string/rvx_cast_screen_summary">SETTINGS: CASTING -->
+            <!-- SETTINGS: RESTORE_OLD_CAST_BEHAVIOR
+            <SwitchPreference
+                android:key="rvx_restore_old_cast_behavior"
+                android:title="@string/rvx_restore_old_cast_behavior_title" />SETTINGS: RESTORE_OLD_CAST_BEHAVIOR -->
+            <!-- SETTINGS: CAST_WITHOUT_ADS
+            <SwitchPreference
+                android:key="rvx_cast_ad_free_cast_menu"
+                android:title="@string/rvx_cast_ad_free_cast_menu_title"
+                android:summary="@string/rvx_cast_ad_free_cast_menu_summary" />
+            <app.morphe.extension.youtube.settings.preference.ExplainedListPreference
+                android:key="rvx_cast_ad_free_quality"
+                android:title="@string/rvx_cast_ad_free_quality_title"
+                android:entries="@array/rvx_cast_ad_free_quality_entries"
+                android:entryValues="@array/rvx_cast_ad_free_quality_entry_values" />
+            <app.morphe.extension.youtube.settings.preference.ExplainedListPreference
+                android:key="rvx_cast_ad_free_codecs"
+                android:title="@string/rvx_cast_ad_free_codecs_title"
+                android:entries="@array/rvx_cast_ad_free_codecs_entries"
+                android:entryValues="@array/rvx_cast_ad_free_codecs_entry_values" />SETTINGS: CAST_WITHOUT_ADS -->
+        <!-- SETTINGS: CASTING
+        </PreferenceScreen>SETTINGS: CASTING -->
+
         <!-- PREFERENCE_SCREENS: PLAYER_BUTTONS
         <PreferenceScreen android:title="@string/revanced_preference_screen_player_buttons_title" android:key="revanced_preference_screen_player_buttons" android:summary="@string/revanced_preference_screen_player_buttons_summary">PREFERENCE_SCREENS: PLAYER_BUTTONS -->
 

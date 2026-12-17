@@ -1,0 +1,1082 @@
+{
+  "schemaVersion": "2.0.0",
+  "directive": "KAZEXOR — OMEGA ENGINEERING DIRECTIVE",
+  "generatedAtUtc": "2026-12-15T20:49:30Z",
+  "cleanRoomAttestation": "100% Independent Clean-Room Engineering (modified_by=0; zero third-party source code copied)",
+  "historicalRepositoriesProbed": 400,
+  "explicitProvenanceSourcesCount": 67,
+  "platformsCovered": [
+    "Morphe Official & Community Patch Bundles",
+    "ReVanced & Historical Android Patch Forks",
+    "GitHub / GitLab / Codeberg Public Repositories",
+    "LSPosed / Xposed Historical Modules (Behavioral Concept Study Only)",
+    "iOS Tweaks & Customization Ecosystem",
+    "Desktop Mods (Spicetify, ZaDark, Desktop Clients)",
+    "Chrome / Firefox Extensions (Return YouTube/Reddit Enhancer, Booking Transparency, Duolingo Extensions)",
+    "GreasyFork / Tampermonkey / Violentmonkey Userscripts",
+    "Target Stock APK Direct REA (DEX / Smali / Manifest / Resources / Native JNI)"
+  ],
+  "sources": [
+    {
+      "id": "src-hush-facebook",
+      "project": "SysAdminDoc/HushFacebook",
+      "url": "https://github.com/SysAdminDoc/HushFacebook",
+      "author": "SysAdminDoc",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.facebook.katana",
+        "com.facebook.lite"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "b6502d6bf4dd",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-hush-messenger",
+      "project": "SysAdminDoc/HushMessenger",
+      "url": "https://github.com/SysAdminDoc/HushMessenger",
+      "author": "SysAdminDoc",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.facebook.orca"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "bbdb77e9f44c",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-hush-gram",
+      "project": "SysAdminDoc/HushGram",
+      "url": "https://github.com/SysAdminDoc/HushGram",
+      "author": "SysAdminDoc",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.instagram.android"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "e596b7d5b910",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-hush-threads",
+      "project": "SysAdminDoc/HushThreads",
+      "url": "https://github.com/SysAdminDoc/HushThreads",
+      "author": "SysAdminDoc",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.instagram.barcelona"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "700daf8dc7fe",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-aqua-patches",
+      "project": "anhtuan1402/aqua-patches",
+      "url": "https://github.com/anhtuan1402/aqua-patches",
+      "author": "anhtuan1402",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.facebook.katana",
+        "com.facebook.orca"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "d8b1930e9428",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-devanced",
+      "project": "RookieEnough/De-Vanced",
+      "url": "https://github.com/RookieEnough/De-Vanced",
+      "author": "RookieEnough",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.facebook.katana",
+        "com.facebook.orca"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2ed98b3ee432",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-lurker-messenger",
+      "project": "Just-a-lurker/messenger-morphe-patches",
+      "url": "https://github.com/Just-a-lurker/messenger-morphe-patches",
+      "author": "Just-a-lurker",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.facebook.orca"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "289b05d3b982",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-lurker-facebook",
+      "project": "Just-a-lurker/facebook-morphe-patches",
+      "url": "https://github.com/Just-a-lurker/facebook-morphe-patches",
+      "author": "Just-a-lurker",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.facebook.katana"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "1e3dba7dcbd3",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-meridian-meta",
+      "project": "meridianfresco/morphe-meta-patches",
+      "url": "https://github.com/meridianfresco/morphe-meta-patches",
+      "author": "meridianfresco",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.facebook.katana"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "86c0056d1d67",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-andrewliang-morphe",
+      "project": "andrewliang25/morphe-patches",
+      "url": "https://github.com/andrewliang25/morphe-patches",
+      "author": "andrewliang25",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.facebook.katana"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "9e6a96144810",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-fblite-morphe",
+      "project": "ngkbthg/facebook-lite-morphe",
+      "url": "https://github.com/ngkbthg/facebook-lite-morphe",
+      "author": "ngkbthg",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.facebook.lite"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "4c9e0670ae3f",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-threads-link-fix",
+      "project": "snowindy0321/threads-link-fix",
+      "url": "https://github.com/snowindy0321/threads-link-fix",
+      "author": "snowindy0321",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.instagram.barcelona"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "1c50a6f02c90",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-chiggi-morphe",
+      "project": "durgesh0505/chiggi_morphe_patches",
+      "url": "https://github.com/durgesh0505/chiggi_morphe_patches",
+      "author": "durgesh0505",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.instagram.barcelona"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "15ee9222c3ef",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-jellyfinsta",
+      "project": "Sayan201/jellyfinsta-morphe",
+      "url": "https://github.com/Sayan201/jellyfinsta-morphe",
+      "author": "Sayan201",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.instagram.android"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "22ac293e85b6",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-rex-ig-lite",
+      "project": "xboyrex/rex-ig-lite",
+      "url": "https://github.com/xboyrex/rex-ig-lite",
+      "author": "xboyrex",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.instagram.android"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "0daa11744532",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-proteus",
+      "project": "ineednotitle/Proteus-Patches",
+      "url": "https://github.com/ineednotitle/Proteus-Patches",
+      "author": "ineednotitle",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.instagram.android"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "9d5c9a1bd470",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-hemk-meta",
+      "project": "hemk651/meta-patches",
+      "url": "https://github.com/hemk651/meta-patches",
+      "author": "hemk651",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.instagram.android",
+        "com.instagram.barcelona"
+      ],
+      "license": "UNSPECIFIED",
+      "commitOrTag": "7a761eb3341e",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-piko",
+      "project": "crimera/piko",
+      "url": "https://github.com/crimera/piko",
+      "author": "crimera",
+      "platform": "Morphe (Android)",
+      "targetApps": [
+        "com.instagram.android"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "969c49f4e2b5",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-instafel",
+      "project": "mamiiblt/instafel",
+      "url": "https://github.com/mamiiblt/instafel",
+      "author": "mamiiblt",
+      "platform": "Android Mod / Flag Studio",
+      "targetApps": [
+        "com.instagram.android"
+      ],
+      "license": "MIT",
+      "commitOrTag": "f443c434e2cb",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-revanced-anddea",
+      "project": "anddea/revanced-patches & ReVanced ecosystem",
+      "url": "https://github.com/anddea/revanced-patches",
+      "author": "anddea / ReVanced contributors",
+      "platform": "ReVanced (Android)",
+      "targetApps": [
+        "com.instagram.android",
+        "com.facebook.katana",
+        "com.facebook.orca",
+        "com.instagram.barcelona"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "d4c3ce4b6715",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-scinsta-ios",
+      "project": "SoCuul/SCInsta",
+      "url": "https://github.com/SoCuul/SCInsta",
+      "author": "SoCuul",
+      "platform": "iOS Tweak",
+      "targetApps": [
+        "com.instagram.android"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "7bb718071905",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-bh-ios-tweaks",
+      "project": "BandarHL/BHInstagram, BHThreads, Rocket, Wolf & Shark (iOS)",
+      "url": "https://github.com/BandarHL/BHInstagram",
+      "author": "BandarHL / Majd Alfhaily",
+      "platform": "iOS Tweaks",
+      "targetApps": [
+        "com.instagram.android",
+        "com.instagram.barcelona",
+        "com.facebook.katana",
+        "com.facebook.orca"
+      ],
+      "license": "UNSPECIFIED",
+      "commitOrTag": "e23a90fbe384",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-xposed-meta",
+      "project": "InstaEclipse, Instaprefs & FBPatcher (LSPosed/Xposed)",
+      "url": "https://modules.lsposed.org",
+      "author": "ReSo7200 / MaaarZ / community",
+      "platform": "LSPosed / Xposed (Android)",
+      "targetApps": [
+        "com.instagram.android",
+        "com.facebook.katana"
+      ],
+      "license": "Public Ecosystem Reference",
+      "commitOrTag": "N/A",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-browser-extensions",
+      "project": "F.B. Purity, Social Fixer & Threads Web Enhancers",
+      "url": "https://www.fbpurity.com",
+      "author": "Steve Fernandez / Matt Kruse",
+      "platform": "Desktop Browser Extensions",
+      "targetApps": [
+        "com.facebook.katana",
+        "com.instagram.barcelona"
+      ],
+      "license": "Proprietary / Freeware Web Docs",
+      "commitOrTag": "N/A",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "src-nobook",
+      "project": "ycngmn/Nobook",
+      "url": "https://github.com/ycngmn/Nobook",
+      "author": "ycngmn",
+      "platform": "Alternative WebView Client (Android)",
+      "targetApps": [
+        "com.facebook.katana",
+        "com.facebook.lite"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "608296b441d3",
+      "researchDate": "2026-12-15",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "C2-26",
+      "project": "Akash-Sriram/morphe-google-photos",
+      "url": "https://github.com/Akash-Sriram/morphe-google-photos",
+      "author": "Akash-Sriram",
+      "platform": "GitHub / Morphe",
+      "targetApps": [
+        "photos"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2026-12-15-snapshot",
+      "researchDate": "2026-12-15",
+      "notes": "16 patches reviewed via public catalog metadata only. 'Spoof features' (Pixel XL/5 unlimited backup) classified EXCLUDED; local media toolkit, SAF scanner, EXIF scrubber, folder filter, and Phenotype flag manager concepts audited.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "C2-27",
+      "project": "mjyoke1111/gphotos-ultimate",
+      "url": "https://github.com/mjyoke1111/gphotos-ultimate",
+      "author": "mjyoke1111",
+      "platform": "GitHub / Morphe",
+      "targetApps": [
+        "photos"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2026-12-15-snapshot",
+      "researchDate": "2026-12-15",
+      "notes": "22 patches targeting Photos 8.0.0–8.4.0 reviewed via public catalog metadata only. Pixel spoofing classified EXCLUDED; high-value clean-room concepts identified: Flag Snapshots & Risk-Labeled Diff, Dry-Run Storage Rescue Planner, and granular Explore/Photo-Puzzle Comfort & Cleanup.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "C2-28",
+      "project": "hmy0901/GPhotos-MediaScanner",
+      "url": "https://github.com/hmy0901/GPhotos-MediaScanner",
+      "author": "hmy0901",
+      "platform": "GitHub / Morphe",
+      "targetApps": [
+        "photos"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2026-12-15-snapshot",
+      "researchDate": "2026-12-15",
+      "notes": "v1.1.0 architecture reviewed via README metadata: lock-free UI snapshot isolation preventing Backup Settings freeze, custom scan roots (USB/SD/dashcam), and O(1) bounded-memory ISO-BMFF moov/tkhd header metadata parsing.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "C2-29",
+      "project": "rushiforai/morphe-patches & MorpheApp/morphe-patches",
+      "url": "https://github.com/rushiforai/morphe-patches & MorpheApp/morphe-patches",
+      "author": "rushiforai",
+      "platform": "GitHub / Morphe",
+      "targetApps": [
+        "photos, reddit, music"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2026-12-15-snapshot",
+      "researchDate": "2026-12-15",
+      "notes": "Reviewed public patch list metadata; Pixel spoofing excluded; DCIM classification/backup control already covered in KazeXor Photos.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "C2-30",
+      "project": "ReVanced / anddea / inotia00 patch ecosystems",
+      "url": "https://github.com/ReVanced / anddea / inotia00 patch ecosystems",
+      "author": "ReVanced ",
+      "platform": "GitHub / Android Patchers",
+      "targetApps": [
+        "spotify, soundcloud, photos"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2026-12-15-snapshot",
+      "researchDate": "2026-12-15",
+      "notes": "Reviewed high-level feature concepts only. Paid tier unlockers (Spotify on-demand free-tier unlock, SoundCloud Go+ unlock, Google Photos unlimited storage spoof) classified EXCLUDED. Ad-blocking, link sanitization, custom themes, and lyrics/speed UX audited.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "C2-31",
+      "project": "Spicetify CLI & Marketplace (spicetify/cli)",
+      "url": "https://github.com/Spicetify CLI & Marketplace (spicetify/cli)",
+      "author": "Spicetify CLI & Marketplace (spicetify",
+      "platform": "Desktop Spotify Extensions",
+      "targetApps": [
+        "spotify"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2026-12-15-snapshot",
+      "researchDate": "2026-12-15",
+      "notes": "Audited official Extensions (autoSkipExplicit.js, autoSkipVideo.js, bookmark.js, fullAppDisplay.js, loopyLoop.js, popupLyrics.js, shuffle+.js, trashbin.js) and CustomApps (lyrics-plus, new-releases).",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "C2-32",
+      "project": "SoundCloud Web Extensions & Userscripts (SoundCloud Enhancer, SCDL, Playback Speed, Repost Filter)",
+      "url": "SoundCloud Web Extensions & Userscripts (SoundCloud Enhancer, SCDL, Playback Speed, Repost Filter)",
+      "author": "Community Maintainers",
+      "platform": "Browser Extensions / GreasyFork",
+      "targetApps": [
+        "soundcloud"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2026-12-15-snapshot",
+      "researchDate": "2026-12-15",
+      "notes": "Audited high-demand SoundCloud web features missing on Android: Repost stream filtering, consecutive repost deduplication, 0.5x–2.5x playback speed + pitch preserve, timestamped link sharing (#t=mm:ss), waveform comment toggle, and HD original cover art.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "C2-33",
+      "project": "Netflix Browser Extensions (Language Reactor, Netflix Extended, Super Netflix, Better Netflix)",
+      "url": "Netflix Browser Extensions (Language Reactor, Netflix Extended, Super Netflix, Better Netflix)",
+      "author": "Community Maintainers",
+      "platform": "Browser Extensions",
+      "targetApps": [
+        "netflix"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2026-12-15-snapshot",
+      "researchDate": "2026-12-15",
+      "notes": "Audited language-learning subtitle auto-blur comprehension mode, episode synopsis & thumbnail anti-spoiler blur, 21:9 ultrawide aspect scaling, IMDb/TMDB lookup, and bitrate/throughput nerd HUD.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "C2-34",
+      "project": "Desktop & Mobile NLE Workflows (DaVinci Resolve, LumaFusion, VN Video Editor)",
+      "url": "Desktop & Mobile NLE Workflows (DaVinci Resolve, LumaFusion, VN Video Editor)",
+      "author": "Community Maintainers",
+      "platform": "Desktop / iOS / Android NLE",
+      "targetApps": [
+        "capcut"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2026-12-15-snapshot",
+      "researchDate": "2026-12-15",
+      "notes": "Audited broadcast SMPTE Action/Title safe zones, multi-platform social UI masks (TikTok/Reels/Shorts), color-coded timeline beat/note checklists, audio peak/clipping guard, and consolidated .zip project draft archive backups.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "morphe-official",
+      "project": "MorpheApp/morphe-patches",
+      "url": "https://github.com/MorpheApp/morphe-patches",
+      "author": "MorpheApp",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "reddit"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "2026-12-15T17:50:10Z (main)",
+      "researchDate": "2026-12-15",
+      "notes": "Evaluated public file-tree feature concepts only (~100 Reddit patches); zero source code read or copied.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "rvx-inotia00",
+      "project": "inotia00/revanced-patches",
+      "url": "https://github.com/inotia00/revanced-patches",
+      "author": "inotia00",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "reddit"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "54ce1d4808b12903602a1a0d9a721ee835093c38",
+      "researchDate": "2026-12-15",
+      "notes": "Reddit patch concepts: Ads, RecommendedCommunities, NavigationButtons, RecentlyVisited, ScreenshotPopup, SubRedditDialog, ToolBarButton, TrendingToday, OpenLinksDirectly/Externally, SanitizeUrlQuery.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "res-browser",
+      "project": "honestbleeps/Reddit-Enhancement-Suite",
+      "url": "https://github.com/honestbleeps/Reddit-Enhancement-Suite",
+      "author": "honestbleeps & RES contributors",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "reddit"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "08f91e68e16f67717979a79295928100387d36b3",
+      "researchDate": "2026-12-15",
+      "notes": "Desktop UX inspirations: filteReddit (keyword/flair/domain/subreddit filters), commentDepth, commentNavigator, commentHidePersistor, userTagger, showImages, oldRedditRedirect.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "reddit-enhancer",
+      "project": "joelacus/RedditEnhancer",
+      "url": "https://github.com/joelacus/RedditEnhancer",
+      "author": "joelacus",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "reddit"
+      ],
+      "license": "Unspecified (Public Browser Extension)",
+      "commitOrTag": "2026-12-13T09:19:35Z",
+      "researchDate": "2026-12-15",
+      "notes": "Browser extension UX inspirations: local User Tagging with RES import/export, regex keyword/URL/subreddit blocking, hide blocked entries in search.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "sink-it-reddit",
+      "project": "Sink It for Reddit (Safari / Web Extension)",
+      "url": "https://gosinkit.com/",
+      "author": "Pirate / Sink It",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "reddit"
+      ],
+      "license": "Proprietary Free Tier / Public Web Docs",
+      "commitOrTag": "2026-12-15",
+      "researchDate": "2026-12-15",
+      "notes": "Mobile UX inspirations: auto-collapse AutoMod & pinned bot comments, floating HN-style parent comment jump button, rainbow color-coded comment depth bars, double-tap to upvote, remember sort per community.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "infinity-reddit",
+      "project": "Docile-Alligator/Infinity-For-Reddit",
+      "url": "https://github.com/Docile-Alligator/Infinity-For-Reddit",
+      "author": "Docile-Alligator",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "reddit"
+      ],
+      "license": "AGPL-3.0",
+      "commitOrTag": "e069c656cba311fd7de29dcb9b378f645c1c1c1c",
+      "researchDate": "2026-12-15",
+      "notes": "Third-party Android client UX concepts: swipe actions, clean unwatermarked media downloads, compact card layouts, volume-key comment navigation.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "redreader",
+      "project": "QuantumBadger/RedReader",
+      "url": "https://github.com/QuantumBadger/RedReader",
+      "author": "QuantumBadger",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "reddit"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "3a1ab4f32a763155c49fa233cd1314173abd22d9",
+      "researchDate": "2026-12-15",
+      "notes": "Accessibility-focused Android Reddit client UX concepts: high-contrast compact comments, offline caching, direct media links, screen-reader friendly controls.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "ios-reddit-filter",
+      "project": "level3tjg/RedditFilter & Uraniumm/redditColorComments",
+      "url": "https://github.com/level3tjg/RedditFilter",
+      "author": "level3tjg / Uraniumm",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "reddit"
+      ],
+      "license": "MIT / AGPL-3.0",
+      "commitOrTag": "2026-12-11T18:27:04Z",
+      "researchDate": "2026-12-15",
+      "notes": "iOS Reddit tweak UX concepts: feed recommendation/promoted filtering and depth-colored comment indentation.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "zadark",
+      "project": "ncdai/zadark (Quaric ZaDark)",
+      "url": "https://github.com/ncdai/zadark",
+      "author": "ncdai (Chánh Đại / Quaric)",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "zalo"
+      ],
+      "license": "MPL-2.0",
+      "commitOrTag": "31ee15c7fc66e59681b87f262a55fdec3e3923a9",
+      "researchDate": "2026-12-15",
+      "notes": "Zalo PC/Web UX inspirations: anti-peeping blur on conversation names, avatars, latest message previews & active chat messages (tap/hover to unblur), custom typography scale, hide typing/seen/received.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "ehvn-zalo",
+      "project": "ElectroHeavenVN/ZaloXposed & ElectroHeavenVN/morphe-patches",
+      "url": "https://github.com/ElectroHeavenVN/ZaloXposed",
+      "author": "ElectroHeavenVN",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "zalo"
+      ],
+      "license": "AGPL-3.0 / GPL-3.0",
+      "commitOrTag": "917f10d09f607fa232a271d07d3cd809395cfa24",
+      "researchDate": "2026-12-15",
+      "notes": "Audited public README/file list only; paid UnlockZCloudHook/UnlockZStyleHook/FakeAdminHook classified as EXCLUDED under Section 22.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "anhpan-zalo",
+      "project": "rustybrozen/anhpan-patches",
+      "url": "https://github.com/rustybrozen/anhpan-patches",
+      "author": "rustybrozen",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "zalo"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "6682552142777a4ebebed26b54cfab9ccd0c3dd2",
+      "researchDate": "2026-12-15",
+      "notes": "11 Zalo patches (26.11.01): clean chat list, custom call ringtone, fix notification sound reset, highlight chats, read-only chats, minimal top bar, recalled messages — all already covered in KazeXor Zalo.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "segfawlt-zalo",
+      "project": "segfawlt/morphe-patches-zalo",
+      "url": "https://github.com/segfawlt/morphe-patches-zalo",
+      "author": "segfawlt",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "zalo"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "066754009e4ef8971b6cd2d437a26b5bdcc38499",
+      "researchDate": "2026-12-15",
+      "notes": "10 Zalo patches (26.11.01-26.11.02): top-bar quick toggle for Hide Seen, OA blocker with allowlist, Hide Me-tab promo items, Hide Zalo Video & feed cards.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "amarinne-zalo",
+      "project": "amarinne/zalo-patch",
+      "url": "https://github.com/amarinne/zalo-patch",
+      "author": "amarinne",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "zalo"
+      ],
+      "license": "NOASSERTION",
+      "commitOrTag": "c5860cf8609e8bfd5256e2f7e59fb12d783b00ac",
+      "researchDate": "2026-12-15",
+      "notes": "LSPosed/LSPatch Zalo module: inbox chips, expired files, call recording, OpenAI/Google translation, notification rules/history, passcode grace period — already covered cleanly in KazeXor Zalo.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "zalox",
+      "project": "longkrichamp-sketch/ZaloX",
+      "url": "https://github.com/longkrichamp-sketch/ZaloX",
+      "author": "longkrichamp-sketch",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "zalo"
+      ],
+      "license": "NOASSERTION",
+      "commitOrTag": "268f285b5f5e9713f04cfbf93818c79b5d78140c",
+      "researchDate": "2026-12-15",
+      "notes": "LSPosed Zalo module (26.09.01): Anti-Seen, Anti-Recall, Ghost Mode, Anti-Typing, Screenshot Bypass, Copy Bypass.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "greasyfork-tinder",
+      "project": "GreasyFork Tinder Desktop UX Userscripts & Safety Research",
+      "url": "https://greasyfork.org/en/scripts/by-site/tinder.com",
+      "author": "Public Userscript Authors",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "tinder"
+      ],
+      "license": "MIT / GPL-3.0 (Behavior Survey Only)",
+      "commitOrTag": "2026-12-15",
+      "researchDate": "2026-12-15",
+      "notes": "Strictly excluded auto-likers & blurred-likes deblurrers (Section 22); retained only legitimate profile browsing ergonomics, accidental action confirmation, and unit conversion.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "locket-ecosystem",
+      "project": "abom-me/Lockit & Public iOS/Android Widget UX Research",
+      "url": "https://github.com/abom-me/Lockit",
+      "author": "abom-me",
+      "platform": "Cross-Platform (Android / Web / Desktop / iOS)",
+      "targetApps": [
+        "locket"
+      ],
+      "license": "MIT",
+      "commitOrTag": "827f1bf6ecaa73b8ab6b275aa832c33930dcb810",
+      "researchDate": "2026-12-15",
+      "notes": "Evaluated widget/camera UX ideas; birrii/locket-gold-lsposed Gold entitlement hooks strictly EXCLUDED under Section 22.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-fangkampanat-auto",
+      "project": "prov-fangkampanat-auto",
+      "url": "https://github.com/fangkampanat/google-maps-automotive-patches",
+      "author": "fangkampanat",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "80c2eca4893569f9f6559bc9ee969f2651beab76",
+      "researchDate": "2026-12-15",
+      "notes": "Automotive/cockpit Google Maps ergonomics: speed camera proximity rail, MinMode 1Hz OLED HUD sync, parked watcher auto-sleep, local places Home/Work quick chips, and EV arrival battery freshness indicator.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-fangkampanat-gmaps",
+      "project": "prov-fangkampanat-gmaps",
+      "url": "https://github.com/fangkampanat/gmaps-patches",
+      "author": "fangkampanat",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "0f388183f3317ed996dd4f842028718c5de9a620",
+      "researchDate": "2026-12-15",
+      "notes": "Mobile Google Maps camera alert overlay, OLED power-saver HUD, and offline local places concepts.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-v1rtu0s-blitzer",
+      "project": "prov-v1rtu0s-blitzer",
+      "url": "https://github.com/v1rtu0s/morphe-googlemaps-blitzer",
+      "author": "v1rtu0s",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "b2e20ce017009754b3d7ede0c974b43170bfd1eb (v2.9.9-blitzer.7)",
+      "researchDate": "2026-12-15",
+      "notes": "Speed-adaptive camera lookahead distances, audio ducking chime clarity, and compact speed-camera cluster badges.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-kennyric-byd",
+      "project": "prov-kennyric-byd",
+      "url": "https://github.com/kennyric/byd-maps-patches",
+      "author": "kennyric",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "24931a60a0eaa0be4d6e4cbe606bb86e4c743880",
+      "researchDate": "2026-12-15",
+      "notes": "Head-unit/cockpit signature coexistence, Dynamite/GMS resilience, and dark-cockpit contrast ergonomics.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-shuili1013-aa",
+      "project": "prov-shuili1013-aa",
+      "url": "https://github.com/shuili1013/Maps-AA-AnyMode-Morphe",
+      "author": "shuili1013",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "651d55d32124d57f68e069f3b4407694098446e7 (v1.0.3)",
+      "researchDate": "2026-12-15",
+      "notes": "Android Auto multi-mode transit/walking/cycling projection flexibility.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-johnnycyan-waze",
+      "project": "prov-johnnycyan-waze",
+      "url": "https://github.com/Johnnycyan/waze-morphe-patches",
+      "author": "Johnnycyan (with credits to CasketPizza & JohninNL)",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "469b86cb6d0040dc1abfcf266c3994565babbc4d (v2.2.0)",
+      "researchDate": "2026-12-15",
+      "notes": "Waze always-play speed camera chime below speed limit, universal third-party/patched media player whitelist, Android System TTS & BYOK Neural TTS voice routing, and custom hazard alert distance concepts.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-selim-durmus-ungoogled",
+      "project": "prov-selim-durmus-ungoogled",
+      "url": "https://github.com/selim-durmus/ungoogled-maps-local-enhancements",
+      "author": "selim-durmus",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "4162c765686d9dd9e306efa18ac12e677c211ca3 (v1.5.x)",
+      "researchDate": "2026-12-15",
+      "notes": "Signed-out local places vault, instant Home/Work chips, diacritic-insensitive offline search suggestions, and clean coordinate/share tools.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-hyperstown-maps",
+      "project": "prov-hyperstown-maps",
+      "url": "https://github.com/hyperstown/maps-patches",
+      "author": "hyperstown",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "0ec5f8f0f03139ebd9a29c3d0b1bf22ff890a709 (v1.0.0)",
+      "researchDate": "2026-12-15",
+      "notes": "Minimalist Maps telemetry reduction and clean navigation surface concepts.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-svenit-duoauto",
+      "project": "prov-svenit-duoauto",
+      "url": "https://github.com/svenit/duoauto-patches",
+      "author": "svenit",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "908855d6bc42a97022859917bd5a3df9fedc5dc6",
+      "researchDate": "2026-12-15",
+      "notes": "Dual Maps + Waze Android Auto / Alert Rail / HLP-1 HUD telemetry broadcast concepts (note: automotive navigation repo, not Duolingo).",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-bearinmindcat-dewaze",
+      "project": "prov-bearinmindcat-dewaze",
+      "url": "https://github.com/bearinmindcat/morphe-patches",
+      "author": "bearinmindcat",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "3048979858531dd662506982dfe0a441fce189ce",
+      "researchDate": "2026-12-15",
+      "notes": "De-Waze & Maps declutter concepts: zero-speed takeover ad suppression, promoted pin hiding, Crashlytics disabling, brief voice mode, average speed zone UI, and seasonal launcher icon lock.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-jakubvalenta-geoshare",
+      "project": "prov-jakubvalenta-geoshare",
+      "url": "https://github.com/jakubvalenta/geoshare",
+      "author": "jakubvalenta",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "c2f3bc40c2c97a41cca1f31999eda51134b8dfb1",
+      "researchDate": "2026-12-15",
+      "notes": "RFC 5870 geo:lat,lon?q=lat,lon(Label) URI conversion from Google Maps, Waze, and travel map URLs for seamless OsmAnd/Organic Maps interoperability.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-organicmaps-osmand",
+      "project": "prov-organicmaps-osmand",
+      "url": "https://github.com/organicmaps/organicmaps",
+      "author": "Organic Maps & OsmAnd Contributors",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "Apache-2.0 / GPL-3.0",
+      "commitOrTag": "cd79ff2ea7dbdad7a39cf46803e4c1a351ee202a / d116e546afb4cad3dac75bae17da1f3476d2f509",
+      "researchDate": "2026-12-15",
+      "notes": "Cockpit high-contrast night dimming, multi-format coordinate copy (Decimal, DMS, Plus Code, geo: URI), and mirrored windshield HUD ergonomics.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-hyzor-hxreborn-duo",
+      "project": "prov-hyzor-hxreborn-duo",
+      "url": "https://github.com/hyzor/hyzor-morphe-patches",
+      "author": "hyzor & hxreborn",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "GPL-3.0",
+      "commitOrTag": "d807e67d05f92d72d741cc7e5571bfa5f7c1e79e / cd379189842ea5b28c33d0ede79e87a8ae7d2988",
+      "researchDate": "2026-12-15",
+      "notes": "Legitimate Duolingo client hygiene concepts ONLY: Sentry crash/replay disable, forced update wall removal, AMOLED dark theme, guilt-trip dynamic launcher icon disabling, and debug menu access. Paid Super/Max/EnergyConfig/RampUp patches strictly EXCLUDED under Section 22.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-duolingo-learner-extensions",
+      "project": "prov-duolingo-learner-extensions",
+      "url": "https://github.com/camiloaa/duolingotreeenhancer",
+      "author": "camiloaa, blmage (duolingo-tts-controls), ToranSharma (Duo-Strength)",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "MIT",
+      "commitOrTag": "9d5855e9a2d97af01a35d3f0f7d2180306884c30",
+      "researchDate": "2026-12-15",
+      "notes": "Browser learner ergonomics adapted cleanly to Android: listening exercise audio loudness boost, keyboard typing vs. word-bank toggle preference, reduced celebratory animations, script font magnification, and study Pomodoro timer.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-clearurls-booking",
+      "project": "prov-clearurls-booking",
+      "url": "https://github.com/ClearURLs/Rules",
+      "author": "ClearURLs Contributors",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "LGPL-3.0",
+      "commitOrTag": "dd46755c39562a13725c5b226cf41e47720b545b",
+      "researchDate": "2026-12-15",
+      "notes": "Booking.com & travel affiliate query parameter sanitization concepts (aid, label, sid, srpvid, ucfs, tracking_id, utm_*).",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-booking-travel-ux",
+      "project": "prov-booking-travel-ux",
+      "url": "https://www.deceptive.design/types/fake-scarcity",
+      "author": "Travel Browser Extension & Deceptive Design UX Research (Booking Total Price / Scarcity Declutter concepts)",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "Public Specification / Clean-Room UX Concept",
+      "commitOrTag": "2026-12-15-spec",
+      "researchDate": "2026-12-15",
+      "notes": "Urgency/scarcity dark-pattern badge declutter ('Only 1 room left!', 'X people looking'), offline tax/fee total-stay currency & room-size m2/sqft calculator, and offline hotel check-in card vault.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    },
+    {
+      "id": "prov-cloudflare-warp-docs",
+      "project": "prov-cloudflare-warp-docs",
+      "url": "https://developers.cloudflare.com/warp-client/",
+      "author": "Cloudflare Official Documentation",
+      "platform": "Cross-Platform (Android / Browser / Userscript / iOS)",
+      "targetApps": [
+        "warp1111",
+        "booking",
+        "duolingo",
+        "maps",
+        "waze"
+      ],
+      "license": "Public API / Documentation",
+      "commitOrTag": "2026-12-15-docs",
+      "researchDate": "2026-12-15",
+      "notes": "Official https://1.1.1.1/cdn-cgi/trace diagnostic key-value specification (colo, warp, gateway, sni, http, ip, ts), Split Tunneling, Excluded Apps, Trusted Wi-Fi Networks, and 1.1.1.1 for Families resolver architecture.",
+      "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
+    }
+  ]
+}

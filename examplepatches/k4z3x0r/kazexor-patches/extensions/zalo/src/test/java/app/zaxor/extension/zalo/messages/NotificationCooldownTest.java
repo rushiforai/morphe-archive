@@ -54,4 +54,16 @@ public class NotificationCooldownTest {
         assertEquals("", NotificationCooldown.buildKey(0, "", ""));
         assertEquals("", NotificationCooldown.buildKey(0, null, "   "));
     }
+
+    @Test
+    public void suppressesRepeatedIdenticalContentWithinWindowButAllowsNewMessages() {
+        String key = "id:777";
+        String sig1 = "Group A\u0000Old already-read message";
+        String sig2 = "Group A\u0000Brand new message";
+        assertFalse(NotificationCooldown.shouldSuppressDuplicateContent(key, sig1, 10_000L, 180_000L));
+        // Repeated identical content 90s later -> suppress alert
+        assertTrue(NotificationCooldown.shouldSuppressDuplicateContent(key, sig1, 100_000L, 180_000L));
+        // New message with different content -> never suppressed
+        assertFalse(NotificationCooldown.shouldSuppressDuplicateContent(key, sig2, 105_000L, 180_000L));
+    }
 }

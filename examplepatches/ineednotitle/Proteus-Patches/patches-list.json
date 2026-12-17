@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.3.0",
+  "version": "2.5.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -24,6 +24,32 @@
                 "X86_64": 52547203,
                 "X86": 52547203
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "AMOLED dark theme",
+      "description": "Pure-black AMOLED theme for Spotify: dark surfaces, the player bar and the bottom navigation render as #000000 instead of dark gray. Only compiled resources are rewritten; surfaces the app draws from code colors stay dark gray.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -603,7 +629,7 @@
     },
     {
       "name": "Block Firefox telemetry",
-      "description": "IronFox-style hardening: never initializes Glean telemetry, Nimbus experiments, Sentry crash reporting, or Adjust attribution at startup; kills Mozilla-side server traffic during browsing (Firefox Suggest/Merino, sponsored shortcuts/Contile, Pocket feed + sponsored stories, search suggestion streaming incl. private tabs, studies previews); and makes the telemetry toggles in Settings read OFF. Browsing, Sync and add-ons keep working; local-only suggestions untouched.",
+      "description": "IronFox-style hardening: Glean, Nimbus, Sentry and Adjust never start; Mozilla-side suggestion, sponsored and study traffic is cut while browsing; and the telemetry toggles read OFF. Browsing, Sync and add-ons keep working; local-only suggestions stay untouched.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -622,6 +648,16 @@
                 "ARMEABI_V7A": 2016191575,
                 "X86_64": 2016191575,
                 "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1031,6 +1067,32 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block popup ads",
+      "description": "Blocks fullscreen promotions (\"Pendragon\" messages) shown when opening the app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1607,6 +1669,57 @@
       ]
     },
     {
+      "name": "Change package name",
+      "description": "Changes the package name and app name so the patched app can be installed alongside the original Spotify app.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "spotifyPackageName",
+          "title": "Package name",
+          "description": "The package name of the patched app. It must differ from the original one.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.spotify.music.morphe",
+          "values": {
+            "Default": "com.spotify.music.morphe"
+          }
+        },
+        {
+          "key": "spotifyAppName",
+          "title": "App name",
+          "description": "The name shown in the launcher.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Spotify Morphe",
+          "values": {
+            "Default": "Spotify Morphe"
+          }
+        }
+      ]
+    },
+    {
       "name": "Clean New Tab",
       "description": "Removes sponsored wallpapers, news feed and promo cards.",
       "default": false,
@@ -2081,6 +2194,83 @@
       ]
     },
     {
+      "name": "DNS filter",
+      "description": "Routes every lookup through a family-safe DNS-over-HTTPS resolver and pins the Secure DNS setting.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "firefoxDohUrl",
+          "title": "DNS-over-HTTPS resolver",
+          "description": "The https address of the DNS-over-HTTPS resolver the browser must use.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "https://doh.cleanbrowsing.org/doh/family-filter/",
+          "values": {
+            "CleanBrowsing Family": "https://doh.cleanbrowsing.org/doh/family-filter/",
+            "CleanBrowsing Adult": "https://doh.cleanbrowsing.org/doh/adult-filter/",
+            "Cloudflare for Families": "https://family.cloudflare-dns.com/dns-query",
+            "AdGuard Family": "https://family.adguard-dns.com/dns-query"
+          }
+        },
+        {
+          "key": "firefoxCustomDohUrl",
+          "title": "Custom DNS-over-HTTPS resolver",
+          "description": "Optional. Your own https address, for example a NextDNS address (https://dns.nextdns.io/<id>). When filled in it replaces the resolver chosen above; leave it empty to use that one.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "firefoxDohMode",
+          "title": "Mode",
+          "description": "Strict never uses the normal DNS, so nothing loads while the resolver is unreachable. Fallback is easier to get around.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "strict",
+          "values": {
+            "Strict (no browsing when the resolver is down)": "strict",
+            "Fallback (use the normal DNS when the resolver is down)": "fallback"
+          }
+        }
+      ]
+    },
+    {
       "name": "Dark mode",
       "description": "Force dark mode for Amazon Shopping.",
       "default": true,
@@ -2201,6 +2391,32 @@
           }
         }
       ]
+    },
+    {
+      "name": "Diagnose Spotify client",
+      "description": "Logs signing-certificate queries and integrity-request outcomes without changing them. Does not log authentication tokens or account data. Experimental diagnostic, not a playback fix.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Diagnostic crash log",
@@ -2472,6 +2688,32 @@
                 "ARM64_V8A": 384510827,
                 "ARMEABI_V7A": 384510838
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ad breaks",
+      "description": "Disables the ad slots that play ads between songs. Experimental.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -3065,6 +3307,47 @@
       "options": []
     },
     {
+      "name": "Disable telemetry",
+      "description": "Stops Glean telemetry, usage pings, Adjust attribution, crash uploads and experiment downloads before anything leaves the device.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable video autoplay",
       "description": "Prevents videos from autoplaying in Amazon's in-app WebView pages.",
       "default": true,
@@ -3387,6 +3670,47 @@
       "options": []
     },
     {
+      "name": "Enable about:config",
+      "description": "Unblocks the about:config configuration page in release builds.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable media downloads",
       "description": "Enables the pin-level image download eligibility flag. Use the separate experimental video download patch for supported video Pins.",
       "default": true,
@@ -3644,6 +3968,32 @@
       "options": []
     },
     {
+      "name": "Fix third party launchers widgets",
+      "description": "Allows the Spotify widgets to be added to third party launchers.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Force TV (leanback) UI",
       "description": "Makes MUBI believe the device is a television, so Android TV boxes that misreport their form factor open the leanback UI. Do not enable on phones.",
       "default": false,
@@ -3861,6 +4211,41 @@
       "options": []
     },
     {
+      "name": "GmsCore support (MicroG RE)",
+      "description": "Routes Google Play Services through microG RE so Google sign-in and push work on a re-signed install. Applies the shared GmsCore, signature and install-source patches. Does not bypass Play Integrity. Requires microG RE (or another GmsCore) on the device.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#D97757",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.261023.20",
+              "versionCodes": {
+                "ARM64_V8A": 26102320,
+                "ARMEABI_V7A": 26102320,
+                "X86_64": 26102320,
+                "X86": 26102320
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "GmsCore support (MicroG)",
       "description": "Routes Google Play Services calls through MicroG instead of real GPS.\n\nWorks for: Google apps (YouTube, Maps, News, Photos) and third-party apps using classic Google Sign-In (Android 13 and below).\n\nDoes not work for: Android 14+ Credential Manager sign-in (most modern third-party apps), Play Integrity / SafetyNet checks, or apps with custom auth.\n\nRequires MicroG RE installed. Apply with Original app certificate patch.",
       "default": false,
@@ -3930,6 +4315,32 @@
                 "ARM64_V8A": 384510827,
                 "ARMEABI_V7A": 384510838
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Premium tab",
+      "description": "Removes the \"Premium\" tab from the bottom navigation bar.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -4108,6 +4519,60 @@
       "options": []
     },
     {
+      "name": "Hide ad sections",
+      "description": "Removes brand ad sections from the home and search page.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide ad views",
+      "description": "Hides ad banners, ad labels, ad overlay controls, the ad player and the audio and embedded ad layouts of the now playing view.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide ads",
       "description": "Removes ads from the Instagram feed and stories.",
       "default": true,
@@ -4160,6 +4625,32 @@
                 "ARM64_V8A": 384510827,
                 "ARMEABI_V7A": 384510838
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide context menu upsells",
+      "description": "Removes \"Premium\" entries from the context menus of songs, albums and playlists.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -4475,6 +4966,73 @@
       "options": []
     },
     {
+      "name": "Hide playlist ads",
+      "description": "Removes ads embedded into playlists.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide promotional prompts",
+      "description": "Removes the default-browser, rating and in-app promotion prompts.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide read posts",
       "description": "Hides posts Reddit has marked as read/visited in feeds and listings. Client-side only; off by default.",
       "default": false,
@@ -4556,6 +5114,47 @@
               "versionCodes": {
                 "ARM64_V8A": 384510827,
                 "ARMEABI_V7A": 384510838
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide sponsored content",
+      "description": "Removes sponsored shortcuts, stories and sponsored address-bar suggestions.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4714,6 +5313,32 @@
       "options": []
     },
     {
+      "name": "Hide video ads",
+      "description": "Disables the video ad plugin of the now playing view.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hindustan Times: Block analytics & tracking SDKs",
       "description": "Blocks Hindustan Times' analytics & tracking SDKs (Firebase Analytics,\nAppsFlyer, Adjust, WebEngage, CleverTap and similar) using the same universal\nheuristic as 'Block analytics & tracking SDKs'.\n\nApplies to com.ht.news only. Heuristic; obfuscated or reflection-based\nreporting is not covered. Unverified on device.",
       "default": false,
@@ -4799,7 +5424,7 @@
     },
     {
       "name": "Improve startup performance",
-      "description": "Skips two launch-time routines whose only job is metrics/experiments upkeep: the 4k-line startup-metrics coroutine (pure telemetry writes, ~64 metric writes per launch) and the forced Nimbus experiment fetch right after first render. Less launch I/O = faster, smoother open/close. Browser features unchanged.",
+      "description": "Removes two cold-start chores that only feed metrics and experiments: the startup-metrics coroutine and the forced Nimbus fetch after first paint. Launch does less work; browser features are unchanged.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4818,6 +5443,16 @@
                 "ARMEABI_V7A": 2016191575,
                 "X86_64": 2016191575,
                 "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4849,6 +5484,47 @@
                 "ARMEABI_V7A": 10724,
                 "X86_64": 10724,
                 "X86": 10724
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep background tabs loaded",
+      "description": "Experimental: holds background tab processes at background priority so they reload less often, at the cost of extra memory.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5240,6 +5916,32 @@
             },
             {
               "version": "5.8.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mute audio ads",
+      "description": "Mutes the music stream while an audio ad plays and restores the volume afterwards. Enabling \"Device broadcast status\" in the Spotify settings improves the ad detection.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -6080,6 +6782,37 @@
       "options": []
     },
     {
+      "name": "Reels flirty comment picker",
+      "description": "Adds a quick-picker button in the Reels comment section with multiple flirty comment options tailored to the current reel.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E1306C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "439.0.0.37.89",
+              "versionCodes": {
+                "ARM64_V8A": 384510827,
+                "ARMEABI_V7A": 384510838
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Reels playback speed menu",
       "description": "Adds Instagram's playback-speed menu to the Reels overflow menu. The speed can be changed at runtime from the Proteus settings button.",
       "default": true,
@@ -6790,6 +7523,32 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 31,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sanitize sharing links",
+      "description": "Removes the tracking parameters (si, utm_source) from shared and copied links.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -7849,7 +8608,7 @@
     },
     {
       "name": "Unlock Ultimate",
-      "description": "Unlocks all Malwarebytes Ultimate features via enum singleton and feature gate patches.",
+      "description": "Opens Malwarebytes' in-app paywall gates (feature gates, plan and license enums, entitlement checks) so the Ultimate/Total rows unlock in the UI. Features that require a provisioned Malwarebytes account (identity-theft monitoring, VPN tunnel, Circle Safety) also depend on the service backend and cannot be granted client-side.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -8056,6 +8815,47 @@
                 "ARMEABI_V7A": 2006247667,
                 "X86_64": 2006247667,
                 "X86": 2006247667
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock secret settings",
+      "description": "Reveals the hidden debug menu and the developer screens it gates.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
               },
               "isExperimental": false,
               "minSdk": null,

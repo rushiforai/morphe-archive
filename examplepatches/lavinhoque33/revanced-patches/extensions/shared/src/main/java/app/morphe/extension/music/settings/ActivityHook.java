@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-25
  *
  * ------------------------------------------------------------------------
@@ -44,23 +45,22 @@ package app.morphe.extension.music.settings;
 
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
 import android.preference.PreferenceFragment;
-import android.view.View;
-import android.widget.Toolbar;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 
 import app.morphe.extension.music.patches.utils.MusicLightTheme;
 import app.morphe.extension.music.settings.preference.ReVancedPreferenceFragment;
 import app.morphe.extension.music.settings.preference.YouTubeMusicPreferenceFragment;
-import app.morphe.extension.music.settings.search.YouTubeMusicSearchViewController;
 import app.morphe.extension.shared.settings.BaseActivityHook;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
@@ -71,7 +71,7 @@ import app.morphe.extension.shared.utils.Utils;
  * @noinspection ALL
  */
 public class ActivityHook {
-    private static final String REVANCED_SETTINGS_INTENT = "revanced_settings_intent";
+    private static final String RVX_SETTINGS_INSTANCE = "rvx.music.settings.instance";
     private static final boolean USE_BOLD_ICONS = Settings.SETTINGS_INITIALIZED.get();
 
     static {
@@ -80,21 +80,25 @@ public class ActivityHook {
 
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
 
-    @SuppressLint("StaticFieldLeak")
-    public static YouTubeMusicSearchViewController searchViewController;
-
     public static Activity getActivity() {
         return activityRef.get();
     }
 
-    public static boolean isSearchableSettingsIntent(String dataString) {
-        return REVANCED_SETTINGS_INTENT.equals(dataString);
+    /** Separates the RVX host from the stock Google Play Services resolution activity. */
+    public static boolean isRvxSettingsActivity(Activity activity) {
+        Intent intent = activity.getIntent();
+        return intent != null && BaseActivityHook.REVANCED_SETTINGS_INTENT.equals(intent.getDataString());
+    }
+
+    public static void saveSettingsInstance(Activity activity, Bundle state) {
+        if (isRvxSettingsActivity(activity)) {
+            state.putBoolean(RVX_SETTINGS_INSTANCE, true);
+        }
     }
 
     public static boolean handleFinish(Activity activity) {
-        return (searchViewController != null && YouTubeMusicSearchViewController.handleFinish(searchViewController))
-                || AbstractPreferenceFragment
-                .showRestartDialogIfNeeded(activity);
+        return isRvxSettingsActivity(activity) && (BaseActivityHook.handleSettingsSearchBack(activity)
+                || AbstractPreferenceFragment.showRestartDialogIfNeeded(activity));
     }
 
     /**
@@ -119,31 +123,28 @@ public class ActivityHook {
         }
     }
 
-    /**
-     * Injection point.
-     *
-     * @param baseActivity Activity containing intent data.
-     *                     It should be finished immediately after obtaining the dataString.
-     * @return Whether or not dataString is included.
-     */
-    public static boolean initialize(@NonNull Activity baseActivity) {
+    /** Returns true when the RVX host or an RVX preference action has handled this launch. */
+    public static boolean initialize(@NonNull Activity baseActivity, @Nullable Bundle savedInstanceState) {
         try {
-            final Intent baseActivityIntent = baseActivity.getIntent();
-            if (baseActivityIntent == null) return false;
-
-            String dataString = baseActivityIntent.getDataString();
-            if (isSearchableSettingsIntent(dataString)) {
+            if (isRvxSettingsActivity(baseActivity)) {
                 BaseActivityHook.initialize(new SearchableSettingsActivityHook(), baseActivity);
                 return true;
             }
 
-            // If we do not finish the activity immediately, the YT Music logo will remain on the screen.
+            Intent baseActivityIntent = baseActivity.getIntent();
+            if (savedInstanceState != null && savedInstanceState.getBoolean(RVX_SETTINGS_INSTANCE)) {
+                Intent restoredIntent = baseActivityIntent == null ? new Intent() : new Intent(baseActivityIntent);
+                restoredIntent.setData(Uri.parse(BaseActivityHook.REVANCED_SETTINGS_INTENT));
+                baseActivity.setIntent(restoredIntent);
+                BaseActivityHook.initialize(new SearchableSettingsActivityHook(), baseActivity);
+                return true;
+            }
+
+            String dataString = baseActivityIntent == null ? null : baseActivityIntent.getDataString();
+            if (dataString == null || !Settings.includeWithIntent(dataString)) return false;
+
+            // Legacy action intents use this activity only to forward their request.
             baseActivity.finish();
-
-            if (dataString == null || dataString.isEmpty()) return false;
-
-            // Checks whether dataString contains settings that use Intent.
-            if (!Settings.includeWithIntent(dataString)) return false;
 
             // Save intent data in settings activity.
             Activity mActivity = activityRef.get();
@@ -169,6 +170,10 @@ public class ActivityHook {
         protected void customizeActivityTheme(Activity activity) {
             activity.setTheme(ResourceUtils.getStyleIdentifier("Theme.ReVanced.YouTubeMusic.Settings"));
             activity.getWindow().getDecorView().setBackgroundColor(getSettingsBackgroundColor());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                // The stock resolution activity is translucent; RVX is an opaque settings screen.
+                activity.setTranslucent(false);
+            }
         }
 
         @Override
@@ -184,26 +189,6 @@ public class ActivityHook {
         @Override
         protected Drawable getNavigationIcon() {
             return BaseThemeUtils.getBackButtonDrawable();
-        }
-
-        @Override
-        protected View.OnClickListener getNavigationClickListener(Activity activity) {
-            return view -> {
-                if (searchViewController != null && searchViewController.isSearchActive()) {
-                    searchViewController.closeSearch();
-                } else {
-                    BaseActivityHook.closeSettings(activity);
-                }
-            };
-        }
-
-        @Override
-        protected void onPostToolbarSetup(Activity activity, Toolbar toolbar, PreferenceFragment fragment) {
-            // native Library owns downloaded music; this activity hosts settings only.
-            if (fragment instanceof YouTubeMusicPreferenceFragment preferenceFragment) {
-                searchViewController = YouTubeMusicSearchViewController.addSearchViewComponents(
-                        activity, toolbar, preferenceFragment);
-            }
         }
 
         @Override

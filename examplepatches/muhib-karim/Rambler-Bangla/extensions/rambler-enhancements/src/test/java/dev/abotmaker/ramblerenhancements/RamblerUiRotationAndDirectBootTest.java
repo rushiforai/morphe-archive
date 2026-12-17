@@ -153,7 +153,8 @@ public final class RamblerUiRotationAndDirectBootTest {
         String hubText = collectAllText(hub.findViewById(android.R.id.content));
         assertTrue(hubText.contains("Rambler Bangla (engine & modes)"));
         assertTrue(hubText.contains("Live Dictation Playground"));
-        assertTrue(hubText.contains("Waveform animation (Hex)"));
+        assertTrue(hubText.contains("Voice animations"));
+        assertFalse(hubText.contains("(Hex)"));
         assertTrue(hubText.contains("Voice Toolbar"));
         assertTrue(hubText.contains("Dictation & reliability"));
 

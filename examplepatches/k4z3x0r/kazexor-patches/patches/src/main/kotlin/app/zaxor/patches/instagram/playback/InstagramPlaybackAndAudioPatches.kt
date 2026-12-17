@@ -128,8 +128,8 @@ val instagramDoomscrollCurfewPatch = bytecodePatch(
 @Suppress("unused")
 val instagramCaptionHashtagVaultPatch = bytecodePatch(
     name = "Instagram Offline Caption & Hashtag Vault",
-    description = "Adds an offline KazeXor vault inside the X0R Hub to store and copy reusable captions and hashtag sets.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)

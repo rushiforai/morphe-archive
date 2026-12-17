@@ -1,0 +1,205 @@
+{
+  "base": "9f0d6ef177066f8b7a303263256c624d3f4d626a",
+  "cli": "2.7.0-dev.5",
+  "localBundleSha256": "bd28913264c870656c51fa0404e5d9f1ea393199ad1a4074f1b887e1015987a6",
+  "apps": [
+    {
+      "slug": "booking",
+      "version": "71.8",
+      "catalog": 19,
+      "mode": "standard",
+      "applied": 14,
+      "failed": 0,
+      "stockSha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "ec08e8495a5deee7ddc14224d643583f8fb1256c98353895bf9b933d57eb5452"
+    },
+    {
+      "slug": "duolingo",
+      "version": "6.108.3",
+      "catalog": 12,
+      "mode": "standard",
+      "applied": 10,
+      "failed": 0,
+      "stockSha256": "2bffd094fdbcfaa8e0f1878190dd237b2d2c9d581384f3d80956b7a3513e2e2f",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "cec7f0978131cc5bc81eff1871d16e1880cd021e2ca7d8ab09f5f05a33a18c2a"
+    },
+    {
+      "slug": "facebook",
+      "version": "590.1.0.55.111",
+      "catalog": 10,
+      "mode": "standard",
+      "applied": 7,
+      "failed": 0,
+      "stockSha256": "18739b87227485ff304bd488e54cbacd430625995182cd61ae444560c143b208",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "b6016b68f55294ce93c89e70efa8c1a3a521ff0d2d069471e8fbabad03db456f"
+    },
+    {
+      "slug": "fblite",
+      "version": "542.0.0.7.103",
+      "catalog": 50,
+      "mode": "standard",
+      "applied": 45,
+      "failed": 0,
+      "stockSha256": "ba68aa25f2b36c6ebce33ee78c4797a63f7fe3bc5650304b95c7ad43bff4fa96",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "c1282ba3e3faa635d40dd503285e28d6e548587345b7b2756e0924ed7f2277e4"
+    },
+    {
+      "slug": "instagram",
+      "version": "459.0.0.47.68",
+      "catalog": 250,
+      "mode": "standard",
+      "applied": 244,
+      "failed": 0,
+      "stockSha256": "d12d15e633ce9d76ccf903eec5f950e99404c2ca28d62d8ac2c99b89e58c79d3",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "67c4e4d19190e3c6373e3869ce78f9d9100cc511cdc22db4e0fabd9eba1cb2b3"
+    },
+    {
+      "slug": "locket",
+      "version": "2.5.1",
+      "catalog": 108,
+      "mode": "clone",
+      "applied": 107,
+      "failed": 0,
+      "stockSha256": "629722200af00a0bb5a86c0769e7971cc984a96e0e74db35bb400a5c9b8eb035",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "f85cdc732d975f8fb8e7d1686a75f5265f3ed9784079ecfe5f5a7b69bf9a398e"
+    },
+    {
+      "slug": "maps",
+      "version": "26.49.00.1032234246",
+      "catalog": 50,
+      "mode": "standard",
+      "applied": 45,
+      "failed": 0,
+      "stockSha256": "6a1d9904b7bf92ba5007d04549bf65198bd19a16a937389d8a2de5d51f734527",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "411bae2f3cf38b1dda5dfd3d6d0565995d3714b1d28ac79a9e0728091f8e6c43"
+    },
+    {
+      "slug": "messenger",
+      "version": "590.0.0.61.199",
+      "catalog": 200,
+      "mode": "standard",
+      "applied": 194,
+      "failed": 0,
+      "stockSha256": "332b80b0de078f2cf3b500568a32f72cfccfd027da6b457ca31320debaa7ad1e",
+      "bundleSha256": "bd28913264c870656c51fa0404e5d9f1ea393199ad1a4074f1b887e1015987a6",
+      "outputSha256": "1bce60aa0232770120a401c0186f8b28d4d147d349f4f109ecec9c40c8c03f06"
+    },
+    {
+      "slug": "netflix",
+      "version": "9.95.0 build 3 74836",
+      "catalog": 50,
+      "mode": "standard",
+      "applied": 47,
+      "failed": 0,
+      "stockSha256": "d81a052df2e7451a1fb7d6bc59aa491cc4da72d48c4e43260bb522216ebbdcd2",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "e32100553e8d310756bd153b6c95452a0c3fe90acbd704428ae11784dd582678"
+    },
+    {
+      "slug": "photos",
+      "version": "8.4.0.1038368332",
+      "catalog": 35,
+      "mode": "standard",
+      "applied": 32,
+      "failed": 0,
+      "stockSha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "4daeab2e83b338306a35da5fcee7f83a18fdf726d3ca422493126f5c9aee0506"
+    },
+    {
+      "slug": "reddit",
+      "version": "2026.50.0",
+      "catalog": 18,
+      "mode": "standard",
+      "applied": 16,
+      "failed": 0,
+      "stockSha256": "862256ef1e56d1929fde38c86285f00ec9edcc256a0a76c3a936af0deca36aac",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "f01cd26a26a8fdac2a3c85ffe788b657dce40d602442224f79816425df4f1dc9"
+    },
+    {
+      "slug": "soundcloud",
+      "version": "2026.12.04-release",
+      "catalog": 13,
+      "mode": "standard",
+      "applied": 11,
+      "failed": 0,
+      "stockSha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "f00ab27bf888e9df719a608655d5410fa9d9b8932c081dbec2e124b7bf83348a"
+    },
+    {
+      "slug": "spotify",
+      "version": "9.2.8.2987",
+      "catalog": 49,
+      "mode": "standard",
+      "applied": 46,
+      "failed": 0,
+      "stockSha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "e1c1877bfa45e9c376abd7191e8bfc41a8fc8170807f88f9b54a401fedea2456"
+    },
+    {
+      "slug": "threads",
+      "version": "459.0.0.50.69",
+      "catalog": 19,
+      "mode": "standard",
+      "applied": 15,
+      "failed": 0,
+      "stockSha256": "d1c09211960cda3289c0e36597488d7ae806893d6651c4e2a37ff3984b260046",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "bb3ccc62458c8e7401d2a87b28517405cad4c8b2491342fd34749d0406c032c3"
+    },
+    {
+      "slug": "tinder",
+      "version": "17.47.0",
+      "catalog": 14,
+      "mode": "standard",
+      "applied": 12,
+      "failed": 0,
+      "stockSha256": "264b4d8503c8f6c3b02859362c888300451f9223f802b022b37e017adb2d5be0",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "a73b835fe28f2f8b16a23fd5ffa9adabc7826b46c02b670f9c22d6a3bf9c691f"
+    },
+    {
+      "slug": "warp1111",
+      "version": "6.38.12",
+      "catalog": 5,
+      "mode": "standard",
+      "applied": 3,
+      "failed": 0,
+      "stockSha256": "605a432c2bfb0d351920bd007ee4d97b4f72c386ddc0a4890dc6834ab87c3f92",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "5b37f5640d84caf59ebd2314bc30b1a6784489e73357bb517605fdb2bff1ee8c"
+    },
+    {
+      "slug": "waze",
+      "version": "5.30.0.0",
+      "catalog": 18,
+      "mode": "standard",
+      "applied": 16,
+      "failed": 0,
+      "stockSha256": "3036155ecbab6c8c2aac938ad1ca50b6328b08a1f729f999c049fc822b7bca44",
+      "bundleSha256": "d24b16052b9de99b166f6bd8e02a2c4244a955a95608d7acec2816c916c22966",
+      "outputSha256": "a12b6fbdeb0f04448e1e62c16be4221e9395c146c06331eb50f381facb585679"
+    },
+    {
+      "slug": "zalo",
+      "version": "26.12.01",
+      "catalog": 50,
+      "mode": "standard",
+      "applied": 45,
+      "failed": 0,
+      "stockSha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
+      "bundleSha256": "bd28913264c870656c51fa0404e5d9f1ea393199ad1a4074f1b887e1015987a6",
+      "outputSha256": "fac19f5f61081414ba330c467b20632fc3068b994247a3b33916b812936bc0f3"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# Google Photos — Feature Research & Patch Catalog
+
+- **Active Baseline:** `8.4.0.1038368332` (`versionCode=52841733`)
+- **Live Registered Patches:** `35` (source: `patches-list.json`)
+- **Patch Constants:** `patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosConstants.kt`
+- **Existing Project Docs Linked:** 22
+  - `docs/photos/BUG_TRACKER.md`
+  - `docs/photos/FEATURE_MATRIX.md`
+  - `docs/photos/NON_ROOT_COMPATIBILITY.md`
+  - `docs/photos/PATCH_CATALOG.md`
+  - `docs/photos/RESEARCH.md`
+  - `docs/photos/TASK_REGISTRY.json`
+  - `docs/photos/TEST_RESULTS.md`
+  - `docs/photos/THIRD_PARTY_NOTICES.md`
+  - `engineering/2026-12-10-issue66-photos-device-profile-spoof-checkpoint.md`
+  - `engineering/2026-12-10-photos-zero-bloat-4k-smoothness-checkpoint.md`
+  - `engineering/2026-12-11-photos-22-cleanroom-features-verified-checkpoint.md`
+  - `engineering/2026-12-11-photos-26-studios-device-verified-checkpoint.md`
+  - `engineering/2026-12-11-photos-curated-19-flagship-suite-checkpoint.md`
+  - `engineering/2026-12-11-photos-dual-clone-4k-plus-pixel10-ai-checkpoint.md`
+  - `engineering/2026-12-11-photos-single-app-hybrid-4k-plus-pixel10-ai-checkpoint.md`
+  - `engineering/2026-12-11-photos-universal-capture-geo-metadata-checkpoint.md`
+  - `engineering/2026-12-11-photos-wave24-sovereign-suite-checkpoint.md`
+  - `engineering/2026-12-12-photos-840-deep-structural-upgrade-checkpoint.md`
+  - `engineering/2026-12-12-photos-maps-issues-118-120-checkpoint.md`
+  - `engineering/2026-12-13-photos-30-features-roadmap.md`
+  - `engineering/2026-12-14-photos-830-wave25-41-patches-device-verified.md`
+  - `engineering/2026-12-14-photos-830-wave26-49-patches-device-verified.md`

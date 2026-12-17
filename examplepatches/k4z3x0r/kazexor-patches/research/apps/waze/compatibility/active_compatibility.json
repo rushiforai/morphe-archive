@@ -1,0 +1,47 @@
+{
+  "packageName": "com.waze",
+  "versionName": "5.30.0.0",
+  "versionCode": 1030761,
+  "sha256": "3036155ecbab6c8c2aac938ad1ca50b6328b08a1f729f999c049fc822b7bca44",
+  "totalPatchFiles": 3,
+  "totalReferencedClasses": 3,
+  "matchedReferencedClasses": 3,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/waze/shared/WazeConstants.kt",
+      "patchNames": [
+        "Waze"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/waze/shared/WazeHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/waze/WazePatches.kt",
+      "patchNames": [
+        "Waze Command Hub & Declutter Suite",
+        "Waze Privacy, Telemetry & Ad Shield",
+        "Waze Media, Browser & Power Tools",
+        "Waze OLED Display & Hardware Studio",
+        "Waze Side-by-Side Clone Package",
+        "Waze Custom App Label & Update Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

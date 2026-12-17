@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "patches": [
     {
       "name": "AntiSplash",
@@ -17,6 +17,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.11.2",
               "versionCodes": null,
@@ -38,7 +45,7 @@
     },
     {
       "name": "Clean",
-      "description": "Удаляет из APK лишнее: папку kotlin, библиотеки x86/x86_64, служебные файлы в корне (*.properties, *.proto, DebugProbesKt.bin, kotlin-tooling-metadata.json), переводы на все языки, кроме русского и английского, все ресурсы monetization_ads_* (файлы и записи) и компоненты SDK рекламы из манифеста. Включает патч Remove ads.",
+      "description": "Удаляет из APK лишнее: папку kotlin, папку assets/dexopt (baseline-профиль), библиотеки x86/x86_64 и неиспользуемые libtrhook2/libxhook, служебные файлы в корне (*.properties, *.proto, DebugProbesKt.bin, kotlin-tooling-metadata.json) и в META-INF (*.version, лицензии, метаданные сборки), переводы на все языки, кроме русского и английского, все ресурсы monetization_ads_* (файлы и записи) и компоненты SDK рекламы из манифеста. Включает патч Remove ads.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -51,6 +58,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.11.2",
               "versionCodes": null,
@@ -86,6 +100,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.11.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -119,6 +140,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.11.2",
               "versionCodes": null,
@@ -154,6 +182,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.11.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -187,6 +222,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.11.2",
               "versionCodes": null,
@@ -222,6 +264,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.11.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -256,6 +305,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.11.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -289,6 +345,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.11.2",
               "versionCodes": null,

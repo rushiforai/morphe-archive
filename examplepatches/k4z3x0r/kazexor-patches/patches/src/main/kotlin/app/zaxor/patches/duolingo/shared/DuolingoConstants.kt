@@ -34,7 +34,7 @@ internal object DuolingoConstants {
     val COMPATIBILITY = Compatibility(
         name = "Duolingo",
         packageName = PACKAGE_NAME,
-        description = "Duolingo with KazeXor 14-patch clean-room Aurora suite: Pangle Fullscreen Video Ad Blocker, Upsell Banner Declutter, OLED Pure Black, 120Hz, Focus Screen Awake, Biometric App Lock, and Aurora v6.0 Control Hub.",
+        description = "Duolingo with KazeXor 12-patch clean-room Aurora suite: Pangle & Multi-Network Ad Blocker, Ramp-Up Timer & Session-End Studio, Linear Non-Rive Progress Bar, League & Video Call Declutter, Static Icon & Screenshot Shield, OLED Pure Black, 120Hz, and Aurora v6.0 Control Hub.",
         appIconColor = 0x58CC02,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(
@@ -82,4 +82,23 @@ internal object DuolingoFeatureId {
     const val HIDE_FAMILY_PLAN_BANNERS = "dl_hide_family_plan_banners"
     const val CALM_PRACTICE_TIMER_GUARD = "dl_calm_practice_timer"
     const val NIGHT_STUDY_OLED_SYNC = "dl_night_study_oled_sync"
+    const val HIDE_SUPER_MAX_PROMOS = "dl_hide_super_max_promos"
+    const val SILENCE_POST_LESSON_ADS = "dl_silence_post_lesson_ads"
+    const val REDUCE_MASCOT_ANIMATIONS = "dl_reduce_mascot_animations"
+    const val UPDATE_WALL_SILENCER = "dl_update_wall_silencer"
+    const val LISTENING_CLARITY_BOOSTER = "dl_listening_clarity_booster"
+    const val UNLIMITED_RAMPUP_TIME = "dl_unlimited_rampup_time"
+    const val DISABLE_DYNAMIC_APP_ICON = "dl_disable_dynamic_icon"
+    const val ENABLE_DEBUG_MODE = "dl_enable_debug_mode"
+    const val BLOCK_LEAGUES_NOTIFICATIONS = "dl_block_leagues_notifications"
+    const val REMOVE_LEAGUES = "dl_remove_leagues"
+    const val CONSTANT_SPEED_LESSON_PROGRESS = "dl_constant_speed_progress"
+    const val LINEAR_LESSON_PROGRESS = "dl_linear_lesson_progress"
+    const val DISABLE_RIVE_PROGRESS_BAR = "dl_disable_rive_progress_bar"
+    const val INSTANT_LESSON_END_BUTTONS = "dl_instant_lesson_end_buttons"
+    const val SKIP_SESSION_END_SCREENS = "dl_skip_session_end_screens"
+    const val HIDE_VIDEO_CALL_QUESTS = "dl_hide_video_call_quests"
+    const val REMOVE_VIDEO_CALL_PATH_NODES = "dl_remove_video_call_path_nodes"
+    const val REMOVE_VIDEO_CALLS = "dl_remove_video_calls"
+    const val PREVENT_SCREENSHOT_DETECTION = "dl_prevent_screenshot_detection"
 }

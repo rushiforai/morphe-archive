@@ -45,7 +45,7 @@ val messengerMobileConfigLabPatch = bytecodePatch(
             if (StructuralFlagHookEngine.isFrameworkOrExtensionClass(type)) return@classDefForEach
             if (AccessFlags.INTERFACE.isSet(cls.accessFlags) || AccessFlags.ABSTRACT.isSet(cls.accessFlags)) return@classDefForEach
             val lower = type.lowercase()
-            // Match both un-obfuscated classes AND Redex-obfuscated LX/xxx; classes implementing MobileConfigUnsafeContext
+            // Match both unobfuscated classes and Redex-minified classes implementing MobileConfigUnsafeContext
             val isMobileConfig = metaConfigTokens.any { lower.contains(it) } ||
                 StructuralFlagHookEngine.matchesInterfaceOrSuper(cls, metaConfigTokens)
             if (!isMobileConfig) return@classDefForEach

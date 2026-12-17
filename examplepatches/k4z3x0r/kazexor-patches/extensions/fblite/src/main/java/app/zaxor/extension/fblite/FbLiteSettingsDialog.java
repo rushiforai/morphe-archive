@@ -502,7 +502,7 @@ public final class FbLiteSettingsDialog {
                 int cnt = countVisibleFeatures(sec, false);
                 if (cnt == 0) continue;
                 final int idx = i;
-                String secLabel = (vi ? sec.titleVi : sec.titleEn) + " (" + cnt + ")";
+                String secLabel = sec.title(vi) + " (" + cnt + ")";
                 addFilterChip(activity, p, chipRow, secLabel,
                         selectedFilter[0] == idx, sectionAccent(sec, p), () -> {
                             selectedFilter[0] = idx;
@@ -532,15 +532,13 @@ public final class FbLiteSettingsDialog {
                 for (FbLitePatchFeature feat : FbLitePatchFeature.values()) {
                     if (feat.section != section) continue;
                     if (!FbLiteSettings.isApplied(feat)) continue; // Zero Dead Hub Controls invariant
-                    if (feat == FbLitePatchFeature.SETTINGS_HUB) continue;
+                    if (feat == FbLitePatchFeature.SETTINGS_HUB || feat == FbLitePatchFeature.COLDSTART_DEV_LAB) continue;
                     if (selectedFilter[0] == FILTER_ACTIVE && !FbLiteSettings.isFeatureEnabled(feat)) continue;
 
-                    String title = vi ? feat.titleVi : feat.titleEn;
-                    String desc = vi ? feat.descVi : feat.descEn;
+                    String title = feat.title(vi);
+                    String desc = feat.description(vi);
                     if (!q.isEmpty()
-                            && !title.toLowerCase(Locale.ROOT).contains(q)
-                            && !desc.toLowerCase(Locale.ROOT).contains(q)
-                            && !feat.id.toLowerCase(Locale.ROOT).contains(q)) {
+                            && !app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(q, title + " " + desc, feat.titleEn + " " + feat.descEn, feat.titleVi + " " + feat.descVi, feat.id)) {
                         continue;
                     }
                     matched.add(feat);
@@ -570,7 +568,7 @@ public final class FbLiteSettingsDialog {
                 secHeader.addView(secIcon, new LinearLayout.LayoutParams(iconSize, iconSize));
 
                 TextView secTitle = new TextView(activity);
-                secTitle.setText(vi ? section.titleVi : section.titleEn);
+                secTitle.setText(section.title(vi));
                 secTitle.setTextColor(p.textPrimary);
                 secTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
                 secTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -595,8 +593,8 @@ public final class FbLiteSettingsDialog {
                         sectionCard.addView(div, divLp);
                     }
 
-                    String title = vi ? feat.titleVi : feat.titleEn;
-                    String desc = vi ? feat.descVi : feat.descEn;
+                    String title = feat.title(vi);
+                    String desc = feat.description(vi);
                     LinearLayout row = AuroraComponents.makeSwitchRow(
                             activity, p, title, desc, FbLiteSettings.isFeatureEnabled(feat),
                             (sw, checked) -> {
@@ -857,7 +855,7 @@ public final class FbLiteSettingsDialog {
     private static int countVisibleFeatures(FbLitePatchFeature.Section section, boolean activeOnly) {
         int count = 0;
         for (FbLitePatchFeature f : FbLitePatchFeature.values()) {
-            if (f == FbLitePatchFeature.SETTINGS_HUB) continue;
+            if (f == FbLitePatchFeature.SETTINGS_HUB || f == FbLitePatchFeature.COLDSTART_DEV_LAB) continue;
             if (!FbLiteSettings.isApplied(f)) continue;
             if (section != null && f.section != section) continue;
             if (activeOnly && !FbLiteSettings.isFeatureEnabled(f)) continue;

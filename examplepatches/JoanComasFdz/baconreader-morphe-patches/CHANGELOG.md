@@ -1,3 +1,24 @@
+## [1.12.1](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.0...v1.12.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* BaconReader and BaconReader Premium: make "Long press to download" turn off the galleries' long press, and a slow pinch no long press ([1271dab](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/1271dab88f4fe82653297c5877eba0d05a48d1cf))
+* BaconReader and BaconReader Premium: play Reddit's newer videos by their DASH playlist, in "Improve post media loading" ([041b0f3](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/041b0f3c5498393608721734811d29835f8661e1))
+* BaconReader and BaconReader Premium: send a Reddit video's DASH playlist to the player at once, as BaconReader does an HLS one ([2c0ab0b](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/2c0ab0b36af6d58ffcd83cfc20382602f7ef6328))
+
+## [1.12.1-dev.2](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.1-dev.1...v1.12.1-dev.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* BaconReader and BaconReader Premium: play Reddit's newer videos by their DASH playlist, in "Improve post media loading" ([041b0f3](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/041b0f3c5498393608721734811d29835f8661e1))
+* BaconReader and BaconReader Premium: send a Reddit video's DASH playlist to the player at once, as BaconReader does an HLS one ([2c0ab0b](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/2c0ab0b36af6d58ffcd83cfc20382602f7ef6328))
+
+## [1.12.1-dev.1](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.0...v1.12.1-dev.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* BaconReader and BaconReader Premium: make "Long press to download" turn off the galleries' long press, and a slow pinch no long press ([1271dab](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/1271dab88f4fe82653297c5877eba0d05a48d1cf))
+
 ## [1.12.0](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-15)
 
 ### 🐛 Bug Fixes

@@ -179,7 +179,7 @@ def fetch(url: str, dest: pathlib.Path) -> pathlib.Path:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_suffix(dest.suffix + ".part")
-    req = urllib.request.Request(url, headers={"User-Agent": "RamblerBangla/40.17.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "RamblerBangla/40.18.0"})
     try:
         with urllib.request.urlopen(req, timeout=120) as r, open(part, "wb") as f:
             while chunk := r.read(262144):

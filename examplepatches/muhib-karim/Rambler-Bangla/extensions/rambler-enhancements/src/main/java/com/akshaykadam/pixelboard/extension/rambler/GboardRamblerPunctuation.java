@@ -686,8 +686,8 @@ public final class GboardRamblerPunctuation {
             if (snapshot != null || inFailureCooldown()) return;
             loading = true;
             try {
-                byte[] raw = GboardRamblerPayloadCodec.gunzipAll(
-                        GboardRamblerPunctuationData.modelGzipBase64Chunks(), 90000);
+                byte[] raw = GboardRamblerPayloadCodec.gunzipAssetAll(
+                        GboardRamblerPunctuationData.assetName(), 136_000);
                 if (raw.length < 64 || raw[0] != 'R' || raw[1] != 'B' || raw[2] != 'P' || raw[3] != 'N') {
                     throw new IllegalStateException("Invalid RBPN header");
                 }

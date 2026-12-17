@@ -22,7 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val STRATEGY = "LX/0XzH;"
-private const val ENTRY = "LX/07Lc;"
+private const val ENTRY = "LX/07LE;"
 
 class AutoScrollLoadStrategyTest {
     @Test
@@ -100,7 +100,7 @@ class AutoScrollLoadStrategyTest {
         storeIntoEntry: Boolean = true,
     ) = MutableMethod(
         ImmutableMethod(
-            "LX/0hoB;", "invoke", listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
+            "LX/0bsY;", "invoke", listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
             "Ljava/lang/Object;",
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
             ImmutableMethodImplementation(

@@ -609,5 +609,5 @@ try {
         }
     }
 } finally {
-    foreach ($name in $touched) { [Environment]::SetEnvironmentVariable($name, $before[$name], 'Process') }
+    foreach ($name in $touched) { [Environment]::SetEnvironmentVariable($name, $(if ($null -eq $before[$name]) { [NullString]::Value } else { $before[$name] }), 'Process') }
 }

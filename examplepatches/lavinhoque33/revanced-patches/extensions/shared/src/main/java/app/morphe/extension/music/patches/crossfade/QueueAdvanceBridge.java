@@ -12,6 +12,7 @@ import android.media.session.PlaybackState;
 import android.os.Build;
 
 import app.morphe.extension.music.patches.crossfade.CrossfadeEngine.NextAvailability;
+import app.morphe.extension.music.patches.downloads.StreamShuffleBoundary;
 import app.morphe.extension.music.patches.utils.MusicMediaSession;
 
 /** Native MEDIA_NEXT capability, before notification presentation filters, never a gapless preload hint. */
@@ -51,6 +52,12 @@ public final class QueueAdvanceBridge {
     /** A publication for the preceding load is not a no-next proof for its replacement. */
     public static synchronized void invalidate() {
         playbackState = null;
+    }
+
+    /** A manual Next action can remain advertised after the automatic playlist queue has ended. */
+    public static NextAvailability automaticAvailability() {
+        NextAvailability scoped = StreamShuffleBoundary.automaticAvailability();
+        return scoped == NextAvailability.UNKNOWN ? availability() : scoped;
     }
 
     public static synchronized NextAvailability availability() {

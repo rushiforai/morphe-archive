@@ -1,0 +1,6 @@
+[bundle]
+name = "tekel-silen"
+author = "syrup"
+description = "Removes ads and popups from apps and makes them nicer to use"
+license = "GPL-3.0"
+format_version = 1

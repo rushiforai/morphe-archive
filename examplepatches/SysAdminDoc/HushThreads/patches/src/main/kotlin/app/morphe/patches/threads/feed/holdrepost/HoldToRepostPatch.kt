@@ -15,14 +15,17 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.feed.reaching
+import app.morphe.patches.threads.feed.writes
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.enableStatus
+import app.morphe.patches.threads.misc.extension.parameterRegisterNumber
 import app.morphe.patches.threads.misc.extension.requireLocals
 import app.morphe.patches.threads.misc.extension.requireStatusMethod
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
 import app.morphe.patches.threads.misc.extension.writeStub
 import app.morphe.patches.threads.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.threads.misc.settings.settingsPatch
+import app.morphe.util.ControlFlow
 import app.morphe.util.argumentRegister
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
@@ -31,8 +34,11 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -74,7 +80,8 @@ private const val BOOLEAN = "Ljava/lang/Boolean;"
  * Repost row ask first, and the read the factory makes of whether you've already reposted; and the
  * model's repost, the one static that takes the model alone and calls the post repository. Where
  * the menu would do more than repost, the extension calls the handler's tap instead, with the
- * arguments every layout's tap passes, and the menu opens.
+ * arguments every layout's tap passes, and the menu opens. Since 459 the tap also takes a repost
+ * snapshot, which it only logs its tap event from; the stub passes none, so the tap skips the event.
  *
  * Each part is found by the strings Threads logs and the shapes around them, has to be the only
  * one of its kind, or the patch refuses before anything changes.
@@ -120,7 +127,8 @@ val holdToRepostPatch = bytecodePatch(
 /**
  * What the hold and the extension's stubs use. [tap] and [hold] are the handler's. The factory is
  * built as [factory] with [factoryInit], given [factoryPostId], [factorySession] and [factoryModule]
- * from the handler's [handlerSession] and [handlerModule], and asked by [create] for a [model], which
+ * from the handler's [handlerSession] and [handlerModule], through the constructor's parameters
+ * where [factoryStores] says it keeps them, and asked by [create] for a [model], which
  * holds the post in [modelPost] and the ask-first flag in [modelAsksFirst] and reposts by [repost].
  * Whether you've reposted a post is [postData], then [repostData], then [viewer], then [viewerReposted].
  */
@@ -131,6 +139,7 @@ internal class HoldToRepostTargets(
     val handlerModule: FieldReference,
     val factory: String,
     val factoryInit: MethodReference,
+    val factoryStores: List<FieldReference?>,
     val create: MethodReference,
     val factoryPostId: FieldReference,
     val factorySession: FieldReference,
@@ -154,11 +163,16 @@ internal fun BytecodePatchContext.holdToRepostTargets(): HoldToRepostTargets {
     val tap = methodsLoading(REPOST_BUTTON_TAP)
         .singleOrPatchException("$PATCH: the repost button's handler, the method logging \"$REPOST_BUTTON_TAP\"")
     val tapTypes = tap.parameterTypes.map { it.toString() }
-    if (AccessFlags.STATIC.isSet(tap.accessFlags) || tap.returnType != "V" || tapTypes.size != 9 ||
-        !tapTypes[0].startsWith("L") || tapTypes[0] == STRING || tapTypes.subList(1, 6).any { it != STRING } ||
-        tapTypes.subList(6, 9).any { it != "Z" }
+    if (AccessFlags.STATIC.isSet(tap.accessFlags) || tap.returnType != "V" || tapTypes.size != 10 ||
+        listOf(0, 1).any { !tapTypes[it].startsWith("L") || tapTypes[it] == STRING } ||
+        tapTypes.subList(2, 7).any { it != STRING } || tapTypes.subList(7, 10).any { it != "Z" }
     ) {
-        throw PatchException("$PATCH: ${tap.descriptor()} isn't the tap's (kind, five Strings, three booleans) void method")
+        throw PatchException("$PATCH: ${tap.descriptor()} isn't the tap's (kind, repost snapshot, five Strings, three booleans) void method")
+    }
+    // The stubs open the menu with no snapshot: the tap only logs its event from one, and skips the
+    // event without it.
+    if (!tap.skipsWithoutSnapshot()) {
+        throw PatchException("$PATCH: ${tap.descriptor()} doesn't branch past its own work when it has no repost snapshot")
     }
     val handler = classDefBy(tap.definingClass)
     val holdTypes = listOf(tapTypes[0], STRING, STRING, STRING, "Z", "Z")
@@ -199,6 +213,23 @@ internal fun BytecodePatchContext.holdToRepostTargets(): HoldToRepostTargets {
     }
     val factoryModule = classDefBy(factory).instanceFields(moduleType)
         .singleOrPatchException("$PATCH: the analytics module $factory holds")
+    // Through 458 the menu set the three fields itself after a constructor taking nothing; 459's
+    // fields are final and its constructor takes them, so the stub has to hand them over there.
+    val factoryStores = constructorStores(factory, factoryInit)
+    val needed = listOf(factoryPostId, factorySession, factoryModule)
+    if (factoryInit.parameterTypes.isEmpty()) {
+        val finals = needed.filter { field ->
+            classDefBy(factory).fields.single { it.name == field.name && it.type == field.type }.accessFlags.let { AccessFlags.FINAL.isSet(it) }
+        }
+        if (finals.isNotEmpty()) {
+            throw PatchException("$PATCH: $factory's ${finals.joinToString { it.text() }} are final, and ${factoryInit.descriptor()} doesn't take them")
+        }
+    } else {
+        val missing = needed.filter { field -> factoryStores.count { it?.text() == field.text() } != 1 }
+        if (missing.isNotEmpty()) {
+            throw PatchException("$PATCH: ${factoryInit.descriptor()} doesn't take ${missing.joinToString { it.text() }} once each")
+        }
+    }
 
     val repost = classDefBy(model).methods.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
@@ -214,6 +245,7 @@ internal fun BytecodePatchContext.holdToRepostTargets(): HoldToRepostTargets {
         handlerModule = handlerModule,
         factory = factory,
         factoryInit = factoryInit,
+        factoryStores = factoryStores,
         create = create,
         factoryPostId = factoryPostId,
         factorySession = factorySession,
@@ -250,7 +282,8 @@ private fun BytecodePatchContext.moduleRead(tap: Method): Pair<FieldReference, S
 
 /**
  * The repost menu's factory: the class the menu's function builds, with its constructor call, whose
- * one no-argument method makes a [model].
+ * one no-argument method makes a [model]. The constructor is the first one called on the new object
+ * or a copy of it, and 459's sheet copies it into a range first.
  */
 private fun BytecodePatchContext.factoryOf(model: String): Triple<String, MethodReference, Method> =
     methodsLoading(REPOST_MENU_ROW).flatMap { sheet ->
@@ -259,18 +292,57 @@ private fun BytecodePatchContext.factoryOf(model: String): Triple<String, Method
             val type = code[at].getReference<TypeReference>()!!.type
             val create = classDefByOrNull(type)?.let { creatorOf(it, model) } ?: return@mapNotNull null
             val built = (code[at] as OneRegisterInstruction).registerA
-            val init = (at + 1 until code.size).firstOrNull { next ->
-                (code[next].opcode == Opcode.INVOKE_DIRECT || code[next].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
-                    code[next].argumentRegister(0) == built &&
-                    code[next].getReference<MethodReference>()?.name == "<init>"
-            }?.let { code[it].getReference<MethodReference>() } ?: return@mapNotNull null
-            if (init.parameterTypes.isNotEmpty()) {
-                throw PatchException("$PATCH: the repost menu builds $type with ${init.descriptor()}, which takes arguments")
-            }
+            val init = code.constructorOf(at, built) ?: return@mapNotNull null
             Triple(type, init, create)
         }
     }.distinctBy { (type, init, create) -> type + init.descriptor() + create.descriptor() }
         .singleOrPatchException("$PATCH: the factory the repost menu builds its model with")
+
+/**
+ * The constructor called on the object [at] makes in [built], read straight down from there: the
+ * first `<init>` handed that register or a copy of it still holding the object.
+ */
+private fun List<Instruction>.constructorOf(at: Int, built: Int): MethodReference? {
+    val holders = mutableSetOf(built)
+    for (next in at + 1 until size) {
+        val instruction = this[next]
+        val called = instruction.getReference<MethodReference>()
+        if ((instruction.opcode == Opcode.INVOKE_DIRECT || instruction.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+            called?.name == "<init>" && instruction.argumentRegister(0) in holders
+        ) {
+            return called
+        }
+        if (instruction.opcode in OBJECT_MOVES && (instruction as TwoRegisterInstruction).registerB in holders) {
+            holders += instruction.registerA
+        } else {
+            holders.removeAll { instruction.writes(it) }
+        }
+    }
+    return null
+}
+
+/**
+ * Where each of [init]'s parameters lands in [factory]: the field the constructor stores it in
+ * straight from the parameter's own register, or null for one it doesn't keep. Empty for a
+ * constructor that isn't the factory's own, as Redex leaves `Object`'s for a trivial one.
+ */
+private fun BytecodePatchContext.constructorStores(factory: String, init: MethodReference): List<FieldReference?> {
+    if (init.definingClass != factory) return emptyList()
+    val constructor = classDefBy(factory).methods.singleOrNull { it.same(init) }
+        ?: throw PatchException("$PATCH: ${init.descriptor()} isn't in $factory")
+    val code = constructor.code()
+    val self = constructor.implementation!!.registerCount - constructor.parameterTypes.sumOf { it.slots() } - 1
+    return init.parameterTypes.indices.map { parameter ->
+        val register = constructor.parameterRegisterNumber(parameter)
+        val stores = code.indices.filter { at ->
+            code[at].opcode in FIELD_STORES && (code[at] as TwoRegisterInstruction).let { it.registerA == register && it.registerB == self } &&
+                code[at].getReference<FieldReference>()?.definingClass == factory
+        }
+        val store = stores.singleOrNull() ?: return@map null
+        store.takeIf { constructor.reaching(it, setOf(register)).let { held -> held.fromEntry && held.writes.isEmpty() } }
+            ?.let { code[it].getReference<FieldReference>() }
+    }
+}
 
 /** The one instance method of [factory] taking nothing that makes a [model], or null. */
 private fun creatorOf(factory: ClassDef, model: String): Method? = factory.methods.filter { method ->
@@ -349,22 +421,58 @@ private fun List<Instruction>.noArgumentCall(at: Int, receiver: Int, owner: Stri
     return Call(call.opcode, method)
 }
 
-/** Writes the extension's stubs: the model built and read, its repost, and the handler's tap. */
-internal fun BytecodePatchContext.writeHoldToRepostStubs(targets: HoldToRepostTargets) {
-    val handler = targets.tap.definingClass
-    writeStub(HOLD_TO_REPOST, "repostMenuModel", 5, """
-        check-cast p0, $handler
+/**
+ * The repost menu's model, built the way the menu builds it: the handler's session and module and the
+ * post's id go to the factory, through its constructor where it takes them (459) or into its fields
+ * after a constructor taking nothing (through 458). Anything else the constructor takes is null, zero
+ * or false, as the fields the stub left alone were before 459.
+ */
+private fun repostMenuModelSmali(targets: HoldToRepostTargets): String {
+    val given = mapOf(
+        targets.factoryPostId.text() to "p1",
+        targets.factorySession.text() to "v0",
+        targets.factoryModule.text() to "v1",
+    )
+    val parameters = targets.factoryInit.parameterTypes.map { it.toString() }
+    val head = """
+        check-cast p0, ${targets.tap.definingClass}
         iget-object v0, p0, ${targets.handlerSession.text()}
         iget-object v1, p0, ${targets.handlerModule.text()}
         new-instance v2, ${targets.factory}
+    """
+    val build = if (parameters.isEmpty()) {
+        """
         invoke-direct { v2 }, ${targets.factoryInit.descriptor()}
         iput-object p1, v2, ${targets.factoryPostId.text()}
         iput-object v0, v2, ${targets.factorySession.text()}
         iput-object v1, v2, ${targets.factoryModule.text()}
+        """
+    } else {
+        var register = 3
+        val loads = parameters.mapIndexed { index, type ->
+            val at = register
+            register += type.slots()
+            val source = targets.factoryStores[index]?.let { given[it.text()] }
+            when {
+                source != null -> "move-object/from16 v$at, $source"
+                type == "J" || type == "D" -> "const-wide/16 v$at, 0x0"
+                else -> "const/16 v$at, 0x0"
+            }
+        }
+        loads.joinToString("\n") + "\ninvoke-direct/range { v2 .. v${register - 1} }, ${targets.factoryInit.descriptor()}\n"
+    }
+    return head + build + """
         invoke-virtual { v2 }, ${targets.create.descriptor()}
         move-result-object v0
         return-object v0
-    """)
+    """
+}
+
+/** Writes the extension's stubs: the model built and read, its repost, and the handler's tap. */
+internal fun BytecodePatchContext.writeHoldToRepostStubs(targets: HoldToRepostTargets) {
+    val handler = targets.tap.definingClass
+    writeStub(HOLD_TO_REPOST, "repostMenuModel", 3 + targets.factoryInit.parameterTypes.sumOf { it.slots() } + 2,
+        repostMenuModelSmali(targets))
     writeStub(HOLD_TO_REPOST, "post", 2, """
         check-cast p0, ${targets.model}
         iget-object v0, p0, ${targets.modelPost.text()}
@@ -396,24 +504,81 @@ internal fun BytecodePatchContext.writeHoldToRepostStubs(targets: HoldToRepostTa
         invoke-static { p0 }, ${targets.repost.descriptor()}
         return-void
     """)
-    // The tap's arguments as every layout passes them: kind, id, four nulls, and the two flags it
-    // opens the menu on, then the permalink flag the hold had.
-    writeStub(HOLD_TO_REPOST, "openMenu", 14, """
+    // The tap's arguments as every layout passes them: kind, no repost snapshot, id, four nulls, and
+    // the two flags it opens the menu on, then the permalink flag the hold had.
+    writeStub(HOLD_TO_REPOST, "openMenu", 15, """
         move-object v0, p0
         check-cast v0, $handler
         move-object v1, p1
         check-cast v1, ${targets.tap.parameterTypes[0]}
-        move-object v2, p2
-        const/4 v3, 0x0
+        const/4 v2, 0x0
+        move-object v3, p2
         const/4 v4, 0x0
         const/4 v5, 0x0
         const/4 v6, 0x0
-        const/4 v7, 0x1
+        const/4 v7, 0x0
         const/4 v8, 0x1
-        move v9, p3
-        invoke-virtual/range { v0 .. v9 }, ${targets.tap.descriptor()}
+        const/4 v9, 0x1
+        move v10, p3
+        invoke-virtual/range { v0 .. v10 }, ${targets.tap.descriptor()}
         return-void
     """)
+}
+
+/**
+ * Whether the tap, handed no repost snapshot, never touches it: from the entry, following only the
+ * null side of each test of the snapshot (or a copy of it), nothing reads it but those tests and
+ * the copies themselves.
+ */
+private fun Method.skipsWithoutSnapshot(): Boolean {
+    val flow = ControlFlow.of(this)
+    val code = flow.instructions
+    val start = 0 to setOf(parameterRegisterNumber(1))
+    val seen = mutableSetOf(start)
+    val pending = ArrayDeque(listOf(start))
+    while (pending.isNotEmpty()) {
+        val (at, holders) = pending.removeFirst()
+        val instruction = code[at]
+        val read = instruction.objectsRead() intersect holders
+        var next = flow.normal[at]
+        var after = holders.filterNot { instruction.writes(it) }.toSet()
+        when {
+            read.isEmpty() -> Unit
+            // A null passes any cast and stays null.
+            instruction.opcode == Opcode.CHECK_CAST -> after = holders
+            instruction.opcode in OBJECT_MOVES -> after = after + (instruction as OneRegisterInstruction).registerA
+            instruction.opcode == Opcode.IF_EQZ || instruction.opcode == Opcode.IF_NEZ -> {
+                val jump = next.singleOrNull { it != at + 1 } ?: return false
+                next = listOf(if (instruction.opcode == Opcode.IF_EQZ) jump else at + 1)
+            }
+            else -> return false
+        }
+        for (target in next) {
+            val state = target to after
+            if (seen.add(state)) pending += state
+        }
+    }
+    return true
+}
+
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+/**
+ * The registers this instruction reads, as far as object registers go: a two-register arithmetic
+ * op that also reads its destination never takes an object.
+ */
+private fun Instruction.objectsRead(): Set<Int> = when {
+    opcode == Opcode.CHECK_CAST -> setOf((this as OneRegisterInstruction).registerA)
+    else -> objectsReadByFormat()
+}
+
+private fun Instruction.objectsReadByFormat(): Set<Int> = when (this) {
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount).toSet()
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toSet()
+    is ThreeRegisterInstruction -> setOfNotNull(registerB, registerC, registerA.takeUnless { opcode.setsRegister() })
+    is TwoRegisterInstruction -> setOfNotNull(registerB, registerA.takeUnless { opcode.setsRegister() })
+    is OneRegisterInstruction -> setOfNotNull(registerA.takeUnless { opcode.setsRegister() })
+    else -> emptySet()
 }
 
 /** Methods outside the extension that load [value], each once. */
@@ -439,4 +604,13 @@ private fun Method.code(): List<Instruction> =
 
 private fun MethodReference.descriptor() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
+private fun MethodReference.same(other: MethodReference) = descriptor() == other.descriptor()
+
 private fun FieldReference.text() = "$definingClass->$name:$type"
+
+/** The registers a value of this type takes: two for a long or a double. */
+private fun CharSequence.slots(): Int = if (toString() == "J" || toString() == "D") 2 else 1
+
+private val FIELD_STORES = setOf(
+    Opcode.IPUT, Opcode.IPUT_WIDE, Opcode.IPUT_OBJECT, Opcode.IPUT_BOOLEAN, Opcode.IPUT_BYTE, Opcode.IPUT_CHAR, Opcode.IPUT_SHORT,
+)

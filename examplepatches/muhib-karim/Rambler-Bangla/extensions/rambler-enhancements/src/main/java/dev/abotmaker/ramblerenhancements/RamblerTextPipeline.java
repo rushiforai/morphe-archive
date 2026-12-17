@@ -58,9 +58,6 @@ public final class RamblerTextPipeline {
 
     private static final Pattern DOTTED_ABBREVIATION = Pattern.compile(
             "(?i)(?:^|[\\s(\\[\"'])(?:(?:[a-z]\\.){2,}|(?:mr|mrs|ms|dr|prof|jr|sr|st|vs|etc|fig|no)\\.)$");
-    private static final Pattern WHITESPACE_SPLIT = Pattern.compile("\\s+");
-    private static final Pattern TRIGGER_DELIM_SPLIT = Pattern.compile("[,\\r\\n;]+");
-    private static final Pattern LEADING_TRIGGER_SEP = Pattern.compile("[\\s,;:\\-\\u2014\\uFF0C]+$");
 
     private static final Object RULES_CACHE_LOCK = new Object();
     private static String cachedSendTriggersRaw;
@@ -517,7 +514,8 @@ public final class RamblerTextPipeline {
     private static Object findActiveInputMethodEntry(Object agenticExtension) {
         Class<?> ownerCls = agenticExtension.getClass();
         CachedField cached = imeEntryFieldCache;
-        if (cached != null && cached.ownerClass == ownerCls && cached.field != null) {
+        if (cached != null && cached.ownerClass == ownerCls) {
+            if (cached.field == null) return null;
             try { return cached.field.get(agenticExtension); } catch (Throwable ignored) { return null; }
         }
         Field foundField = null;
@@ -547,7 +545,9 @@ public final class RamblerTextPipeline {
                 } catch (Throwable ignored) {}
             }
         }
-        if (foundField != null) imeEntryFieldCache = new CachedField(ownerCls, foundField);
+        if (foundField != null) {
+            imeEntryFieldCache = new CachedField(ownerCls, foundField);
+        }
         return foundVal;
     }
 
@@ -1015,13 +1015,53 @@ public final class RamblerTextPipeline {
         return (action == EditorInfo.IME_ACTION_SEND || action == EditorInfo.IME_ACTION_SEARCH) ? action : 0;
     }
 
+    private static boolean isAsciiWhitespace(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == 0x0B;
+    }
+
+    private static boolean isTrailingTriggerSep(char c) {
+        return isAsciiWhitespace(c)
+                || c == ',' || c == ';' || c == ':' || c == '-' || c == '\u2014' || c == '\uFF0C';
+    }
+
     public static List<String> parseTriggerPhrases(String raw) {
-        if (raw == null || raw.trim().isEmpty()) return Collections.emptyList();
+        if (raw == null || raw.isEmpty()) return Collections.emptyList();
+        int len = raw.length();
         LinkedHashSet<String> seen = new LinkedHashSet<>();
-        for (String part : TRIGGER_DELIM_SPLIT.split(raw)) {
-            String normalized = WHITESPACE_SPLIT.matcher(part.trim()).replaceAll(" ");
-            if (!normalized.isEmpty()) seen.add(normalized);
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        while (i < len) {
+            while (i < len) {
+                char c = raw.charAt(i);
+                if (c != ',' && c != '\r' && c != '\n' && c != ';') break;
+                i++;
+            }
+            if (i >= len) break;
+            int segStart = i;
+            while (i < len) {
+                char c = raw.charAt(i);
+                if (c == ',' || c == '\r' || c == '\n' || c == ';') break;
+                i++;
+            }
+            int s = segStart, e = i;
+            while (s < e && raw.charAt(s) <= ' ') s++;
+            while (e > s && raw.charAt(e - 1) <= ' ') e--;
+            if (s < e) {
+                sb.setLength(0);
+                boolean inWs = false;
+                for (int p = s; p < e; p++) {
+                    char c = raw.charAt(p);
+                    if (isAsciiWhitespace(c)) {
+                        if (!inWs) { sb.append(' '); inWs = true; }
+                    } else {
+                        sb.append(c);
+                        inWs = false;
+                    }
+                }
+                if (sb.length() > 0) seen.add(sb.toString());
+            }
         }
+        if (seen.isEmpty()) return Collections.emptyList();
         List<String> list = new ArrayList<>(seen);
         Collections.sort(list, (a, b) -> Integer.compare(b.length(), a.length()));
         return list;
@@ -1042,11 +1082,17 @@ public final class RamblerTextPipeline {
         if (trigger == null) return null;
         String trimmed = trigger.trim();
         if (trimmed.isEmpty()) return null;
-        String[] words = WHITESPACE_SPLIT.split(trimmed);
         StringBuilder regex = new StringBuilder("(?i)(?:^|(?<=[\\s,;:.!?\\-\\u2014\\u3002\\uFF0C\\uFF01\\uFF1F\\u0964]))");
-        for (int i = 0; i < words.length; i++) {
-            if (i > 0) regex.append("[\\s\\-]+");
-            regex.append(Pattern.quote(words[i]));
+        int n = trimmed.length(), i = 0;
+        boolean first = true;
+        while (i < n) {
+            while (i < n && isAsciiWhitespace(trimmed.charAt(i))) i++;
+            if (i >= n) break;
+            int start = i;
+            while (i < n && !isAsciiWhitespace(trimmed.charAt(i))) i++;
+            if (!first) regex.append("[\\s\\-]+");
+            first = false;
+            regex.append(Pattern.quote(trimmed.substring(start, i)));
         }
         regex.append("[\\s.!?,;\\u2026\\u3002\\uFF01\\uFF1F\\u0964]*$");
         return compileCached(regex.toString(), 0);
@@ -1056,7 +1102,9 @@ public final class RamblerTextPipeline {
         if (pattern == null) return null;
         Matcher matcher = pattern.matcher(text);
         if (!matcher.find()) return null;
-        return LEADING_TRIGGER_SEP.matcher(text.substring(0, matcher.start())).replaceFirst("");
+        int end = matcher.start();
+        while (end > 0 && isTrailingTriggerSep(text.charAt(end - 1))) end--;
+        return text.substring(0, end);
     }
 
     private static String stripMatchingSuffixCompiled(String text, List<Pattern> patterns) {
@@ -1095,10 +1143,21 @@ public final class RamblerTextPipeline {
             if (Character.isLetterOrDigit(firstChar) || RamblerLearnedFixes.isCombiningMark(firstChar)) {
                 regex.append("(?<![\\p{L}\\p{M}\\p{N}_])");
             }
-            String[] words = WHITESPACE_SPLIT.split(trigger);
-            for (int i = 0; i < words.length; i++) {
-                if (i > 0) regex.append("\\s+");
-                regex.append(Pattern.quote(words[i]));
+            int tLen = trigger.length(), pos = 0;
+            if (tLen > 0 && isAsciiWhitespace(trigger.charAt(0))) {
+                while (pos < tLen && isAsciiWhitespace(trigger.charAt(pos))) pos++;
+                if (pos < tLen) {
+                    regex.append("\\s+");
+                }
+            }
+            boolean firstWord = true;
+            while (pos < tLen) {
+                int wStart = pos;
+                while (pos < tLen && !isAsciiWhitespace(trigger.charAt(pos))) pos++;
+                if (!firstWord) regex.append("\\s+");
+                firstWord = false;
+                regex.append(Pattern.quote(trigger.substring(wStart, pos)));
+                while (pos < tLen && isAsciiWhitespace(trigger.charAt(pos))) pos++;
             }
             char lastChar = trigger.charAt(trigger.length() - 1);
             if (Character.isLetterOrDigit(lastChar) || RamblerLearnedFixes.isCombiningMark(lastChar)) {
@@ -1319,9 +1378,11 @@ public final class RamblerTextPipeline {
         try {
             Class<?> cls = ext.getClass();
             CachedField cached = extContextFieldCache;
-            Field field = (cached != null && cached.ownerClass == cls && cached.field != null)
-                    ? cached.field : findContextField(cls, RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD);
-            if (field != null && (cached == null || cached.ownerClass != cls || cached.field == null)) {
+            Field field;
+            if (cached != null && cached.ownerClass == cls) {
+                field = cached.field;
+            } else {
+                field = findContextField(cls, RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD);
                 extContextFieldCache = new CachedField(cls, field);
             }
             if (field != null && field.get(ext) instanceof Context ctx) return ctx;

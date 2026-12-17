@@ -15,9 +15,9 @@ import org.junit.Test;
  *
  * <ul>
  *   <li>app AB class: X.0BYX on 46.2.3, X.02y4 on 47.0.3, X.02yB on 47.1.3;</li>
- *   <li>settings cache: X.0he3, X.0YnC, X.0fdX;</li>
- *   <li>the wrapper the getter with a default hands the cache: X.08ta, X.08Bh, X.04AX;</li>
- *   <li>the boolean getter's lambda: X.08VT, X.08ON, X.08s7.</li>
+ *   <li>settings cache: X.0i2H, X.0cZs, X.0f5s;</li>
+ *   <li>the wrapper the getter with a default hands the cache: X.08tF, X.08BL, X.04A9;</li>
+ *   <li>the boolean getter's lambda: X.08U6, X.08Kx, X.08rm.</li>
  * </ul>
  *
  * <p>The Lab used to skip 46.2.3's names, which on 47.x belong to an enum, an empty class and
@@ -29,9 +29,9 @@ public class GateCallersTest {
 
     private static final String[][] BUILDS = {
             // app AB class, settings cache, default wrapper, boolean lambda
-            {"X.0hdy", "X.0he3", "X.08ta", "X.08VT"},
-            {"X.0CiV", "X.0YnC", "X.08Bh", "X.08ON"},
-            {"X.0Vhw", "X.0fdX", "X.04AX", "X.08s7"},
+            {"X.0hWN", "X.0i2H", "X.08tF", "X.08U6"},
+            {"X.0Ci9", "X.0cZs", "X.08BL", "X.08Kx"},
+            {"X.0cbG", "X.0f5s", "X.04A9", "X.08rm"},
     };
 
     @Test
@@ -81,8 +81,8 @@ public class GateCallersTest {
         // PineDrama keeps many experiments in a Kotlin lazy. The lambda R8 merged into
         // kotlin.jvm.internal is PineDrama's code and is the caller; the Lazy machinery is not.
         StackTraceElement[] lambda = stack(
-                "X.0Vhw#LIZ", "kotlin.jvm.internal.AFwS194S0000000_4#invoke",
-                "kotlin.SynchronizedLazyImpl#getValue", "X.09Eb#LIZ", HOST + "#run");
+                "X.0cbG#LIZ", "kotlin.jvm.internal.AFwS194S0000000_4#invoke",
+                "kotlin.SynchronizedLazyImpl#getValue", "X.09EF#LIZ", HOST + "#run");
         assertEquals("kotlin.jvm.internal.AFwS194S0000000_4#invoke", GateCallers.hostCaller(lambda));
 
         StackTraceElement[] plumbing = stack(

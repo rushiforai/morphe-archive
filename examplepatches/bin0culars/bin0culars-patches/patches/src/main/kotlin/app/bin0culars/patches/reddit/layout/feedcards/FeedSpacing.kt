@@ -37,6 +37,8 @@ internal fun hookFeedSpacing() {
     val maskLit = validateSpacingWrites(instructions, argIdx, maskIdx)
     val feedTypeField = findFeedTypeFieldRef(match.classDef)
     val modifierType = callMatch.methodReference.parameterTypes[0].toString()
+    val stateType = callMatch.methodReference.parameterTypes[1].toString()
+    val stateField = findListStateFieldRef(match.classDef, stateType)
     val arrangementType = callMatch.methodReference.parameterTypes[4].toString()
 
     // Replace both writes in place so any branch label targeting them stays intact.
@@ -45,22 +47,30 @@ internal fun hookFeedSpacing() {
     method.addInstructions(
         argIdx + 1,
         """
+            iget-object v$argReg, v$argReg, $stateField
+            invoke-static { v$modReg, v$argReg }, $EXTENSION_CLASS->feedListModifier(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v$modReg
+            check-cast v$modReg, $modifierType
+            move-object/from16 v$argReg, p0
             iget-object v$argReg, v$argReg, $feedTypeField
             invoke-static { v$argReg }, $EXTENSION_CLASS->feedSpacingDp(Ljava/lang/Object;)F
             move-result v$argReg
             invoke-static { v$argReg }, ${SpacedByFingerprint.originalMethod.toSmali()}
             move-result-object v$argReg
             check-cast v$argReg, $arrangementType
-            invoke-static { v$modReg }, $EXTENSION_CLASS->feedListModifier(Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v$modReg
-            check-cast v$modReg, $modifierType
         """.trimIndent(),
     )
 }
 
-private fun findFeedTypeFieldRef(classDef: ClassDef): String {
-    val field = classDef.fields.singleOrNull { it.type == FEED_TYPE_CLASS }
-        ?: throw PatchException("Expected exactly one $FEED_TYPE_CLASS field in ${classDef.type}")
+private fun findFeedTypeFieldRef(classDef: ClassDef): String =
+    findFieldRef(classDef, FEED_TYPE_CLASS)
+
+private fun findListStateFieldRef(classDef: ClassDef, stateType: String): String =
+    findFieldRef(classDef, stateType)
+
+private fun findFieldRef(classDef: ClassDef, fieldType: String): String {
+    val field = classDef.fields.singleOrNull { it.type == fieldType }
+        ?: throw PatchException("Expected exactly one $fieldType field in ${classDef.type}")
     return "${classDef.type}->${field.name}:${field.type}"
 }
 

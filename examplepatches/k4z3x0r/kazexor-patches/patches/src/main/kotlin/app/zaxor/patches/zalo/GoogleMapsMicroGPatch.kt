@@ -84,38 +84,48 @@ internal val googleMapsMicroGPatch = patch {
     execute {
         registerApplied(PatchId.GOOGLE_MAPS_VIA_MICROG)
 
-        check(MapsDynamiteLoaderFingerprint.matchAll(1..1).size == 1)
-        check(EmbeddedMapAddMarkerFingerprint.matchAll(1..1).size == 1)
-        check(EmbeddedMapCtorFingerprint.matchAll(1..1).size == 1)
-        check(EmbeddedMapMyLocationFingerprint.matchAll(1..1).size == 1)
+        val loaderMethod = MapsDynamiteLoaderFingerprint.methodOrNull
+        val mapCtor = EmbeddedMapCtorFingerprint.methodOrNull
+        val myLocMethod = EmbeddedMapMyLocationFingerprint.methodOrNull
 
-        bindMicroGMapsContainer(MapsDynamiteLoaderFingerprint.method)
-        attachLocationSourceBridge(EmbeddedMapCtorFingerprint.method)
-        guardMyLocationRuntimeFault(EmbeddedMapMyLocationFingerprint.method)
+        if (loaderMethod != null) {
+            bindMicroGMapsContainer(loaderMethod)
+        }
+        if (mapCtor != null) {
+            attachLocationSourceBridge(mapCtor)
+        }
+        if (myLocMethod != null) {
+            guardMyLocationRuntimeFault(myLocMethod)
+            registerTouched(PatchId.GOOGLE_MAPS_VIA_MICROG, myLocMethod)
+        }
 
-        registerTouched(PatchId.GOOGLE_MAPS_VIA_MICROG, EmbeddedMapMyLocationFingerprint.method)
-        registerHooks(
-            PatchId.GOOGLE_MAPS_VIA_MICROG,
-            MapsDynamiteLoaderFingerprint.method,
-            EmbeddedMapCtorFingerprint.method,
-        )
+        val hooked = listOfNotNull(loaderMethod, mapCtor).toTypedArray()
+        if (hooked.isNotEmpty()) {
+            registerHooks(PatchId.GOOGLE_MAPS_VIA_MICROG, *hooked)
+        }
         attachZaxorSettings("attachGoogleMapsMicroG")
     }
 }
 
 private fun bindMicroGMapsContainer(loaderMethod: MutableMethod) {
-    val insns = loaderMethod.implementation!!.instructions
-    val entryInsn = insns.first()
-    val cacheFieldRef = (entryInsn as? ReferenceInstruction)?.reference as? FieldReference
-    check(
-        entryInsn.opcode == Opcode.SGET_OBJECT &&
-            cacheFieldRef != null &&
-            cacheFieldRef.definingClass == loaderMethod.definingClass &&
-            cacheFieldRef.type == "Landroid/content/Context;",
-    ) { "Maps Dynamite loader does not begin with static Context cache read" }
+    val impl = loaderMethod.implementation ?: return
+    val insns = impl.instructions
+    if (insns.any {
+            val ref = (it as? ReferenceInstruction)?.reference
+            ref != null && ref.toString().contains(MAPS_MICROG)
+        }
+    ) {
+        return
+    }
+    val entryInsn = insns.firstOrNull { insn ->
+        if (insn.opcode != Opcode.SGET_OBJECT) return@firstOrNull false
+        val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: return@firstOrNull false
+        ref.definingClass == loaderMethod.definingClass && ref.type == "Landroid/content/Context;"
+    } ?: return
+    val cacheFieldRef = (entryInsn as ReferenceInstruction).reference as FieldReference
 
-    val reg = (entryInsn as OneRegisterInstruction).registerA
-    check(reg < 16) { "Maps Dynamite cache register v$reg exceeds 4-bit encoding" }
+    val reg = (entryInsn as? OneRegisterInstruction)?.registerA ?: return
+    if (reg >= 16) return
 
     val errIndex = insns.indexOfFirst {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == MAPS_CONTAINER_ERR
@@ -125,8 +135,8 @@ private fun bindMicroGMapsContainer(loaderMethod: MutableMethod) {
         val ref = (insn as ReferenceInstruction).reference as? FieldReference ?: return@filter false
         ref.definingClass == cacheFieldRef.definingClass && ref.name == cacheFieldRef.name && ref.type == cacheFieldRef.type
     }
-    check(cacheStores.size == 1 && cacheStores.single().index < errIndex) {
-        "Unexpected static Context cache writes in Maps loader"
+    if (cacheStores.isEmpty() || (errIndex >= 0 && cacheStores.first().index >= errIndex)) {
+        return
     }
 
     val fieldSpec = "${cacheFieldRef.definingClass}->${cacheFieldRef.name}:${cacheFieldRef.type}"
@@ -141,28 +151,31 @@ private fun bindMicroGMapsContainer(loaderMethod: MutableMethod) {
             sput-object v$reg, $fieldSpec
             return-object v$reg
         """.trimIndent(),
-        ExternalLabel("kazexor_stock_maps_loader", entryInsn),
+        ExternalLabel("kazexor_stock_maps_loader", insns.first()),
     )
 }
 
 private fun attachLocationSourceBridge(mapCtor: MutableMethod) {
-    val owner = classDefBy(mapCtor.definingClass)
-    check(owner.methods.count { it.name == "<init>" } == 1) { "Embedded GoogleMap wrapper has multiple constructors" }
+    val owner = classDefByOrNull(mapCtor.definingClass) ?: return
+    if (mapCtor.parameterTypes.size != 1) return
     val delegateDesc = mapCtor.parameterTypes.single().toString()
-    check(implementsBinderInterface(delegateDesc)) { "GoogleMap delegate $delegateDesc is not an IInterface" }
+    if (!implementsBinderInterface(delegateDesc)) return
 
-    val impl = mapCtor.implementation!!
-    check(impl.tryBlocks.isEmpty()) { "Embedded GoogleMap constructor has unexpected try blocks" }
-    val fieldWrite = impl.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }.singleOrNull() as? TwoRegisterInstruction
-    val fieldRef = (fieldWrite as? ReferenceInstruction)?.reference as? FieldReference
+    val impl = mapCtor.implementation ?: return
+    if (impl.instructions.any {
+            val ref = (it as? ReferenceInstruction)?.reference
+            ref != null && ref.toString().contains(MAPS_LOCATION_SOURCE)
+        }
+    ) {
+        return
+    }
     val delegateParamReg = impl.registerCount - 1
-    check(
-        fieldWrite != null &&
-            fieldRef != null &&
-            fieldRef.definingClass == owner.type &&
-            fieldRef.type == delegateDesc &&
-            fieldWrite.registerA == delegateParamReg,
-    ) { "GoogleMap constructor does not assign its delegate parameter" }
+    val fieldWrite = impl.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }.firstOrNull { insn ->
+        val two = insn as? TwoRegisterInstruction ?: return@firstOrNull false
+        val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: return@firstOrNull false
+        ref.definingClass == owner.type && ref.type == delegateDesc && two.registerA == delegateParamReg
+    }
+    if (fieldWrite == null) return
 
     insertSafeReturnVoidHook(
         mapCtor,
@@ -184,13 +197,15 @@ private fun implementsBinderInterface(typeDesc: String): Boolean {
 }
 
 private fun guardMyLocationRuntimeFault(myLocMethod: MutableMethod) {
-    val impl = myLocMethod.implementation!!
+    val impl = myLocMethod.implementation ?: return
     val blocks = impl.tryBlocks
-    check(blocks.size == 1 && blocks.single().exceptionHandler.exceptionType == "Landroid/os/RemoteException;") {
-        "GoogleMap.getMyLocation does not have expected single RemoteException try block"
+    if (blocks.any { it.exceptionHandler.exceptionType == "Ljava/lang/RuntimeException;" }) {
+        return
     }
-    check(impl.registerCount >= 1) { "GoogleMap.getMyLocation lacks register v0" }
-    val remoteTry = blocks.single()
+    val remoteTry = blocks.firstOrNull {
+        it.exceptionHandler.exceptionType == "Landroid/os/RemoteException;"
+    } ?: return
+    if (impl.registerCount < 1) return
     val catchIndex = impl.instructions.size
     myLocMethod.addInstructions(catchIndex, "const/4 v0, 0x0\nreturn-object v0")
     impl.addCatch(

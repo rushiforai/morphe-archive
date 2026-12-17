@@ -25,6 +25,25 @@ internal object DisplayVideoFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
 )
 
+/**
+ * The URL PostMediaHandler plays a Reddit video by: the first of its HLS, DASH, fallback and scrubber URLs that is
+ * set. It returns in two places.
+ */
+internal object RedditVideoGetUrlFingerprint : Fingerprint(
+    definingClass = "Lcom/onelouder/baconreader/reddit/RedditVideo;",
+    name = "getUrl",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+)
+
+/** Downloads media with the app's cache loader, then hands it to the loader's listener. */
+internal object LoadToCacheFingerprint : Fingerprint(
+    definingClass = POST_MEDIA_HANDLER_CLASS_DESCRIPTOR,
+    name = "loadToCache",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+)
+
 /** loadGifContent's Glide listener: when Glide could not load the image, it downloads it with OkHttp. */
 internal object GlideListenerLoadFailedFingerprint : Fingerprint(
     definingClass = "Lcom/onelouder/baconreader/PostMediaHandler\$4;",

@@ -1,0 +1,44 @@
+{
+  "classification": "Active Baseline",
+  "slug": "soundcloud",
+  "appName": "SoundCloud",
+  "packageName": "com.soundcloud.android",
+  "versionName": "2026.12.04-release",
+  "versionCode": 384070,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
+  "splitCount": 1,
+  "totalDexCount": 8,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "CN=Jon Schmidt",
+      "sha256": "aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2",
+      "sha1": "13c9e5900d437089b72324b0260f3b5a0b4e027b"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 101540,
+    "methods": 420162,
+    "fields": 286981,
+    "strings": 14843,
+    "resources": 14668,
+    "xrefs": 80,
+    "native_libs": 7,
+    "entry_points": 206,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.0719,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

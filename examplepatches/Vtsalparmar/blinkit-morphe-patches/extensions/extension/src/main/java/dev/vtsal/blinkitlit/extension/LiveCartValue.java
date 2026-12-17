@@ -138,7 +138,7 @@ public final class LiveCartValue {
             ui=item.getMethod("d");amount=item.getMethod("r");paid=item.getMethod("e");
             quantity=item.getMethod("g");unavailable=item.getMethod("s");convert=db.getMethod("b");
             Class<?> t=ui.getReturnType();
-            fullPriceCount=t.getMethod("C");price=t.getMethod("T");mrp=t.getMethod("S");rawQuantity=t.getMethod("X");
+            fullPriceCount=t.getMethod("C");price=t.getMethod("U");mrp=t.getMethod("T");rawQuantity=t.getMethod("Y");
         }
         Snapshot sum(Object rows,boolean local) throws ReflectiveOperationException {
             if(!(rows instanceof List))return Snapshot.EMPTY;

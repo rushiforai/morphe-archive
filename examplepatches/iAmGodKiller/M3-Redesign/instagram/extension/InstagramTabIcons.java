@@ -1,4 +1,4 @@
-package app.morphe.extension.instagram.patches.savedtab;
+package app.morphe.extension.instagram.patches.layout;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -12,107 +12,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * Crisp hardware-accelerated vector tab icons for Instagram's bottom tab bar:
- * - {@link SavedBookmarkDrawable}: 24dp x 24dp bookmark outline / filled icon.
- * - {@link ProfilePersonDrawable}: 24dp x 24dp person outline / filled icon matching our YouTube icon geometry.
+ * Hardware-accelerated 24dp x 24dp vector person icon (outlined when unselected, filled when selected)
+ * for Instagram's Profile tab.
  */
 final class InstagramTabIcons {
 
     private InstagramTabIcons() {
-    }
-
-    static final class SavedBookmarkDrawable extends Drawable {
-
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-        private final int intrinsicPx;
-        private boolean selectedState;
-
-        SavedBookmarkDrawable(float density) {
-            this.intrinsicPx = Math.max(1, Math.round(24f * density));
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setColor(0xFFF5F5F5);
-        }
-
-        void setColor(int color) {
-            if (paint.getColor() != color) {
-                paint.setColor(color);
-                invalidateSelf();
-            }
-        }
-
-        void setSelectedState(boolean selected) {
-            if (this.selectedState != selected) {
-                this.selectedState = selected;
-                invalidateSelf();
-            }
-        }
-
-        @Override
-        public int getIntrinsicWidth() {
-            return intrinsicPx;
-        }
-
-        @Override
-        public int getIntrinsicHeight() {
-            return intrinsicPx;
-        }
-
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            Rect bounds = getBounds();
-            int bw = bounds.width();
-            int bh = bounds.height();
-            if (bw <= 0 || bh <= 0) return;
-
-            float size = Math.min(bw, bh);
-            float scale = size / 24f;
-            float ox = bounds.left + (bw - size) * 0.5f;
-            float oy = bounds.top + (bh - size) * 0.5f;
-
-            paint.setStyle(selectedState ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
-            paint.setStrokeWidth(2.1f * scale);
-
-            float left = ox + 4.4f * scale;
-            float right = ox + 19.6f * scale;
-            float top = oy + 3.0f * scale;
-            float bottom = oy + 20.8f * scale;
-            float corner = 1.8f * scale;
-            float midX = ox + 12.0f * scale;
-            float notchY = oy + 15.2f * scale;
-
-            path.reset();
-            path.moveTo(left + corner, top);
-            path.lineTo(right - corner, top);
-            path.quadTo(right, top, right, top + corner);
-            path.lineTo(right, bottom);
-            path.lineTo(midX, notchY);
-            path.lineTo(left, bottom);
-            path.lineTo(left, top + corner);
-            path.quadTo(left, top, left + corner, top);
-            path.close();
-
-            canvas.drawPath(path, paint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-            invalidateSelf();
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
     }
 
     static final class ProfilePersonDrawable extends Drawable {
@@ -229,7 +134,6 @@ final class InstagramTabIcons {
             canvas.save();
             canvas.translate(ox, oy);
 
-            // Identical outer silhouette to our YouTube profile icon (24x24 grid):
             final float cx = 12.0f;
             final float headCy = 6.90f;
             final float headR = 4.10f;
@@ -243,7 +147,6 @@ final class InstagramTabIcons {
                 buildTorsoBowlPath(torsoPath, tLeft, tTop, tRight, tBottom, scale);
                 canvas.drawPath(torsoPath, fillPaint);
             } else {
-                // Calibrated to Instagram's ~2.0dp nav-bar stroke weight while keeping exact outer bounds.
                 final float strokeDp = 2.0f;
                 final float half = strokeDp * 0.5f;
                 strokePaint.setStrokeWidth(strokeDp * scale);

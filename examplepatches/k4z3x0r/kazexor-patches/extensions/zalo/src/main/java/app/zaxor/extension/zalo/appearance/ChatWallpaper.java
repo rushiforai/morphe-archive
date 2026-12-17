@@ -165,11 +165,13 @@ public final class ChatWallpaper extends Fragment {
     /** Power-of-two sample size helper guaranteeing decoded edges <= {@code maxEdge} without int overflow. */
     public static int computeInSampleSize(int width, int height, int maxEdge) {
         if (width <= 0 || height <= 0 || maxEdge <= 0) return 1;
-        long sample = 1L;
-        while (((width / sample) > maxEdge || (height / sample) > maxEdge) && sample < 1024L) {
-            sample *= 2L;
+        int edge = Math.max(width, height);
+        int sample = 1;
+        while (edge > maxEdge && sample < 1024) {
+            edge >>>= 1;
+            sample <<= 1;
         }
-        return (int) sample;
+        return sample;
     }
 
     public static boolean hasSavedPhoto(Context context) {

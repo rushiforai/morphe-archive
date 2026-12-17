@@ -48,8 +48,11 @@ public final class TunnelRhythm {
     // Only touched on Maps' location thread (the timer task and the pipeline's restarts run there).
     private static long taskStartMs;
     private static Thread taskThread;
-    private static int gapPositions;
-    private static long gapStartMs;
+    // Written on Maps' location thread, read by the report.
+    private static volatile int gapPositions;
+    private static volatile long gapStartMs;
+    /** elapsedRealtime of the last restart after a location input, whatever the switch; 0 before one. */
+    private static volatile long lastInputMs;
     private static final long[] taskMs = new long[MAX_SAMPLES];
     private static int taskCount;
     // For the report.
@@ -71,6 +74,8 @@ public final class TunnelRhythm {
             long now = SystemClock.elapsedRealtime();
             boolean fromTask = taskThread == Thread.currentThread() && taskStartMs > 0 && now - taskStartMs <= TASK_WINDOW_MS;
             taskThread = null;
+            // For the problem report: when Maps last had any location input, with the switch on or off.
+            if (!fromTask) lastInputMs = now;
             if (!enabled()) {
                 // Off (safe mode or the owner's switch): Maps' value, nothing counted or logged.
                 gapPositions = 0;
@@ -145,15 +150,22 @@ public final class TunnelRhythm {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** For the problem report (main process). */
+    /**
+     * For the problem report (main process). Also: the seconds since Maps' last location input (null before one) and a
+     * gap still open now (its seconds and timer positions; 0 without one), which "gaps" counts only once it ends.
+     */
     static JSONObject report(Context context) throws JSONException {
-        long last = lastGapAt;
+        long last = lastGapAt, now = SystemClock.elapsedRealtime(), input = lastInputMs, openSince = gapStartMs;
+        int open = gapPositions;
         return new JSONObject()
                 .put("on", SafeMode.on(SafeMode.TUNNEL_RHYTHM) && chosen(context))
                 .put("chosen", chosen(context))
                 .put("gaps", gaps)
                 .put("shortened", shortened)
                 .put("longest_gap_s", longestGapS)
-                .put("last_gap_at", last != 0 ? ReportBuilder.formatUtc(last) : JSONObject.NULL);
+                .put("last_gap_at", last != 0 ? ReportBuilder.formatUtc(last) : JSONObject.NULL)
+                .put("last_input_age_s", input != 0 ? (Object) ((now - input) / 1000) : JSONObject.NULL)
+                .put("gap_now_s", open > 0 && openSince > 0 ? (now - openSince) / 1000 : 0)
+                .put("gap_now_positions", open);
     }
 }

@@ -31,8 +31,11 @@ import java.util.logging.Logger
 // 26.10.120003.E) implements SensorEventListener2 and holds "android.sensor.gyroscope_limited_axes_uncalibrated"; this
 // anchor and the type mapping come from PR #17 (a BYD Seal owner). The patch:
 // - routes every SensorManager.getDefaultSensor(int) of the class's constructor through MotionSensors.defaultSensor;
-//   on a BYD with the car's fixed IMU (smi230 on the Dolphin, the "-iner" smi130 on the Seal), it gives the gyroscope for type 16 and the accelerometer for type 1,
-//   and gravity and linear acceleration are absent (Android builds them from the screen's IMU, on other axes);
+//   on a BYD with the car's fixed IMU (smi230 on the Dolphin, the "-iner" smi130 on the Seal, the lone SMI230 on the
+//   Sealion 7, vehicle type Di5.0_DXF_W only), it gives the gyroscope for type 16 and the accelerometer for type 1,
+//   and gravity and linear acceleration are absent (on the Dolphin and the Seal Android builds them from the screen's IMU,
+//   on other axes; on the Sealion 7 from the same SMI230, but BYD's dispatch turns gravity and Maps asks before the turn
+//   check);
 //   otherwise, or with the feature switch off, Maps' own sensors;
 // - routes every Sensor.getType() of the class through MotionSensors.type (the car's gyroscope reads as type 16);
 // - calls MotionSensors.onEvent at the start of onSensorChanged (turns BYD's turned accelerometer values back);
@@ -45,7 +48,9 @@ import java.util.logging.Logger
 // The car's speed (WheelSpeed): on an Android Automotive car, Maps' car service maps the car's speed
 // (CarPropertyValue) to a speed event at most every 200 ms (gjp.kE: a 200,000,000 ns window, new fug(F)) and posts it on
 // its event bus (GmmEventBusImpl, qxo.c, as hfz.onChangeEvent does); its dead reckoning, "car moving" state and recorder
-// subscribe to it. DiLink 3 has no car service. The patch:
+// subscribe to it. DiLink 3 has no car service. The DiLink 5 Sealion 7 has one, but its car API lists no
+// PERF_VEHICLE_SPEED, so Maps gets none there either; WheelSpeed then reads the TS car adapter's speed, which goes to Maps
+// only while it matches the GPS speed. The patch:
 // - adds WheelSpeed.postToMaps(Object, float), which casts to the bus, builds the speed event and posts it with the same
 //   call, and makes WheelSpeed.post call it;
 // - calls WheelSpeed.start(bus) right after Maps' location pipeline (the method that creates the inertial monitor,
@@ -81,8 +86,8 @@ private val motionLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.B
 @Suppress("unused")
 val bydMotionSensorsPatch = bytecodePatch(
     name = "BYD motion sensors",
-    description = "On BYD DiLink 3 cars with the Dolphin's or the Seal's motion sensors, Maps' dead reckoning between GPS fixes " +
-        "uses the car's gyroscope and accelerometer, and with BYD battery on, the car's speed. Tested on a Dolphin and a Seal.",
+    description = "On BYD cars with the Dolphin's, the Seal's or the Sealion 7's motion sensors, Maps' dead reckoning between GPS fixes uses " +
+        "the car's gyroscope, accelerometer and speed (on DiLink 3 the speed needs BYD battery on). Tested on a Dolphin, a Seal and a Sealion 7.",
     default = true,
 ) {
     compatibleWith(compatibility)

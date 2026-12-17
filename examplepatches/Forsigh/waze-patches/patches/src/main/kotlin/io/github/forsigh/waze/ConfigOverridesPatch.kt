@@ -168,6 +168,31 @@ val configOverridesPatch = bytecodePatch(
             hookSync(helperName)
             println("configOverridesPatch: ${absoluteStrings.size} string key(s) written to the native config store on every sync")
         }
+        // Waze's own settings rows write through these setters. Reporting a write of a forced key
+        // keeps the user's choice; without it the forced value came back on the next read or sync.
+        val userBools = (booleans.keys + natives.keys).sorted()
+        val userLongs = (longs.keys + absoluteLongs.keys).sorted()
+        val userStrings = (strings.keys + absoluteStrings.keys).sorted()
+        if (userBools.isNotEmpty() || userLongs.isNotEmpty() || userStrings.isNotEmpty()) {
+            val symbols = configSymbols()
+            val manager = mutableClassDefBy(CONFIG_MANAGER)
+            fun hookSetter(name: String, type: String, keys: List<String>) {
+                if (keys.isEmpty()) return
+                val first = when (type) { "Bool" -> "Lcom/waze/config/b;"; "Long" -> "Lcom/waze/config/c;"; else -> "Lcom/waze/config/d;" }
+                val setter = manager.methods.first { it.name == name && it.parameterTypes.size == 2 &&
+                    it.parameterTypes[0].toString() == first }
+                val impl = setter.implementation
+                    ?: throw PatchException("configOverridesPatch: setter $name has no body")
+                if (impl.registerCount - (if (type == "Long") 4 else 3) < 1) {
+                    throw PatchException("configOverridesPatch: setter $name has no free register")
+                }
+                setter.addInstructions(0, userWriteBlock("uw${type.lowercase()}", type, keys))
+            }
+            hookSetter(symbols.boolSetter, "Bool", userBools)
+            hookSetter(symbols.longSetter, "Long", userLongs)
+            hookSetter(symbols.stringSetter, "String", userStrings)
+            println("configOverridesPatch: user writes kept for ${userBools.size + userLongs.size + userStrings.size} forced key(s)")
+        }
         // The row list the panel and the runtime gate both read. One method on ConfigManager, so a
         // build without this patch simply has no rows and every gate falls through to stock.
         if (Overrides.owners.isNotEmpty()) {

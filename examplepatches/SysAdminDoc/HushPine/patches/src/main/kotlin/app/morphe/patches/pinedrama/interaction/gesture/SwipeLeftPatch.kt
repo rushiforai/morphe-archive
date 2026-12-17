@@ -27,7 +27,7 @@ internal val onPagerBase: (Method, ClassDef) -> Boolean =
 
 /**
  * PineDrama's feed-to-profile pager, the one a left swipe on a video slides to the creator's
- * profile. Its base class is the only one that declares setPagingMainValve (`LX/0Xe0` on
+ * profile. Its base class is the only one that declares setPagingMainValve (`LX/0SVQ` on
  * 48.0.4), and every paging decision asks its private getIsPageEnabled: the dispatch, the
  * intercept and the pager's own onTouchEvent, each only while the valve is set
  * (SwipeLeftAnchorsTest).

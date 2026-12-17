@@ -45,6 +45,13 @@ not every device can show a key:
   locally once the device is onboarded from this phone, and the patch can show it. ✅ For **TVs and
   soundbars**, whose cloud device id differs from their internal OCF id, the patch resolves the two
   from the app's own device data, so their key is matched automatically.
+- **Older Samsung TVs (2017–2019 Q-series)** — the patch can still show a key, but these sets split
+  their OCF into separate stacks: the recoverable owner key belongs to the TV's **setup/management**
+  stack, while the **TV-control** stack is left *unowned* and rejects that key
+  (`unknown_psk_identity`). So LocalThings cannot use the harvested key to control the TV — an
+  architecture limit of those sets, not a patch bug. ❌ Use the local
+  **[Samsung TV WebSocket](https://www.home-assistant.io/integrations/samsungtv/)** integration for
+  these instead.
 - **Non-OCF (STDK/MQTT) devices** — notably **cooktops** (e.g. the Samsung NZ-series) — never store
   an OCF `OwnerPSK`, so there is nothing for this patch to read. ❌ For these, see
   **[thingslocal-bridge](https://github.com/jmguzik/thingslocal-bridge)**, a separate project for

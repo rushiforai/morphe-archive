@@ -7,7 +7,7 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/facebook/shared/FacebookConstants.kt
-// Kotlin / Morphe Patcher / Clean-Room Facebook 589 constants & 24 feature IDs
+// Kotlin / Morphe Patcher / Clean-Room Facebook 590.1.0.55.111 constants & 52 feature IDs
 
 package app.zaxor.patches.facebook.shared
 
@@ -22,9 +22,18 @@ internal object FacebookConstants {
     const val HOOKS_CLASS = "${EXTENSION_PREFIX}FacebookHooks;"
     const val SETTINGS_ACTIVITY_CLASS = "app.zaxor.extension.facebook.FacebookSettingsActivity"
     const val APP_CLASS = "Lcom/facebook/katana/app/FacebookApplication;"
+    const val FB_USER_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
+    const val TIGON_REQUEST_BUILDER = "Lcom/facebook/tigon/iface/TigonRequestBuilder;"
     const val BROWSER_LITE_ACTIVITY = "Lcom/facebook/browser/lite/BrowserLiteActivity;"
     const val BROWSER_LITE_SHEET_ACTIVITY = "Lcom/facebook/browser/lite/BrowserLiteInMainProcessBottomSheetActivity;"
+    const val BROWSER_LITE_DI_ACTIVITY = "Lcom/facebook/browser/litev2/lite/BrowserLiteDIActivity;"
+    const val BROWSER_LITE_DI_TRANSPARENT_ACTIVITY = "Lcom/facebook/browser/litev2/lite/BrowserLiteDITransparentActivity;"
     const val ANALYTICS_LOGGER_CLASS = "Lcom/facebook/cameracore/mediapipeline/services/analyticslogger/implementation/AnalyticsLoggerImpl;"
+    const val DEFAULT_FALCO_ACS_PROVIDER = "Lcom/facebook/analytics2/logger/interfaces/DefaultFalcoAcsProvider;"
+    const val AUDIENCE_NETWORK_EXPORTED_ACTIVITY = "Lcom/facebook/ads/internal/ipc/AudienceNetworkExportedActivity;"
+    const val AUDIENCE_NETWORK_ACTIVITY = "Lcom/facebook/ads/AudienceNetworkActivity;"
+    const val APP_BADGING_INITIALIZER = "Lcom/facebook/katana/notification/impl/AppBadgingInitializer;"
+    const val APP_BADGING_INITIALIZER_LEGACY = "Lcom/facebook/notifications/badging/AppBadgingInitializer;"
 
     const val CERT_API33 = "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27"
     const val CERT_LEGACY = "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
@@ -44,7 +53,6 @@ internal object FacebookConstants {
         signatures = setOf(CERT_API33, CERT_LEGACY, CERT_PLAY_LINEAGE),
         targets = listOf(
             AppTarget(version = "590.1.0.55.111", minSdk = 30),
-            AppTarget(version = "589.0.0.100.55", minSdk = 30),
         ),
     )
 }
@@ -98,4 +106,8 @@ internal object FacebookFeatureId {
     const val DISABLE_SEARCH_VIDEO_AUTOPLAY = "fb_disable_search_video_autoplay"
     const val HIDE_CREATOR_FOLLOW_CARDS = "fb_hide_creator_follow_cards"
     const val COMMENT_PHISHING_LINK_GUARD = "fb_comment_phishing_guard"
+    const val META_FAMILY_COEXISTENCE = "fb_meta_family_coexistence"
+    const val VIVO_LAUNCHER_BADGE_SYNC = "fb_vivo_launcher_badge_sync"
+    const val HD_MEDIA_REELS_SAVER = "fb_hd_media_reels_saver"
+    const val LIVE_ICON_NATIVE_LABS = "fb_live_icon_native_labs"
 }

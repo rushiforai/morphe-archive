@@ -11,7 +11,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
-private const val EXTENSION_CLASS = "Lapp/morphe/extension/network/patches/HideVPNPatch;"
+private const val EXTENSION_CLASS =
+    "Lapp/morphe/extension/network/morphe/android/net/NetworkCapabilities;"
 
 val hideVPNPatch =
     patch(
@@ -22,7 +23,7 @@ val hideVPNPatch =
         extendWith("extensions/network.mpe")
 
         execute {
-            HasTransportMethodCallFingerprint.matchAllMethodIndicesForEach {
+            NetworkCapabilitiesHasTransportMethodCallFingerprint.matchAllMethodIndicesForEach {
                 val instruction = getInstruction<FiveRegisterInstruction>(it)
                 val reference = instruction.getReference<MethodReference>()!!
 

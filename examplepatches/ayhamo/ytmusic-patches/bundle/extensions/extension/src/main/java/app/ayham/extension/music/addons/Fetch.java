@@ -69,6 +69,8 @@ final class Fetch {
                 } catch (IOException e) {
                     h.disconnect();
                     last = e;
+                    // a redirect refused (off https, onto this device) is refused for good: no retry (audit B4-05)
+                    if (e instanceof StreamManifest.Refused) break;
                     Log.w(TAG, String.format(Locale.US, "%s: fetch dropped at %d KB, resuming: %s", out.getName(), total / 1024, Protocol.scrub(String.valueOf(e))));
                     continue;
                 }

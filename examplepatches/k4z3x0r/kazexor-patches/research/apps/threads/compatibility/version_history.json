@@ -1,0 +1,9 @@
+{
+  "packageName": "com.instagram.barcelona",
+  "activeBaseline": "459.0.0.50.69",
+  "historicalVersions": [
+    "458.0.0.54.164"
+  ],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/threads/shared/ThreadsConstants.kt",
+  "livePatchCount": 6
+}

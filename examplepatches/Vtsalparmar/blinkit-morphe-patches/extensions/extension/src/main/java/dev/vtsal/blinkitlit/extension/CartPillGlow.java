@@ -41,7 +41,7 @@ public final class CartPillGlow {
     static void install(android.content.Context c){appContext=new WeakReference<>(c.getApplicationContext());}
     private static boolean dark(){android.content.Context c=appContext.get();return c==null||SettingsStyle.dark(c);}
     // Original cart_strip_v3.xml and cart_strip_3d.xml share this exact inner container.
-    private static final int NATIVE_PILL_ID=0x7f0b05a9;
+    private static final int NATIVE_PILL_ID=0x7f0b05aa;
     private static String composeStage="Not bound",legacyStage="Not bound";
     static String diagnostic(){return "Compose: "+composeStage+" · Views: "+legacyStage;}
     private static void composeReport(String stage){if(!stage.equals(composeStage)){composeStage=stage;android.util.Log.i("BlinkitCartGlow","Compose: "+stage);}}

@@ -11,8 +11,6 @@ package app.zaxor.extension.netflix;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Intent;
-import android.net.Uri;
 import android.text.InputType;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -292,13 +290,7 @@ public final class NetflixAiSubTranslator {
         new AlertDialog.Builder(activity)
                 .setTitle(NetflixI18n.t("📖 Tra từ nhanh trong câu", "📖 Inline Word Lookup"))
                 .setItems(tokens, (d, which) -> {
-                    String word = tokens[which];
-                    try {
-                        Intent intent = new Intent(Intent.ACTION_VIEW,
-                                Uri.parse("https://translate.google.com/?sl=auto&tl=vi&text=" + Uri.encode(word)));
-                        activity.startActivity(intent);
-                    } catch (Throwable ignored) {
-                    }
+                    NetflixExternalSubtitles.launchDictionary(activity, NetflixExternalSubtitles.DICT_GOOGLE, tokens[which]);
                 })
                 .setNegativeButton(NetflixI18n.t("Đóng", "Close"), null)
                 .show();

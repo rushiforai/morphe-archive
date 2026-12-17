@@ -59,6 +59,7 @@ public final class MapThemePickerActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Tr.init(this);
         KeepWazeForeground.apply(this);
         palette = Brand.palette(this, getIntent());
         night = palette.night;
@@ -70,6 +71,11 @@ public final class MapThemePickerActivity extends Activity {
 
         getWindow().setStatusBarColor(panelColor());
         getWindow().setNavigationBarColor(panelColor());
+        int ui = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            ui |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(night ? 0 : ui);
 
         final FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(panelColor());
@@ -123,6 +129,7 @@ public final class MapThemePickerActivity extends Activity {
 
         TextView back = text("\u2039", 30, textColor(), false);
         back.setGravity(Gravity.CENTER);
+        back.setContentDescription(Tr.t("Back"));
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -131,7 +138,7 @@ public final class MapThemePickerActivity extends Activity {
         });
         header.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
-        TextView title = text(MapThemeHook.KEY_NIGHT.equals(slot) ? "Night map" : "Day map",
+        TextView title = text(MapThemeHook.KEY_NIGHT.equals(slot) ? Tr.t("Night map") : Tr.t("Day map"),
                 20, textColor(), true);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -141,7 +148,7 @@ public final class MapThemePickerActivity extends Activity {
     }
 
     private View subtitle() {
-        TextView view = text("Picked here, applied when Waze restarts.", 13, mutedColor(), false);
+        TextView view = text(Tr.t("Picked here, applied when Waze restarts."), 13, mutedColor(), false);
         view.setPadding(dp(20), 0, dp(20), dp(10));
         return view;
     }
@@ -154,7 +161,8 @@ public final class MapThemePickerActivity extends Activity {
         row.setPadding(dp(20), dp(10), dp(20), dp(10));
         row.setBackgroundColor(panelColor());
 
-        TextView label = text(name, 17, textColor(), false);
+        String display = MapThemeHook.STOCK.equals(name) ? Tr.t(MapThemeHook.STOCK) : name;
+        TextView label = text(display, 17, textColor(), false);
         row.addView(label, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 

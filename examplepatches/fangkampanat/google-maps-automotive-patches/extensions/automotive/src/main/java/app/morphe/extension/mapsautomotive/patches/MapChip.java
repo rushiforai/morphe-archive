@@ -30,7 +30,8 @@ import java.lang.ref.WeakReference;
 /**
  * The car's speed and battery on the map (patch "Battery icon"; a switch in its Settings dialog, on by default).
  * <p>
- * One small pill at the top corner away from Maps' cards (top left on a right-hand-drive car): the display speed in
+ * One small pill at a corner away from Maps' cards, the bottom one by default (bottom left on a right-hand-drive car),
+ * just above Maps' box of its logo and speed limit sign, or the top one (the dialog's choice): the display speed in
  * km/h as the dashboard shows it (BYD SDK, twice a second; none in P) and the battery as the dashboard shows it (BYD
  * battery's reading, every 10 s), drawn as the horizontal battery with the number inside, colored by level. Only on
  * MapsActivity on the car's main display, full screen or a split-screen pane at least 45% of the display wide: Maps'
@@ -54,6 +55,12 @@ final class MapChip {
     private static final int SPEED_MISSES = 3, GEAR_MISSES = 5;
     /** The smallest share of the display's width and height Maps' content may have for the pill (split-screen panes). */
     private static final float MIN_WIDTH = .45f, MIN_HEIGHT = .6f;
+    /** Maps' box of its logo and speed limit sign at the bottom corner on the map's side (120003.E: 246 x 80 px). */
+    private static final String MAPS_BOX = "speed_limit_and_watermark_view";
+    /** The pill's bottom margin when Maps has no such box id: clears Maps' logo (80 px at 1.5 to 1.69 px per dp). */
+    private static final int FIXED_BOTTOM_DP = 56;
+    /** boxTop's answers: Maps' box not shown at the pill's corner, or no such id in this Maps. */
+    private static final int NOT_THERE = -1, NO_ID = -2;
     private static final Runnable TICK = MapChip::tick;
 
     // Main thread.
@@ -64,6 +71,18 @@ final class MapChip {
     private static Handler main, reads;
     private static WeakReference<Activity> front = new WeakReference<>(null);
     private static WeakReference<Chip> chip = new WeakReference<>(null);
+    /** Where the pill went last: "below_cards" (under Maps' cards) or "on_top"; null before it was placed. */
+    private static volatile String layer;
+    /** Why attach() gave no pill: "no content view", or "no map layer" while Maps builds its views. */
+    private static String notAttached = "no content view";
+    /** Maps' box id: -1 before the lookup, 0 when Maps has no such id. */
+    private static int boxId = -1;
+    private static WeakReference<View> box = new WeakReference<>(null);
+    /**
+     * Where the pill went last: "top", "above_maps_box" (just above Maps' logo and speed limit box), "bottom" (Maps'
+     * box not shown at that corner) or "bottom_fixed" (no such id: a fixed margin); null before it was placed.
+     */
+    private static volatile String position;
     // The reading thread.
     private static BydGear gear;
     private static boolean gearTried;
@@ -287,7 +306,7 @@ final class MapChip {
             }
             Chip view = attach(activity);
             if (view == null) {
-                hide("no content view");
+                hide(notAttached);
                 return;
             }
             int kmh = Double.isNaN(speed) || gearRead == BydGear.PARK ? -1 : (int) Math.round(speed);
@@ -330,24 +349,41 @@ final class MapChip {
         return given != null ? given : ColorScheme.nightColors(context);
     }
 
-    // The pill on top of Maps' content: the one already there, else a new one (again when Maps replaced its content).
+    // The pill under Maps' cards (MapLayer), so the search page and the cards cover it; on top of Maps' content when
+    // Maps has no such layer. The one already there, else a new one (again when Maps replaced its views).
     private static Chip attach(Activity activity) {
-        Chip view = chip.get();
-        if (view != null && view.getContext() == activity && view.getParent() != null) return view;
         View content = activity.findViewById(android.R.id.content);
+        notAttached = "no content view";
         if (!(content instanceof FrameLayout)) return null;
-        FrameLayout frame = (FrameLayout) content;
-        for (int index = 0; index < frame.getChildCount(); index++) {
-            View child = frame.getChildAt(index);
-            if (child instanceof Chip) {
-                chip = new WeakReference<>((Chip) child);
-                return (Chip) child;
-            }
+        Chip view = chip.get();
+        if (view == null || view.getContext() != activity) {
+            view = new Chip(activity);
+            chip = new WeakReference<>(view);
         }
-        view = new Chip(activity);
-        frame.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        chip = new WeakReference<>(view);
+        String now = MapLayer.place(activity, view, (FrameLayout) content,
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), view.dp(3));
+        if (now == null) {
+            notAttached = "no map layer";
+            return null;
+        }
+        if (!now.equals(layer)) {
+            layer = now;
+            ReportLog.i(TAG, "pill " + (now.equals("below_cards") ? "under Maps' cards" : "on top of Maps' content"));
+        }
         return view;
+    }
+
+    /**
+     * The pill's top and bottom edge in window coordinates while it shows in the same window as [other], else null (the
+     * trip bar keeps clear of it: below a pill at the top, above one at the bottom). Main thread.
+     */
+    static int[] inWindow(View other) {
+        Chip view = chip.get();
+        if (view == null || view.getParent() == null || view.getVisibility() != View.VISIBLE || view.getHeight() == 0) return null;
+        if (view.getRootView() != other.getRootView()) return null;
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return new int[]{at[1], at[1] + view.getHeight()};
     }
 
     /** Whether the pill goes top right: Maps' cards on the left, which is also Maps' layout before it read the seat. */
@@ -355,24 +391,94 @@ final class MapChip {
         return !DriverSide.RIGHT.equals(DriverSide.cardsSide());
     }
 
-    // The top corner away from Maps' cards; below a status bar only when Maps' content lies under it.
+    // A corner away from Maps' cards, 16 dp in. At the top: below a status bar only when the pill's parent lies under
+    // it. At the bottom: above a bar under the parent the same way, and just above Maps' box of its logo and speed
+    // limit sign when that box shows at this corner (again each tick: it grows when Maps' sign shows).
     private static void place(Activity activity, Chip view) {
         boolean right = onRight();
+        boolean top = BatteryIcon.mapAtTop(activity);
         int margin = view.dp(16);
-        int top = margin;
-        View content = activity.findViewById(android.R.id.content);
-        WindowInsets insets = view.getRootWindowInsets();
-        if (insets != null && content != null) {
+        int edge = margin;
+        String now = top ? "top" : "bottom";
+        View parent = (View) view.getParent();
+        if (parent != null) {
             int[] where = new int[2];
-            content.getLocationInWindow(where);
-            top += Math.max(0, insets.getSystemWindowInsetTop() - where[1]);
+            parent.getLocationInWindow(where);
+            WindowInsets insets = view.getRootWindowInsets();
+            if (top) {
+                if (insets != null) edge += Math.max(0, insets.getSystemWindowInsetTop() - where[1]);
+            } else {
+                int under = view.getRootView().getHeight() - where[1] - parent.getHeight();
+                if (insets != null) edge += Math.max(0, insets.getSystemWindowInsetBottom() - under);
+                int boxTop = boxTop(activity, parent, where, right);
+                if (boxTop == NO_ID) {
+                    edge += view.dp(FIXED_BOTTOM_DP) - margin;
+                    now = "bottom_fixed";
+                } else if (boxTop != NOT_THERE) {
+                    // 4 dp clear of the box: Maps' sign starts at its top edge (its logo 21 px lower).
+                    edge = Math.max(edge, parent.getHeight() - boxTop + view.dp(4));
+                    now = "above_maps_box";
+                }
+            }
+        }
+        if (!now.equals(position)) {
+            position = now;
+            ReportLog.i(TAG, "pill at the " + (right ? "right " : "left ") + now.replace('_', ' '));
         }
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
-        int gravity = Gravity.TOP | (right ? Gravity.RIGHT : Gravity.LEFT);
-        if (params.gravity == gravity && params.topMargin == top && params.leftMargin == margin && params.rightMargin == margin) return;
+        int gravity = (top ? Gravity.TOP : Gravity.BOTTOM) | (right ? Gravity.RIGHT : Gravity.LEFT);
+        int topMargin = top ? edge : margin, bottomMargin = top ? margin : edge;
+        if (params.gravity == gravity && params.topMargin == topMargin && params.bottomMargin == bottomMargin
+                && params.leftMargin == margin && params.rightMargin == margin) return;
         params.gravity = gravity;
-        params.setMargins(margin, top, margin, margin);
+        params.setMargins(margin, topMargin, margin, bottomMargin);
         view.setLayoutParams(params);
+        // The trip bar keeps clear of the pill: drawn again after this layout, not at its next guidance update.
+        view.post(TripProgressBar::pillMoved);
+    }
+
+    /**
+     * The top of Maps' box of its logo and speed limit sign in [parent]'s coordinates ([where]: the parent in the
+     * window) while it shows at the pill's corner, NOT_THERE when it does not, NO_ID when this Maps has no such id.
+     * The outermost shown view with the id in the window (Maps gives the box and the row inside it the same id), kept
+     * while shown.
+     */
+    private static int boxTop(Activity activity, View parent, int[] where, boolean right) {
+        if (boxId < 0) {
+            try {
+                boxId = MapLayer.id(activity, MAPS_BOX);
+            } catch (Throwable error) {
+                boxId = 0;
+            }
+            if (boxId == 0) ReportLog.w(TAG, "Maps' " + MAPS_BOX + " not found: the pill keeps " + FIXED_BOTTOM_DP + " dp from the bottom");
+        }
+        if (boxId == 0) return NO_ID;
+        View found = box.get();
+        if (found == null || !found.isShown() || found.getRootView() != parent.getRootView()) {
+            found = shown(parent.getRootView(), boxId);
+            box = new WeakReference<>(found);
+        }
+        // Not a box taller than half the map (another layout reusing the id): the pill would leave its corner.
+        if (found == null || found.getHeight() == 0 || found.getHeight() > parent.getHeight() / 2) return NOT_THERE;
+        int[] at = new int[2];
+        found.getLocationInWindow(at);
+        // Only Maps' box at the pill's corner: its middle on the pill's half of the parent.
+        int middle = at[0] + found.getWidth() / 2 - where[0];
+        if (right != (middle > parent.getWidth() / 2)) return NOT_THERE;
+        return at[1] - where[1];
+    }
+
+    // The first shown view with [id] under [view], parents before their children.
+    private static View shown(View view, int id) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (view.getId() == id) return view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = shown(group.getChildAt(i), id);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static void openBattery(Activity activity) {
@@ -398,12 +504,16 @@ final class MapChip {
                 .put("speed_kmh", speed >= 0 ? speed : JSONObject.NULL)
                 .put("max_speed_kmh", max >= 0 ? max : JSONObject.NULL)
                 .put("percent", percent >= 0 ? percent : JSONObject.NULL)
-                .put("gear", gearStatus);
+                .put("gear", gearStatus)
+                .put("layer", layer != null ? layer : JSONObject.NULL)
+                .put("place", BatteryIcon.mapAtTop(context) ? "top" : "bottom")
+                .put("position", position != null ? position : JSONObject.NULL);
     }
 
     /**
      * The pill: the speed (bold) and "km/h", a divider, then the battery with the number inside; only the battery while
-     * the speed is unknown or in P. Maps' card colors, night or day; 44 dp high with a soft shadow.
+     * the speed is unknown or in P. Maps' card colors, night or day, with a 1 dp edge; 44 dp high, with a soft shadow only on
+ * top of Maps' content.
      */
     static final class Chip extends View {
         private static final int NIGHT_FILL = 0xF2131314, NIGHT_TEXT = 0xFFE3E3E3, NIGHT_UNIT = 0xFF9AA0A6, NIGHT_LINE = 0xFF444746;
@@ -461,6 +571,8 @@ final class MapChip {
             if (colors) {
                 night = isNight;
                 pill.setColor(isNight ? NIGHT_FILL : DAY_FILL);
+                // A thin edge in Maps' line color: under Maps' cards the pill has no shadow to set it off a light map.
+                pill.setStroke(Math.max(1, dp(1)), isNight ? NIGHT_LINE : DAY_LINE);
                 speedPaint.setColor(isNight ? NIGHT_TEXT : DAY_TEXT);
                 numberPaint.setColor(isNight ? NIGHT_TEXT : DAY_TEXT);
                 unitPaint.setColor(isNight ? NIGHT_UNIT : DAY_UNIT);

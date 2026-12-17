@@ -674,6 +674,7 @@ val mapsUpdateSpoofTelemetryHygieneSuitePatch = patch(
 
     execute {
         ensureMapsLifecycleHooked()
+        MapsPatchKernel.ensureMapsSurveyActivityGuarded()
         MapsPatchKernel.redirectVirtualCalls(
             listOf(
                 VirtualCallRedirect(

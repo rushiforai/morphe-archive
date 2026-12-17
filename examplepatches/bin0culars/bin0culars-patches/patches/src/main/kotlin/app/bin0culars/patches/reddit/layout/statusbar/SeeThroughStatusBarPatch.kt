@@ -123,8 +123,8 @@ private fun isSideLayoutCall(inst: Instruction, composerType: String): Boolean {
 }
 
 private fun hookSideLayout(method: MutableMethod) {
-    val composerType = method.parameterTypes.getOrNull(18)?.toString()
-        .orThrow("Method does not have at least 19 parameters")
+    val composerType = method.parameterTypes.getOrNull(method.parameterTypes.size - 2)?.toString()
+        .orThrow("Method does not have at least 2 parameters")
     val matches = method.instructions.indices.filter { i ->
         isSideLayoutCall(method.instructions[i], composerType)
     }

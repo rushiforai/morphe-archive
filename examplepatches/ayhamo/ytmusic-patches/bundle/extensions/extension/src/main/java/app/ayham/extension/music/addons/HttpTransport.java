@@ -41,7 +41,7 @@ public final class HttpTransport implements AddonClient.Transport {
             c = follow(c, r, on::set);
             int status = c.getResponseCode();
             // a redirect onto this device is refused like the link itself (extension audit M8)
-            if (!Protocol.redirectAllowed(r.url, c.getURL().toString())) throw new IOException("redirected off https or to this device");
+            if (!Protocol.redirectAllowed(r.url, c.getURL().toString())) throw new StreamManifest.Refused("redirected off https or to this device");
             Map<String, String> headers = new HashMap<>();
             for (Map.Entry<String, List<String>> e : c.getHeaderFields().entrySet()) {
                 if (e.getKey() == null || e.getValue() == null || e.getValue().isEmpty()) continue;
@@ -100,9 +100,10 @@ public final class HttpTransport implements AddonClient.Transport {
             c.disconnect();
             if (hops >= MAX_REDIRECTS) throw new IOException("over " + MAX_REDIRECTS + " redirects");
             String next = new URL(new URL(at), loc).toString();
-            if (!Protocol.redirectAllowed(r.url, next)) throw new IOException("redirected off https or to this device");
+            if (!Protocol.redirectAllowed(r.url, next)) throw new StreamManifest.Refused("redirected off https or to this device");
             c = (HttpURLConnection) new URL(next).openConnection();
-            setUp(c, r);
+            // the addon's headers go along, but Authorization not to another origin, as a browser does (protocol.md §1, audit B4-03)
+            setUp(c, r, sameOrigin(r.url, next));
             c.setConnectTimeout(connectMs);
             c.setReadTimeout(readMs);
             if (hop != null) hop.accept(c);
@@ -129,9 +130,27 @@ public final class HttpTransport implements AddonClient.Transport {
 
     /** GET, no cache, the request's headers; redirects left to {@link #follow}, which checks each hop first. */
     private static void setUp(HttpURLConnection c, Protocol.Request r) throws IOException {
+        setUp(c, r, true);
+    }
+
+    private static void setUp(HttpURLConnection c, Protocol.Request r, boolean withAuth) throws IOException {
         c.setRequestMethod("GET");
         c.setUseCaches(false);
         c.setInstanceFollowRedirects(false);
-        for (Map.Entry<String, String> h : r.headers.entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
+        for (Map.Entry<String, String> h : r.headers.entrySet()) {
+            if (!withAuth && "authorization".equalsIgnoreCase(h.getKey())) continue;
+            c.setRequestProperty(h.getKey(), h.getValue());
+        }
+    }
+
+    /** Scheme, host and port alike (a default port counted as given). */
+    static boolean sameOrigin(String a, String b) {
+        try {
+            URL x = new URL(a), y = new URL(b);
+            int px = x.getPort() < 0 ? x.getDefaultPort() : x.getPort(), py = y.getPort() < 0 ? y.getDefaultPort() : y.getPort();
+            return x.getProtocol().equalsIgnoreCase(y.getProtocol()) && x.getHost().equalsIgnoreCase(y.getHost()) && px == py;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

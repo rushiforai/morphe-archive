@@ -1,0 +1,9 @@
+{
+  "packageName": "com.tinder",
+  "activeBaseline": "17.47.0",
+  "historicalVersions": [
+    "17.46.1"
+  ],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/tinder/shared/TinderConstants.kt",
+  "livePatchCount": 6
+}

@@ -305,9 +305,7 @@ private fun List<Instruction>.isBranchTarget(index: Int): Boolean {
 @Suppress("unused")
 val customAudioAppPatch = bytecodePatch(
     name = "Any audio app as a Waze audio partner",
-    description = "Lets you add any music app to Waze's audio player from inside Waze: an \"Add app\" " +
-        "tile in the player opens a list of the media apps on your phone. The app only needs a media " +
-        "browser service, like Android Auto.",
+    description = "Add almost any music app to Waze's audio player from inside Waze.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE_529)

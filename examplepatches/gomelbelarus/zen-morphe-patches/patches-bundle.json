@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-06T07:19:43",
-  "description": "## [1.2.1](https://github.com/gomelbelarus/zen-morphe-patches/compare/v1.2.0...v1.2.1) (2026-12-06)\n\n### 🐛 Bug Fixes\n\n* delete yandex AD ([2bb363d](https://github.com/gomelbelarus/zen-morphe-patches/commit/2bb363d71b9e46bfba251507bc6df5c28b6a64f4))",
-  "download_url": "https://github.com/gomelbelarus/zen-morphe-patches/releases/download/v1.2.1/patches-1.2.1.mpp",
+  "created_at": "2026-12-17T05:33:03",
+  "description": "## [1.2.2](https://github.com/gomelbelarus/zen-morphe-patches/compare/v1.2.1...v1.2.2) (2026-12-17)\n\n### 🚀 Updated App Support\n\n* ⚡ 26.12 ([9ca96bd](https://github.com/gomelbelarus/zen-morphe-patches/commit/9ca96bd871294a244c59516b412fdd43d4414a3c))",
+  "download_url": "https://github.com/gomelbelarus/zen-morphe-patches/releases/download/v1.2.2/patches-1.2.2.mpp",
   "signature_download_url": "",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "public_key": "CcI1ttOGg8FsmWnCThfzyUMuacg7ZB8T64eIGnDC9Lg="
 }

@@ -51,8 +51,8 @@ internal class ReplyFocus(val method: Method, val put: Int, val flag: Int)
  *
  * The builder is the one class that makes that name, in its static initializer, and keeps it in a
  * field of its own. The flag is the builder's boolean read right after that field and passed with
- * it. In Tumblr 47.5.0.107 the builder is `l2g`, the name is in `P` and the flag `m` is put in `h`
- * (2026-12-12).
+ * it. In Tumblr 47.6.0.109 the builder is `i4g`, the name is in `P` and the flag `m` is put in `h`
+ * (2026-12-16).
  */
 @Suppress("unused")
 val openRepliesWithoutKeyboardPatch = bytecodePatch(

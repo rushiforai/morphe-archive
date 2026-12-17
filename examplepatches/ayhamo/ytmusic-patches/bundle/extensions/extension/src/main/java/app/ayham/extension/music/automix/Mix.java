@@ -611,6 +611,8 @@ public final class Mix {
                 m.in.lpHz.set(350, 0).set(350, m.t0).exp(20000, m.t0 + m.D);
             }
         }
+        // Auto's own tail and loop (versions.md "Auto's tools"; a lane move plays as a preset)
+        if (p.tools != null && p.curves != null) extras(m, p, p.curves, p.curves.durationSec > 0 ? p.curves.durationSec : m.D);
     }
 
     /**
@@ -647,6 +649,15 @@ public final class Mix {
         play(m.out.midDb, c.out.get("midDb"), m.t0, P, m.D, false, null);
         play(m.in.midDb, c.in.get("midDb"), m.t0, P, m.D, false, null);
         m.mid = !m.out.midDb.empty() || !m.in.midDb.empty();
+        extras(m, p, c, P);
+    }
+
+    /**
+     * The noise, the Effects sends and the Looping lane of the plan's curves (editor.md §12, §13): a
+     * preset's, and Auto's own tail and loop on its own fader (versions.md "Auto's tools" rules 4, 5;
+     * crossfade.js autoSends).
+     */
+    private static void extras(Mix m, Planner.Plan p, Curves c, double P) {
         String[] keys = {"noise", "echoSend", "reverbSend", "delaySend"};
         for (int side = 0; side < 2; side++) {
             Deck d = side == 0 ? m.out : m.in;

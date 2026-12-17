@@ -77,6 +77,30 @@ internal val videoStreamingDataCtorFingerprint = Fingerprint(
 )
 
 /**
+ * The loadVideo log literal, unique to the player wrapper's handover method (measured: 1 method
+ * per build; 1.93.10 `Lppk;->k(Lqbp;)`, 1.94.08 `Lpyv;->k(Lqcb;)`). String anchors compare the
+ * whole dex string (this repo's `holdsStringLiteral` is exact equality), so this is the literal in
+ * full. Shared with SponsorBlockPatch, which mines the same method for the video-id capture and
+ * anchors two sibling fingerprints on the class carrying it.
+ */
+internal const val LOAD_VIDEO_LITERAL =
+    "MedialibPlayer.loadVideo(cpn=%s playWhenReady=%b positionMs=%s playerEvents=[%d] " +
+        "videoId=%s volume=%s pauseOnLastFrame=%b)"
+
+/**
+ * The player wrapper's loadVideo -- the player handover, and the funnel a fast-forward jump goes
+ * through: the app implements a scrub as {@code loadVideo(positionMs=…)} rather than as a seek
+ * (measured 2026-12-16 on 1.94.08, see [spoofSeekFingerprint]'s injection comment). Shared with
+ * SponsorBlockPatch, which mines this method for the video-id capture, so the second injection
+ * site of the playback-restart cache drop and the SponsorBlock hook always agree on the anchor.
+ */
+internal val loadVideoFingerprint = Fingerprint(
+    returnType = "V",
+    strings = listOf(LOAD_VIDEO_LITERAL),
+    custom = { method, _ -> method.parameterTypes.size == 1 },
+)
+
+/**
  * The player wrapper's seek method -- the funnel every seek passes through, however it was
  * started (a drag, a double-tap, SponsorBlock's skip bridge). Anchored exactly like
  * SponsorBlockPatch's seek fingerprint, which mines this same method for the backend seek call:
@@ -90,21 +114,17 @@ private val spoofSeekFingerprint = Fingerprint(
     custom = { method, classDef ->
         method.parameterTypes.size == 2 &&
             method.parameterTypes[0].toString() == "J" &&
-            classDef.holdsStringLiteral(
-                // The whole loadVideo literal, not a prefix: holdsStringLiteral compares exact
-                // equality, and the prefix form measures 0 (FINGERPRINTS.md, measured).
-                "MedialibPlayer.loadVideo(cpn=%s playWhenReady=%b positionMs=%s playerEvents=[%d] " +
-                    "videoId=%s volume=%s pauseOnLastFrame=%b)",
-            )
+            classDef.holdsStringLiteral(LOAD_VIDEO_LITERAL)
     },
 )
 
 /**
- * Matches the app's own SABR/onesie *decision* — 1.92.11 and older: the private method of the
- * readable library class `PlatypusEnablingManager` (`c(opw, oqd)`) that returns the nested
- * `DecisionWithReason` enum both public entry points (`a`, `b`) derive from. 1.93.10: the same
- * decision after R8 dropped the readable class entirely — `Lcfv;->Q(Lojv;Loka;)` returning the
- * top-level enum `Lpyp;` (see the fingerprint's own comment for how that is anchored).
+ * Matches the app's own SABR/onesie *decision* — the private method that returns the
+ * DISABLED_BY_SABR_STREAMING_URI-carrying enum both public entry points derive from. Since 1.93.10
+ * the enum is a top-level obfuscated type (1.93.10 `Lpyp;`, 1.94.08 `Lqhy;`) and the decision is
+ * the app's only method outside the enum that returns it (see the fingerprint's own comment for
+ * how that is anchored); 1.92.11 and older keyed on the readable `PlatypusEnablingManager` class,
+ * a branch retired with the 1.92.11 flip.
  *
  * Why the patch touches this and not the public entry points: the decision already contains the
  * branch this project needs -- no SABR URI in the streaming data means `DISABLED_BY_SABR_STREAMING_URI` --
@@ -122,16 +142,19 @@ private val platypusDecisionFingerprint = Fingerprint(
     // outside the enum that returns the enum type (measured 2026-12-07, `Probe193e`: exactly
     // one -- `Lcfv;->Q(Lojv;Loka;)`, whose body keeps the documented structure: a no-arg
     // boolean on parameter 0 first, the premium test on parameter 1, then the disable branch).
-    // 1.92.11 and older keyed on the readable class and its nested enum; that branch stays
-    // while 1.92.11 is supported -- Lpyp; does not exist on that build. 1.91.10 shared the
-    // same readable shape as 1.92.11, so no separate branch was ever needed for it.
     custom = { method, _ ->
         val params = method.parameterTypes.size
+        // 1.94.08: the enum became Lqhy; and the decision is Lbb;->ad(Lool;Looq;) — again the
+        // app's only Lqhy;-returning method outside the enum (measured 2026-12-16, Probe194),
+        // with the documented body intact: Lool;->as()Z the forced-SABR flag on parameter 0
+        // first, Looq;->C()Z the premium test on parameter 1, then Lool;->an()Z the disable
+        // branch, and the same Optional.isEmpty()/Uri.getAuthority() noise calls.
+        // 1.93.10: the same shape returning the top-level Lpyp;. The readable
+        // PlatypusEnablingManager branch retired with the 1.92.11 flip (2026-12-16): no
+        // supported build predates the 1.93.10 obfuscation any more.
+        val is19408 = method.returnType == "Lqhy;" && params == 2
         val is19310 = method.returnType == "Lpyp;" && params == 2
-        val is19211 = method.returnType ==
-            "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/" +
-            "PlatypusEnablingManager\$DecisionWithReason;" && params == 2
-        is19310 || is19211
+        is19408 || is19310
     },
 )
 
@@ -866,10 +889,24 @@ val extensionPatch = bytecodePatch(
         // re-request without re-preparing first, the one refusal still lands on an empty cache
         // and the retry recovers in a single cycle; that is the fallback, not the designed
         // sequence. `SpoofStreams`' 150 s age cap remains as the backstop for prepares that are
-        // not preceded by a seek (a format switch, a segment boundary).
+        // not preceded by a restart (a format switch, a segment boundary).
         spoofSeekFingerprint.method.addInstructions(
             0,
-            "invoke-static {}, Lapp/ytvr/extension/SpoofStreams;->onSeekTriggered()V",
+            "invoke-static {}, Lapp/ytvr/extension/SpoofStreams;->onPlaybackRestart()V",
+        )
+
+        // The same drop at the loadVideo funnel, because a fast-forward is not a seek: the app
+        // implements a jump as `loadVideo(positionMs=…)` at the scrub position. Measured
+        // 2026-12-16 on 1.94.08: a drag recovered through the seek hook above, but a jump
+        // prepared loadVideo and the player retried it ~10x/s for over half a minute (342
+        // loadVideo calls in one capture), each retry re-assigning the cached, already-read URL
+        // set -- the "fast forward keeps on buffering" report, present on 1.93.10 alike (only
+        // the seek funnel had the drop). SponsorBlock's own hook fires on this method too; the
+        // two injected calls are independent. Zero-register invoke, so it verifies at
+        // instruction 0 of any frame (the 1.94.08 two-register-onCreate lesson).
+        loadVideoFingerprint.method.addInstructions(
+            0,
+            "invoke-static {}, Lapp/ytvr/extension/SpoofStreams;->onPlaybackRestart()V",
         )
     }
 }

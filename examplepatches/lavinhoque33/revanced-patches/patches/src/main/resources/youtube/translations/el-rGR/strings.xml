@@ -853,20 +853,9 @@
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Αυτή η ρύθμιση εξαναγκάζει μια καθυστέρηση πριν τη φόρτωση της διεπαφής του προγράμματος αναπαραγωγής
 
 Αυτό μπορεί να χρησιμοποιηθεί όταν δοκιμάζεται κάτι στο MainThread"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Η ενεργοποίηση αυτής της ρύθμισης θα απενεργοποιήσει το κουμπί ρυθμίσεων στην καρτέλα «Εσείς»
-
-Σε αυτή την περίπτωση, για πρόσβαση στις ρυθμίσεις χρησιμοποιήστε το εξής μονοπάτι:
-Καρτέλα «Εσείς» → Προβολή καναλιού → Μενού → Ρυθμίσεις"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">Η ευρεία γραμμή αναζήτησης είναι απενεργοποιημένη στην καρτέλα «Εσείς»</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Η ευρεία γραμμή αναζήτησης είναι ενεργοποιημένη στην καρτέλα «Εσείς»
-
-Για πρόσβαση στις ρυθμίσεις, ακολουθήστε την εξής διαδρομή:
-Καρτέλα «Εσείς» → Προβολή καναλιού → Μενού → Ρυθμίσεις"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Η ευρεία γραμμή αναζήτησης είναι ενεργοποιημένη στην καρτέλα «Εσείς»"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Ευρεία γραμμή αναζήτησης στην καρτέλα «Εσείς»</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Η ενεργοποίηση αυτής της λειτουργίας θα απενεργοποιήσει το κουμπί ρυθμίσεων στην καρτέλα «Εσείς»
-
-Σε αυτή την περίπτωση, για πρόσβαση στις ρυθμίσεις χρησιμοποιήστε την εξής διαδρομή:
-Καρτέλα «Εσείς» → Προβολή καναλιού → Μενού → Ρυθμίσεις"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">Η ευρεία γραμμή αναζήτησης είναι απενεργοποιημένη</string>
     <string name="revanced_enable_wide_search_bar_summary_on">Η ευρεία γραμμή αναζήτησης είναι ενεργοποιημένη</string>
     <string name="revanced_enable_wide_search_bar_title">Ευρεία γραμμή αναζήτησης</string>
@@ -2420,11 +2409,6 @@ Playlists
     <string name="revanced_settings_search_recent_searches">Πρόσφατες αναζητήσεις</string>
     <string name="revanced_settings_search_remove">Αφαίρεση από το ιστορικό αναζήτησης</string>
     <string name="revanced_settings_search_remove_message">Κατάργηση από το ιστορικό αναζήτησης;</string>
-    <string name="revanced_settings_search_tips_summary">"• Πατήστε μια διαδρομή για να μεταβείτε σε αυτήν
-• Πατήστε παρατεταμένα μια ρύθμιση για να μεταβείτε σε αυτήν
-• Πατήστε Enter για να αποθηκεύσετε ένα ερώτημα αναζήτησης στο ιστορικό
-• Η αναζήτηση αγνοεί πεζά/κεφαλαία και σημεία στίξης
-• Οι γονικές ρυθμίσεις εμφανίζονται πάνω από τις απενεργοποιημένες θυγατρικές ρυθμίσεις"</string>
     <string name="revanced_settings_search_tips_title">Συμβουλές Αναζήτησης</string>
     <string name="revanced_settings_search_title">Αναζήτηση %s</string>
     <string name="revanced_share_copy_timestamp_success">Η χρονική σήμανση αντιγράφηκε στο πρόχειρο (%s)</string>

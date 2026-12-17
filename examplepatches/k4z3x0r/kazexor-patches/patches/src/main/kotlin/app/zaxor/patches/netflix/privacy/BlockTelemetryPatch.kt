@@ -138,9 +138,7 @@ val blockTelemetryPatch = patch(
         val clv2Owners = mutableListOf<String>()
         classDefForEach { cls ->
             if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
-            if (cls.type == "Lcom/netflix/cl/Logger;" ||
-                cls.methods.any { "Event used before: " in it.stringConstants() }
-            ) {
+            if (cls.methods.any { "Event used before: " in it.stringConstants() }) {
                 clv2Owners += cls.type
             }
         }

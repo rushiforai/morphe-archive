@@ -12,6 +12,7 @@ package app.zaxor.extension.warp1111;
 
 import android.app.Activity;
 import android.app.Application;
+import android.view.View;
 
 @SuppressWarnings("unused")
 public final class Warp1111Hooks {
@@ -30,16 +31,37 @@ public final class Warp1111Hooks {
         return Warp1111Settings.isActive(Warp1111PatchFeature.TELEMETRY_SHIELD);
     }
 
-    public static boolean shouldBypassSslPinning() {
-        return Warp1111Settings.isActive(Warp1111PatchFeature.SSL_PINNING_BYPASS);
-    }
-
-    public static boolean shouldUseUnlimitedUi() {
-        return Warp1111Settings.isActive(Warp1111PatchFeature.UNLIMITED_UI_PREVIEW);
-    }
-
     public static boolean shouldTrimSplash() {
         return Warp1111Settings.isActive(Warp1111PatchFeature.FAST_SPLASH_BYPASS);
+    }
+
+    public static boolean shouldInterceptBackPress() {
+        return Warp1111Settings.isActive(Warp1111PatchFeature.DOUBLE_BACK_EXIT);
+    }
+
+    public static boolean shouldInterceptBackPress(Activity activity) {
+        return activity != null && Warp1111Settings.isActive(Warp1111PatchFeature.DOUBLE_BACK_EXIT);
+    }
+
+    public static boolean interceptUpsellActivity(Activity activity) {
+        if (activity == null) return false;
+        if (Warp1111Settings.isActive(Warp1111PatchFeature.REFERRAL_UPSELL_HIDER)) {
+            try {
+                activity.finish();
+            } catch (Throwable ignored) {}
+            return true;
+        }
+        return false;
+    }
+
+    public static void onUpsellActivityCreated(Activity activity) {
+        interceptUpsellActivity(activity);
+    }
+
+    public static void onMainControlViewCreated(final View rootView) {
+        if (rootView == null) return;
+        Warp1111Runtime.attachDisconnectGuardToRoot(rootView);
+        rootView.post(() -> Warp1111Runtime.attachDisconnectGuardToRoot(rootView));
     }
 
     public static void onSplashCreate(Activity activity) {

@@ -332,6 +332,18 @@ public final class PhotosWave24SovereignTest {
         assertTrue(PhotosWindowController.isCastButtonCandidate("action_bar_cast", null, "ActionMenuItemView"));
         assertTrue(PhotosWindowController.isMemoriesCarouselCandidate(
                 "photos_memories_gridhighlights_carousel_month_highlight_view_type", null, "FrameLayout"));
+
+        // 6. Issue #174: Days / Weeks / Months pinch & floating grid zoom pill protection
+        assertTrue(PhotosWindowController.isProtectedGridZoomPillCandidate(
+                "grid_controls_floating_pill_inflated", null, "LinearLayout"));
+        assertTrue(PhotosWindowController.isProtectedGridZoomPillCandidate(
+                "zoom_fab_layout", null, "FrameLayout"));
+        assertTrue(PhotosWindowController.isProtectedGridZoomPillCandidate(
+                "pill_btn", "Months", "MaterialButton"));
+        assertFalse(PhotosWindowController.isMemoriesCarouselCandidate(
+                "grid_controls_floating_pill_inflated", "Memories spotlight", "FrameLayout"));
+        assertEquals(null, PhotosBottomNavController.classifyTabKey(
+                "grid_controls_floating_pill_inflated", "Days", -1, null));
     }
 
     private static final class TestMapPrefs implements android.content.SharedPreferences {

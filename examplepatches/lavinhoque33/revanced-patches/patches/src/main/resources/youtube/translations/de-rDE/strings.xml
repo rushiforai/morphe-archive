@@ -867,20 +867,9 @@ Limitations:
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"This setting forces a delay before the player UI loads
 
 This can be used when testing something on the MainThread"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Aktivieren dieser Einstellung deaktiviert die Einstellungsschaltfläche in der Registerkarte \"Sie\"
-
-In diesem Fall verwenden Sie bitte den folgenden Pfad:
-Sie Registerkarte &gt; Kanal &gt; Menü &gt; Einstellungen"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">Die breite Suchleiste ist in deinem Tab deaktiviert</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Die breite Suchleiste ist in der Registerkarte Sie aktiviert
-
-Um auf die Einstellungen zuzugreifen, benutzen Sie bitte den folgenden Pfad:
-Registerkarte → Kanal → Einstellungen anzeigen"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Die breite Suchleiste ist in der Registerkarte Sie aktiviert"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Aktiviere breite Suchleiste in deinem Tab</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Wenn Sie diese Einstellung aktivieren, werden die Einstellungen im Tab \"Einstellungen\" deaktiviert
-
-In diesem Fall Sie müssen den folgenden Pfad verwenden, um auf die Einstellungen zuzugreifen:
-Registerkarte → Kanal → Menü → Einstellungen anzeigen"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">Breite Suchleiste ist deaktiviert</string>
     <string name="revanced_enable_wide_search_bar_summary_on">Breite Suchleiste ist aktiviert</string>
     <string name="revanced_enable_wide_search_bar_title">Aktiviere breite Suchleiste</string>
@@ -2385,11 +2374,6 @@ Dies kann nicht funktionieren, wenn:
     <string name="revanced_settings_search_recent_searches">Letzte Suchen</string>
     <string name="revanced_settings_search_remove">Aus Suchverlauf entfernen</string>
     <string name="revanced_settings_search_remove_message">Aus Suchverlauf entfernen?</string>
-    <string name="revanced_settings_search_tips_summary">"• Tippe auf einen Pfad, um dorthin zu navigieren
-• Halte eine Einstellung gedrückt, um dorthin zu navigieren
-• Drücke Enter, um eine Suchanfrage im Verlauf zu speichern
-• Die Suche ignoriert Groß- und Kleinschreibung sowie Satzzeichen
-• Übergeordnete Einstellungen erscheinen über deaktivierten untergeordneten Einstellungen"</string>
     <string name="revanced_settings_search_tips_title">Suchtipps</string>
     <string name="revanced_settings_search_title">Suche %s</string>
     <string name="revanced_share_copy_timestamp_success">Time stamp copied to clipboard (%s)</string>

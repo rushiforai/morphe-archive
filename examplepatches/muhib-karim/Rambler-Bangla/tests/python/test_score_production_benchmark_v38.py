@@ -86,6 +86,21 @@ def make_passing_report():
             "p99": 2.40,
             "max": 8.20,
         },
+        "error_metrics": {
+            "scored_cases": 1712,
+            "raw_word_errors": 0,
+            "raw_ref_words": 8500,
+            "raw_wer": 0.0,
+            "raw_char_errors": 0,
+            "raw_ref_chars": 45000,
+            "raw_cer": 0.0,
+            "norm_word_errors": 0,
+            "norm_ref_words": 8400,
+            "norm_wer": 0.0,
+            "norm_char_errors": 0,
+            "norm_ref_chars": 44000,
+            "norm_cer": 0.0,
+        },
         "failures": [],
     }
 
@@ -281,6 +296,29 @@ class ProductionGatesV38Tests(unittest.TestCase):
             parsed = json.loads(proc2.stdout)
             self.assertEqual(parsed["status"], "PASS")
             self.assertEqual(len(parsed["gates"]), 14)
+            self.assertIn("error_metrics", parsed)
+            self.assertEqual(parsed["error_metrics"]["scored_cases"], 1712)
+
+            proc_text = subprocess.run(
+                [sys.executable, str(SCRIPT), "--report", str(rep_path)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_text.returncode, 0, proc_text.stdout + proc_text.stderr)
+            self.assertIn("ERROR METRICS (1712 exact-reference cases):", proc_text.stdout)
+            self.assertIn("raw_wer=0.0000 raw_cer=0.0000 | norm_wer=0.0000 norm_cer=0.0000", proc_text.stdout)
+
+    def test_dual_wer_cer_is_falsifiable_on_unnormalized_predictions(self):
+        import bangla_text_contract as btc
+        metrics = btc.compute_dual_wer_cer([
+            ("বা\u09a1\u09bcি যাব।", "বা\u09dcি যাব"),
+            ("কালকে অফিস", "কাল-কে অফিস"),
+        ])
+        self.assertEqual(metrics["norm_wer"], 0.0)
+        self.assertEqual(metrics["norm_cer"], 0.0)
+        self.assertGreater(metrics["raw_wer"], 0.0)
+        self.assertGreater(metrics["raw_cer"], 0.0)
 
 
 if __name__ == "__main__":

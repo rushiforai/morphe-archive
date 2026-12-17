@@ -146,4 +146,34 @@ public class FbLiteExtensionTest {
         assertTrue(FbLiteApexVaultAndGuardEngine.analyzeUrlRisk("https://faceb00k-security.net/verify") != null);
         assertEquals(null, FbLiteApexVaultAndGuardEngine.analyzeUrlRisk("https://www.facebook.com/groups/123"));
     }
+
+    @Test
+    public void sponsoredSurfaceMatcherDetectsObfuscatedAndLocalizedAds() {
+        assertTrue(FbLiteSurfaceEngine.isSponsoredSurfaceText("Sponsored"));
+        assertTrue(FbLiteSurfaceEngine.isSponsoredSurfaceText("S\u200Bp\u200Bo\u200Bn\u200Bs\u200Bo\u200Br\u200Be\u200Bd"));
+        assertTrue(FbLiteSurfaceEngine.isSponsoredSurfaceText("Bersponsor"));
+        assertTrue(FbLiteSurfaceEngine.isSponsoredSurfaceText("Được tài trợ"));
+        assertTrue(FbLiteSurfaceEngine.isSponsoredSurfaceText("Paid partnership"));
+        assertFalse(FbLiteSurfaceEngine.isSponsoredSurfaceText("Movie Clips · Follow"));
+        assertFalse(FbLiteSurfaceEngine.isSponsoredSurfaceText("The legendary soundtrack of Pacific Rim explained"));
+    }
+
+    @Test
+    public void telemetryAndBackExitHooksRespectAppliedAndMasterPause() {
+        assertEquals(50, FbLitePatchFeature.values().length);
+        assertFalse(FbLiteHooks.shouldBlockTelemetry());
+        assertFalse(FbLiteHooks.shouldInterceptBackPress());
+
+        FbLiteSettings.markApplied(FbLitePatchFeature.TELEMETRY_OXYGEN_SHIELD.id);
+        assertTrue(FbLiteHooks.shouldBlockTelemetry());
+
+        FbLiteSettings.markApplied(FbLitePatchFeature.DOUBLE_BACK_EXIT.id);
+        assertFalse(FbLiteHooks.shouldInterceptBackPress());
+        FbLiteSettings.setFeatureEnabled(FbLitePatchFeature.DOUBLE_BACK_EXIT, true);
+        assertTrue(FbLiteHooks.shouldInterceptBackPress());
+
+        FbLiteSettings.setMasterPaused(true);
+        assertFalse(FbLiteHooks.shouldBlockTelemetry());
+        assertFalse(FbLiteHooks.shouldInterceptBackPress());
+    }
 }

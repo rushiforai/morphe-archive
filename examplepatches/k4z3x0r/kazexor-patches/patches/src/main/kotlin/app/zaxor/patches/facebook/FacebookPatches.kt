@@ -14,6 +14,7 @@ package app.zaxor.patches.facebook
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
+import app.zaxor.patches.facebook.shared.FacebookConstants.CATEGORY_FEED
 import app.zaxor.patches.facebook.shared.FacebookConstants.CATEGORY_MEDIA_UX
 import app.zaxor.patches.facebook.shared.FacebookConstants.CATEGORY_PRIVACY
 import app.zaxor.patches.facebook.shared.FacebookConstants.CATEGORY_SETTINGS
@@ -26,8 +27,10 @@ import app.zaxor.patches.facebook.shared.FacebookConstants.SETTINGS_ACTIVITY_CLA
 import app.zaxor.patches.facebook.shared.FacebookFeatureId
 import app.zaxor.patches.facebook.shared.ensureBrowserLiteHook
 import app.zaxor.patches.facebook.shared.ensureFacebookAppCreateHook
+import app.zaxor.patches.facebook.shared.ensureFacebookBadgeSyncHook
 import app.zaxor.patches.facebook.shared.ensureFacebookScreenshotShieldHook
 import app.zaxor.patches.facebook.shared.ensureFacebookTelemetryHook
+import app.zaxor.patches.facebook.shared.ensureFacebookTigonFilterHook
 import app.zaxor.patches.facebook.shared.markFacebookFeatureApplied
 import org.w3c.dom.Element
 
@@ -76,6 +79,7 @@ val fbCommandHubSuitePatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         ensureFacebookAppCreateHook()
+        ensureFacebookBadgeSyncHook()
         markFacebookFeatureApplied(FacebookFeatureId.SETTINGS_HUB)
         markFacebookFeatureApplied(FacebookFeatureId.SPONSORED_FILTER)
         markFacebookFeatureApplied(FacebookFeatureId.META_AI_PURGE)
@@ -109,6 +113,7 @@ val fbPrivacyTelemetrySuitePatch = bytecodePatch(
     execute {
         ensureFacebookTelemetryHook()
         ensureFacebookScreenshotShieldHook()
+        ensureFacebookTigonFilterHook()
         markFacebookFeatureApplied(FacebookFeatureId.EXTERNAL_BROWSER)
         markFacebookFeatureApplied(FacebookFeatureId.LINK_TRACKING_STRIPPER)
         markFacebookFeatureApplied(FacebookFeatureId.ANTIPHISHING_GUARD)
@@ -140,6 +145,7 @@ val fbMediaPowerToolsSuitePatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         ensureBrowserLiteHook()
+        ensureFacebookTigonFilterHook()
         markFacebookFeatureApplied(FacebookFeatureId.VIDEO_AUDIO_GUARD)
         markFacebookFeatureApplied(FacebookFeatureId.DOOMSCROLL_GUARD)
         markFacebookFeatureApplied(FacebookFeatureId.QUICK_TEXT_COPY)
@@ -277,5 +283,112 @@ val fbCustomLabelUpdateLockPatch = bytecodePatch(
     execute {
         markFacebookFeatureApplied(FacebookFeatureId.CUSTOM_APP_NAME)
         markFacebookFeatureApplied(FacebookFeatureId.PLAY_STORE_SHIELD)
+    }
+}
+
+// ── 7 / 10 · Meta Family Coexistence (default = false) ───────────────────────
+
+private val SHARED_META_PERMISSION_PREFIXES = listOf(
+    "com.facebook.permission.prod.",
+    "com.facebook.receiver.permission.",
+    "com.facebook.katana.provider.ACCESS",
+    "com.facebook.katana.permission.CROSS_PROCESS_BROADCAST_MANAGER",
+    "com.facebook.pages.app.permission.",
+    "com.facebook.services.permission.",
+)
+
+private fun shouldRewriteSharedMetaPermission(perm: String): Boolean =
+    perm.isNotEmpty() && !perm.endsWith(".kazexor.fb") &&
+        SHARED_META_PERMISSION_PREFIXES.any { perm == it || perm.startsWith(it) }
+
+private val fbMetaCoexistenceManifestPatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { doc ->
+            val allNodes = doc.getElementsByTagName("*")
+            val permAttrs = listOf("android:permission", "android:readPermission", "android:writePermission")
+            for (i in 0 until allNodes.length) {
+                val el = allNodes.item(i) as? Element ?: continue
+                if (el.tagName == "permission" || el.tagName == "uses-permission" || el.tagName == "uses-permission-sdk-23") {
+                    val perm = el.getAttribute("android:name")
+                    if (shouldRewriteSharedMetaPermission(perm)) {
+                        el.setAttribute("android:name", "$perm.kazexor.fb")
+                    }
+                }
+                for (attr in permAttrs) {
+                    val boundPerm = el.getAttribute(attr)
+                    if (shouldRewriteSharedMetaPermission(boundPerm)) {
+                        el.setAttribute(attr, "$boundPerm.kazexor.fb")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Suppress("unused")
+val fbMetaFamilyCoexistencePatch = bytecodePatch(
+    name = "Facebook Meta Family Coexistence",
+    description = "Namespaces shared Meta signature permissions (FB_APP_COMMUNICATION and receiver.permission.ACCESS) so re-signed Facebook installs beside Meta Business Suite, Messenger, Instagram, Threads, and Facebook Lite without changing package name.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_FACEBOOK)
+    category(CATEGORY_SETUP)
+    dependsOn(fbCommandHubSuitePatch, fbMetaCoexistenceManifestPatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        markFacebookFeatureApplied(FacebookFeatureId.META_FAMILY_COEXISTENCE)
+    }
+}
+
+// ── 8 / 10 · Vivo & OEM Launcher Badge Sync (Fixes Issue #248) ───────────────
+
+@Suppress("unused")
+val fbVivoLauncherBadgeSyncPatch = bytecodePatch(
+    name = "Facebook Vivo & OEM Launcher Badge Sync",
+    description = "Synchronizes and clears stale Vivo OriginOS, iQOO, and OEM launcher icon notification counts without dismissing active Android status-bar notifications.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_FACEBOOK)
+    category(CATEGORY_FEED)
+    dependsOn(fbCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureFacebookBadgeSyncHook()
+        markFacebookFeatureApplied(FacebookFeatureId.VIVO_LAUNCHER_BADGE_SYNC)
+    }
+}
+
+// ── 9 / 10 · Tigon Network & HD Media Vault ──────────────────────────────────
+
+@Suppress("unused")
+val fbTigonMediaVaultPatch = bytecodePatch(
+    name = "Facebook Tigon Network & HD Media Vault",
+    description = "Hooks TigonRequestBuilder to capture progressive HD video, Reels, Story, and full-resolution photo streams for one-tap gallery downloads inside k4z3x0r Setting.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_FACEBOOK)
+    category(CATEGORY_MEDIA_UX)
+    dependsOn(fbCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureFacebookTigonFilterHook()
+        markFacebookFeatureApplied(FacebookFeatureId.HD_MEDIA_REELS_SAVER)
+    }
+}
+
+// ── 10 / 10 · Built-In Icon & Native Labs Studio ─────────────────────────────
+
+@Suppress("unused")
+val fbLiveIconAndNativeLabsPatch = bytecodePatch(
+    name = "Facebook Built-In Icon & Native Labs Studio",
+    description = "Unlocks live switching across Facebook's 10 built-in LoginActivity launcher icon themes, Force SDR anti-HDR eye protection, and one-tap dormant MobileConfig & Tab Customization labs.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_FACEBOOK)
+    category(CATEGORY_MEDIA_UX)
+    dependsOn(fbCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        markFacebookFeatureApplied(FacebookFeatureId.LIVE_ICON_NATIVE_LABS)
     }
 }

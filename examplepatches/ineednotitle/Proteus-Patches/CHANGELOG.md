@@ -1,3 +1,13 @@
+## [2.5.0](https://github.com/ineednotitle/Proteus-Patches/compare/v2.4.0...v2.5.0) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **malwarebytes:** narrow the plan-enum sweep to stop the startup crash ([3f567d5](https://github.com/ineednotitle/Proteus-Patches/commit/3f567d5d2e6e7388b9cff4e1650d3ebe6381fe32)), closes [#57](https://github.com/ineednotitle/Proteus-Patches/issues/57)
+
+### ✨ New Features
+
+* **instagram:** add reels flirty comment picker ([6b24178](https://github.com/ineednotitle/Proteus-Patches/commit/6b24178c0a2bc7e7ab4159cc392a2f061937c534))
+
 ## [2.4.0](https://github.com/ineednotitle/Proteus-Patches/compare/v2.3.1...v2.4.0) (2026-11-20)
 
 ### ✨ New Features

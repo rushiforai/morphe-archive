@@ -103,6 +103,12 @@ public class ZaxorMapsExtensionTest {
         // Regional Google Maps domain + trailing sentence punctuation preserved!
         String regional = "Meet here (https://www.google.co.jp/maps/place/Tokyo?g_st=ic&q=Tokyo).";
         assertEquals("Meet here (https://www.google.co.jp/maps/place/Tokyo?q=Tokyo).", MapsCleanShare.cleanText(regional));
+
+        // Geo-URI extraction from Google Maps URLs (!3d!4d pin priority over @viewport + place label)
+        String placeUrl = "https://www.google.com/maps/place/Ben+Thanh+Market/@10.7719,106.6950,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d10.772512!4d106.698021";
+        assertEquals("geo:10.772512,106.698021?q=10.772512,106.698021(Ben Thanh Market)",
+                MapsCoordToolkit.convertMapsTextToGeoUri(placeUrl));
+        assertEquals("", MapsCoordToolkit.convertMapsTextToGeoUri("https://www.google.com/maps"));
     }
 
     @Test

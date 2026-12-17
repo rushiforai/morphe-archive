@@ -18,16 +18,19 @@ import dev.jason.gboardpatches.extension.shiftdelete.ShiftDeleteSession;
  * Runtime engine for SwiftKey Mode inside Gboard's live soft-key event pipeline.
  *
  * <ol>
- *   <li><b>SwiftKey-style Shift on the suggestion strip:</b> Gboard's own Shift key is never
- *       suppressed (so single-tap Shift and double-tap Caps Lock behave exactly as stock). This
- *       runtime only mirrors the Shift state Gboard is in &mdash; off, Shift, or Caps Lock &mdash;
- *       and hands it to the native suggestion-strip bridge, which re-cases the suggestions for
- *       the word touching the cursor ({@code hello} &rarr; {@code Hello} &rarr; {@code HELLO}).
- *       The text only changes when the user taps a suggestion, exactly like SwiftKey.</li>
- *   <li><b>Smart Space Trim Before Punctuation:</b> tapping {@code , . ? ! ; :} right after a
- *       trailing space ({@code hello |}) trims that space so the mark attaches cleanly.</li>
- *   <li><b>Typing Stats:</b> on-device counters of keys, words and autocorrections, never
- *       counted in password, PIN/number, or incognito fields.</li>
+ *   <li><b>SwiftKey-style Shift on the suggestion strip:</b> Mirrors Gboard's Shift / Caps Lock
+ *       state cleanly (1-tap Shift cycles Title Case &rarr; ALL CAPS &rarr; lowercase) and re-cases
+ *       live suggestions and next-word predictions. Selecting a chip or pressing Spacebar commits
+ *       the re-cased center word and drops single Shift back to lowercase while keeping Caps Lock
+ *       active until Shift is tapped again.</li>
+ *   <li><b>Quick Prediction Insert &amp; Backspace Undo:</b> Optional Spacebar insertion of the
+ *       highlighted center prediction and single-tap Backspace undo of the last accepted
+ *       suggestion or shortcut expansion.</li>
+ *   <li><b>Smart Spacing, Auto-cap &ldquo;I&rdquo; &amp; Spacebar Shortcuts:</b> Optional
+ *       smart space trim before punctuation, auto-capitalization of standalone {@code i} /
+ *       contractions, and Spacebar expansion of exact-matching text shortcuts.</li>
+ *   <li><b>Typing Stats:</b> On-device counters including stock Gboard suggestions, never counted
+ *       in password, PIN/number, or incognito fields.</li>
  * </ol>
  */
 public final class GboardSwiftKeyRuntime {
@@ -35,9 +38,13 @@ public final class GboardSwiftKeyRuntime {
     public static final int CASE_NONE = 0;
     public static final int CASE_TITLE = 1;
     public static final int CASE_UPPER = 2;
+    public static final int CASE_LOWER = 3;
+    static final int KEYCODE_GBOARD_LOCK_SHIFT = -0x271c;
+    static final int KEYCODE_GBOARD_UNLOCK_SHIFT = -0x271d;
 
     /** Matches Android's default double-tap timeout used by Gboard's Caps Lock gesture. */
     private static final long SETTINGS_CACHE_TTL_MS = 1000L;
+    private static final long ORPHAN_CHORD_PRESS_WINDOW_MS = 250L;
     private static final int LOOKAROUND_CHARS = 64;
 
     private static final String STRIP_CASE_CLASS =
@@ -60,28 +67,70 @@ public final class GboardSwiftKeyRuntime {
         final boolean enabled;
         final boolean stripCaseEnabled;
         final boolean punctTrimEnabled;
+        final boolean shortcutsEnabled;
         final boolean statsEnabled;
+        final boolean quickPredictSpaceEnabled;
+        final boolean backspaceUndoEnabled;
+        final boolean autoCapIEnabled;
+        final boolean shortcutSpaceExpandEnabled;
 
-        CachedConfig(long readAtMs, boolean enabled, boolean stripCaseEnabled,
-                boolean punctTrimEnabled, boolean statsEnabled) {
+        CachedConfig(
+                long readAtMs,
+                boolean enabled,
+                boolean stripCaseEnabled,
+                boolean punctTrimEnabled,
+                boolean shortcutsEnabled,
+                boolean statsEnabled,
+                boolean quickPredictSpaceEnabled,
+                boolean backspaceUndoEnabled,
+                boolean autoCapIEnabled,
+                boolean shortcutSpaceExpandEnabled) {
             this.readAtMs = readAtMs;
             this.enabled = enabled;
             this.stripCaseEnabled = stripCaseEnabled;
             this.punctTrimEnabled = punctTrimEnabled;
+            this.shortcutsEnabled = shortcutsEnabled;
             this.statsEnabled = statsEnabled;
+            this.quickPredictSpaceEnabled = quickPredictSpaceEnabled;
+            this.backspaceUndoEnabled = backspaceUndoEnabled;
+            this.autoCapIEnabled = autoCapIEnabled;
+            this.shortcutSpaceExpandEnabled = shortcutSpaceExpandEnabled;
         }
     }
 
     private static volatile CachedConfig cachedConfig;
     private static volatile Method cachedStripCaseSetter;
+    private static volatile Method cachedStripAdvanceShiftTap;
+    private static volatile Method cachedStripCapsLockGesture;
+    private static volatile Method cachedStripToggleCapsLock;
+    private static volatile Method cachedStripLockShift;
+    private static volatile Method cachedStripUnlockShift;
+    private static volatile Method cachedStripSpacebarCommit;
+    private static volatile Method cachedStripShortcutSpaceExpand;
+    private static volatile Method cachedStripBackspaceUndo;
+    private static volatile Method cachedStripNonShiftKey;
+    private static volatile Method cachedStripFeatureSetter;
     private static volatile boolean stripCaseSetterMissing;
+    private static volatile boolean stripAdvanceMissing;
+    private static volatile boolean stripCapsLockGestureMissing;
+    private static volatile boolean stripToggleCapsLockMissing;
+    private static volatile boolean stripLockShiftMissing;
+    private static volatile boolean stripUnlockShiftMissing;
+    private static volatile boolean stripSpacebarCommitMissing;
+    private static volatile boolean stripShortcutSpaceExpandMissing;
+    private static volatile boolean stripBackspaceUndoMissing;
+    private static volatile boolean stripNonShiftKeyMissing;
+    private static volatile boolean stripFeatureSetterMissing;
+    private static boolean lastPushedFeatureEnabled;
+    private static boolean hasPushedFeatureEnabled;
 
     // Shift state mirror (UI thread only)
     private static int caseMode = CASE_NONE;
     private static long lastShiftPressMs;
-    private static boolean shiftDown;
+    private static long lastShiftChordUpMs = -1L;
+    private static int shiftDownDepth;
     private static boolean chordUsedDuringShift;
-    private static boolean sawShiftPressDuringHold;
+    private static boolean sawShiftActionInHold;
     private static boolean pushingCaseModeToStrip;
 
     // Typing stats: word typed before the last space/punctuation, checked on the next key.
@@ -97,6 +146,7 @@ public final class GboardSwiftKeyRuntime {
         }
         try {
             CachedConfig cfg = configFor(ims, SystemClock.elapsedRealtime());
+            pushFeatureEnabledToStrip(cfg.stripCaseEnabled);
             if (!cfg.enabled) {
                 if (caseMode != CASE_NONE) {
                     setCaseModeForceRestore(ims, CASE_NONE);
@@ -112,8 +162,9 @@ public final class GboardSwiftKeyRuntime {
     /**
      * Observes one soft-key event before Gboard handles it.
      *
-     * @return always {@code false}: SwiftKey Mode never suppresses Gboard's native key handling,
-     *         so Shift, Caps Lock and Shift+Backspace keep their stock behaviour.
+     * @return {@code true} to suppress Gboard's native Spacebar or Backspace action when SwiftKey
+     *         Mode already committed a re-cased suggestion, shortcut expansion, or Backspace undo;
+     *         always {@code false} for Shift keys.
      */
     public static boolean onSoftKeyEvent(
             Object service, String action, int code, Object payload) {
@@ -123,88 +174,162 @@ public final class GboardSwiftKeyRuntime {
         try {
             long nowMs = SystemClock.elapsedRealtime();
             CachedConfig cfg = configFor(ims, nowMs);
+            pushFeatureEnabledToStrip(cfg.stripCaseEnabled);
             if (!cfg.enabled) {
                 // Fully inert: nothing below may touch Gboard's keys or its strip. Clear our strip
                 // residue exactly once on the transition, so switching SwiftKey Mode off restores
                 // Gboard's own suggestions instead of leaving re-cased entries behind.
                 if (caseMode != CASE_NONE) {
-                    // Force the restore only when a casing was actually active: this hands the strip
-                    // back to Gboard and leaves the @-mention / shortcut candidates alone.
                     setCaseModeForceRestore(ims, CASE_NONE);
                 }
                 return false;
             }
             boolean press = "PRESS".equals(action);
+            boolean doubleTap = "DOUBLE_TAP".equals(action);
+            boolean longPress = "LONG_PRESS".equals(action);
 
             // 1. Typing Stats (fail-closed in sensitive fields).
             if (cfg.statsEnabled && press && !isShiftKeyCode(code)) {
                 recordTypingStats(ims, code, payload);
             }
 
-            // 2. Smart space trim before punctuation (, . ? ! ; :)
-            if (cfg.punctTrimEnabled && press && !isSensitiveField(ims.getCurrentInputEditorInfo())) {
+            // 2. Backspace undoes the most recent accepted suggestion or shortcut expansion.
+            if (cfg.backspaceUndoEnabled && press && code == KeyEvent.KEYCODE_DEL
+                    && shiftDownDepth == 0 && !isSensitiveField(ims.getCurrentInputEditorInfo())) {
+                if (tryUndoLastSuggestionViaBridge(ims)) {
+                    pendingAutocorrectWord = null;
+                    lastShiftPressMs = 0L;
+                    if (caseMode != CASE_NONE) {
+                        setCaseMode(ims, CASE_NONE, caseMode != CASE_UPPER);
+                    }
+                    return true;
+                }
+            }
+
+            // 3. Auto-cap standalone "I" and smart space trim before punctuation (, . ? ! ; :).
+            if (press && !isSensitiveField(ims.getCurrentInputEditorInfo())) {
                 char punct = extractTrimPunctuation(code, payload);
                 if (punct != 0) {
                     InputConnection ic = ims.getCurrentInputConnection();
                     if (ic != null && isNoSelection(ic)) {
-                        CharSequence before = ic.getTextBeforeCursor(4, 0);
-                        if (shouldTrimSpaceBeforePunctuation(before, punct)) {
-                            ic.deleteSurroundingText(1, 0);
+                        if (cfg.autoCapIEnabled) {
+                            tryAutoCapStandaloneI(ic);
+                        }
+                        if (cfg.punctTrimEnabled) {
+                            CharSequence before = ic.getTextBeforeCursor(4, 0);
+                            if (shouldTrimSpaceBeforePunctuation(before, punct)) {
+                                ic.deleteSurroundingText(1, 0);
+                            }
                         }
                     }
                 }
             }
 
-            // 3. SwiftKey-style Shift on the suggestion strip (mirror only, never suppress).
+            // 4. Spacebar handlers (exact shortcut expansion, strip-case commit, quick predict, "I").
+            if (press && code == KeyEvent.KEYCODE_SPACE && shiftDownDepth == 0
+                    && !isSensitiveField(ims.getCurrentInputEditorInfo())) {
+                if (cfg.shortcutsEnabled && cfg.shortcutSpaceExpandEnabled
+                        && tryExpandShortcutOnSpacebarViaBridge(ims)) {
+                    pendingAutocorrectWord = null;
+                    lastShiftPressMs = 0L;
+                    caseMode = CASE_NONE;
+                    return true;
+                }
+                if ((cfg.stripCaseEnabled && caseMode != CASE_NONE) || cfg.quickPredictSpaceEnabled) {
+                    int spaceResult = tryCommitCenterOnSpacebarViaBridge(
+                            ims, cfg.quickPredictSpaceEnabled);
+                    if (spaceResult != 0) {
+                        pendingAutocorrectWord = null;
+                        lastShiftPressMs = 0L;
+                        caseMode = CASE_NONE;
+                        return true;
+                    }
+                }
+                if (cfg.autoCapIEnabled) {
+                    InputConnection ic = ims.getCurrentInputConnection();
+                    if (ic != null && isNoSelection(ic)) {
+                        tryAutoCapStandaloneI(ic);
+                    }
+                }
+            }
+
+            // 5. SwiftKey-style Shift on the suggestion strip (mirror only, never suppress Shift).
             if (!cfg.stripCaseEnabled) {
                 if (caseMode != CASE_NONE) {
-                    // Force the restore only when a casing was actually active: this hands the strip
-                    // back to Gboard and leaves the @-mention / shortcut candidates alone.
                     setCaseModeForceRestore(ims, CASE_NONE);
+                }
+                if (press && !isShiftKeyCode(code)) {
+                    notifyNonShiftKeyViaBridge(ims, code);
                 }
                 return false;
             }
             if (code == ShiftDeleteSession.SHIFT_DOWN && "DOWN".equals(action)) {
-                shiftDown = true;
-                chordUsedDuringShift = false;
-                sawShiftPressDuringHold = false;
-                return false;
-            }
-            if (isShiftPressCode(code) && press) {
-                sawShiftPressDuringHold = true;
-                if (!chordUsedDuringShift) {
-                    onShiftTap(ims, nowMs);
+                shiftDownDepth++;
+                if (shiftDownDepth == 1) {
+                    chordUsedDuringShift = false;
+                    sawShiftActionInHold = false;
                 }
                 return false;
             }
-            if (code == KeyEvent.KEYCODE_CAPS_LOCK && press) {
-                setCaseMode(ims, CASE_UPPER);
+            if (isShiftPressCode(code) && (press || doubleTap || longPress)) {
+                if (press && (code == KeyEvent.KEYCODE_SHIFT_LEFT || code == KeyEvent.KEYCODE_SHIFT_RIGHT)
+                        && shiftDownDepth == 0 && lastShiftChordUpMs >= 0L
+                        && (nowMs - lastShiftChordUpMs) >= 0L
+                        && (nowMs - lastShiftChordUpMs) < ORPHAN_CHORD_PRESS_WINDOW_MS) {
+                    return false;
+                }
+                lastShiftChordUpMs = -1L;
+                boolean duplicateInSameHold = shiftDownDepth > 0 && sawShiftActionInHold;
+                boolean capsLockOverride = (doubleTap || longPress)
+                        && (code == KeyEvent.KEYCODE_CAPS_LOCK || code == KEYCODE_GBOARD_LOCK_SHIFT);
+                if (shiftDownDepth > 0) {
+                    sawShiftActionInHold = true;
+                }
+                if (!chordUsedDuringShift && (!duplicateInSameHold || capsLockOverride)) {
+                    if (code == KEYCODE_GBOARD_LOCK_SHIFT) {
+                        onLockShift(ims);
+                    } else if (code == KEYCODE_GBOARD_UNLOCK_SHIFT) {
+                        onUnlockShift(ims);
+                    } else if (code == KeyEvent.KEYCODE_CAPS_LOCK) {
+                        onCapsLockGesture(ims, doubleTap || longPress);
+                    } else {
+                        onShiftTap(ims, nowMs);
+                    }
+                }
                 return false;
             }
             if (code == ShiftDeleteSession.SHIFT_UP && "UP".equals(action)) {
-                boolean cleanTapWithoutPress = shiftDown && !chordUsedDuringShift
-                        && !sawShiftPressDuringHold;
-                shiftDown = false;
-                chordUsedDuringShift = false;
-                sawShiftPressDuringHold = false;
-                if (cleanTapWithoutPress) {
+                boolean cleanTapWithoutAction = shiftDownDepth == 1
+                        && !chordUsedDuringShift
+                        && !sawShiftActionInHold;
+                if (chordUsedDuringShift) {
+                    lastShiftChordUpMs = nowMs;
+                }
+                shiftDownDepth = Math.max(0, shiftDownDepth - 1);
+                if (shiftDownDepth == 0) {
+                    chordUsedDuringShift = false;
+                    sawShiftActionInHold = false;
+                }
+                if (cleanTapWithoutAction) {
                     onShiftTap(ims, nowMs);
                 }
                 return false;
             }
             if (!isShiftKeyCode(code)) {
-                if (shiftDown) {
+                if (shiftDownDepth > 0) {
                     // Shift+Backspace, Shift+letter chords: not a Shift tap.
                     chordUsedDuringShift = true;
                 }
                 if (press) {
                     lastShiftPressMs = 0L;
-                    // One-shot Shift releases after any other key; Caps Lock stays on unless
-                    // Gboard emits lowercase text (meaning Gboard's own Shift/Caps Lock is off,
-                    // e.g. after a slow second Shift tap).
+                    lastShiftChordUpMs = -1L;
+                    notifyNonShiftKeyViaBridge(ims, code);
+                    // One-shot Shift / explicit lowercase releases after any other key; Caps Lock
+                    // stays on unless Gboard emits lowercase text or user switches keyboard mode.
                     if (caseMode == CASE_TITLE
-                            || (caseMode == CASE_UPPER && isLowercaseTextPayload(payload))) {
-                        setCaseMode(ims, CASE_NONE);
+                            || caseMode == CASE_LOWER
+                            || (caseMode == CASE_UPPER && (isLowercaseTextPayload(payload) || code < 0))) {
+                        setCaseMode(ims, CASE_NONE, false);
                     }
                 }
             }
@@ -216,14 +341,24 @@ public final class GboardSwiftKeyRuntime {
 
     public static void onTouch(int actionMasked) {
         if (actionMasked == MotionEvent.ACTION_CANCEL) {
-            shiftDown = false;
+            shiftDownDepth = 0;
             chordUsedDuringShift = false;
-            sawShiftPressDuringHold = false;
+            sawShiftActionInHold = false;
+            lastShiftChordUpMs = -1L;
         }
     }
 
     public static void invalidateCache() {
         cachedConfig = null;
+    }
+
+    /** Refreshes cached config and strip bridge state after a Settings change. */
+    public static void onSettingsChanged(Context context) {
+        cachedConfig = null;
+        boolean stripEnabled = context != null
+                && GboardSwiftKeySettings.readEnabled(context)
+                && GboardSwiftKeySettings.readShiftCaseEnabled(context);
+        pushFeatureEnabledToStrip(stripEnabled);
     }
 
     /** Current strip case mode (for tests and diagnostics). */
@@ -267,23 +402,28 @@ public final class GboardSwiftKeyRuntime {
         if (pushingCaseModeToStrip) {
             return;
         }
-        int normalized = (mode == CASE_TITLE || mode == CASE_UPPER) ? mode : CASE_NONE;
+        int normalized = (mode == CASE_TITLE || mode == CASE_UPPER || mode == CASE_LOWER)
+                ? mode
+                : CASE_NONE;
         caseMode = normalized;
         if (normalized == CASE_NONE) {
             lastShiftPressMs = 0L;
-            shiftDown = false;
+            shiftDownDepth = 0;
             chordUsedDuringShift = false;
-            sawShiftPressDuringHold = false;
+            sawShiftActionInHold = false;
+            lastShiftChordUpMs = -1L;
         }
     }
 
     /** Resets transient Shift/word state on keyboard hide or input-view switch. */
     public static void onKeyboardSessionReset() {
+        GboardSwiftKeyTypingStats.flushPending();
         caseMode = CASE_NONE;
         lastShiftPressMs = 0L;
-        shiftDown = false;
+        lastShiftChordUpMs = -1L;
+        shiftDownDepth = 0;
         chordUsedDuringShift = false;
-        sawShiftPressDuringHold = false;
+        sawShiftActionInHold = false;
         pendingAutocorrectWord = null;
     }
 
@@ -291,10 +431,13 @@ public final class GboardSwiftKeyRuntime {
         cachedConfig = null;
         caseMode = CASE_NONE;
         lastShiftPressMs = 0L;
-        shiftDown = false;
+        lastShiftChordUpMs = -1L;
+        shiftDownDepth = 0;
         chordUsedDuringShift = false;
-        sawShiftPressDuringHold = false;
+        sawShiftActionInHold = false;
         pushingCaseModeToStrip = false;
+        lastPushedFeatureEnabled = false;
+        hasPushedFeatureEnabled = false;
         pendingAutocorrectWord = null;
     }
 
@@ -319,28 +462,278 @@ public final class GboardSwiftKeyRuntime {
     private static void onShiftTap(InputMethodService ims, long nowMs) {
         long since = lastShiftPressMs > 0L ? nowMs - lastShiftPressMs : -1L;
         lastShiftPressMs = nowMs;
+        Integer advanced = advanceViaStripBridge(ims);
+        if (advanced != null) {
+            caseMode = advanced;
+            return;
+        }
         setCaseMode(ims, nextCaseModeOnShiftTap(caseMode, since));
+    }
+
+    private static void onCapsLockGesture(InputMethodService ims, boolean fromDoubleOrLong) {
+        lastShiftPressMs = 0L;
+        Integer toggled = invokeCapsLockGestureViaStripBridge(ims, fromDoubleOrLong);
+        if (toggled == null && !fromDoubleOrLong) {
+            toggled = toggleCapsLockViaStripBridge(ims);
+        }
+        if (toggled != null) {
+            caseMode = toggled;
+            return;
+        }
+        setCaseMode(ims, (!fromDoubleOrLong && caseMode == CASE_UPPER) ? CASE_NONE : CASE_UPPER);
+    }
+
+    private static void onLockShift(InputMethodService ims) {
+        lastShiftPressMs = 0L;
+        Integer locked = lockShiftViaStripBridge(ims);
+        if (locked != null) {
+            caseMode = locked;
+            return;
+        }
+        setCaseMode(ims, CASE_UPPER);
+    }
+
+    private static void onUnlockShift(InputMethodService ims) {
+        lastShiftPressMs = 0L;
+        Integer unlocked = unlockShiftViaStripBridge(ims);
+        if (unlocked != null) {
+            caseMode = unlocked;
+            return;
+        }
+        setCaseMode(ims, CASE_NONE);
     }
 
     /** Clears our strip state even when the target mode is lowercase (one-shot disable path). */
     private static void setCaseModeForceRestore(InputMethodService ims, int mode) {
         caseMode = mode;
-        pushCaseModeToStrip(ims, mode, true);
+        pushCaseModeToStrip(ims, mode, true, false);
     }
 
     private static void setCaseMode(InputMethodService ims, int mode) {
+        setCaseMode(ims, mode, true);
+    }
+
+    private static void setCaseMode(InputMethodService ims, int mode, boolean syncShiftKey) {
         if (caseMode == mode) {
             return;
         }
         caseMode = mode;
-        pushCaseModeToStrip(ims, mode);
+        pushCaseModeToStrip(ims, mode, false, syncShiftKey);
     }
 
-    private static void pushCaseModeToStrip(Object service, int mode) {
-        pushCaseModeToStrip(service, mode, false);
+    private static Integer advanceViaStripBridge(Object service) {
+        if (stripAdvanceMissing) {
+            return null;
+        }
+        try {
+            Method m = cachedStripAdvanceShiftTap;
+            if (m == null) {
+                m = Class.forName(STRIP_CASE_CLASS).getMethod("advanceOnShiftTap", Object.class);
+                cachedStripAdvanceShiftTap = m;
+            }
+            return invokeStripIntBridge(m, service);
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripAdvanceMissing = true;
+            return null;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
-    private static void pushCaseModeToStrip(Object service, int mode, boolean forceRestore) {
+    private static Integer invokeCapsLockGestureViaStripBridge(Object service, boolean fromDoubleOrLong) {
+        if (stripCapsLockGestureMissing) {
+            return null;
+        }
+        try {
+            Method m = cachedStripCapsLockGesture;
+            if (m == null) {
+                m = Class.forName(STRIP_CASE_CLASS).getMethod(
+                        "onCapsLockGesture", Object.class, boolean.class);
+                cachedStripCapsLockGesture = m;
+            }
+            return invokeStripIntBridge(m, service, Boolean.valueOf(fromDoubleOrLong));
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripCapsLockGestureMissing = true;
+            return null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Integer toggleCapsLockViaStripBridge(Object service) {
+        if (stripToggleCapsLockMissing) {
+            return null;
+        }
+        try {
+            Method m = cachedStripToggleCapsLock;
+            if (m == null) {
+                m = Class.forName(STRIP_CASE_CLASS).getMethod("toggleCapsLock", Object.class);
+                cachedStripToggleCapsLock = m;
+            }
+            return invokeStripIntBridge(m, service);
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripToggleCapsLockMissing = true;
+            return null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Integer lockShiftViaStripBridge(Object service) {
+        if (stripLockShiftMissing) {
+            return null;
+        }
+        try {
+            Method m = cachedStripLockShift;
+            if (m == null) {
+                m = Class.forName(STRIP_CASE_CLASS).getMethod("lockShift", Object.class);
+                cachedStripLockShift = m;
+            }
+            return invokeStripIntBridge(m, service);
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripLockShiftMissing = true;
+            return null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Integer unlockShiftViaStripBridge(Object service) {
+        if (stripUnlockShiftMissing) {
+            return null;
+        }
+        try {
+            Method m = cachedStripUnlockShift;
+            if (m == null) {
+                m = Class.forName(STRIP_CASE_CLASS).getMethod("unlockShift", Object.class);
+                cachedStripUnlockShift = m;
+            }
+            return invokeStripIntBridge(m, service);
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripUnlockShiftMissing = true;
+            return null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static int tryCommitCenterOnSpacebarViaBridge(Object service, boolean allowQuickPredict) {
+        if (stripSpacebarCommitMissing) {
+            return 0;
+        }
+        try {
+            Method m = cachedStripSpacebarCommit;
+            if (m == null) {
+                m = Class.forName(STRIP_CASE_CLASS).getMethod(
+                        "tryCommitCenterOnSpacebar", Object.class, boolean.class);
+                cachedStripSpacebarCommit = m;
+            }
+            Integer r = invokeStripIntBridge(m, service, Boolean.valueOf(allowQuickPredict));
+            return r == null ? 0 : r;
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripSpacebarCommitMissing = true;
+            return 0;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static boolean tryExpandShortcutOnSpacebarViaBridge(Object service) {
+        if (stripShortcutSpaceExpandMissing) {
+            return false;
+        }
+        try {
+            Method m = cachedStripShortcutSpaceExpand;
+            if (m == null) {
+                m = Class.forName(STRIP_CASE_CLASS).getMethod(
+                        "tryExpandShortcutOnSpacebar", Object.class);
+                cachedStripShortcutSpaceExpand = m;
+            }
+            return Boolean.TRUE.equals(invokeStripObjectBridge(m, service));
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripShortcutSpaceExpandMissing = true;
+            return false;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean tryUndoLastSuggestionViaBridge(Object service) {
+        if (stripBackspaceUndoMissing) {
+            return false;
+        }
+        try {
+            Method m = cachedStripBackspaceUndo;
+            if (m == null) {
+                m = Class.forName(STRIP_CASE_CLASS).getMethod(
+                        "tryUndoLastSuggestionOnBackspace", Object.class);
+                cachedStripBackspaceUndo = m;
+            }
+            return Boolean.TRUE.equals(invokeStripObjectBridge(m, service));
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripBackspaceUndoMissing = true;
+            return false;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void notifyNonShiftKeyViaBridge(Object service, int code) {
+        if (stripNonShiftKeyMissing) {
+            return;
+        }
+        try {
+            Method m = cachedStripNonShiftKey;
+            if (m == null) {
+                m = Class.forName(STRIP_CASE_CLASS).getMethod(
+                        "onNonShiftKeyPressed", Object.class, int.class);
+                cachedStripNonShiftKey = m;
+            }
+            invokeStripObjectBridge(m, service, Integer.valueOf(code));
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripNonShiftKeyMissing = true;
+        } catch (Throwable ignored) {
+            // Never disrupt Gboard.
+        }
+    }
+
+    private static Integer invokeStripIntBridge(Method m, Object... args) throws Exception {
+        Object result = invokeStripObjectBridge(m, args);
+        return (result instanceof Integer val) ? val : null;
+    }
+
+    private static Object invokeStripObjectBridge(Method m, Object... args) throws Exception {
+        pushingCaseModeToStrip = true;
+        try {
+            return m.invoke(null, args);
+        } finally {
+            pushingCaseModeToStrip = false;
+        }
+    }
+
+    private static void pushFeatureEnabledToStrip(boolean enabled) {
+        if (stripFeatureSetterMissing || (hasPushedFeatureEnabled && lastPushedFeatureEnabled == enabled)) {
+            return;
+        }
+        try {
+            Method m = cachedStripFeatureSetter;
+            if (m == null) {
+                Class<?> cls = Class.forName(STRIP_CASE_CLASS);
+                m = cls.getMethod("setFeatureEnabled", boolean.class);
+                cachedStripFeatureSetter = m;
+            }
+            m.invoke(null, Boolean.valueOf(enabled));
+            lastPushedFeatureEnabled = enabled;
+            hasPushedFeatureEnabled = true;
+        } catch (ClassNotFoundException | NoSuchMethodException missing) {
+            stripFeatureSetterMissing = true;
+        } catch (Throwable ignored) {
+            // Never disrupt Gboard.
+        }
+    }
+
+    private static void pushCaseModeToStrip(
+            Object service, int mode, boolean forceRestore, boolean syncShiftKey) {
         if (stripCaseSetterMissing) {
             return;
         }
@@ -348,12 +741,14 @@ public final class GboardSwiftKeyRuntime {
             Method m = cachedStripCaseSetter;
             if (m == null) {
                 Class<?> cls = Class.forName(STRIP_CASE_CLASS);
-                m = cls.getMethod("setShiftCaseMode", Object.class, int.class, boolean.class);
+                m = cls.getMethod(
+                        "setShiftCaseMode", Object.class, int.class, boolean.class, boolean.class);
                 cachedStripCaseSetter = m;
             }
             pushingCaseModeToStrip = true;
             try {
-                m.invoke(null, service, Integer.valueOf(mode), Boolean.valueOf(forceRestore));
+                m.invoke(null, service, Integer.valueOf(mode), Boolean.valueOf(forceRestore),
+                        Boolean.valueOf(syncShiftKey));
             } finally {
                 pushingCaseModeToStrip = false;
             }
@@ -370,6 +765,10 @@ public final class GboardSwiftKeyRuntime {
 
     private static void recordTypingStats(InputMethodService ims, int code, Object payload) {
         if (isSensitiveField(ims.getCurrentInputEditorInfo())) {
+            pendingAutocorrectWord = null;
+            return;
+        }
+        if (code == KeyEvent.KEYCODE_DEL || code < 0) {
             pendingAutocorrectWord = null;
             return;
         }
@@ -539,7 +938,74 @@ public final class GboardSwiftKeyRuntime {
         }
         return Character.isLetterOrDigit(prev)
                 || prev == ')' || prev == ']' || prev == '}' || prev == '\u201d'
+                || prev == '\u2019' || prev == '%'
                 || (prev >= '\u0980' && prev <= '\u09ff');
+    }
+
+    /**
+     * Returns the contraction suffix after standalone lowercase {@code "i"} right before the cursor
+     * (e.g. {@code ""}, {@code "'m"}, {@code "\u2019ve"}), or {@code null} if the text before
+     * cursor is not a standalone lowercase {@code "i"} token.
+     */
+    public static String autoCapStandaloneISuffix(CharSequence before, CharSequence after) {
+        if (before == null || before.length() == 0) {
+            return null;
+        }
+        if (after != null && after.length() > 0) {
+            char next = after.charAt(0);
+            if (isWordChar(next)) {
+                return null;
+            }
+        }
+        int end = before.length();
+        String tail = before.subSequence(Math.max(0, end - 5), end).toString();
+        String[] candidates = {"'m", "'ll", "'ve", "'d", "\u2019m", "\u2019ll", "\u2019ve", "\u2019d", ""};
+        for (String suffix : candidates) {
+            int tokLen = 1 + suffix.length();
+            if (tail.length() < tokLen) {
+                continue;
+            }
+            String sub = tail.substring(tail.length() - tokLen);
+            if (sub.charAt(0) != 'i') {
+                continue;
+            }
+            if (!suffix.isEmpty() && !sub.substring(1).equalsIgnoreCase(suffix)) {
+                continue;
+            }
+            int idxBefore = end - tokLen - 1;
+            if (idxBefore < 0) {
+                return sub.substring(1);
+            }
+            char prev = before.charAt(idxBefore);
+            if (Character.isWhitespace(prev) || prev == '(' || prev == '[' || prev == '{'
+                    || prev == '\u201c' || prev == '\u2018' || prev == '\u2014' || prev == '\u2013') {
+                return sub.substring(1);
+            }
+            if (prev == '"' && (idxBefore == 0 || Character.isWhitespace(before.charAt(idxBefore - 1)))) {
+                return sub.substring(1);
+            }
+            return null;
+        }
+        return null;
+    }
+
+    private static void tryAutoCapStandaloneI(InputConnection ic) {
+        CharSequence before = ic.getTextBeforeCursor(8, 0);
+        CharSequence after = ic.getTextAfterCursor(2, 0);
+        String suffix = autoCapStandaloneISuffix(before, after);
+        if (suffix == null) {
+            return;
+        }
+        int totalLen = 1 + suffix.length();
+        ic.beginBatchEdit();
+        try {
+            ic.finishComposingText();
+            if (ic.deleteSurroundingText(totalLen, 0)) {
+                ic.commitText("I" + suffix, 1);
+            }
+        } finally {
+            ic.endBatchEdit();
+        }
     }
 
     static char extractTrimPunctuation(int code, Object payload) {
@@ -569,14 +1035,17 @@ public final class GboardSwiftKeyRuntime {
     }
 
     private static boolean isShiftPressCode(int code) {
-        return code == KeyEvent.KEYCODE_SHIFT_LEFT || code == KeyEvent.KEYCODE_SHIFT_RIGHT;
+        return code == KeyEvent.KEYCODE_SHIFT_LEFT
+                || code == KeyEvent.KEYCODE_SHIFT_RIGHT
+                || code == KeyEvent.KEYCODE_CAPS_LOCK
+                || code == KEYCODE_GBOARD_LOCK_SHIFT
+                || code == KEYCODE_GBOARD_UNLOCK_SHIFT;
     }
 
     private static boolean isShiftKeyCode(int code) {
         return code == ShiftDeleteSession.SHIFT_DOWN
                 || code == ShiftDeleteSession.SHIFT_UP
-                || isShiftPressCode(code)
-                || code == KeyEvent.KEYCODE_CAPS_LOCK;
+                || isShiftPressCode(code);
     }
 
     private static boolean isWordChar(char c) {
@@ -612,8 +1081,15 @@ public final class GboardSwiftKeyRuntime {
         boolean enabled = GboardSwiftKeySettings.readEnabled(context);
         boolean stripCase = enabled && GboardSwiftKeySettings.readShiftCaseEnabled(context);
         boolean punctTrim = enabled && GboardSwiftKeySettings.readPunctTrimEnabled(context);
+        boolean shortcuts = enabled && GboardSwiftKeySettings.readShortcutsEnabled(context);
         boolean stats = enabled && GboardSwiftKeySettings.readTypingStatsEnabled(context);
-        CachedConfig fresh = new CachedConfig(nowMs, enabled, stripCase, punctTrim, stats);
+        boolean quickPredict = enabled && GboardSwiftKeySettings.readQuickPredictSpaceEnabled(context);
+        boolean backspaceUndo = enabled && GboardSwiftKeySettings.readBackspaceUndoSuggestionEnabled(context);
+        boolean autoCapI = enabled && GboardSwiftKeySettings.readAutoCapIEnabled(context);
+        boolean shortcutSpace = enabled && shortcuts && GboardSwiftKeySettings.readShortcutSpaceExpandEnabled(context);
+        CachedConfig fresh = new CachedConfig(
+                nowMs, enabled, stripCase, punctTrim, shortcuts, stats,
+                quickPredict, backspaceUndo, autoCapI, shortcutSpace);
         cachedConfig = fresh;
         return fresh;
     }

@@ -92,6 +92,19 @@ public final class LocketPhotobooth {
     }
 
     public static final FrameTheme[] FRAME_THEMES = {
+        // Viral Locket.vn & Trending Photobooth Frames
+        new FrameTheme("locket_vn_gold", "Locket.vn Vàng", 0xFFF7C948, 0xFF3A2804, 0xFF281C04, "LOCKET.VN"),
+        new FrameTheme("locket_vn_v3", "Locket v3 Gold", 0xFFF4BD30, 0xFFFFEA99, 0xFF241802, "LOCKET v3"),
+        new FrameTheme("hello_kitty_pb", "Hello Kitty", 0xFFFFA8CE, 0xFFEE2A4E, 0xFFFFFFFF, "HELLO KITTY ♡"),
+        new FrameTheme("loopy_pb", "Loopy Photobooth", 0xFFFFBED6, 0xFFF06A9B, 0xFFD93E78, "LOOPY SWEET"),
+        new FrameTheme("my_melody_pb", "My Melody Nơ Hồng", 0xFFFFDAE8, 0xFFFF6EA6, 0xFFC23670, "MY MELODY ♡"),
+        new FrameTheme("cinnamoroll_pb", "Cinnamoroll Xanh", 0xFFB8E2FF, 0xFFFFFFFF, 0xFF3A7AC4, "CINNAMOROLL"),
+        new FrameTheme("denim_ocean", "Denim Xanh", 0xFF26426B, 0xFFE6C875, 0xFFEAF2FF, "DENIM STUDIO"),
+        new FrameTheme("cortis_pb", "Cortis Editorial", 0xFF1F2024, 0xFFE4E4E7, 0xFFF4F4F5, "CORTIS"),
+        new FrameTheme("wedding_couple", "Ngày Chung Đôi", 0xFFFFF4F6, 0xFFD8A0AC, 0xFF8C4456, "WEDDING DAY ♡"),
+        new FrameTheme("lidi_news", "Nhật Báo Lidi", 0xFFEEE8DA, 0xFF1E1C1A, 0xFF181614, "THE LIDI DAILY"),
+        new FrameTheme("dom_dom_pb", "Đom Đóm Night", 0xFF0E1222, 0xFFFFD166, 0xFFFFE599, "DOM DOM NIGHT"),
+        // Classic & iOS Photobooth Frames
         new FrameTheme("dark", "Đen Classic", 0xFF141416, 0xFF2E2E34, 0xFFE4E4E7, "LOCKET"),
         new FrameTheme("white", "Trắng Polaroid", 0xFFF7F7F5, 0xFFD4D4D8, 0xFF18181B, "LOCKET"),
         new FrameTheme("haru_film", "Haru Film", 0xFF8ABAF5, 0xFFFFFFFF, 0xFFFFFFFF, "haru film"),
@@ -173,7 +186,17 @@ public final class LocketPhotobooth {
      * Visual thumbnail view rendering the exact mini photobooth layout & decorative frame.
      */
     public static View createFrameThumbView(Context ctx, int shotCount, FrameTheme theme, boolean selected) {
-        return new FrameThumbView(ctx, shotCount, theme, selected);
+        return new FrameThumbView(ctx, shotCount, 0, theme, selected);
+    }
+
+    public static View createFrameThumbView(
+        Context ctx,
+        int shotCount,
+        int layoutMode,
+        FrameTheme theme,
+        boolean selected
+    ) {
+        return new FrameThumbView(ctx, shotCount, layoutMode, theme, selected);
     }
 
     public static void showConfigSheet(Activity activity, Runnable onChanged) {
@@ -1051,33 +1074,43 @@ public final class LocketPhotobooth {
     static Bitmap composePhotobooth(List<Bitmap> frames) {
         if (frames == null || frames.isEmpty()) return null;
         int count = frames.size();
-        int layoutMode = LocketSettings.getPhotoboothLayout(); // 0=auto, 1=strip, 2=grid
-        boolean useGrid = layoutMode == 2 || (layoutMode == 0 && (count == 4 || count == 6));
+        // layoutMode: 0=auto, 1=strip(vertical 1 col), 2=grid(2 cols), 3=asym3(2 left + 1 tall right), 4=side-by-side(2 cols wide)
+        int layoutMode = LocketSettings.getPhotoboothLayout();
+        boolean isAsym3 = (count == 3 && layoutMode == 3);
+        boolean isSideBySide2 = (count == 2 && layoutMode == 4);
+        boolean useGrid = isAsym3 || isSideBySide2 || layoutMode == 2
+            || (layoutMode == 0 && (count == 4 || count == 6));
 
         int cols = useGrid ? 2 : 1;
-        int rows = (int) Math.ceil(count / (double) cols);
+        int rows = isAsym3 ? 2 : (int) Math.ceil(count / (double) cols);
 
         FrameTheme theme = themeFor(LocketSettings.getPhotoboothFrameColor());
         String tid = theme.id;
         boolean isFilm35 = "film35".equals(tid);
-        boolean isNewspaper = "newspaper".equals(tid);
+        boolean isNewspaper = "newspaper".equals(tid) || "lidi_news".equals(tid);
         boolean isReceipt = "receipt".equals(tid);
         boolean isSpotify = "spotify".equals(tid) || "cd_music".equals(tid);
         boolean isLocketUi = "locket_ui".equals(tid);
+        boolean isLocketVn = "locket_vn_gold".equals(tid) || "locket_vn_v3".equals(tid);
+        boolean isLoopy = "loopy_pb".equals(tid);
         boolean isLife4Cut = "life4cut".equals(tid) || "haru_film".equals(tid);
         boolean isMacOs = "macos_y2k".equals(tid);
         boolean isStaffId = "staff_id".equals(tid);
         boolean isInstagram = "instagram".equals(tid);
-        boolean roundedCells = isLocketUi || isLife4Cut || "coquette".equals(tid)
+        boolean roundedCells = isLocketUi || isLocketVn || isLife4Cut || "coquette".equals(tid)
             || "butter".equals(tid) || "matcha".equals(tid) || isSpotify
-            || isMacOs || isStaffId || "doodle".equals(tid) || "love_letter".equals(tid);
+            || isMacOs || isStaffId || "doodle".equals(tid) || "love_letter".equals(tid)
+            || "hello_kitty_pb".equals(tid) || "my_melody_pb".equals(tid)
+            || "cinnamoroll_pb".equals(tid) || "denim_ocean".equals(tid)
+            || "wedding_couple".equals(tid) || "dom_dom_pb".equals(tid);
 
-        int cellW = 540;
-        int cellH = 540;
-        int sidePad = isFilm35 ? 68 : (isReceipt ? 42 : 36);
-        int topPad = (isNewspaper || isStaffId) ? 116 : ((isReceipt || isMacOs || isInstagram) ? 92 : 38);
-        int gap = isLocketUi ? 24 : 20;
-        int footerH = isSpotify ? 156 : (isReceipt ? 132 : (isLife4Cut || isLocketUi || isStaffId ? 112 : 88));
+        int cellW = isSideBySide2 ? 500 : (count == 2 && !useGrid ? 920 : 540);
+        int cellH = isSideBySide2 ? 760 : (count == 2 && !useGrid ? 450 : 540);
+        int sidePad = isFilm35 ? 68 : (isLocketVn ? 44 : (isReceipt ? 42 : 36));
+        int topPad = (isNewspaper || isStaffId) ? 116
+            : ((isReceipt || isMacOs || isInstagram || isLocketVn) ? 92 : 42);
+        int gap = (isLocketUi || isLocketVn) ? 24 : 20;
+        int footerH = isSpotify ? 156 : (isReceipt ? 132 : (isLife4Cut || isLocketUi || isStaffId || isLocketVn ? 108 : 88));
         int bottomPad = isReceipt ? 28 : 30;
 
         int outW = sidePad * 2 + cols * cellW + (cols - 1) * gap;
@@ -1093,22 +1126,50 @@ public final class LocketPhotobooth {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         borderPaint.setStyle(Paint.Style.STROKE);
-        borderPaint.setStrokeWidth("gingham".equals(tid) ? 10f : (isLife4Cut ? 6f : 4f));
-        borderPaint.setColor("gingham".equals(tid) ? 0xFFFFFFFF : theme.accentColor);
+        borderPaint.setStrokeWidth(
+            isLocketVn ? 8f : ("gingham".equals(tid) || "my_melody_pb".equals(tid) ? 10f : (isLife4Cut ? 6f : 4f)));
+        borderPaint.setColor(
+            ("gingham".equals(tid) || "my_melody_pb".equals(tid) || "hello_kitty_pb".equals(tid)
+                || "cinnamoroll_pb".equals(tid)) ? 0xFFFFFFFF : theme.accentColor);
 
-        float cellRadius = isLocketUi ? 44f : (roundedCells ? 22f : 0f);
-        float dstAspect = (float) cellW / cellH;
+        float cellRadius = (isLocketUi || isLocketVn) ? 46f : (roundedCells ? 24f : 0f);
 
         for (int i = 0; i < count; i++) {
-            int r = i / cols;
-            int c = i % cols;
-            int left = sidePad + c * (cellW + gap);
-            int top = topPad + r * (cellH + gap);
+            int left;
+            int top;
+            int w;
+            int h;
+            if (isAsym3) {
+                if (i == 0) {
+                    left = sidePad;
+                    top = topPad;
+                    w = cellW;
+                    h = cellH;
+                } else if (i == 1) {
+                    left = sidePad;
+                    top = topPad + cellH + gap;
+                    w = cellW;
+                    h = cellH;
+                } else {
+                    left = sidePad + cellW + gap;
+                    top = topPad;
+                    w = cellW;
+                    h = cellH * 2 + gap;
+                }
+            } else {
+                int r = i / cols;
+                int c = i % cols;
+                left = sidePad + c * (cellW + gap);
+                top = topPad + r * (cellH + gap);
+                w = cellW;
+                h = cellH;
+            }
+
             Bitmap src = frames.get(i);
             if (src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) {
                 continue;
             }
-            // Exact aspect-ratio-preserving center crop so photos are NEVER stretched.
+            float dstAspect = (float) w / h;
             float srcAspect = (float) src.getWidth() / src.getHeight();
             int sx;
             int sy;
@@ -1126,9 +1187,18 @@ public final class LocketPhotobooth {
                 sy = (src.getHeight() - sh) / 2;
             }
             Rect srcRect = new Rect(sx, sy, sx + sw, sy + sh);
-            RectF dstRect = new RectF(left, top, left + cellW, top + cellH);
+            RectF dstRect = new RectF(left, top, left + w, top + h);
 
-            if (cellRadius > 0f) {
+            if (isLoopy) {
+                Path shape = buildLoopySlotPath(dstRect, i);
+                int save = canvas.save();
+                canvas.clipPath(shape);
+                canvas.drawBitmap(src, srcRect, dstRect, p);
+                canvas.restoreToCount(save);
+                borderPaint.setColor(0xFFFFFFFF);
+                borderPaint.setStrokeWidth(8f);
+                canvas.drawPath(shape, borderPaint);
+            } else if (cellRadius > 0f) {
                 int save = canvas.save();
                 Path clip = new Path();
                 clip.addRoundRect(dstRect, cellRadius, cellRadius, Path.Direction.CW);
@@ -1142,12 +1212,59 @@ public final class LocketPhotobooth {
             }
 
             if ("kraft".equals(tid)) {
-                drawMaskingTape(canvas, left, top, cellW, cellH);
+                drawMaskingTape(canvas, left, top, w, h);
             }
+        }
+
+        // Center golden heart emblem overlay for Locket.vn 4-grid / 3-grid
+        if (isLocketVn && count >= 3) {
+            float cx = outW / 2f;
+            float cy = topPad + (rows * cellH + (rows - 1) * gap) / 2f;
+            Paint badgeBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+            badgeBg.setColor(0xFF1F1908);
+            canvas.drawCircle(cx, cy, 46f, badgeBg);
+            Paint badgeRing = new Paint(Paint.ANTI_ALIAS_FLAG);
+            badgeRing.setStyle(Paint.Style.STROKE);
+            badgeRing.setStrokeWidth(5f);
+            badgeRing.setColor(0xFFFFD84D);
+            canvas.drawCircle(cx, cy, 46f, badgeRing);
+            Paint heartP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            heartP.setColor(0xFFFFC412);
+            heartP.setTextAlign(Paint.Align.CENTER);
+            heartP.setTextSize(48f);
+            canvas.drawText("♥", cx, cy + 17f, heartP);
         }
 
         drawFrameFooter(canvas, outW, outH, footerH, bottomPad, theme);
         return out;
+    }
+
+    private static Path buildLoopySlotPath(RectF r, int index) {
+        Path path = new Path();
+        int mode = index % 4;
+        if (mode == 0) {
+            // Pill / rounded cloud silhouette
+            float rad = Math.min(r.width(), r.height()) * 0.34f;
+            path.addRoundRect(r, rad, rad, Path.Direction.CW);
+        } else if (mode == 1) {
+            // Soft rounded square
+            float rad = Math.min(r.width(), r.height()) * 0.16f;
+            path.addRoundRect(r, rad, rad, Path.Direction.CW);
+        } else if (mode == 2) {
+            // Cute heart silhouette
+            float cx = r.centerX();
+            float cy = r.centerY();
+            float w = r.width() * 0.48f;
+            float h = r.height() * 0.46f;
+            path.moveTo(cx, cy + h * 0.92f);
+            path.cubicTo(cx - w * 1.18f, cy + h * 0.22f, cx - w * 1.05f, cy - h * 0.88f, cx, cy - h * 0.30f);
+            path.cubicTo(cx + w * 1.05f, cy - h * 0.88f, cx + w * 1.18f, cy + h * 0.22f, cx, cy + h * 0.92f);
+            path.close();
+        } else {
+            // Cute oval / circle frame
+            path.addOval(r, Path.Direction.CW);
+        }
+        return path;
     }
 
     private static void drawMaskingTape(Canvas canvas, int left, int top, int cellW, int cellH) {
@@ -1174,6 +1291,150 @@ public final class LocketPhotobooth {
     ) {
         Paint deco = new Paint(Paint.ANTI_ALIAS_FLAG);
         String tid = theme.id;
+
+        if ("locket_vn_gold".equals(tid) || "locket_vn_v3".equals(tid)) {
+            int sq = 22;
+            deco.setColor(0x66FFF4B8);
+            for (int y = 0; y < 74; y += sq) {
+                for (int x = 0; x < w; x += sq) {
+                    if (((x / sq) + (y / sq)) % 2 == 0) {
+                        canvas.drawRect(x, y, x + sq, y + sq, deco);
+                    }
+                }
+            }
+            for (int y = h - 82; y < h; y += sq) {
+                for (int x = 0; x < w; x += sq) {
+                    if (((x / sq) + (y / sq)) % 2 == 0) {
+                        canvas.drawRect(x, y, x + sq, y + sq, deco);
+                    }
+                }
+            }
+            // Top Locket.vn golden pill
+            float pw = 290f;
+            RectF pill = new RectF(w / 2f - pw / 2f, 16f, w / 2f + pw / 2f, 70f);
+            deco.setColor(0xFF1F1908);
+            canvas.drawRoundRect(pill, 28f, 28f, deco);
+            Paint hdr = new Paint(Paint.ANTI_ALIAS_FLAG);
+            hdr.setColor(0xFFFFD84D);
+            hdr.setTextAlign(Paint.Align.CENTER);
+            hdr.setTypeface(Typeface.DEFAULT_BOLD);
+            hdr.setTextSize(28f);
+            canvas.drawText("locket_vn_v3".equals(tid) ? "♥  LOCKET v3" : "♥  Locket.vn", w / 2f, 52f, hdr);
+            drawFourPointStar(canvas, 48f, 44f, 15f, 0xFFFFFFFF);
+            drawFourPointStar(canvas, w - 48f, 44f, 15f, 0xFFFFFFFF);
+            drawFourPointStar(canvas, 48f, h - 48f, 15f, 0xFFFFFFFF);
+            drawFourPointStar(canvas, w - 48f, h - 48f, 15f, 0xFFFFFFFF);
+            return;
+        }
+
+        if ("hello_kitty_pb".equals(tid)) {
+            deco.setColor(0x99FFD6E8);
+            for (int y = 26; y < h; y += 52) {
+                for (int x = 26; x < w; x += 52) {
+                    canvas.drawCircle(x, y, 7f, deco);
+                }
+            }
+            drawRibbonBow(canvas, 58f, 24f, 22f, 0xFFEE2A4E);
+            drawRibbonBow(canvas, w - 58f, 24f, 22f, 0xFFEE2A4E);
+            drawRibbonBow(canvas, 58f, h - 52f, 22f, 0xFFEE2A4E);
+            drawRibbonBow(canvas, w - 58f, h - 52f, 22f, 0xFFEE2A4E);
+            return;
+        }
+
+        if ("loopy_pb".equals(tid)) {
+            deco.setColor(0x66FFFFFF);
+            for (int x = -h; x < w + h; x += 64) {
+                deco.setStrokeWidth(18f);
+                canvas.drawLine(x, 0, x + h, h, deco);
+            }
+            drawFourPointStar(canvas, 46f, 26f, 14f, 0xFFFFFFFF);
+            drawFourPointStar(canvas, w - 46f, 26f, 14f, 0xFFFFFFFF);
+            drawFourPointStar(canvas, 52f, h - 52f, 14f, 0xFFFFFFFF);
+            drawFourPointStar(canvas, w - 52f, h - 52f, 14f, 0xFFFFFFFF);
+            return;
+        }
+
+        if ("my_melody_pb".equals(tid)) {
+            int tile = 36;
+            Paint stripe = new Paint();
+            stripe.setColor(0x55FF94C2);
+            for (int x = 0; x < w; x += tile * 2) canvas.drawRect(x, 0, x + tile, h, stripe);
+            for (int y = 0; y < h; y += tile * 2) canvas.drawRect(0, y, w, y + tile, stripe);
+            drawRibbonBow(canvas, 60f, 22f, 20f, 0xFFFF5E9C);
+            drawRibbonBow(canvas, w - 60f, 22f, 20f, 0xFFFF5E9C);
+            drawRibbonBow(canvas, 64f, h - 54f, 20f, 0xFFFF5E9C);
+            drawRibbonBow(canvas, w - 64f, h - 54f, 20f, 0xFFFF5E9C);
+            return;
+        }
+
+        if ("cinnamoroll_pb".equals(tid)) {
+            deco.setColor(0xEEFFFFFF);
+            canvas.drawCircle(44f, 34f, 26f, deco);
+            canvas.drawCircle(78f, 28f, 22f, deco);
+            canvas.drawCircle(w - 44f, 34f, 26f, deco);
+            canvas.drawCircle(w - 78f, 28f, 22f, deco);
+            canvas.drawCircle(54f, h - 42f, 28f, deco);
+            canvas.drawCircle(92f, h - 36f, 22f, deco);
+            canvas.drawCircle(w - 54f, h - 42f, 28f, deco);
+            canvas.drawCircle(w - 92f, h - 36f, 22f, deco);
+            drawFourPointStar(canvas, w / 2f, 22f, 12f, 0xFFFFFFFF);
+            return;
+        }
+
+        if ("denim_ocean".equals(tid)) {
+            Paint stitch = new Paint(Paint.ANTI_ALIAS_FLAG);
+            stitch.setStyle(Paint.Style.STROKE);
+            stitch.setColor(0xDDE6C875);
+            stitch.setStrokeWidth(4f);
+            stitch.setPathEffect(new DashPathEffect(new float[]{14f, 10f}, 0f));
+            canvas.drawRoundRect(new RectF(16, 16, w - 16, h - 16), 24, 24, stitch);
+            drawFourPointStar(canvas, 48f, h - 50f, 15f, 0xFFEAF2FF);
+            drawFourPointStar(canvas, w - 48f, h - 50f, 15f, 0xFFEAF2FF);
+            return;
+        }
+
+        if ("wedding_couple".equals(tid)) {
+            deco.setStyle(Paint.Style.STROKE);
+            deco.setStrokeWidth(3f);
+            deco.setColor(0xFFD8A0AC);
+            canvas.drawRoundRect(new RectF(14, 14, w - 14, h - 14), 22, 22, deco);
+            canvas.drawRoundRect(new RectF(22, 22, w - 22, h - 22), 18, 18, deco);
+            drawRibbonBow(canvas, w / 2f, 22f, 18f, 0xFFD87A90);
+            return;
+        }
+
+        if ("lidi_news".equals(tid)) {
+            Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ink.setColor(0xFF181614);
+            ink.setTextAlign(Paint.Align.CENTER);
+            ink.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+            ink.setTextSize(38f);
+            canvas.drawText("THE LIDI DAILY NEWS", w / 2f, 58f, ink);
+            Paint rule = new Paint();
+            rule.setColor(0xFF181614);
+            rule.setStrokeWidth(4f);
+            canvas.drawLine(36f, 82f, w - 36f, 82f, rule);
+            rule.setStrokeWidth(1.5f);
+            canvas.drawLine(36f, 88f, w - 36f, 88f, rule);
+            return;
+        }
+
+        if ("dom_dom_pb".equals(tid)) {
+            deco.setColor(0x55FFD166);
+            int[] fx = {36, w - 42, 64, w - 58, 28, w - 30, w / 2};
+            int[] fy = {26, 30, h - 54, h - 58, h / 2, h / 3, 20};
+            for (int i = 0; i < fx.length; i++) {
+                canvas.drawCircle(fx[i], fy[i], 14f, deco);
+                deco.setColor(0xFFFFF2B0);
+                canvas.drawCircle(fx[i], fy[i], 5f, deco);
+                deco.setColor(0x55FFD166);
+            }
+            deco.setStyle(Paint.Style.STROKE);
+            deco.setStrokeWidth(3f);
+            deco.setColor(0xAAFFD166);
+            canvas.drawRoundRect(new RectF(16, 16, w - 16, h - 16), 24, 24, deco);
+            return;
+        }
 
         if ("macos_y2k".equals(tid)) {
             deco.setColor(0xFFD5DAE5);
@@ -1829,13 +2090,15 @@ public final class LocketPhotobooth {
      */
     private static final class FrameThumbView extends View {
         private final int shotCount;
+        private final int layoutMode;
         private final FrameTheme theme;
         private final boolean selected;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        FrameThumbView(Context ctx, int shotCount, FrameTheme theme, boolean selected) {
+        FrameThumbView(Context ctx, int shotCount, int layoutMode, FrameTheme theme, boolean selected) {
             super(ctx);
             this.shotCount = shotCount;
+            this.layoutMode = layoutMode;
             this.theme = theme;
             this.selected = selected;
         }
@@ -1853,8 +2116,8 @@ public final class LocketPhotobooth {
             paint.setColor(theme.bgColor);
             canvas.drawRoundRect(new RectF(2, 2, w - 2, h - 2), r, r, paint);
 
-            // Mini gingham check backdrop
-            if ("gingham".equals(tid)) {
+            // Mini gingham or Locket.vn checkered backdrop
+            if ("gingham".equals(tid) || "my_melody_pb".equals(tid)) {
                 paint.setColor(0x55F48FB1);
                 float step = w / 6f;
                 for (float x = 2; x < w - 2; x += step * 2) {
@@ -1863,15 +2126,28 @@ public final class LocketPhotobooth {
                 for (float y = 2; y < h - 2; y += step * 2) {
                     canvas.drawRect(2, y, w - 2, Math.min(h - 2, y + step), paint);
                 }
+            } else if ("locket_vn_gold".equals(tid) || "locket_vn_v3".equals(tid)) {
+                paint.setColor(0x66FFF4B8);
+                float sq = w / 10f;
+                for (int ix = 0; ix < 10; ix++) {
+                    if (ix % 2 == 0) {
+                        canvas.drawRect(2 + ix * sq, 2, 2 + (ix + 1) * sq, 2 + sq, paint);
+                        canvas.drawRect(2 + ix * sq, h - 2 - sq, 2 + (ix + 1) * sq, h - 2, paint);
+                    }
+                }
             }
 
             // Mini photo slots
-            boolean grid = (shotCount == 4 || shotCount == 6);
+            boolean isAsym3 = (shotCount == 3 && layoutMode == 3);
+            boolean isSideBySide2 = (shotCount == 2 && layoutMode == 4);
+            boolean grid = isAsym3 || isSideBySide2 || layoutMode == 2
+                || (layoutMode == 0 && (shotCount == 4 || shotCount == 6));
             int cols = grid ? 2 : 1;
-            int rows = (int) Math.ceil(shotCount / (double) cols);
-            float padX = "film35".equals(tid) ? w * 0.18f : w * 0.13f;
-            float padTop = ("newspaper".equals(tid) || "receipt".equals(tid)) ? h * 0.18f : h * 0.11f;
-            float footer = "spotify".equals(tid) ? h * 0.24f : h * 0.18f;
+            int rows = isAsym3 ? 2 : (int) Math.ceil(shotCount / (double) cols);
+            float padX = "film35".equals(tid) ? w * 0.18f : w * 0.12f;
+            float padTop = ("newspaper".equals(tid) || "lidi_news".equals(tid) || "receipt".equals(tid))
+                ? h * 0.18f : h * 0.12f;
+            float footer = "spotify".equals(tid) ? h * 0.24f : h * 0.16f;
             float gap = w * 0.06f;
 
             float availW = w - padX * 2f - gap * (cols - 1);
@@ -1879,22 +2155,42 @@ public final class LocketPhotobooth {
             float cellW = availW / cols;
             float cellH = availH / rows;
 
+            boolean isLocketVn = "locket_vn_gold".equals(tid) || "locket_vn_v3".equals(tid);
             boolean lightBg = "white".equals(tid) || "coquette".equals(tid) || "butter".equals(tid)
-                || "matcha".equals(tid) || "newspaper".equals(tid) || "receipt".equals(tid)
-                || "gingham".equals(tid) || "birthday".equals(tid) || "pastel".equals(tid);
-            paint.setColor(lightBg ? 0x3318181B : 0x44FFFFFF);
-            for (int i = 0; i < shotCount; i++) {
-                int rr = i / cols;
-                int cc = i % cols;
-                float lx = padX + cc * (cellW + gap);
-                float ty = padTop + rr * (cellH + gap);
-                canvas.drawRoundRect(new RectF(lx, ty, lx + cellW, ty + cellH),
-                    "locket_ui".equals(tid) ? 8f : 4f,
-                    "locket_ui".equals(tid) ? 8f : 4f, paint);
+                || "matcha".equals(tid) || "newspaper".equals(tid) || "lidi_news".equals(tid)
+                || "receipt".equals(tid) || "gingham".equals(tid) || "birthday".equals(tid)
+                || "pastel".equals(tid) || "hello_kitty_pb".equals(tid) || "loopy_pb".equals(tid)
+                || "my_melody_pb".equals(tid) || "cinnamoroll_pb".equals(tid) || "wedding_couple".equals(tid);
+            paint.setColor(isLocketVn ? 0xDD1A1816 : (lightBg ? 0xCC18181B : 0x55FFFFFF));
+
+            if (isAsym3) {
+                float slotR = isLocketVn ? 7f : 4f;
+                canvas.drawRoundRect(new RectF(padX, padTop, padX + cellW, padTop + cellH), slotR, slotR, paint);
+                canvas.drawRoundRect(new RectF(padX, padTop + cellH + gap, padX + cellW, padTop + availH), slotR, slotR, paint);
+                canvas.drawRoundRect(new RectF(padX + cellW + gap, padTop, padX + availW, padTop + availH), slotR, slotR, paint);
+            } else {
+                for (int i = 0; i < shotCount; i++) {
+                    int rr = i / cols;
+                    int cc = i % cols;
+                    float lx = padX + cc * (cellW + gap);
+                    float ty = padTop + rr * (cellH + gap);
+                    RectF rect = new RectF(lx, ty, lx + cellW, ty + cellH);
+                    if ("loopy_pb".equals(tid)) {
+                        canvas.drawPath(buildLoopySlotPath(rect, i), paint);
+                    } else {
+                        float slotR = ("locket_ui".equals(tid) || isLocketVn) ? 8f : 4f;
+                        canvas.drawRoundRect(rect, slotR, slotR, paint);
+                    }
+                }
             }
 
             // Theme-specific mini ornaments
-            if ("film35".equals(tid)) {
+            if (isLocketVn && shotCount >= 3) {
+                paint.setColor(0xFF1F1908);
+                canvas.drawCircle(w * 0.5f, padTop + availH * 0.5f, w * 0.09f, paint);
+                paint.setColor(0xFFFFD84D);
+                canvas.drawCircle(w * 0.5f, padTop + availH * 0.5f, w * 0.05f, paint);
+            } else if ("film35".equals(tid)) {
                 paint.setColor(0xCCFFFFFF);
                 for (float y = h * 0.12f; y < h * 0.85f; y += h * 0.15f) {
                     canvas.drawRect(w * 0.05f, y, w * 0.12f, y + h * 0.08f, paint);
@@ -1904,14 +2200,17 @@ public final class LocketPhotobooth {
                 paint.setColor(0xFF1DB954);
                 canvas.drawRoundRect(new RectF(w * 0.16f, h * 0.84f, w * 0.65f, h * 0.88f), 2f, 2f, paint);
                 canvas.drawCircle(w * 0.82f, h * 0.86f, w * 0.05f, paint);
-            } else if ("coquette".equals(tid)) {
-                drawRibbonBow(canvas, w * 0.5f, h * 0.90f, w * 0.09f, 0xFFE75480);
+            } else if ("coquette".equals(tid) || "hello_kitty_pb".equals(tid) || "my_melody_pb".equals(tid)) {
+                drawRibbonBow(canvas, w * 0.5f, h * 0.90f, w * 0.09f,
+                    "hello_kitty_pb".equals(tid) ? 0xFFEE2A4E : 0xFFE75480);
             } else if ("butter".equals(tid) || "tet".equals(tid)) {
                 drawDaisy(canvas, w * 0.5f, h * 0.90f, w * 0.07f);
-            } else if ("y2k".equals(tid)) {
-                drawFourPointStar(canvas, w * 0.24f, h * 0.89f, w * 0.07f, 0xFF7CE8FF);
-                drawFourPointStar(canvas, w * 0.76f, h * 0.89f, w * 0.07f, 0xFFFF7AD9);
-            } else if ("newspaper".equals(tid)) {
+            } else if ("y2k".equals(tid) || "dom_dom_pb".equals(tid)) {
+                drawFourPointStar(canvas, w * 0.24f, h * 0.89f, w * 0.07f,
+                    "dom_dom_pb".equals(tid) ? 0xFFFFD166 : 0xFF7CE8FF);
+                drawFourPointStar(canvas, w * 0.76f, h * 0.89f, w * 0.07f,
+                    "dom_dom_pb".equals(tid) ? 0xFFFFE599 : 0xFFFF7AD9);
+            } else if ("newspaper".equals(tid) || "lidi_news".equals(tid)) {
                 paint.setColor(0xFF1C1917);
                 canvas.drawRect(w * 0.16f, h * 0.07f, w * 0.84f, h * 0.11f, paint);
                 canvas.drawRect(w * 0.16f, h * 0.13f, w * 0.84f, h * 0.145f, paint);

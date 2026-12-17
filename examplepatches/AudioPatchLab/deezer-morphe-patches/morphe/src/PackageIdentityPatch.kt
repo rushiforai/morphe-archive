@@ -69,13 +69,13 @@ val packageIdentityPatch = patch(
         // Keep the callers of the renamed providers in the new app namespace.
         val providerReferences = mapOf(
             "Ldeezer/android/utils/SearchSuggestionProvider;" to SEARCH_AUTHORITY,
-            "LIIIIlIllIlIIIl;" to SOCIAL_STORY_AUTHORITY,
-            "LIIllIIlIIllIIII;" to SOCIAL_STORY_AUTHORITY,
-            "LIlIllIIIIIl;" to SOCIAL_STORY_AUTHORITY,
-            "LIlIllllIllIIIIll;" to SOCIAL_STORY_AUTHORITY,
-            "LIIIlIlIIIllIl;" to ORIGINAL_PACKAGE,
-            "LIIIlIllllllIll;" to ORIGINAL_PACKAGE,
-            "LlIIlIIllIIIIIl;" to ORIGINAL_PACKAGE,
+            "LllllIIllIIlll;" to SOCIAL_STORY_AUTHORITY,
+            "LIllllIlIlllIIlI;" to SOCIAL_STORY_AUTHORITY,
+            "LlllllIlIllIIlII;" to SOCIAL_STORY_AUTHORITY,
+            "LIIlIIlIIIlIIlIll;" to SOCIAL_STORY_AUTHORITY,
+            "LIlIIIIllllIlIIII;" to ORIGINAL_PACKAGE,
+            "LllIlllllIlIllll;" to ORIGINAL_PACKAGE,
+            "LIIllIlllIlIIIII;" to ORIGINAL_PACKAGE,
         )
 
         for ((type, oldValue) in providerReferences) {

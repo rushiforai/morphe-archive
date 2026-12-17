@@ -1,0 +1,17 @@
+{
+  "classification": "Historical Research",
+  "slug": "locket",
+  "appName": "Locket Widget",
+  "packageName": "com.locket.Locket",
+  "versionName": "2.2.3",
+  "supersededBy": "2.5.0",
+  "status": "ARCHIVED_HISTORICAL_REFERENCE",
+  "note": "Preserved historical compatibility & research reference. Active patch targets have moved to the current baseline.",
+  "relatedDocs": [
+    "engineering/2026-12-11-issues-sweep-locket-83-88-checkpoint.md",
+    "engineering/2026-12-12-titan-locket223-full-ci-checkpoint.md",
+    "engineering/2026-12-12-zalo-locket-issues-115-116-117-checkpoint.md",
+    "engineering/2026-12-13-issue155-locket-merged-lambda-fix.md"
+  ],
+  "archivedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

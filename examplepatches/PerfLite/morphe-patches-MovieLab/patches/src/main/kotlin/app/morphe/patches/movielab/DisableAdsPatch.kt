@@ -1,8 +1,14 @@
 package app.morphe.patches.movielab
 
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.patch.rawResourcePatch
 import java.io.File
+
+private val TARGET_ARCHITECTURES = listOf(
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86_64",
+)
 
 /**
  * Replaces all occurrences of a target byte sequence with replacement bytes of identical length.
@@ -38,19 +44,29 @@ private fun replaceAll(file: File, target: ByteArray, replacement: ByteArray): I
     return count
 }
 
-private val TARGET_ARCHITECTURES = listOf(
-    "arm64-v8a",
-    "armeabi-v7a",
-    "x86_64",
-)
+internal fun ResourcePatchContext.patchLibApp(replacements: List<Pair<ByteArray, ByteArray>>) {
+    TARGET_ARCHITECTURES.forEach { arch ->
+        val path = "lib/$arch/libapp.so"
+        try {
+            val libFile = get(path, true)
+            if (libFile.exists()) {
+                replacements.forEach { (target, replacement) ->
+                    replaceAll(libFile, target, replacement)
+                }
+            }
+        } catch (_: Exception) {
+            // Ignore missing architecture if APK is split
+        }
+    }
+}
 
 @Suppress("unused")
-val disableAdsPatch = patch(
+val disableAdsPatch = rawResourcePatch(
     name = "Отключение рекламы",
     description = "Удаление видео-прероллов VAST/VMAP, баннеров на паузе, нативных рекламных блоков и рекламных эндпоинтов.",
     default = true,
 ) {
-    compatibleWith(MOVIELAB_COMPATIBILITY)
+    compatibleWith(MOVIELAB_COMPATIBILITY, MOVIELAB_TV_COMPATIBILITY)
 
     execute {
         // Native ad endpoints and flags in libapp.so across all architectures
@@ -68,18 +84,6 @@ val disableAdsPatch = patch(
             "pauseBannerEnabled".toByteArray(Charsets.US_ASCII) to "pauseBannerDisabld".toByteArray(Charsets.US_ASCII),
         )
 
-        TARGET_ARCHITECTURES.forEach { arch ->
-            val path = "lib/$arch/libapp.so"
-            try {
-                val libFile = resourceFile(path, true)
-                if (libFile.exists()) {
-                    replacements.forEach { (target, replacement) ->
-                        replaceAll(libFile, target, replacement)
-                    }
-                }
-            } catch (_: Exception) {
-                // Ignore missing architecture if APK is split
-            }
-        }
+        patchLibApp(replacements)
     }
 }

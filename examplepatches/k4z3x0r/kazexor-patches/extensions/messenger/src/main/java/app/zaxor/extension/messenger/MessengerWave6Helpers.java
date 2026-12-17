@@ -129,17 +129,16 @@ public final class MessengerWave6Helpers {
             String msg = MessengerI18n.t(
                     "Bạn có chắc muốn gửi biểu tượng cảm xúc nhanh này vào đoạn chat không?",
                     "Do you want to send this quick reaction into the conversation?");
-            new AlertDialog.Builder(activity,
-                    light ? android.R.style.Theme_Material_Light_Dialog_Alert : android.R.style.Theme_Material_Dialog_Alert)
-                    .setTitle(title)
-                    .setMessage(msg)
-                    .setPositiveButton(MessengerI18n.t("Gửi", "Send"), (d, w) -> {
+            MessengerSettingsDialog.showAuroraConfirmSheet(
+                    activity, title, msg, false, true,
+                    MessengerI18n.t("Gửi", "Send"),
+                    () -> {
                         try { onConfirm.run(); } catch (Throwable t) {
                             MessengerLogger.w("ConfirmBeforeLike re-dispatch failed: " + t.getMessage());
                         }
-                    })
-                    .setNegativeButton(MessengerI18n.t("Hủy", "Cancel"), null)
-                    .show();
+                    },
+                    MessengerI18n.t("Hủy", "Cancel"),
+                    null);
         } catch (Throwable t) {
             MessengerLogger.w("ConfirmBeforeLike dialog failed: " + t.getMessage());
         }

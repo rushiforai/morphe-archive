@@ -1,3 +1,9 @@
+## [1.18.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.17.0...v1.18.0) (2026-12-16)
+
+### ✨ New Features
+
+* **Locket:** add Locket.vn frames & live features, clean settings, fix filter scroll & edge tab ([6e8f7e3](https://github.com/anhtuan1402/aqua-patches/commit/6e8f7e3b91e32abacdef45eeccaf9380d499fab9))
+
 ## [1.17.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.16.0...v1.17.0) (2026-12-16)
 
 ### ✨ New Features

@@ -26,9 +26,8 @@ internal class ContentRepository(
     }
 
     internal val content: JSONObject by lazy {
-        val contentId = contentTrailer.getJSONObject("content").getString("id")
         WEBB
-            .get("https://api.bongo-solutions.com/ironman/api/v1/contents/$contentId")
+            .get("https://media-data.hellbot77.workers.dev/bongo/$systemId")
             .ensureSuccess()
             .asJsonObject()
             .body

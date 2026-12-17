@@ -34,9 +34,9 @@ import org.junit.experimental.categories.Category
 @Category(FixtureTests::class)
 class MatureContentFixtureTest {
     private val types = setOf(MATURE_USER, "Lcom/tumblr/rumblr/model/UserInfo;", MATURE_AGE,
-        MATURE_AGE.removeSuffix(";") + "JsonAdapter;", MATURE_GATE, "Lvtn;", MATURE_REPOSITORY,
+        MATURE_AGE.removeSuffix(";") + "JsonAdapter;", MATURE_GATE, "Lqwn;", MATURE_REPOSITORY,
         MATURE_NATIVE_SERVICE, MATURE_PERMISSION, MATURE_PERMISSION.removeSuffix(";") + "JsonAdapter;",
-        MATURE_API_RESPONSE, MATURE_METADATA, "Lu36;", "Lkd8;", "Lbeb;", "Ldeb;")
+        MATURE_API_RESPONSE, MATURE_METADATA, "Lv46;", "Lse8;", "Llfb;", "Lnfb;")
 
     @Test
     fun `only native cover returns change and every branch reaches the account gate`() {
@@ -96,18 +96,18 @@ class MatureContentFixtureTest {
             assertEquals(listOf(Opcode.IGET_OBJECT, Opcode.CHECK_CAST, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT,
                 Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT,
                 Opcode.IF_EQ, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID), body.map { it.opcode })
-            assertEquals("$MATURE_NATIVE_SERVICE->getCommunityLabelUserConfig(Lu36;)Ljava/lang/Object;", body[4].methodRef().toString())
+            assertEquals("$MATURE_NATIVE_SERVICE->getCommunityLabelUserConfig(Lv46;)Ljava/lang/Object;", body[4].methodRef().toString())
             assertEquals(listOf(0, 1), body[4].namedRegisters())
-            assertEquals("Lbeb;->g()Ljava/lang/Object;", body[6].methodRef().toString())
+            assertEquals("Llfb;->g()Ljava/lang/Object;", body[6].methodRef().toString())
             assertEquals(10, target(body, 8))
             assertEquals(MATURE_RECEIVED, body[9].methodRef().toString())
             assertEquals(listOf(5, 2), body[9].namedRegisters())
             assertFalse(body.any { it.methodRef()?.name == "setCommunityLabelUserConfig" })
             val continuation = context.mutableClassDefBy(MATURE_CONTINUATION)
-            assertTrue("Lu36;" in continuation.interfaces)
+            assertTrue("Lv46;" in continuation.interfaces)
             val coroutineContext = continuation.methods.single { it.name == "getContext" }
-            assertEquals("Lre6;", coroutineContext.returnType)
-            assertEquals("Lkd8;->a:Lkd8;", coroutineContext.instructionList().first().fieldRef().toString())
+            assertEquals("Lsf6;", coroutineContext.returnType)
+            assertEquals("Lse8;->a:Lse8;", coroutineContext.instructionList().first().fieldRef().toString())
         }
     }
 
@@ -130,7 +130,7 @@ class MatureContentFixtureTest {
                     val owner = context.mutableClassDefBy(MATURE_NATIVE_SERVICE)
                     owner.methods.removeAll { it.name == "getCommunityLabelUserConfig" }
                 },
-                { context -> context.mutableClassDefBy("Lvtn;").methods.single { it.name == "b" }
+                { context -> context.mutableClassDefBy("Lqwn;").methods.single { it.name == "b" }
                     .replaceInstruction(5, "const/4 v0, 0x0") },
                 { context -> context.mutableClassDefBy("Lcom/tumblr/rumblr/model/UserInfo;").methods.single {
                     it.name == "<init>" && it.parameterTypes.size == 47
@@ -144,7 +144,7 @@ class MatureContentFixtureTest {
                 fault(context)
                 assertThrows(PatchException::class.java) { revealAllowedMatureContentPatch.execute(context) }
                 assertFalse("Lapp/hushtumblr/extension/tumblr/mature/HushMatureAccount;" in context.mutableClassDefBy(MATURE_USER).interfaces)
-                assertFalse("Lu36;" in context.mutableClassDefBy(MATURE_CONTINUATION).interfaces)
+                assertFalse("Lv46;" in context.mutableClassDefBy(MATURE_CONTINUATION).interfaces)
                 assertFalse(context.mutableClassDefBy(MATURE_GATE).methods.single { it.name == "k" }.instructionList()
                     .any { it.methodRef()?.toString() == MATURE_COVER })
                 status(context, 0)

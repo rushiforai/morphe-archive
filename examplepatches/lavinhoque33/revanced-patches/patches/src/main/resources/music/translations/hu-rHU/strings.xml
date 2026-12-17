@@ -938,11 +938,6 @@ A megtekintett videó azonosítóját elküldjük a Return YouTube Dislike API-n
     <string name="revanced_settings_search_recent_searches">Legutóbbi keresések</string>
     <string name="revanced_settings_search_remove">Eltávolítás a keresési előzményekből</string>
     <string name="revanced_settings_search_remove_message">Eltávolítja a keresési előzményekből?</string>
-    <string name="revanced_settings_search_tips_summary">"• Érintse meg az útvonalat az oda navigáláshoz
-• Hosszan nyomja meg a beállítást az oda navigáláshoz
-• Nyomja meg az Entert a keresési lekérdezés előzményekbe mentéséhez
-• A keresés figyelmen kívül hagyja a kis- és nagybetűket, valamint az írásjeleket
-• A szülőbeállítások a letiltott gyermekbeállítások felett jelennek meg"</string>
     <string name="revanced_settings_search_tips_title">Keresési tippek</string>
     <string name="revanced_settings_search_title">%s keresése</string>
     <string name="revanced_share_copy_settings_success">A beállítások vágólapra másolva</string>

@@ -1,0 +1,663 @@
+{
+  "packageName": "com.netflix.mediaclient",
+  "versionName": "9.95.0 build 3 74836",
+  "versionCode": 74836,
+  "sha256": "d81a052df2e7451a1fb7d6bc59aa491cc4da72d48c4e43260bb522216ebbdcd2",
+  "totalPatchFiles": 66,
+  "totalReferencedClasses": 16,
+  "matchedReferencedClasses": 10,
+  "missingUniqueClassesCount": 4,
+  "missingUniqueClasses": [
+    "com.netflix.cl.Logger",
+    "o.lfH",
+    "o.ovI",
+    "org.json.JSONObject"
+  ],
+  "compatibilityRisk": "HIGH",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/BlockUmaPopupsPatch.kt",
+      "patchNames": [
+        "Block UMA Promo & Upsell Popups"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/DeclutterHomeFeedPatch.kt",
+      "patchNames": [
+        "Declutter Home Feed & Anti-Spoiler Blur"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/DisableSmartDownloadsPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/HideGamesRowsPatch.kt",
+      "patchNames": [
+        "Hide Netflix Games Rows"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/HideHouseholdPromptsPatch.kt",
+      "patchNames": [
+        "Hide Household Verification Prompts"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/HidePauseAdsPatch.kt",
+      "patchNames": [
+        "Hide Pause-Screen Ads"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/HidePlayerButtonsPatch.kt",
+      "patchNames": [
+        "Hide Cluttered Player Buttons"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/HideRatingPromptPatch.kt",
+      "patchNames": [
+        "Hide Play Store Rating Prompts"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/MuteFeedTrailersPatch.kt",
+      "patchNames": [
+        "Mute Browse & Home Trailers"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/RemoveNavTabsPatch.kt",
+      "patchNames": [
+        "Remove Unwanted Bottom Nav Tabs"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/ads/SkipAdsPatch.kt",
+      "patchNames": [
+        "Ad-Free Video & Ad Break Skipper"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/AmoledDarkThemePatch.kt",
+      "patchNames": [
+        "True-Black OLED Cinema Theme"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/AutoSelectProfilePatch.kt",
+      "patchNames": [
+        "Auto-Select Default Profile"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/CustomAppNamePatch.kt",
+      "patchNames": [
+        "Netflix custom app name"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/DisableHapticFeedbackPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/DisplayAndRefreshSuitePatch.kt",
+      "patchNames": [
+        "120Hz Refresh, Thermal Governor & Browse Typography"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/EnableSplitScreenPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/HiddenCategoriesPatch.kt",
+      "patchNames": [
+        "382 Hidden Genre Codes & IMDb/TMDB"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/SkipStartupSplashPatch.kt",
+      "patchNames": [
+        "Skip Startup Splash & Tudum"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/StorageArtworkCleanerPatch.kt",
+      "patchNames": [
+        "Artwork Cache Cleaner & Error 12001 Fix"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/SystemIntegrationAndNotesPatch.kt",
+      "patchNames": [
+        "Split-Screen, Double-Back Exit & Watchlist Notes"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/UnlockCatalogLanguagesPatch.kt",
+      "patchNames": [
+        "Unlock Regional Catalog Languages"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/appearance/WatchTimeGuardPatch.kt",
+      "patchNames": [
+        "Watch-Time Binge Guard & Sparkline"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/AudioChannelBalancePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/AudioDspSuitePatch.kt",
+      "patchNames": [
+        "Cinema Loudness Boost, 5-Band EQ & Channel Balance"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/AudioVolumeBoostPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/AutoPauseNoisyPatch.kt",
+      "patchNames": [
+        "Headphone Disconnect Auto-Pause"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/AutoSkipPatch.kt",
+      "patchNames": [
+        "Smart Auto-Skip Intros & Recaps"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/BackgroundPlaybackPatch.kt",
+      "patchNames": [
+        "Background Audio Playback"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/CustomControlsTimeoutPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/CustomHoldSpeedPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "o.ovI"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/CustomSeekStepPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/CustomSubtitleStylePatch.kt",
+      "patchNames": [
+        "Custom Subtitle Studio & Dual Subs"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/DefaultVideoZoomPatch.kt",
+      "patchNames": [
+        "Default Fill-Screen Video Zoom"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/DisableAutoplayPatch.kt",
+      "patchNames": [
+        "Disable Trailer & Episode Autoplay"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/DisablePauseTimeoutPatch.kt",
+      "patchNames": [
+        "Disable Player Pause Timeout"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/DisablePostPlayShrinkPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/EnablePictureInPicturePatch.kt",
+      "patchNames": [
+        "Always-On Picture-in-Picture (PiP)"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/ExpandedPlaybackSpeedPatch.kt",
+      "patchNames": [
+        "Persistent 3.0x Playback Speed"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/HideContentAdvisoryPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/KeepBrightnessPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/OfflineDownloadTweaksPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/PlayerABLoopPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/PlayerGesturesSuitePatch.kt",
+      "patchNames": [
+        "MX Brightness/Volume Swipes, Seek & Touch Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/PlayerOrientationAndRotationPatch.kt",
+      "patchNames": [
+        "Player Orientation & System Rotation Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/PlayerScreenAndBrightnessPatch.kt",
+      "patchNames": [
+        "Keep Screen Awake, Brightness & Controls Timeout"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/PlayerToolboxAndDownloadsPatch.kt",
+      "patchNames": [
+        "Player Toolbox, A-B Loop, Bookmarks & Downloads"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/PreferredLanguagePatch.kt",
+      "patchNames": [
+        "Preferred Audio & Clean Non-SDH Subs"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/RemoveBitrateCapPatch.kt",
+      "patchNames": [
+        "Uncapped Cellular Streaming Bitrate"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/SkipStillWatchingPatch.kt",
+      "patchNames": [
+        "Skip 'Are You Still Watching?'"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/UnlockCodecsAndHdrPatch.kt",
+      "patchNames": [
+        "AV1, HDR10 & Dolby Vision Unlocker"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/privacy/BlockPromoNotificationsPatch.kt",
+      "patchNames": [
+        "Block Promotional Push Alerts"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/privacy/BlockTelemetryPatch.kt",
+      "patchNames": [
+        "Zero-Telemetry & Analytics Blocker"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 1,
+      "missingCount": 1,
+      "missingClasses": [
+        "com.netflix.cl.Logger"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/privacy/BypassForcedUpdatePatch.kt",
+      "patchNames": [
+        "Bypass Forced Version Updates"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/privacy/HideDeviceIdentifiersPatch.kt",
+      "patchNames": [
+        "Mask Device IDs, VPN & Bluetooth"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/privacy/NetflixAppLockPatch.kt",
+      "patchNames": [
+        "Fail-Closed Biometric & PIN Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/privacy/NetworkProxyPatch.kt",
+      "patchNames": [
+        "Per-app SOCKS5 / HTTP proxy"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/privacy/SanitizeShareLinksPatch.kt",
+      "patchNames": [
+        "Sanitize Shared Tracking Links"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/settings/NetflixExperimentsLabPatch.kt",
+      "patchNames": [
+        "Netflix A/B Experiments & Flag Lab"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/settings/NetflixSettingsMenuPatch.kt",
+      "patchNames": [
+        "Netflix Aurora Settings Hub"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/setup/BypassTamperProtectionPatch.kt",
+      "patchNames": [
+        "libkxguard.so Native Launch Guard"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/setup/ClonePackagePatch.kt",
+      "patchNames": [
+        "Side-by-Side Netflix Clone Package"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/setup/DisablePlayStoreUpdatesPatch.kt",
+      "patchNames": [
+        "Netflix Play Store update shield"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/shared/NetflixConstants.kt",
+      "patchNames": [
+        "Netflix"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/shared/NetflixHookEngine.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 3,
+      "missingCount": 1,
+      "missingClasses": [
+        "o.lfH"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/netflix/shared/NetflixPolicyBinder.kt",
+      "patchNames": [
+        "..."
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

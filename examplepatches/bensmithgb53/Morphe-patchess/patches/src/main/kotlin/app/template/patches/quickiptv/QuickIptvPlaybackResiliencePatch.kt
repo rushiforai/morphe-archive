@@ -37,11 +37,12 @@ val quickIptvPlaybackResiliencePatch = patch(
             """
         )
 
-        // 2. Track channel switches / reconnects in Lc33;.b(Ljava/lang/String;J)V.
+        // 2. Track channel switches / reconnects in Lc33;.b(Ljava/lang/String;J)V and route .ts streams via localhost stitching proxy.
         PlayerControllerPlayUrlFingerprint.method.addInstructions(
             0,
             """
-                invoke-static {p0, p1}, $RESILIENCE_CLASS->onPlayUrl(Ljava/lang/Object;Ljava/lang/String;)V
+                invoke-static {p0, p1}, $RESILIENCE_CLASS->onPlayUrl(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+                move-result-object p1
             """
         )
 
@@ -72,6 +73,43 @@ val quickIptvPlaybackResiliencePatch = patch(
                 return-void
                 :continue
                 nop
+            """
+        )
+
+        // 6. Hook Lq41;.P(Z)V (setPlayWhenReady) when concrete so manual Play while frozen triggers immediate reconnect.
+        //    (If Lq41; is an interface, QuickIptvPlaybackResilience.onPlayerControllerCreated wraps c33.c in a Proxy.)
+        val setPlayWhenReadyMethod = PlayerSetPlayWhenReadyFingerprint.methodOrNull
+        if (setPlayWhenReadyMethod?.implementation != null) {
+            setPlayWhenReadyMethod.addInstructions(
+                0,
+                """
+                    invoke-static {p0, p1}, $RESILIENCE_CLASS->onSetPlayWhenReady(Ljava/lang/Object;Z)V
+                """
+            )
+        }
+
+        // 7. Hook channel-open path Ln43;.e(Lvu1;)V to reset stall/retry state on explicit channel selection.
+        ChannelOpenFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static {p0, p1}, $RESILIENCE_CLASS->onChannelOpen(Ljava/lang/Object;Ljava/lang/Object;)V
+            """
+        )
+
+        // 8. Parse #EXTVLCOPT:http-user-agent / http-cookie in M3U parser (Lfh1;.j) and apply per-stream in Lso0;.w.
+        val m3uLineIndex = M3uParserFingerprint.instructionMatches.first().index + 4
+        M3uParserFingerprint.method.addInstructions(
+            m3uLineIndex,
+            """
+                invoke-static {v11}, $RESILIENCE_CLASS->onM3uLine(Ljava/lang/String;)V
+            """
+        )
+
+        val setRedirectsIndex = HttpDataSourceOpenConnectionFingerprint.instructionMatches.last().index
+        HttpDataSourceOpenConnectionFingerprint.method.addInstructions(
+            setRedirectsIndex,
+            """
+                invoke-static {v5}, $RESILIENCE_CLASS->applyStreamHeaders(Ljava/net/HttpURLConnection;)V
             """
         )
     }

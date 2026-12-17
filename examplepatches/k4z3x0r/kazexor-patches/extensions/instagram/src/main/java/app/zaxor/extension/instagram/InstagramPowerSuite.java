@@ -17,6 +17,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -26,7 +27,11 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -35,6 +40,8 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -66,6 +73,7 @@ public final class InstagramPowerSuite {
     private static final String KEY_GUARD_FOLLOW = "ig_guard_follow";
     private static final String KEY_GUARD_CALL = "ig_guard_call";
     private static final String KEY_DM_VAULT_JSON = "ig_recalled_dm_entries";
+    private static final String TAG_INSTANTS_BAR = "kazexor_ig_instants_bar";
     private static final int MAX_DM_ENTRIES = 500;
     private static final int MAX_CAPTURED_URLS = 40;
 
@@ -95,6 +103,153 @@ public final class InstagramPowerSuite {
         while (CAPTURED_MEDIA_URLS.size() > MAX_CAPTURED_URLS) {
             CAPTURED_MEDIA_URLS.remove(CAPTURED_MEDIA_URLS.size() - 1);
         }
+    }
+
+    /**
+     * Passively observes high-resolution photo, video, Reels, QuickSnap/Instants, and voice-note CDN streams
+     * from TigonRequestBuilder (zero hardcoded obfuscated classes) whenever any media saver toggle is active.
+     */
+    public static void observeTigonMediaUrl(String rawUrl) {
+        if (rawUrl == null || !rawUrl.startsWith("https://")) return;
+        if (!isAnyMediaHarvestFeatureActive()) return;
+        String lower = rawUrl.toLowerCase(Locale.ROOT);
+        if (!lower.contains("cdninstagram.com") && !lower.contains("fbcdn.net")) return;
+        boolean isMedia = lower.contains(".mp4") || lower.contains(".jpg")
+                || lower.contains(".jpeg") || lower.contains(".webp")
+                || lower.contains(".m4a") || lower.contains(".aac");
+        if (isMedia) {
+            recordMediaUrl(rawUrl);
+        }
+    }
+
+    public static boolean isAnyMediaHarvestFeatureActive() {
+        return InstagramSettings.isFeatureActive(InstagramPatchFeature.HD_MEDIA_AVATAR_SAVER)
+                || InstagramSettings.isFeatureActive(InstagramPatchFeature.SMART_NAMING_BATCH_SAVER)
+                || InstagramSettings.isFeatureActive(InstagramPatchFeature.BATCH_CAROUSEL_MEDIA_SAVER)
+                || InstagramSettings.isFeatureActive(InstagramPatchFeature.SAVE_INSTANTS_TO_GALLERY)
+                || InstagramSettings.isFeatureActive(InstagramPatchFeature.SAVE_DM_PHOTOS_VIDEOS)
+                || InstagramSettings.isFeatureActive(InstagramPatchFeature.SAVE_DM_VOICE_NOTES)
+                || InstagramSettings.isFeatureActive(InstagramPatchFeature.SAVE_COMMENT_PHOTOS_GIFS)
+                || InstagramSettings.isFeatureActive(InstagramPatchFeature.FULL_HIGHLIGHT_ARCHIVER);
+    }
+
+    public static List<String> getCapturedMediaUrlsSnapshot() {
+        return new ArrayList<>(CAPTURED_MEDIA_URLS);
+    }
+
+    /**
+     * Issue #205: Attaches visible 1-tap Save Instant & Upload from Gallery pills whenever a verified
+     * QuickSnap / Instants surface (detected purely via resource entry names & class names, zero hex IDs) is active.
+     */
+    public static void syncInstantsActionOverlay(final Activity activity) {
+        if (activity == null || activity instanceof InstagramSettingsActivity) return;
+        Window w = activity.getWindow();
+        if (w == null || !(w.getDecorView() instanceof ViewGroup)) return;
+        ViewGroup decor = (ViewGroup) w.getDecorView();
+        View existing = decor.findViewWithTag(TAG_INSTANTS_BAR);
+
+        boolean canSave = InstagramSettings.isFeatureActive(InstagramPatchFeature.SAVE_INSTANTS_TO_GALLERY);
+        boolean canUpload = InstagramSettings.isFeatureActive(InstagramPatchFeature.UPLOAD_INSTANTS_FROM_GALLERY);
+        if ((!canSave && !canUpload) || !isQuickSnapSurfaceVisible(activity, decor, 0)) {
+            if (existing != null) decor.removeView(existing);
+            return;
+        }
+        if (existing != null) return;
+
+        final boolean vi = InstagramSettings.isVietnamese();
+        final float dp = activity.getResources().getDisplayMetrics().density;
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setTag(TAG_INSTANTS_BAR);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable barBg = new GradientDrawable();
+        barBg.setColor(0xD80F172A);
+        barBg.setCornerRadius(20 * dp);
+        barBg.setStroke(Math.max(1, Math.round(dp)), 0x88E1306C);
+        bar.setBackground(barBg);
+        int padH = Math.round(10 * dp);
+        int padV = Math.round(6 * dp);
+        bar.setPadding(padH, padV, padH, padV);
+        bar.setElevation(8f * dp);
+
+        if (canSave) {
+            TextView saveBtn = new TextView(activity);
+            saveBtn.setText(vi ? "⬇ Lưu Instant" : "⬇ Save Instant");
+            saveBtn.setTextColor(Color.WHITE);
+            saveBtn.setTextSize(11.5f);
+            saveBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            saveBtn.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
+            saveBtn.setOnClickListener(v -> saveLatestInstantOrOpenVault(activity, vi));
+            bar.addView(saveBtn);
+        }
+
+        if (canUpload) {
+            TextView upBtn = new TextView(activity);
+            upBtn.setText(vi ? "🖼 Tải ảnh lên" : "🖼 Gallery Upload");
+            upBtn.setTextColor(0xFF38BDF8);
+            upBtn.setTextSize(11.5f);
+            upBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            upBtn.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
+            upBtn.setOnClickListener(v -> launchGalleryUploadForInstants(activity, vi));
+            bar.addView(upBtn);
+        }
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        lp.bottomMargin = Math.round(108 * dp);
+        decor.addView(bar, lp);
+    }
+
+    public static void saveLatestInstantOrOpenVault(final Activity activity, final boolean vi) {
+        if (activity == null || activity.isFinishing()) return;
+        if (CAPTURED_MEDIA_URLS.size() == 1) {
+            downloadMediaToGallery(activity, CAPTURED_MEDIA_URLS.get(0), vi);
+        } else {
+            openMediaSaverDialog(activity, vi);
+        }
+    }
+
+    public static void launchGalleryUploadForInstants(final Activity activity, final boolean vi) {
+        if (activity == null || activity.isFinishing()) return;
+        try {
+            Intent pick = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+            pick.setType("image/*");
+            activity.startActivity(Intent.createChooser(pick,
+                    vi ? "Chọn ảnh Thư viện cho Instants / QuickSnap" : "Pick Gallery Photo for Instants"));
+        } catch (Throwable ignored) {
+            Toast.makeText(activity,
+                    vi ? "Không mở được Thư viện ảnh trên thiết bị này" : "Could not open device Gallery picker",
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static boolean isQuickSnapSurfaceVisible(Context ctx, View v, int depth) {
+        if (v == null || depth > 14 || v.getVisibility() != View.VISIBLE) return false;
+        String cls = v.getClass().getName().toLowerCase(Locale.ROOT);
+        if (cls.contains("quicksnap")) return true;
+        int id = v.getId();
+        if (id != View.NO_ID) {
+            try {
+                String entry = ctx.getResources().getResourceEntryName(id);
+                if (entry != null) {
+                    String low = entry.toLowerCase(Locale.ROOT);
+                    if (low.contains("quicksnap") || low.contains("instants_midcard")
+                            || "universal_creation_menu_instants".equals(low)) {
+                        return true;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            int n = Math.min(vg.getChildCount(), 36);
+            for (int i = 0; i < n; i++) {
+                if (isQuickSnapSurfaceVisible(ctx, vg.getChildAt(i), depth + 1)) return true;
+            }
+        }
+        return false;
     }
 
     public static void openMediaSaverDialog(final Activity activity, final boolean vi) {
@@ -501,6 +656,75 @@ public final class InstagramPowerSuite {
 
     // ── 5. Recalled DM Vault & View-Once Archive ─────────────────────────────
 
+    private static android.graphics.Bitmap decodeSampledBitmap(String path, int maxDim) {
+        try {
+            android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeFile(path, opts);
+            int maxSide = Math.max(opts.outWidth, opts.outHeight);
+            int sample = 1;
+            while (maxSide / (sample * 2) >= maxDim) {
+                sample *= 2;
+            }
+            android.graphics.BitmapFactory.Options decOpts = new android.graphics.BitmapFactory.Options();
+            decOpts.inSampleSize = sample;
+            return android.graphics.BitmapFactory.decodeFile(path, decOpts);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public static File getViewOnceCacheFile(Context ctx, String rawUrl) {
+        if (ctx == null || rawUrl == null || rawUrl.isEmpty()) return null;
+        File dir = new File(ctx.getFilesDir(), "x0r_ig_vault");
+        if (!dir.isDirectory() && !dir.mkdirs()) return null;
+        String key = Integer.toHexString(rawUrl.hashCode()) + "_" + Math.abs(rawUrl.length());
+        return new File(dir, "vo_" + key + ".jpg");
+    }
+
+    public static void downloadViewOncePhotoAsync(final Context ctx, final String rawUrl) {
+        if (ctx == null || rawUrl == null || !rawUrl.startsWith("http")) return;
+        if (!InstagramSettings.isFeatureActive(InstagramPatchFeature.RECALLED_DM_VIEWONCE_VAULT)) return;
+        final File outFile = getViewOnceCacheFile(ctx, rawUrl);
+        if (outFile == null || (outFile.isFile() && outFile.length() > 512L)) return;
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(rawUrl).openConnection();
+                conn.setConnectTimeout(10_000);
+                conn.setReadTimeout(15_000);
+                conn.setInstanceFollowRedirects(true);
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) return;
+                String ct = conn.getContentType();
+                if (ct != null && !ct.toLowerCase(Locale.US).startsWith("image/")) return;
+                File tmp = new File(outFile.getParentFile(), "." + outFile.getName() + ".tmp");
+                try (InputStream in = conn.getInputStream();
+                     FileOutputStream fos = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[8192];
+                    int total = 0;
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        total += n;
+                        if (total > 15 * 1024 * 1024) return;
+                        fos.write(buf, 0, n);
+                    }
+                    fos.flush();
+                }
+                if (tmp.length() > 512L) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.renameTo(outFile);
+                } else {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }, "x0r-ig-vo-dl").start();
+    }
+
     public static void archiveRecalledDm(Context ctx, String sender, String body, boolean isViewOnce) {
         if (!InstagramSettings.isFeatureActive(InstagramPatchFeature.RECALLED_DM_VIEWONCE_VAULT)) {
             return;
@@ -530,15 +754,12 @@ public final class InstagramPowerSuite {
         if (activity == null || activity.isFinishing()) return;
         final float dp = activity.getResources().getDisplayMetrics().density;
         final SharedPreferences sp = vaultPrefs(activity);
-        List<String> rows = new ArrayList<>();
+        List<JSONObject> entries = new ArrayList<>();
         SimpleDateFormat fmt = new SimpleDateFormat("dd/MM HH:mm", Locale.getDefault());
         try {
             JSONArray arr = new JSONArray(sp != null ? sp.getString(KEY_DM_VAULT_JSON, "[]") : "[]");
             for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.getJSONObject(i);
-                String tag = o.optBoolean("vo", false) ? "[View-Once] " : "[Thu hồi] ";
-                String ts = fmt.format(new Date(o.optLong("ts", 0L)));
-                rows.add(tag + ts + " • " + o.optString("sender", "DM") + "\n" + o.optString("body", ""));
+                entries.add(arr.getJSONObject(i));
             }
         } catch (Throwable ignored) {
         }
@@ -551,30 +772,69 @@ public final class InstagramPowerSuite {
         sv.addView(box);
 
         box.addView(makeHeading(activity, vi
-                ? ("Kho DM Thu Hồi & View-Once (" + rows.size() + ")")
-                : ("Recalled DM & View-Once Vault (" + rows.size() + ")")));
+                ? ("Kho DM Thu Hồi & View-Once (" + entries.size() + ")")
+                : ("Recalled DM & View-Once Vault (" + entries.size() + ")")));
 
-        if (rows.isEmpty()) {
+        if (entries.isEmpty()) {
             box.addView(makeSubtext(activity, vi
                     ? "Chưa có tin nhắn thu hồi hoặc View-Once nào được lưu. Bật công tắc trong Hub để tự động lưu cục bộ trên máy."
                     : "No recalled DMs or View-Once records captured yet. Enable the toggle in Hub to archive locally on-device.", dp));
         } else {
-            for (final String r : rows) {
-                TextView tv = new TextView(activity);
-                tv.setText(r);
-                tv.setTextColor(0xFFE2E8F0);
-                tv.setTextSize(12.5f);
+            for (final JSONObject o : entries) {
+                final boolean isVo = o.optBoolean("vo", false);
+                final String body = o.optString("body", "");
+                String tag = isVo ? "[View-Once] " : "[Thu hồi] ";
+                String ts = fmt.format(new Date(o.optLong("ts", 0L)));
+                final String rowText = tag + ts + " • " + o.optString("sender", "DM")
+                        + (isVo && body.startsWith("http") ? "" : ("\n" + body));
+
+                LinearLayout card = new LinearLayout(activity);
+                card.setOrientation(LinearLayout.VERTICAL);
                 GradientDrawable bg = new GradientDrawable();
                 bg.setColor(0xFF141B2A);
                 bg.setCornerRadius(10 * dp);
-                tv.setBackground(bg);
-                tv.setPadding((int) (10 * dp), (int) (8 * dp), (int) (10 * dp), (int) (8 * dp));
+                card.setBackground(bg);
+                card.setPadding((int) (10 * dp), (int) (8 * dp), (int) (10 * dp), (int) (8 * dp));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                lp.bottomMargin = (int) (6 * dp);
-                tv.setLayoutParams(lp);
-                tv.setOnClickListener(v -> copyCleanText(activity, r, vi));
-                box.addView(tv);
+                lp.bottomMargin = (int) (8 * dp);
+                card.setLayoutParams(lp);
+
+                TextView tv = new TextView(activity);
+                tv.setText(rowText);
+                tv.setTextColor(0xFFE2E8F0);
+                tv.setTextSize(12.5f);
+                card.addView(tv);
+
+                if (isVo && body.startsWith("http")) {
+                    File cached = getViewOnceCacheFile(activity, body);
+                    if (cached != null && cached.isFile() && cached.length() > 512L) {
+                        android.graphics.Bitmap bmp = decodeSampledBitmap(cached.getAbsolutePath(), 720);
+                        if (bmp != null) {
+                            android.widget.ImageView iv = new android.widget.ImageView(activity);
+                            iv.setImageBitmap(bmp);
+                            iv.setAdjustViewBounds(true);
+                            iv.setMaxHeight((int) (220 * dp));
+                            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                            ilp.topMargin = (int) (6 * dp);
+                            iv.setLayoutParams(ilp);
+                            card.addView(iv);
+                        }
+                    } else if (!body.toLowerCase(Locale.US).contains(".mp4")) {
+                        downloadViewOncePhotoAsync(activity, body);
+                    }
+                    TextView openHint = new TextView(activity);
+                    openHint.setText(vi ? "🔗 Chạm để mở / sao chép liên kết media" : "🔗 Tap to open / copy media link");
+                    openHint.setTextColor(0xFF38BDF8);
+                    openHint.setTextSize(11.5f);
+                    openHint.setPadding(0, (int) (4 * dp), 0, 0);
+                    card.addView(openHint);
+                    card.setOnClickListener(v -> copyCleanText(activity, body, vi));
+                } else {
+                    card.setOnClickListener(v -> copyCleanText(activity, rowText, vi));
+                }
+                box.addView(card);
             }
         }
 

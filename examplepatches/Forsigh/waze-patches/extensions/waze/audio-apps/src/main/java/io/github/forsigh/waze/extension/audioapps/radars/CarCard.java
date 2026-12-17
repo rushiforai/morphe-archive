@@ -35,7 +35,8 @@ public final class CarCard {
     /** At most one alert update this often, unless the text changed. */
     private static final long MIN_UPDATE_MS = 1_000L;
 
-    private static Session session;
+    private static volatile Session session;
+    private static final ThreadLocal<Integer> PENDING_DISPLAY_TYPE = new ThreadLocal<>();
     private static boolean shown;
     private static String shownText;
     private static long shownAt;
@@ -53,36 +54,100 @@ public final class CarCard {
     private CarCard() {
     }
 
+    /** True when the Android Auto display type is the main head unit (not an instrument cluster). Pure. */
+    public static boolean isMainDisplay(int displayType) {
+        return displayType == 0; // SessionInfo.DISPLAY_TYPE_MAIN
+    }
+
+    /** Hook: entry of {@code WazeCarAppService.onCreateSession(SessionInfo)}. */
+    public static void onSessionInfo(Object sessionInfo) {
+        try {
+            if (sessionInfo == null) {
+                PENDING_DISPLAY_TYPE.remove();
+                return;
+            }
+            Object dt = sessionInfo.getClass().getMethod("getDisplayType").invoke(sessionInfo);
+            if (dt instanceof Number) PENDING_DISPLAY_TYPE.set(((Number) dt).intValue());
+        } catch (Throwable ignored) {
+            PENDING_DISPLAY_TYPE.remove();
+        }
+    }
+
     /** Hook: Waze created its car session. Starts the camera feed and its location without the phone screen. */
     public static void attach(Object created) {
+        Integer displayType = PENDING_DISPLAY_TYPE.get();
+        PENDING_DISPLAY_TYPE.remove();
+        if (displayType != null && !isMainDisplay(displayType)) return;
         if (!(created instanceof Session)) return;
         Session s = (Session) created;
         if (session == s) return; // both onCreateSession overloads may hand over the same session
         session = s;
-        shown = false;
+        resetState();
         try {
             s.getLifecycle().addObserver(new LifecycleEventObserver() {
                 @Override
                 public void onStateChanged(LifecycleOwner owner, Lifecycle.Event event) {
                     if (event == Lifecycle.Event.ON_DESTROY && session == s) {
                         session = null;
-                        shown = false;
+                        resetState();
                         Radars.carEnded();
+                        try {
+                            io.github.forsigh.waze.extension.audioapps.drive.CarNotice.detach();
+                            io.github.forsigh.waze.extension.audioapps.drive.Drive.carEnded();
+                        } catch (Throwable ignored) {
+                        }
                     }
                 }
             });
             // the car context is not attached yet while the session is being created
             Radars.startForCar(Contexts.app());
+            try {
+                io.github.forsigh.waze.extension.audioapps.drive.CarNotice.attach(s);
+                io.github.forsigh.waze.extension.audioapps.drive.Drive.carStarted();
+            } catch (Throwable t) {
+                Log.w(TAG, "driving assistant: no car session", t);
+            }
             Log.i(TAG, "radars: car session");
         } catch (Throwable t) {
             Log.w(TAG, "radars: no car card", t);
         }
     }
 
+    private static void resetState() {
+        shown = false;
+        shownText = null;
+        shownAt = 0;
+        wazeAlertUntil = 0;
+        wazeAlertId = -1;
+        wazeAlert = null;
+        wazeSubtitle = null;
+        radarKey = null;
+    }
+
+    /** True while the radar card is on the car screen. */
+    static boolean radarShown() {
+        return shown;
+    }
+
+    /** True while the car screen holds the radar card or one of Waze's own alerts. */
+    static boolean busy() {
+        return shown || SystemClock.uptimeMillis() < wazeAlertUntil;
+    }
+
     /** True while the car screen is up. */
     static boolean active() {
         Session s = session;
         return s != null && s.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.CREATED);
+    }
+
+    /** True when {@code alert} is our own radar card or driving-assistant notice (never blocked as a Waze duplicate). */
+    public static boolean isOwnAlert(Object alert) {
+        return alert instanceof Alert && isOwnAlertId(((Alert) alert).getId());
+    }
+
+    /** Pure ID check for unit tests and {@link #isOwnAlert}. */
+    public static boolean isOwnAlertId(int id) {
+        return id == ALERT_ID || id == io.github.forsigh.waze.extension.audioapps.drive.CarNotice.ALERT_ID;
     }
 
     /**
@@ -93,7 +158,10 @@ public final class CarCard {
     public static Object alertShown(Object alert) {
         if (!(alert instanceof Alert)) return alert;
         Alert a = (Alert) alert;
-        if (a.getId() == ALERT_ID) return alert;
+        // ours: the radar card, or a driving-assistant notice (never taken for one of Waze's alerts)
+        if (isOwnAlertId(a.getId())) {
+            return alert;
+        }
         if (a != wazeAlert) { // a re-show of the same alert is our own refresh: keep Waze's timing
             wazeAlert = a;
             wazeSubtitle = a.getSubtitle();

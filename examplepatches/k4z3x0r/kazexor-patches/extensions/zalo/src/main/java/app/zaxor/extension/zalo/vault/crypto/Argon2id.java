@@ -28,10 +28,12 @@ public final class Argon2id {
 
     public static byte[] hash(byte[] password, byte[] salt, byte[] secret, byte[] associated,
             int iterations, int memoryKiB, int lanes, int tagLength) {
-        if (lanes < 1 || iterations < 1 || tagLength < 4 || memoryKiB < 8 * lanes) {
+        // Tham số khôi phục lấy từ tệp bên ngoài. Kiểm tra trước khi nhân hoặc cấp phát.
+        if (lanes < 1 || lanes > 16 || iterations < 1 || iterations > 10
+                || tagLength < 4 || tagLength > 64 || memoryKiB > 65536 || memoryKiB < 8 * lanes) {
             throw new IllegalArgumentException("invalid Argon2 parameters");
         }
-        int blocks = 4 * lanes * (memoryKiB / (4 * lanes));
+        int blocks = memoryKiB - memoryKiB % (SYNC_POINTS * lanes);
         int laneLength = blocks / lanes;
         int segmentLength = laneLength / SYNC_POINTS;
 

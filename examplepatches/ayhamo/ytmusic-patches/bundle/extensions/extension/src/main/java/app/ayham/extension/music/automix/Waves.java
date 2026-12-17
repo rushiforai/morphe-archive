@@ -138,6 +138,7 @@ public final class Waves {
             main.post(() -> {
                 if (done == null) {
                     none.add(id);
+                    waiting.remove(id);   // (its view may be gone by the next try: audit B3-05)
                     // not decoded (yet): tried again in 5 s; a file that breaks it, in a minute (asked each tick ahead)
                     if (failed) busy.put(id, android.os.SystemClock.uptimeMillis() + 60_000);
                     return;

@@ -1,10 +1,5 @@
 package dev.jason.gboardpatches.extension.lanftp;
 
-import org.apache.ftpserver.ftplet.FileSystemFactory;
-import org.apache.ftpserver.ftplet.FileSystemView;
-import org.apache.ftpserver.ftplet.FtpException;
-import org.apache.ftpserver.ftplet.FtpFile;
-import org.apache.ftpserver.ftplet.User;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -14,26 +9,36 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
-import java.net.ServerSocket;
-import java.net.Socket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.Random;
+import java.util.stream.Stream;
 
 import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpEngine;
 import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpServerConfig;
+import dev.jason.gboardpatches.extension.lanftp.runtime.fs.FtpFile;
+import dev.jason.gboardpatches.extension.lanftp.runtime.fs.FtpFileSystemView;
+import dev.jason.gboardpatches.extension.lanftp.runtime.fs.LanFtpFileSystemFactory;
+import dev.jason.gboardpatches.extension.lanftp.runtime.fs.LanFtpStagingDocumentStore;
+import dev.jason.gboardpatches.extension.lanftp.runtime.fs.LocalLanFtpDocumentStore;
 
 public final class LanFtpEngineIntegrationTest {
     private static final Pattern PASV = Pattern.compile(
             ".*\\((\\d+),(\\d+),(\\d+),(\\d+),(\\d+),(\\d+)\\).*");
     private static final Pattern EPSV = Pattern.compile(
             ".*\\(\\|\\|\\|(\\d+)\\|\\).*");
+
     @Test
     public void passiveOnlyServerAuthenticatesAndAcceptsLongRestartOffsets() throws Exception {
         int controlPort = freePort();
@@ -65,6 +70,10 @@ public final class LanFtpEngineIntegrationTest {
                 Assert.assertTrue(client.command("PORT 127,0,0,1,200,1").startsWith("502"));
                 Assert.assertTrue(client.command("EPRT |1|127.0.0.1|51201|")
                         .startsWith("502"));
+                Assert.assertTrue(client.command("SITE CHMOD 777 /x").startsWith("502"));
+                Assert.assertTrue(client.command("APPE /x").startsWith("502"));
+                Assert.assertTrue(client.command("STOU /x").startsWith("502"));
+                Assert.assertTrue(client.command("AUTH TLS").startsWith("502"));
                 Assert.assertTrue(client.command("PASV").startsWith("227"));
                 Assert.assertTrue(client.command("EPSV").startsWith("229"));
                 Assert.assertEquals(1, engine.connectedClientCount());
@@ -249,6 +258,200 @@ public final class LanFtpEngineIntegrationTest {
         }
     }
 
+    @Test
+    public void loginFailuresDisconnectAfterThreeAttemptsAndRateLimitAtFivePerMinute()
+            throws Exception {
+        int controlPort = freePort();
+        int passivePort = freePort();
+        LanFtpEngine engine = new LanFtpEngine(
+                config(controlPort, passivePort),
+                "127.0.0.1",
+                user -> new RootOnlyFileSystemView());
+        try {
+            engine.start();
+            try (FtpClient first = FtpClient.connect(controlPort)) {
+                for (int attempt = 0; attempt < 3; attempt++) {
+                    Assert.assertTrue(first.command("USER gboard").startsWith("331"));
+                    Assert.assertTrue(first.command("PASS wrong1").startsWith("530"));
+                }
+                // After 3 failures the server closes the control connection.
+                Assert.assertEquals("", first.command("NOOP"));
+            }
+            try (FtpClient second = FtpClient.connect(controlPort)) {
+                Assert.assertTrue(second.command("USER gboard").startsWith("331"));
+                Assert.assertTrue(second.command("PASS wrong4").startsWith("530"));
+                Assert.assertTrue(second.command("USER gboard").startsWith("331"));
+                Assert.assertTrue(second.command("PASS wrong5").startsWith("530"));
+                Assert.assertTrue(second.command("USER gboard").startsWith("331"));
+                Assert.assertTrue(second.command("PASS abcdef").startsWith("421"));
+            }
+        } finally {
+            engine.stop();
+        }
+    }
+
+    @Test
+    public void fullCommandSetSupportsDirectoryListingsMutationsAndMetadata()
+            throws Exception {
+        int controlPort = freePort();
+        int passivePort = freePort();
+        Path root = Files.createTempDirectory("lanftp-rw-");
+        LanFtpStagingDocumentStore store = new LanFtpStagingDocumentStore(
+                new LocalLanFtpDocumentStore(root.toFile(), false));
+        LanFtpServerConfig writableConfig = new LanFtpServerConfig(
+                controlPort, passivePort, passivePort, 4, 300, false,
+                "gboard", "abcdef", "content://tree");
+        LanFtpEngine engine = new LanFtpEngine(
+                writableConfig,
+                "127.0.0.1",
+                new LanFtpFileSystemFactory(store, "gboard", false));
+
+        try {
+            engine.start();
+            try (FtpClient client = FtpClient.connect(controlPort)) {
+                Assert.assertTrue(client.command("USER gboard").startsWith("331"));
+                Assert.assertTrue(client.command("PASS abcdef").startsWith("230"));
+                Assert.assertTrue(client.command("SYST").startsWith("215"));
+                Assert.assertTrue(client.command("OPTS UTF8 ON").startsWith("200"));
+                Assert.assertTrue(client.command("TYPE I").startsWith("200"));
+                Assert.assertTrue(client.command("MODE S").startsWith("200"));
+                Assert.assertTrue(client.command("STRU F").startsWith("200"));
+                Assert.assertTrue(client.command("PWD").startsWith("257 \"/\""));
+                Assert.assertTrue(client.command("XPWD").startsWith("257 \"/\""));
+
+                Assert.assertTrue(client.command("MKD /docs").startsWith("257"));
+                Assert.assertTrue(client.command("CWD /docs").startsWith("250"));
+                Assert.assertTrue(client.command("PWD").startsWith("257 \"/docs\""));
+                Assert.assertTrue(client.command("XMKD sub").startsWith("257"));
+                Assert.assertTrue(client.command("XCWD sub").startsWith("250"));
+                Assert.assertTrue(client.command("CDUP").startsWith("250"));
+                Assert.assertTrue(client.command("PWD").startsWith("257 \"/docs\""));
+
+                client.upload("hello.txt", "hello world".getBytes(StandardCharsets.UTF_8));
+                Assert.assertEquals("213 11", client.command("SIZE hello.txt"));
+                Assert.assertTrue(client.command("MDTM hello.txt").startsWith("213 "));
+                Assert.assertTrue(
+                        client.command("MFMT 20250102030405 hello.txt")
+                                .startsWith("213 Modify=20250102030405"));
+                Assert.assertEquals("213 20250102030405", client.command("MDTM hello.txt"));
+
+                String mlst = client.command("MLST hello.txt");
+                Assert.assertTrue(mlst, mlst.contains("Size=11;"));
+                Assert.assertTrue(mlst, mlst.contains("Type=file;"));
+
+                String listOut = client.passiveListing("LIST");
+                Assert.assertTrue(listOut, listOut.contains("hello.txt"));
+                Assert.assertTrue(listOut, listOut.contains("sub"));
+
+                String nlstOut = client.passiveListing("NLST");
+                Assert.assertTrue(nlstOut, nlstOut.contains("hello.txt"));
+
+                String mlsdOut = client.passiveListing("MLSD");
+                Assert.assertTrue(mlsdOut, mlsdOut.contains("Type=file;"));
+                Assert.assertTrue(mlsdOut, mlsdOut.contains("hello.txt"));
+
+                Assert.assertTrue(client.command("RNFR hello.txt").startsWith("350"));
+                Assert.assertTrue(client.command("RNTO renamed.txt").startsWith("250"));
+                Assert.assertArrayEquals(
+                        "hello world".getBytes(StandardCharsets.UTF_8),
+                        client.download("renamed.txt"));
+
+                Assert.assertTrue(client.command("DELE renamed.txt").startsWith("250"));
+                Assert.assertTrue(client.command("XRMD sub").startsWith("250"));
+                Assert.assertTrue(client.command("CDUP").startsWith("250"));
+                Assert.assertTrue(client.command("RMD /docs").startsWith("250"));
+                Assert.assertTrue(client.command("QUIT").startsWith("221"));
+            }
+        } finally {
+            engine.stop();
+            deleteTree(root);
+        }
+    }
+
+    @Test
+    public void readOnlyAndPathTraversalAreEnforcedAtProtocolBoundary() throws Exception {
+        int controlPort = freePort();
+        int passivePort = freePort();
+        Path root = Files.createTempDirectory("lanftp-ro-");
+        Files.write(root.resolve("existing.txt"), "data".getBytes(StandardCharsets.UTF_8));
+        Files.write(root.resolve(".lanftp-private"), "secret".getBytes(StandardCharsets.UTF_8));
+        LanFtpStagingDocumentStore store = new LanFtpStagingDocumentStore(
+                new LocalLanFtpDocumentStore(root.toFile(), true));
+        LanFtpEngine engine = new LanFtpEngine(
+                config(controlPort, passivePort),
+                "127.0.0.1",
+                new LanFtpFileSystemFactory(store, "gboard", true));
+
+        try {
+            engine.start();
+            try (FtpClient client = FtpClient.connect(controlPort)) {
+                Assert.assertTrue(client.command("USER gboard").startsWith("331"));
+                Assert.assertTrue(client.command("PASS abcdef").startsWith("230"));
+
+                Assert.assertTrue(client.command("PASV").startsWith("227"));
+                Assert.assertTrue(client.command("STOR /upload.txt").startsWith("550"));
+                Assert.assertTrue(client.command("DELE /existing.txt").startsWith("550"));
+                Assert.assertTrue(client.command("MKD /newdir").startsWith("550"));
+                Assert.assertTrue(client.command("RMD /").startsWith("550"));
+                Assert.assertTrue(client.command("RNFR /existing.txt").startsWith("550"));
+                Assert.assertTrue(client.command("MFMT 20250102030405 /existing.txt")
+                        .startsWith("550"));
+
+                Assert.assertTrue(client.command("CWD ../../etc").startsWith("550"));
+                Assert.assertTrue(client.command("PASV").startsWith("227"));
+                Assert.assertTrue(client.command("RETR ../secret").startsWith("550"));
+                Assert.assertTrue(client.command("SIZE /.lanftp-private").startsWith("550"));
+                Assert.assertTrue(client.command("SIZE /dir\\secret").startsWith("550"));
+            }
+        } finally {
+            engine.stop();
+            deleteTree(root);
+        }
+    }
+
+    @Test
+    public void maxConcurrentSessionsIsEnforced() throws Exception {
+        int controlPort = freePort();
+        int passivePort = freePort();
+        LanFtpServerConfig twoSessionConfig = new LanFtpServerConfig(
+                controlPort, passivePort, passivePort, 2, 300, true,
+                "gboard", "abcdef", "content://tree");
+        LanFtpEngine engine = new LanFtpEngine(
+                twoSessionConfig, "127.0.0.1", user -> new RootOnlyFileSystemView());
+        try {
+            engine.start();
+            try (FtpClient first = FtpClient.connect(controlPort);
+                 FtpClient second = FtpClient.connect(controlPort)) {
+                Assert.assertTrue(first.greeting().startsWith("220"));
+                Assert.assertTrue(second.greeting().startsWith("220"));
+                Assert.assertEquals(2, engine.connectedClientCount());
+                try (Socket third = new Socket("127.0.0.1", controlPort)) {
+                    third.setSoTimeout(1_000);
+                    Assert.assertEquals(-1, third.getInputStream().read());
+                } catch (IOException rejected) {
+                    // Immediate disconnect, reset, or timeout confirms the 3rd connection was rejected.
+                }
+            }
+        } finally {
+            engine.stop();
+        }
+    }
+
+    private static void deleteTree(Path root) throws IOException {
+        if (!Files.exists(root)) {
+            return;
+        }
+        try (Stream<Path> walk = Files.walk(root)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(path -> {
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException ignored) {
+                    // Best-effort temp cleanup.
+                }
+            });
+        }
+    }
+
     private static LanFtpServerConfig config(int controlPort, int passivePort) {
         return new LanFtpServerConfig(
                 controlPort,
@@ -352,17 +555,73 @@ public final class LanFtpEngineIntegrationTest {
             return first.startsWith("1") ? first + "\n" + readReply() : first;
         }
 
+        void upload(String path, byte[] bytes) throws IOException {
+            int port = openPassivePort();
+            try (Socket data = new Socket("127.0.0.1", port)) {
+                writer.write("STOR " + path + "\r\n");
+                writer.flush();
+                String prelim = readReply();
+                Assert.assertTrue(prelim, prelim.startsWith("150"));
+                data.getOutputStream().write(bytes);
+                data.shutdownOutput();
+            }
+            String done = readReply();
+            Assert.assertTrue(done, done.startsWith("226"));
+        }
+
+        byte[] download(String path) throws IOException {
+            int port = openPassivePort();
+            byte[] bytes;
+            try (Socket data = new Socket("127.0.0.1", port)) {
+                writer.write("RETR " + path + "\r\n");
+                writer.flush();
+                String prelim = readReply();
+                Assert.assertTrue(prelim, prelim.startsWith("150"));
+                bytes = data.getInputStream().readAllBytes();
+            }
+            String done = readReply();
+            Assert.assertTrue(done, done.startsWith("226"));
+            return bytes;
+        }
+
+        String passiveListing(String command) throws IOException {
+            int port = openPassivePort();
+            byte[] bytes;
+            try (Socket data = new Socket("127.0.0.1", port)) {
+                writer.write(command + "\r\n");
+                writer.flush();
+                String prelim = readReply();
+                Assert.assertTrue(prelim, prelim.startsWith("150"));
+                bytes = data.getInputStream().readAllBytes();
+            }
+            String done = readReply();
+            Assert.assertTrue(done, done.startsWith("226"));
+            return new String(bytes, StandardCharsets.UTF_8);
+        }
+
+        private int openPassivePort() throws IOException {
+            String passiveReply = command("PASV");
+            Matcher matcher = PASV.matcher(passiveReply);
+            Assert.assertTrue(passiveReply, matcher.matches());
+            return Integer.parseInt(matcher.group(5)) * 256
+                    + Integer.parseInt(matcher.group(6));
+        }
+
         private String readReply() throws IOException {
             String first = reader.readLine();
             if (first == null || first.length() < 4 || first.charAt(3) != '-') {
                 return first == null ? "" : first;
             }
             String code = first.substring(0, 3);
+            StringBuilder full = new StringBuilder(first);
             String line;
             do {
                 line = reader.readLine();
+                if (line != null) {
+                    full.append('\n').append(line);
+                }
             } while (line != null && !line.startsWith(code + " "));
-            return first + "\n" + (line == null ? "" : line);
+            return full.toString();
         }
 
         @Override
@@ -371,7 +630,7 @@ public final class LanFtpEngineIntegrationTest {
         }
     }
 
-    private static final class RootOnlyFileSystemView implements FileSystemView {
+    private static final class RootOnlyFileSystemView implements FtpFileSystemView {
         private final FtpFile root = new RootFile();
 
         @Override public FtpFile getHomeDirectory() { return root; }

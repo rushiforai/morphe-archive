@@ -23,8 +23,8 @@ import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
 @Suppress("unused")
 val instagramTabletLayoutPersistentBarsPatch = bytecodePatch(
     name = "Instagram Tablet Phone-Layout & Persistent Bars",
-    description = "Forces phone layout on tablets/foldables, enables full-screen Home & Reels, keeps Home/Reels top bars and tab bars visible on reel links & profiles. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)

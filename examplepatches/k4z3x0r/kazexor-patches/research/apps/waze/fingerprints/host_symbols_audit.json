@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.waze",
+  "baselineVersion": "5.30.0.0",
+  "baselineSha256": "3036155ecbab6c8c2aac938ad1ca50b6328b08a1f729f999c049fc822b7bca44",
+  "totalPatchFiles": 3,
+  "matchedReferencedClasses": 3,
+  "totalReferencedClasses": 3,
+  "missingUniqueClasses": []
+}

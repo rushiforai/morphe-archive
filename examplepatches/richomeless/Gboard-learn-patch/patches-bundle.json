@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T08:49:30",
-  "description": "## [1.12.1](https://github.com/richomeless/Gboard-learn-patch/compare/v1.12.0...v1.12.1) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **mic:** reopen keyboard after aborted Rambler session drops it, log window events ([b9f4177](https://github.com/richomeless/Gboard-learn-patch/commit/b9f4177280e5763e25e0a131b2939561c7ab8b81))",
-  "download_url": "https://github.com/richomeless/Gboard-learn-patch/releases/download/v1.12.1/patches-1.12.1.mpp",
+  "created_at": "2026-12-17T04:13:07",
+  "description": "## [1.12.3](https://github.com/richomeless/Gboard-learn-patch/compare/v1.12.2...v1.12.3) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **mic:** keep microphone unblocked 90s after a Rambler session so re-presses do not toggle it mid-start ([9a8b7fc](https://github.com/richomeless/Gboard-learn-patch/commit/9a8b7fc1593a74121fe6f651700b18e0775d6268))",
+  "download_url": "https://github.com/richomeless/Gboard-learn-patch/releases/download/v1.12.3/patches-1.12.3.mpp",
   "signature_download_url": "",
-  "version": "1.12.1"
+  "version": "1.12.3"
 }

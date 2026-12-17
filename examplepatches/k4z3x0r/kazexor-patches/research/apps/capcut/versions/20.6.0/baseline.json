@@ -1,0 +1,44 @@
+{
+  "classification": "Active Baseline",
+  "slug": "capcut",
+  "appName": "CapCut",
+  "packageName": "com.lemon.lvoverseas",
+  "versionName": "20.6.0",
+  "versionCode": 20601600,
+  "minSdk": null,
+  "targetSdk": 36,
+  "baseApkSha256": "9cad12ba2dafbeea9cd21e71dbf7038f747caa213dd8e920174e431ed08c934f",
+  "splitCount": 3,
+  "totalDexCount": 37,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "CN=lemon, O=bytedance",
+      "sha256": "6f33fd446f6e83a767d4fff9c19cecf76059814ea6a7ea71df1d0def2d75db31",
+      "sha1": "52cd573ef0aaff4c188a726d37401a73df7eb06d"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 346301,
+    "methods": 1536052,
+    "fields": 835602,
+    "strings": 25000,
+    "resources": 58125,
+    "xrefs": 116,
+    "native_libs": 162,
+    "entry_points": 613,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.2011,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

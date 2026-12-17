@@ -1,0 +1,10 @@
+{
+  "packageName": "com.locket.Locket",
+  "activeBaseline": "2.5.0",
+  "historicalVersions": [
+    "2.4.1",
+    "2.2.3"
+  ],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/Constants.kt",
+  "livePatchCount": 100
+}

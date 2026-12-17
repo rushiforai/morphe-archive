@@ -65,12 +65,12 @@ Use the matching supported build (Blinkit 280180451; Lit 280180430). [Compatibil
 <summary>Release & patch metadata</summary>
 
 <!-- PATCHES_START -->
-> **[v0.0.7](https://github.com/Vtsalparmar/blinkit-morphe-patches/releases/tag/v0.0.7)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v0.0.8](https://github.com/Vtsalparmar/blinkit-morphe-patches/releases/tag/v0.0.8)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Blinkit**](PATCHES.md#blinkit-comgroferscustomerapp) | 16 | `18.45.1` | [`com.grofers.customerapp`](https://play.google.com/store/apps/details?id=com.grofers.customerapp) |
-| 2 | [**Blinkit Lit**](PATCHES.md#blinkit-lit-comgroferscustomerapplit) | 16 | `18.43.0` | [`com.grofers.customerapp.lit`](https://play.google.com/store/apps/details?id=com.grofers.customerapp.lit) |
+| 2 | [**Blinkit Lit**](PATCHES.md#blinkit-lit-comgroferscustomerapplit) | 16 | `18.45.1` | [`com.grofers.customerapp.lit`](https://play.google.com/store/apps/details?id=com.grofers.customerapp.lit) |
 <!-- PATCHES_END -->
 
 </details>

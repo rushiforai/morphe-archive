@@ -6,8 +6,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.booleanOption
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -324,6 +326,48 @@ val unlockMoodsPatch = bytecodePatch(
             }
         }
 
+        listOf("uaMoodSelf" to MOOD_MANAGER, "uaMoodValue" to "Ljava/lang/String;").forEach { (name, type) ->
+            if (moodsClass.staticFields.none { it.name == name }) {
+                moodsClass.staticFields.add(
+                    ImmutableField(
+                        MOOD_MANAGER, name, type,
+                        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                        null, null, null,
+                    ).toMutable(),
+                )
+            }
+        }
+        // A Context source for the prefs helper, per build. 5.29's constructor takes the Application; 5.28's
+        // constructor is ()V but three instance methods take a Context first (`c`, `A`, `g` - the icon
+        // builders). Every method whose first parameter is a Context/Application stashes it, so whichever
+        // one Waze calls first is the one that fills the field. No guessing at a context holder: 5.29.5.0
+        // removed the `Lcom/waze/lo;->a()` accessor the old helper used, and on 5.28 that class never had it.
+        val contextHooks = moodsClass.methods.filter { method ->
+            method.implementation != null && method.parameterTypes.firstOrNull()?.toString() in
+                setOf("Landroid/app/Application;", "Landroid/content/Context;")
+        }
+        if (contextHooks.isEmpty()) throw PatchException(
+            "unlockMoodsPatch: MoodManager exposes no Context/Application parameter - the prefs helper cannot " +
+                "be written without one",
+        )
+        if (moodsClass.staticFields.none { it.name == "uaMoodContext" }) {
+            moodsClass.staticFields.add(
+                ImmutableField(
+                    MOOD_MANAGER, "uaMoodContext", "Landroid/content/Context;",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                    null, null, null,
+                ).toMutable(),
+            )
+        }
+        for (method in contextHooks) {
+            val register = if (AccessFlags.STATIC.isSet(method.accessFlags)) "p0" else "p1"
+            method.addInstructions(0, "sput-object $register, $MOOD_MANAGER->uaMoodContext:Landroid/content/Context;")
+        }
+        println(
+            "unlockMoodsPatch: context stashed from ${contextHooks.size} method(s) " +
+                "(${contextHooks.joinToString { it.name }}())",
+        )
+
         fun addHelper(name: String, params: List<String>, registers: Int, body: String) {
             val helper = MutableMethod(
                 ImmutableMethod(
@@ -346,13 +390,9 @@ val unlockMoodsPatch = bytecodePatch(
                 ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList()),
             ),
         )
-        prefsMethod.addInstructions(0, """
-            invoke-static {}, Lcom/waze/lo;->a()Lcom/waze/lf;
-            move-result-object v0
-            if-nez v0, :prefs_none
-            invoke-virtual {v0}, Lcom/waze/lf;->a()Landroid/content/Context;
-            move-result-object v0
-            if-nez v0, :prefs_none
+        val prefsBody = """
+            sget-object v0, Lcom/waze/MoodManager;->uaMoodContext:Landroid/content/Context;
+            if-eqz v0, :prefs_none
             const-string v1, "ua_moods"
             const/4 v2, 0x0
             invoke-virtual {v0, v1, v2}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
@@ -361,7 +401,8 @@ val unlockMoodsPatch = bytecodePatch(
             :prefs_none
             const/4 v0, 0x0
             return-object v0
-        """.trimIndent())
+        """.trimIndent()
+        prefsMethod.addInstructions(0, prefsBody)
         moodsClass.methods.add(prefsMethod)
 
         addHelper(MOOD_SAVE, listOf("Ljava/lang/String;"), 3, """
@@ -405,22 +446,27 @@ val unlockMoodsPatch = bytecodePatch(
         """.trimIndent())
         moodsClass.methods.add(savedMethod)
 
-        addHelper(MOOD_RESTORE, listOf(MOOD_MANAGER, "Ljava/lang/String;"), 8, """
+        addHelper(MOOD_RESTORE, emptyList(), 4, """
             invoke-static {}, Lcom/waze/MoodManager;->$MOOD_SAVED()Ljava/lang/String;
             move-result-object v0
+            if-eqz v0, :res_done
             invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
             move-result v1
             if-nez v1, :res_done
-            invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            sget-object v1, Lcom/waze/MoodManager;->uaMoodValue:Ljava/lang/String;
+            if-eqz v1, :res_done
+            invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
             move-result v1
             # Apply the saved mood only when native's own value differs; when they already match
             # there is nothing to restore. (This branch used to be inverted, which made the whole
             # memory a no-op: it re-applied the value Waze had just pushed and skipped the case it
             # existed for.)
             if-eqz v1, :res_done
-            const/4 v1, 0x0
-            const/4 v2, 0x1
-            invoke-virtual {p0, v0, v1, v2}, Lcom/waze/MoodManager;->s(Ljava/lang/String;ZZ)V
+            sget-object v1, Lcom/waze/MoodManager;->uaMoodSelf:Lcom/waze/MoodManager;
+            if-eqz v1, :res_done
+            const/4 v2, 0x0
+            const/4 v3, 0x1
+            invoke-virtual {v1, v0, v2, v3}, Lcom/waze/MoodManager;->s(Ljava/lang/String;ZZ)V
             :res_done
             return-void
         """)
@@ -441,12 +487,29 @@ val unlockMoodsPatch = bytecodePatch(
         // Insert BEFORE the closing return, never after it: an instruction appended past return-void
         // is valid dex that never executes, which is how a "restored" mood can silently do nothing.
         val applyBody = applyNative.implementation ?: throw PatchException("unlockMoodsPatch: o(...) has no body")
-        val returnAt = applyBody.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-        if (returnAt < 0) throw PatchException("unlockMoodsPatch: o(...) has no return-void")
+        // o() is `static (MoodManager, Z, I, I, I, String, String)V` with `.locals 0`, so p0 IS v0 and the
+        // body's `iget-object v0, v0, MoodManager->g` replaces the manager with its holder. Passing p0 at the
+        // return then hands a `shared_infra/s/d` to a MoodManager parameter and the verifier rejects the whole
+        // class (issue #47: VerifyError on launch, MoodManager.o [0x17] register v0). Keeping the manager in a
+        // register of our own would need a free one, and with no locals there is none on this build.
+        // Stash both arguments in statics while they are still the real values; the no-argument helper reads
+        // them back at the end, so no register is ever aliased.
         applyNative.addInstructions(
-            returnAt,
-            "invoke-static {p0, p6}, $MOOD_MANAGER->$MOOD_RESTORE(Lcom/waze/MoodManager;Ljava/lang/String;)V",
+            0,
+            """
+                sput-object p0, Lcom/waze/MoodManager;->uaMoodSelf:Lcom/waze/MoodManager;
+                sput-object p6, Lcom/waze/MoodManager;->uaMoodValue:Ljava/lang/String;
+            """.trimIndent(),
         )
-        println("unlockMoodsPatch: mood memory on - pick kept in own prefs, re-applied at the end of native's own mood refresh")
+        val returnAfterEntry = applyNative.implementation?.instructions?.indexOfLast { it.opcode == Opcode.RETURN_VOID } ?: -1
+        if (returnAfterEntry < 0) throw PatchException("unlockMoodsPatch: o(...) lost its return-void after the entry block")
+        applyNative.addInstructions(
+            returnAfterEntry,
+            "invoke-static {}, $MOOD_MANAGER->$MOOD_RESTORE()V",
+        )
+        println(
+            "unlockMoodsPatch: mood memory on - pick kept in own prefs, manager stashed at o() entry and " +
+                "re-applied through a no-argument helper before its return",
+        )
     }
 }

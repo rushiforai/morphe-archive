@@ -966,20 +966,9 @@ Sınırlamalar:
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">“Bu ayar, oynatıcı arayüzü yüklenmeden önce bir gecikme uygulanmasını zorlar
 
 Bu, MainThread üzerinde bir şeyleri test ederken kullanılabilir.”</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Bu ayarın etkinleştirilmesi, Siz sekmesindeki Ayarlar butonunu kaldıracaktır
-
-Bu durumda lütfen şu yolu kullanın:
-Siz sekmesi→ Kanalı görüntüle→ Menü→ Ayarlar"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">Siz sekmesinde geniş arama çubuğu devre dışı</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Siz sekmesinde geniş arama çubuğu etkin
-
-Ayarlara erişmek için lütfen şu yolu izleyin:
-Siz sekmesi → Kanalı görüntüle → Menü → Ayarlar"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Siz sekmesinde geniş arama çubuğu etkin"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">\"Siz\" sekmesinde de etkinleştir</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Bu ayarın etkinleştirilmesi, Siz sekmesindeki Ayarlar butonunu kaldıracaktır
-
-Bu durumda lütfen şu yolu kullanın:
-Siz sekmesi→ Kanalı görüntüle→ Menü→ Ayarlar"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">Geniş arama çubuğu devre dışı</string>
     <string name="revanced_enable_wide_search_bar_summary_on">Geniş arama çubuğu etkin</string>
     <string name="revanced_enable_wide_search_bar_title">Geniş arama çubuğunu etkinleştir</string>
@@ -2554,11 +2543,6 @@ Aynısı mevcut"</string>
     <string name="revanced_settings_search_recent_searches">Son aramalar</string>
     <string name="revanced_settings_search_remove">Arama geçmişinden kaldır</string>
     <string name="revanced_settings_search_remove_message">Arama geçmişinden kaldırılsın mı?</string>
-    <string name="revanced_settings_search_tips_summary">"• Bir yola gitmek için ona dokunun
-• Bir ayara gitmek için üzerine uzun basın
-• Bir arama sorgusunu geçmişe kaydetmek için Enter'a basın
-• Arama, büyük/küçük harf ve noktalama işaretlerini dikkate almaz
-• Ana ayarlar, devre dışı bırakılmış alt ayarların üzerinde görünür"</string>
     <string name="revanced_settings_search_tips_title">Arama İpuçları</string>
     <string name="revanced_settings_search_title">Ara %s</string>
     <string name="revanced_settings_section_app">Uygulama</string>

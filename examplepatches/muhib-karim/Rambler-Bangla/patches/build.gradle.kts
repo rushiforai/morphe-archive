@@ -62,6 +62,15 @@ group = "dev.jason.gboardpatches"
 val generatedPatchInfoDir = layout.buildDirectory.dir("generated/sources/patchBuildInfo/kotlin/main")
 val generatedVersionBindingsDir = layout.buildDirectory.dir("generated/sources/versionBindings/kotlin/main")
 val generatedPreviewAssetsResourcesDir = layout.buildDirectory.dir("generated/resources/previewAssets/main")
+val generatedQuickJsResourcesDir = layout.buildDirectory.dir("generated/resources/quickJsNative/main")
+val generatedSettingsTextResourcesDir = layout.buildDirectory.dir("generated/resources/settingsText/main")
+val generatedSettingsTextIndexResourcesDir = layout.buildDirectory.dir("generated/resources/settingsTextIndex/main")
+val extensionQuickJsAssetsDir = project(":extensions:extension").layout.buildDirectory.dir(
+    "generated/quickJsAssets/gboardpatches"
+)
+val extensionSettingsTextAssetsDir = project(":extensions:extension").layout.buildDirectory.dir(
+    "generated/settingsTextAssets/gboard-settings-text"
+)
 val bindingCompilerSourceSet = sourceSets.create("bindingCompiler") {
     java.srcDir("src/bindingCompiler/kotlin")
 }
@@ -174,6 +183,56 @@ val generatePreviewAssetsIndex = tasks.register("generatePreviewAssetsIndex") {
     }
 }
 
+val syncQuickJsNativeResources = tasks.register<Sync>("syncQuickJsNativeResources") {
+    dependsOn(":extensions:extension:generateQuickJsNativePayload")
+    from(extensionQuickJsAssetsDir) {
+        include("libgboardpatches_quickjs.so.gz")
+    }
+    into(generatedQuickJsResourcesDir.map { it.dir("quickjs-native") })
+}
+
+val syncSettingsTextResources = tasks.register<Sync>("syncSettingsTextResources") {
+    dependsOn(":extensions:extension:generateSettingsText")
+    from(extensionSettingsTextAssetsDir) {
+        include("*.bin.gz")
+    }
+    into(generatedSettingsTextResourcesDir.map { it.dir("gboard-settings-text") })
+}
+
+val generateSettingsTextAssetsIndex = tasks.register("generateSettingsTextAssetsIndex") {
+    dependsOn(syncSettingsTextResources)
+    val sourceDir = generatedSettingsTextResourcesDir.map { it.dir("gboard-settings-text") }
+    val outputFile = generatedSettingsTextIndexResourcesDir.map { directory ->
+        directory.file("gboard-settings-text/index.txt")
+    }
+
+    inputs.dir(sourceDir)
+    outputs.file(outputFile)
+
+    doLast {
+        val sourceRoot = sourceDir.get().asFile
+        val indexedAssets = sourceRoot.listFiles()
+            .orEmpty()
+            .filter { file -> file.isFile && file.name.endsWith(".bin.gz") }
+            .map { file -> file.name }
+            .sorted()
+
+        if (indexedAssets.isEmpty()) {
+            throw GradleException("No settings text binary assets found under $sourceRoot")
+        }
+
+        val output = outputFile.get().asFile
+        output.parentFile.mkdirs()
+        output.writeText(
+            indexedAssets.joinToString(
+                separator = System.lineSeparator(),
+                postfix = System.lineSeparator()
+            ),
+            Charsets.UTF_8
+        )
+    }
+}
+
 val generateGboardVersionBindings = tasks.register<GenerateTargetBindingsTask>(
     "generateGboardVersionBindings"
 ) {
@@ -215,6 +274,10 @@ sourceSets.named("main") {
     java.srcDir(generatedPatchInfoDir)
     java.srcDir(generatedVersionBindingsDir)
     resources.srcDir(generatedPreviewAssetsResourcesDir)
+    resources.srcDir(generatedQuickJsResourcesDir)
+    resources.srcDir(generatedSettingsTextResourcesDir)
+    resources.srcDir(generatedSettingsTextIndexResourcesDir)
+    resources.srcDir("../extensions/rambler-enhancements/src/main/resources")
 }
 
 dependencies {
@@ -283,14 +346,22 @@ tasks {
     }
 
     named("processResources") {
-        dependsOn(generatePreviewAssetsIndex)
+        dependsOn(
+            generatePreviewAssetsIndex,
+            syncQuickJsNativeResources,
+            syncSettingsTextResources,
+            generateSettingsTextAssetsIndex
+        )
     }
 
     named("sourcesJar") {
         dependsOn(
             generatePatchBuildInfo,
             generateGboardVersionBindings,
-            generatePreviewAssetsIndex
+            generatePreviewAssetsIndex,
+            syncQuickJsNativeResources,
+            syncSettingsTextResources,
+            generateSettingsTextAssetsIndex
         )
     }
 

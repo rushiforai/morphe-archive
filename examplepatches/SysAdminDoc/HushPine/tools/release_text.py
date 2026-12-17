@@ -331,6 +331,9 @@ def index(args) -> None:
     groups = grouped_changelog(release_body, shipped=True)
     apks = "the supported APK" if len(targets) == 1 else f"all {counted(len(targets))} supported APKs"
     readme_summary = undash(readme_summary)
+    # The README line ends with the Manager floor below, so a summary that already says it would
+    # put the sentence there twice (v0.6.0's did).
+    readme_summary = re.sub(r"\s*It needs Morphe Manager \S+ or newer\.$", "", readme_summary)
     description = undash(
         f"HushPine v{args.version} has {count} patches for PineDrama {spoken(targets)} (com.ss.android.ttmd.video)."
         + "\n\n"

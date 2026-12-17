@@ -4,7 +4,7 @@
   <a href="https://github.com/SysAdminDoc/HushThreads"><img src="https://img.shields.io/badge/version-0.0.20-000000" alt="Version 0.0.20"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B-3DDC84" alt="Platform Android 9+">
-  <img src="https://img.shields.io/badge/Threads-458.0.0.54.164-000000" alt="Threads 458.0.0.54.164">
+  <img src="https://img.shields.io/badge/Threads-459.0.0.50.69-000000" alt="Threads 459.0.0.50.69">
   <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.11.0%2B-8A2BE2" alt="For Morphe Manager 2.11.0 or newer">
 </p>
 
@@ -24,7 +24,7 @@ HushThreads is a Morphe patch bundle for Android that takes the ads out of Threa
 
 Sponsored posts and suggested-account cards leave your feed before Threads shows them. Shared links lose their tracking tags, and a short `/share/` link becomes the post's own link. Web links open in your browser instead of Threads' own, with its click tracker skipped. You can also save photos and videos, keep your place in the feed, stop autoplay and make dark mode pure black.
 
-The latest release is [v0.0.20](https://github.com/SysAdminDoc/HushThreads/releases/tag/v0.0.20), with 40 patches. It's for Threads 458.0.0.54.164 on all ten APKMirror variants. What changed in each version is in the [changelog](CHANGELOG.md).
+The latest release is [v0.0.20](https://github.com/SysAdminDoc/HushThreads/releases/tag/v0.0.20), with 40 patches. It's for Threads 458.0.0.54.164 on all ten APKMirror variants. The source build has moved to Threads 459.0.0.50.69, which ships in the next release. What changed in each version is in the [changelog](CHANGELOG.md).
 
 [Add to Morphe](https://morphe.software/add-source?github=SysAdminDoc%2FHushThreads) | [Download a release](https://github.com/SysAdminDoc/HushThreads/releases/latest) | [Browse the patches](#patches)
 
@@ -34,13 +34,13 @@ HushThreads only comes from this repo, github.com/SysAdminDoc/HushThreads, and y
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.11.0 or newer.
 2. Add HushThreads as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushThreads
-3. Get Threads 458.0.0.54.164 (`com.instagram.barcelona`) for any architecture and screen density in the [table below](#supported-threads-build), on Android 9 or newer. If you're on an older Threads, update it to 458 before you patch.
+3. Get Threads 459.0.0.50.69 (`com.instagram.barcelona`) for any architecture and screen density in the [table below](#supported-threads-build), on Android 9 or newer. If you're installing the v0.0.20 release instead, get Threads 458.0.0.54.164. If you're on an older Threads, update it to 459 before you patch the source build.
 4. Uninstall the stock Threads. A patched Threads can't install over Meta's signed copy. If you'd rather keep it, add `Change package name` (and `Change app name`, so you can tell them apart) and the patched one installs beside it as a second app with its own sign-in.
 5. In Morphe Manager, pick that file and patch. The default selection has every patch except the six the [Patches](#patches) section names, so you don't need Expert mode.
 
 To add one of those six, turn on **Settings → Advanced → Expert mode** in Manager before you pick the file. If you saved your own selection in Expert mode before, Manager may keep using it, so look over the list once.
 
-v0.0.20 patches Threads 458 only. Each release moves to the newest stable Threads and drops the one before, so v0.0.15 is the last release for 451.0.0.51.80, v0.0.16 the last for 452.0.0.50.64, v0.0.17 the last for 454.0.0.54.79, v0.0.18 the last for 455.0.0.55.72 and v0.0.19 the last for 457.0.0.57.74. If a patch can't find what it needs in your build, patching stops with a message naming it, so you don't end up with an app where that patch does nothing.
+The source build patches Threads 459 only. Each release moves to the newest stable Threads and drops the one before, so v0.0.15 is the last release for 451.0.0.51.80, v0.0.16 the last for 452.0.0.50.64, v0.0.17 the last for 454.0.0.54.79, v0.0.18 the last for 455.0.0.55.72, v0.0.19 the last for 457.0.0.57.74 and v0.0.20 the last for 458.0.0.54.164. If a patch can't find what it needs in your build, patching stops with a message naming it, so you don't end up with an app where that patch does nothing.
 
 In 2027 Android developer verification reaches every certified phone (it started on 2026-09-30 in Brazil, Indonesia, Singapore and Thailand), and a patched Threads signed with your own key counts as an app from an unverified developer. You can still install it over ADB, or through Android's advanced install flow, which is a one-time setting with a one-day wait.
 
@@ -48,33 +48,31 @@ In 2027 Android developer verification reaches every certified phone (it started
 
 | Threads version | Version code | Android floor |
 |---|---|---|
-| 458.0.0.54.164 | 512814857 (armeabi-v7a, 480dpi) | Android 9 |
-| 458.0.0.54.164 | 512814858 (arm64-v8a, 480dpi) | Android 9 |
-| 458.0.0.54.164 | 512814859 (x86, 480dpi) | Android 9 |
-| 458.0.0.54.164 | 512814862 (arm64-v8a, 640dpi) | Android 9 |
-| 458.0.0.54.164 | 512814863 (x86, 480dpi) | Android 9 |
-| 458.0.0.54.164 | 512814873 (arm64-v8a, 480dpi) | Android 9 |
-| 458.0.0.54.164 | 512814875 (x86_64, 480dpi) | Android 9 |
-| 458.0.0.54.164 | 512814882 (armeabi-v7a, 480dpi) | Android 9 |
-| 458.0.0.54.164 | 512814883 (arm64-v8a, 160-480dpi) | Android 9 |
-| 458.0.0.54.164 | 512814884 (x86, 480dpi) | Android 9 |
+| 459.0.0.50.69 | 512908288 (armeabi-v7a, 480dpi) | Android 9 |
+| 459.0.0.50.69 | 512908289 (arm64-v8a, 480dpi) | Android 9 |
+| 459.0.0.50.69 | 512908290 (x86, 480dpi) | Android 9 |
+| 459.0.0.50.69 | 512908291 (x86_64, 480dpi) | Android 9 |
+| 459.0.0.50.69 | 512908293 (arm64-v8a, 480dpi) | Android 9 |
+| 459.0.0.50.69 | 512908313 (armeabi-v7a, 480dpi) | Android 9 |
+| 459.0.0.50.69 | 512908314 (arm64-v8a, 213-480dpi) | Android 9 |
+| 459.0.0.50.69 | 512908315 (x86, 480dpi) | Android 9 |
+| 459.0.0.50.69 | 512908316 (x86_64, 480dpi) | Android 9 |
 
 Release checks run on these stock bundles. Not sure which one you downloaded? From a checkout of this repo, run `python scripts/identify-apkm.py path/to/download.apkm`. It prints the build's name when the file's SHA-256 matches one below, and tells you when it matches none.
 
 ```text
-f730bd9dc22f66399a04c6637b5041e943fc1f6825304d30f567672a96b7ec04  threads-458.0.0.54.164-512814857.apkm
-576c6a9eaa6a2e03dec2d58502a17f6fa83100fb236cdf71ab3fd39e3961581c  threads-458.0.0.54.164-512814858.apkm
-227a9692ce9265fce735e8477d38ee5113193775b3c2a4cc9d11748e5e29e076  threads-458.0.0.54.164-512814859.apkm
-14927415ab7e9e8175fd9ca2217d37a10843085608f258f17ce049ea655a3cb7  threads-458.0.0.54.164-512814862.apkm
-1731f127307ba3884f79f5fe3f6effca827d4bf13843d707a2d96042ca1a98df  threads-458.0.0.54.164-512814863.apkm
-343f74e044f2ac08dd40f17c45fbc68b3faa194335c318c5f1f67f0ff8a45f31  threads-458.0.0.54.164-512814873.apkm
-e00d40645b64f9ae16e70beb6ec79e4ad7923b1c4383e17f9bf05b2087f353d6  threads-458.0.0.54.164-512814875.apkm
-4025e73fbe3ee57a774f21220146ff54c80567ee5dd1d29099cb8a470b9432ea  threads-458.0.0.54.164-512814882.apkm
-7d4f818bfb5c6ae8148a288f598ffa3b57fac54fe44f50c966c74ebb1423fa79  threads-458.0.0.54.164-512814883.apkm
-37966fe94556ce8d8a7b9b121e1b207b4329d21652541178d6310940658244fa  threads-458.0.0.54.164-512814884.apkm
+b800aa181edcc2f20cb5eda07f6ea31c75c3f944b53ba8f742c8d595c04c770e  threads-459.0.0.50.69-512908288.apkm
+82c2198f0dc7fb0e1efd446dbcd7c6a323b37bd189f174f532bbe8f97cce8653  threads-459.0.0.50.69-512908289.apkm
+cade20b1d90d9413960f264788b78ae8ccc09608d97a85f52a685be59920bd2a  threads-459.0.0.50.69-512908290.apkm
+8b49d389c99a9cd0e9d83353480feb69f6f122e84342b041f8165409b9a92f29  threads-459.0.0.50.69-512908291.apkm
+a4bc094a6099f5f5d2a2c39f28be3d28ed112ad7b4807fc4d1c4fa178ab2bad5  threads-459.0.0.50.69-512908293.apkm
+80ba3f806b724243dd2722625b241ccca1976afa6df29001d2c8bc76785d5084  threads-459.0.0.50.69-512908313.apkm
+4bd9ebdcbbb42a566a57eb74045799c395f1812ddd00e061bb2b0a4071a4d774  threads-459.0.0.50.69-512908314.apkm
+01b9fffb7110ef3f5ea17fddda77bf53e11d0f3e056b6fde7cce56917103a652  threads-459.0.0.50.69-512908315.apkm
+a7e86139e56ca1e08c9e8615ad0b1928980e309d6cd5a73728cdc4ee8df843c4  threads-459.0.0.50.69-512908316.apkm
 ```
 
-A copy from another site may be packed differently and have another hash. HushThreads matches the Threads version name, so any 458.0.0.54.164 build works. The table lists the ten APKMirror variants checked here. Threads' own armeabi-v7a and x86 builds of 458 install on Android 8, but HushThreads needs Android 9.
+A copy from another site may be packed differently and have another hash. HushThreads matches the Threads version name, so any 459.0.0.50.69 build works. The table lists the nine APKMirror variants checked here. Threads' own armeabi-v7a and x86 builds of 459 install on Android 8, but HushThreads needs Android 9.
 
 ## Keep your signing key
 

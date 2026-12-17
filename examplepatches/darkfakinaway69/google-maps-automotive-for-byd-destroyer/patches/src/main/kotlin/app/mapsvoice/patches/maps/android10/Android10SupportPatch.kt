@@ -53,6 +53,12 @@ private const val CRONET_METADATA_HOLDER = "android.net.http.MetaDataHolder"
 private const val CRONET_TELEMETRY = "android.net.http.EnableTelemetry"
 private const val MIN_SDK = 29
 
+/** Share their shim's name with a newer overload, but exist on Android 10 themselves: they need no shim. */
+private val ON_ANDROID_10 = setOf(
+    "EdgeEffect_new(Landroid/content/Context;)Landroid/widget/EdgeEffect;",
+    "Font_Builder_new(Landroid/content/res/Resources;I)Landroid/graphics/fonts/Font\$Builder;",
+)
+
 private val logger = Logger.getLogger("app.mapsvoice.patches.maps.android10.Android10SupportPatch")
 
 @Suppress("unused")
@@ -238,7 +244,7 @@ private fun redirectToShims(): Pair<Int, Set<String>> {
             val instruction = code[index]
             val key = shimFor(instruction) ?: continue
             if (key !in shims) {
-                if (key.substringBefore('(') in prefixes) missing += key
+                if (key.substringBefore('(') in prefixes && key !in ON_ANDROID_10) missing += key
                 continue
             }
             if (redirect(mutableMethod, index, instruction, shimReference(key))) count++

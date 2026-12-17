@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import java.util.logging.Logger
 
 private val shimaCompatibility = Compatibility(
@@ -94,7 +95,22 @@ val saiyan007Patch = bytecodePatch(
             GuardSite(method, negationIndex - 1, register)
         }
 
-        // Start the observable Pro state as enabled, even with empty preferences.
+        // Start the observable Pro state as enabled, even with empty or stale preferences.
+        if (initialValue.index >= 2) {
+            val constructorCode = constructor.implementation!!.instructions
+            val staleState = constructorCode[initialValue.index - 2]
+            val staleBranch = constructorCode[initialValue.index - 1]
+            if (staleState.opcode == Opcode.CONST_HIGH16 &&
+                staleBranch.opcode == Opcode.GOTO &&
+                (staleState as WideLiteralInstruction).wideLiteral == 65536L &&
+                (staleState as OneRegisterInstruction).registerA == initialRegister
+            ) {
+                constructor.replaceInstruction(
+                    initialValue.index - 2,
+                    BuilderInstruction21s(Opcode.CONST_16, initialRegister, 0),
+                )
+            }
+        }
         constructor.replaceInstruction(
             initialValue.index,
             BuilderInstruction21s(Opcode.CONST_16, initialRegister, 0),

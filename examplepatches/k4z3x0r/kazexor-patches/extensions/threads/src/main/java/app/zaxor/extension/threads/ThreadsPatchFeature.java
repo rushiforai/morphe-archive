@@ -49,7 +49,34 @@ public enum ThreadsPatchFeature {
     DISABLE_IG_APP_REDIRECT("th_disable_ig_app_redirect", "th_disable_ig_app_redirect_on", Section.PRIVACY, "Threads In-App Instagram Redirect Guard", "Hạn chế tự nhảy sang app Instagram", "Keeps browsing inside Threads instead of unexpectedly launching Instagram promos.", "Tránh bị tự chuyển hướng sang ứng dụng Instagram khi bấm nhầm thẻ chéo.", true),
     HIDE_IG_CROSSPOST_PROMPT("th_hide_ig_crosspost_prompt", "th_hide_ig_crosspost_prompt_on", Section.DECLUTTER, "Threads Instagram Cross-Post Composer Banner Hider", "Ẩn khung mời đăng chéo sang IG", "Hides repetitive Instagram cross-posting banners while composing new posts.", "Tắt khung gợi ý đăng chéo sang Instagram mỗi khi soạn bài mới.", true),
     DISABLE_TAB_RETAP_REFRESH("th_disable_tab_retap_refresh", "th_disable_tab_retap_refresh_on", Section.UX, "Threads Home Tab Re-Tap Refresh Guard", "Tránh bấm nhầm tab Home mất bài đọc", "Helps preserve your reading spot when accidentally tapping the Home icon.", "Giữ vị trí bài đang đọc khi lỡ tay chạm lại biểu tượng Trang chủ.", false),
-    CLEAN_PROFILE_BIO_LINKS("th_clean_profile_bio_links", "th_clean_profile_bio_links_on", Section.PRIVACY, "Threads Profile Bio Outbound Link Sanitizer", "Làm sạch đường dẫn trong tiểu sử", "Strips referral and attribution trackers from external profile bio links.", "Gỡ sạch tham số theo dõi khi bấm vào liên kết trên trang cá nhân.", true);
+    CLEAN_PROFILE_BIO_LINKS("th_clean_profile_bio_links", "th_clean_profile_bio_links_on", Section.PRIVACY, "Threads Profile Bio Outbound Link Sanitizer", "Làm sạch đường dẫn trong tiểu sử", "Strips referral and attribution trackers from external profile bio links.", "Gỡ sạch tham số theo dõi khi bấm vào liên kết trên trang cá nhân.", true),
+    DISABLE_PRECISE_LOCATION("th_disable_precise_location", "th_disable_precise_location_on", Section.PRIVACY, "Threads Disable Precise GPS Location", "Chặn đọc tọa độ GPS chính xác", "Intercepts LocationPluginImpl.getLastLocation to block background precise GPS reads.", "Chặn Threads đọc ngầm tọa độ định vị chính xác của thiết bị.", false),
+    INCOGNITO_CLIPBOARD("th_incognito_clipboard", "th_incognito_clipboard_on", Section.PRIVACY, "Threads Incognito Clipboard Link Sanitizer", "Tự làm sạch link xmt trong bộ nhớ tạm", "Automatically unwraps l.threads.com shims and strips xmt, igshid, and fbclid trackers on copy.", "Tự động gỡ mã định danh xmt, igshid và fbclid ngay khi sao chép liên kết.", false),
+    EXIF_METADATA_SCRUBBER("th_exif_metadata_scrubber", "th_exif_metadata_scrubber_on", Section.UX, "Threads Lossless JPEG EXIF & GPS Scrubber", "Xóa dữ liệu EXIF & GPS khỏi ảnh JPEG", "Losslessly strips APP1 EXIF camera serial and GPS location segments from JPEG photos.", "Gỡ bỏ hoàn toàn siêu dữ liệu định vị GPS và thông số máy ảnh khỏi tệp ảnh JPEG.", false),
+    ZERO_AD_ID("th_zero_ad_id", "th_zero_ad_id_on", Section.PRIVACY, "Threads Zero Advertising ID & AdServices", "Chặn Advertising ID & quyền AD_ID", "Strips AD_ID manifest permissions and blocks AdvertisingIdClient lookups.", "Gỡ quyền AD_ID và vô hiệu hóa truy vấn AdvertisingIdClient.", true),
+    RESIGNED_INTEGRITY_GUARD("th_resigned_integrity_guard", "th_resigned_integrity_guard_on", Section.SETUP, "Threads Re-Signed Integrity & Push Guard", "Sửa lỗi màn hình & thông báo bản ký lại", "Restores original Meta certificate identity on PackageInfo lookups so screens and notifications work on re-signed builds.", "Khôi phục danh tính chữ ký Meta gốc khi kiểm tra PackageInfo để tránh lỗi màn hình và thông báo.", true),
+    DISABLE_SCREENSHOT_DETECTION("th_disable_screenshot_detection", "th_disable_screenshot_detection_on", Section.PRIVACY, "Threads Anti-Screenshot Detection Shield", "Chặn phát hiện chụp màn hình", "Blocks ScreenCaptureCallback listeners, ScreenshotSkipScreenshotInvoker, and screenshot telemetry pings.", "Vô hiệu hóa bộ lắng nghe chụp màn hình và chặn gửi tín hiệu báo cáo.", true),
+    INCOGNITO_SEARCH_HISTORY("th_incognito_search_history", "th_incognito_search_history_on", Section.PRIVACY, "Threads Incognito Search History Guard", "Không lưu lịch sử tìm kiếm gần đây", "Prevents RecentSearchDataSource and search-history endpoints from saving recent queries.", "Ngăn lưu và đồng bộ các từ khóa tìm kiếm gần đây.", false),
+    SPOOF_SIM_REGION("th_spoof_sim_region", "th_spoof_sim_region_on", Section.PRIVACY, "Threads SIM Region & Carrier Spoofer", "Giả lập quốc gia SIM & nhà mạng", "Spoofs TelephonyManager SIM and network country ISO codes to a custom region.", "Giả lập mã quốc gia SIM và nhà mạng trên TelephonyManager.", false),
+    BLOCK_BG_FEED_REFRESH("th_block_bg_feed_refresh", "th_block_bg_feed_refresh_on", Section.UX, "Threads Background-Return Feed Refresh Lock", "Chặn tự tải lại bảng tin khi quay lại app", "Blocks automatic timeline refresh requests right after returning from background.", "Giữ nguyên vị trí đang đọc, không tự làm mới bảng tin khi mở lại ứng dụng.", false),
+    DISABLE_VIDEO_AUTOPLAY("th_disable_video_autoplay", "th_disable_video_autoplay_on", Section.UX, "Threads Disable Video Autoplay", "Tắt tự động phát video trên bảng tin", "Prevents videos from auto-playing while scrolling the Threads timeline.", "Ngăn video tự động phát khi cuộn bảng tin Threads.", false),
+    DISABLE_VIDEO_LOOPING("th_disable_video_looping", "th_disable_video_looping_on", Section.UX, "Threads Disable Video Looping", "Tắt lặp lại video vô hạn", "Stops MediaPlayer videos from looping endlessly after playback finishes.", "Ngừng lặp lại video sau khi phát hết một lượt.", false),
+    MAX_IMAGE_QUALITY("th_max_image_quality", "th_max_image_quality_on", Section.UX, "Threads Maximum HD Image Quality", "Ép tải ảnh độ phân giải tối đa", "Upgrades CDN image requests to full resolution and disables bandwidth downscaling.", "Ép tải ảnh gốc chất lượng cao nhất từ máy chủ CDN.", true),
+    HOLD_TO_REPOST("th_hold_to_repost", "th_hold_to_repost_on", Section.UX, "Threads Hold-to-Repost Safety Guard", "Giữ nút hoặc xác nhận khi Đăng lại", "Requires confirmation or long-press before reposting so you never repost by mistake.", "Yêu cầu xác nhận khi bấm Đăng lại để tránh bấm nhầm.", false),
+    HIDE_POST_BUTTONS("th_hide_post_buttons", "th_hide_post_buttons_on", Section.DECLUTTER, "Threads Granular Post Action Hider", "Ẩn bớt nút thao tác dưới bài viết", "Hides selected post action buttons (Share, Repost, Like, Reply) for a minimal feed.", "Ẩn các nút thao tác thừa dưới mỗi bài viết để giao diện gọn gàng.", false),
+    FILTER_COMMENTS("th_filter_comments", "th_filter_comments_on", Section.DECLUTTER, "Threads Keyword Comment & Reply Filter", "Lọc bình luận theo từ khóa tùy chỉnh", "Hides comments and replies matching your custom blocked keywords.", "Tự động ẩn các bình luận chứa từ khóa bạn muốn lọc.", false),
+    HIDE_GHOST_POST_BUBBLES("th_hide_ghost_post_bubbles", "th_hide_ghost_post_bubbles_on", Section.DECLUTTER, "Threads Ghost Post Bubbles Hider", "Ẩn bong bóng bài viết ẩn danh (Ghost)", "Hides ephemeral ghost post trays and bubbles in the feed.", "Ẩn khay bong bóng bài viết tự hủy (Ghost Post) trên bảng tin.", false),
+    HIDE_INTEREST_PROMPTS("th_hide_interest_prompts", "th_hide_interest_prompts_on", Section.DECLUTTER, "Threads Topic & Interest Prompt Hider", "Ẩn thẻ gợi ý chọn sở thích", "Hides 'Choose your interests' and topic onboarding cards in the feed.", "Ẩn các khung mời chọn chủ đề sở thích chen giữa bảng tin.", true),
+    HIDE_NOTIFICATION_PROMPTS("th_hide_notification_prompts", "th_hide_notification_prompts_on", Section.DECLUTTER, "Threads Notification Permission Prompt Hider", "Ẩn thẻ mời bật thông báo", "Dismisses repetitive 'Turn on notifications' prompts inside Threads.", "Ẩn các khung nhắc bật thông báo lặp đi lặp lại.", true),
+    HIDE_CREATE_GROUP_BTN("th_hide_create_group_btn", "th_hide_create_group_btn_on", Section.DECLUTTER, "Threads Create Group Button Hider", "Ẩn nút Tạo nhóm trò chuyện", "Hides the 'Create group' button in messaging and header views.", "Ẩn nút tạo nhóm chat trong giao diện nhắn tin.", false),
+    HIDE_INSTAGRAM_BTN("th_hide_instagram_btn", "th_hide_instagram_btn_on", Section.DECLUTTER, "Threads Instagram Button Hider", "Ẩn nút chuyển sang Instagram", "Hides the Instagram shortcut button in headers and profile bars.", "Ẩn biểu tượng lối tắt sang Instagram trên thanh tiêu đề và trang cá nhân.", false),
+    FLOATING_TAB_BAR("th_floating_tab_bar", "th_floating_tab_bar_on", Section.UX, "Threads Floating Pill Bottom Tab Bar", "Thanh điều hướng nổi (Floating Tab Bar)", "Transforms the bottom navigation bar into a sleek floating rounded pill.", "Biến thanh điều hướng dưới đáy thành dạng viên thuốc nổi hiện đại.", false),
+    FULL_SIZE_PROFILE_PICS("th_full_size_profile_pics", "th_full_size_profile_pics_on", Section.UX, "Threads Full-Size HD Profile Picture Viewer", "Xem & tải ảnh đại diện full HD", "Upgrades observed avatar URLs to full resolution for one-tap HD viewing and saving.", "Nâng cấp URL ảnh đại diện lên kích thước gốc để xem và lưu HD.", true),
+    REMOVE_SHARE_TARGETS("th_remove_share_targets", "th_remove_share_targets_on", Section.PRIVACY, "Threads Strip Direct Share Sheet Targets", "Xóa gợi ý liên hệ khi chia sẻ", "Strips EXTRA_INITIAL_INTENTS and direct-share targets from Android share sheets.", "Loại bỏ các mục gợi ý chia sẻ nhanh thừa thãi khỏi bảng chia sẻ.", false),
+    TRUST_USER_CERTS("th_trust_user_certs", "th_trust_user_certs_on", Section.SETUP, "Threads Trust User CA Certificates", "Tin cậy chứng chỉ CA người dùng", "Trusts user-installed CA certificates in fb_network_security_config.xml.", "Cho phép Threads tin cậy chứng chỉ CA do người dùng cài đặt.", false),
+    CUSTOM_TYPOGRAPHY("th_custom_typography", "th_custom_typography_on", Section.UX, "Threads Custom System Typography", "Tùy chỉnh phông chữ hiển thị", "Applies your chosen system font family (Serif, Monospace, Condensed) across Threads.", "Áp dụng phông chữ tùy chọn (Serif, Monospace, Condensed) cho văn bản Threads.", false),
+    CUSTOM_LAUNCHER_ICON("th_custom_launcher_icon", "th_custom_launcher_icon_on", Section.SETUP, "Threads Custom Launcher Icon Style", "Tùy biến biểu tượng ứng dụng", "Customizes the adaptive monochrome launcher icon background styling.", "Tùy biến màu nền biểu tượng ứng dụng Threads trên màn hình chính.", false),
+    DISABLE_SWIPE_TO_SEARCH("th_disable_swipe_to_search", "th_disable_swipe_to_search_on", Section.UX, "Threads Disable Swipe-to-Search Gesture", "Khóa thao tác vuốt mở Tìm kiếm", "Blocks accidental horizontal swipe gestures that jump to the Search screen.", "Ngăn thao tác vuốt ngang nhầm tay chuyển sang màn hình Tìm kiếm.", false);
 
     public enum Section {
         SETTINGS("Core Control Hub", "Trung tâm điều khiển"),
@@ -64,6 +91,12 @@ public enum ThreadsPatchFeature {
         Section(String en, String vi) {
             this.en = en;
             this.vi = vi;
+        }
+
+        public String label(boolean viMode) {
+            return app.zaxor.aurora.AuroraI18n.localize(
+                    viMode ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                    en, vi);
         }
     }
 
@@ -88,6 +121,15 @@ public enum ThreadsPatchFeature {
         this.defaultEnabled = defaultEnabled;
     }
 
-    public String title(boolean vi) { return vi ? titleVi : titleEn; }
-    public String description(boolean vi) { return vi ? descVi : descEn; }
+    public String title(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                titleEn, titleVi);
+    }
+
+    public String description(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                descEn, descVi);
+    }
 }

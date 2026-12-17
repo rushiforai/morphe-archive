@@ -5,18 +5,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-
-private fun isFloatClampCall(inst: Instruction): Boolean =
-    inst.opcode == Opcode.INVOKE_STATIC &&
-        ((inst as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-            ref.parameterTypes.size == 3 && ref.parameterTypes.all { it.toString() == "F" } && ref.returnType == "F"
-        } == true
 
 internal fun hookBarSlide() {
     val method = BottomBarSlideOffsetFingerprint.method
@@ -29,22 +21,23 @@ internal fun hookBarSlide() {
     val vR = (moveResultInst as? OneRegisterInstruction)?.registerA
         .orThrow("Could not get register from MOVE_RESULT")
 
+    val maxInst = method.instructions.getOrNull(maxIndex)
+        .orThrow("Missing Math.max instruction")
+    val vS = maxInst.registersUsed.getOrNull(1)
+        .orThrow("Could not get second register of Math.max call")
+
     val preMax = method.instructions.subList(0, maxIndex)
     val vF = (preMax.lastOrNull { it.opcode == Opcode.INT_TO_FLOAT } as? TwoRegisterInstruction)?.registerA
         .orThrow("Could not find INT_TO_FLOAT before Math.max")
-    val clampInst = preMax.lastOrNull(::isFloatClampCall)
-        .orThrow("Could not find (FFF)F clamp call before Math.max")
-    val vX = clampInst.registersUsed.firstOrNull()
-        .orThrow("Could not get first register of clamp call")
 
-    if (vR > 15 || vF > 15 || vX > 15) {
-        throw PatchException("Registers out of range for non-range invoke: vR=$vR, vF=$vF, vX=$vX")
+    if (vS == vR || maxOf(vR, vF, vS) > 15) {
+        throw PatchException("Unusable registers for adjustBarLift: vR=$vR, vF=$vF, vS=$vS")
     }
 
     method.addInstructions(
         maxIndex + 2,
         """
-            invoke-static { v$vR, v$vF, v$vX }, $BLUR_EXTENSION_CLASS->adjustBarLift(IFF)I
+            invoke-static { v$vR, v$vF, v$vS }, $BLUR_EXTENSION_CLASS->adjustBarLift(IFI)I
             move-result v$vR
         """.trimIndent(),
     )

@@ -1820,7 +1820,7 @@ internal fun ensureInboxRefreshHooked(): Boolean {
         }
     }
 
-    // 3) InboxLoaderCoordinator.onItemsChanged callback (LX/28X;.A00)
+    // 3) InboxLoaderCoordinator.onItemsChanged callback resolved dynamically via string fingerprint
     var coordTarget: Pair<String, String>? = null
     classDefForEach { cls ->
         if (coordTarget != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach

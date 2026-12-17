@@ -1,0 +1,50 @@
+{
+  "classification": "Active Baseline",
+  "slug": "photos",
+  "appName": "Google Photos",
+  "packageName": "com.google.android.apps.photos",
+  "versionName": "8.4.0.1038368332",
+  "versionCode": 52841733,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
+  "splitCount": 4,
+  "totalDexCount": 9,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+      "sha1": "f8456b1d9986acf9ce21fb450b0d32b895f36885"
+    },
+    {
+      "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+      "dn": "CN=Unknown, OU=\"Google, Inc\", O=\"Google, Inc\", L=Mountain View, ST=CA, C=US",
+      "sha256": "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+      "sha1": "24bb24c05e47e0aefa68a58a766179d9b613a600"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 74296,
+    "methods": 346222,
+    "fields": 329506,
+    "strings": 9761,
+    "resources": 31313,
+    "xrefs": 109,
+    "native_libs": 10,
+    "entry_points": 460,
+    "dependencies": 101
+  },
+  "obfuscationRatio": 0.9658,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

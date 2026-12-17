@@ -224,7 +224,24 @@ public final class RamblerWaveformRuntime {
                     : (state.processing ? HexDotScopeSimulation.Stage.PROCESSING : HexDotScopeSimulation.Stage.RECORDING);
 
             float widthDp = bounds.width() / Math.max(1.0f, density);
-            computeEdgeInsetsDp(hostView, widthDp, density, session.edgeInsets);
+            String activeStyle = stage == HexDotScopeSimulation.Stage.PROCESSING
+                    ? settings.getProcessingStyle() : settings.getListeningStyle();
+            boolean isFullArea = RamblerWaveformSettings.isFullAreaStyle(activeStyle);
+            float leadDp = 0.0f;
+            float trailDp = 0.0f;
+            float fadeDp = 0.0f;
+            if (!isFullArea) {
+                computeEdgeInsetsDp(hostView, widthDp, density, session.edgeInsets);
+                if (settings.isFullBarGlowEnabled()) {
+                    leadDp = session.edgeInsets[0] * 0.55f;
+                    trailDp = session.edgeInsets[1] * 0.55f;
+                    fadeDp = widthDp >= 220.0f ? 16.0f : 10.0f;
+                } else {
+                    leadDp = session.edgeInsets[0];
+                    trailDp = session.edgeInsets[1];
+                    fadeDp = widthDp >= 220.0f ? 28.0f : 16.0f;
+                }
+            }
 
             if (state.exitFade && !session.prevExitFade) {
                 session.exitFadeSweepStartMs = nowMs;
@@ -234,7 +251,7 @@ public final class RamblerWaveformRuntime {
             session.prevExitFade = state.exitFade;
 
             return session.engine.drawFrame(canvas, bounds, density, state.cornerRadiusPx,
-                    session.edgeInsets[0], session.edgeInsets[1], widthDp >= 220.0f ? 28.0f : 16.0f,
+                    leadDp, trailDp, fadeDp,
                     isDark, themeAccent, settings, stage, dt, effectiveLevel / 100.0f,
                     HexDotScopeSimulation.loudnessFromSpeechLevel(effectiveLevel),
                     state.externalOpacity, reduceMotion,

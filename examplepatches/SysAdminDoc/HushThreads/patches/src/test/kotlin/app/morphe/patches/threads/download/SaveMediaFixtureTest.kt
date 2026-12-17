@@ -164,23 +164,23 @@ class SaveMediaFixtureTest {
             assertEquals("$where: read off the post", fixture.post, reads[0].definingClass)
             assertEquals("$where: then off what that holds", reads[0].type, reads[1].definingClass)
             assertEquals("$where: the id is a String", "Ljava/lang/String;", reads[1].type)
-            if ("512814873" in build.name) {
-                assertEquals("$where: read by hand", listOf("LX/007H;->A09:LX/008K;", "LX/008K;->AAH:Ljava/lang/String;"), reads.map { it.toString() })
+            if ("512908289" in build.name) {
+                assertEquals("$where: read by hand", listOf("LX/ADo;->A09:LX/AIn;", "LX/AIn;->AAI:Ljava/lang/String;"), reads.map { it.toString() })
             }
         }
     }
 
     /**
-     * A post with no media of its own saves the post it shows, and these read it. Read off 512814873
-     * by hand: the getters the serializer `LX/009J;->A02` calls, and the post's info, the field the
+     * A post with no media of its own saves the post it shows, and these read it. Read off 512908289
+     * by hand: the getters the serializer `LX/A7o;->A01` calls, and the post's info, the field the
      * post's model answers "text_post_app_info" with. On every build the three shared posts are
      * three different getters of one interface, answering a post.
      */
     @Test
     fun `each declared build reads a post's linked and shared posts through their own getters`() {
         val readByHand = mapOf(
-            "linkedInlineMedia" to "Bo2", "shareInfo" to "CXZ",
-            "quotedAttachmentPost" to "CJu", "quotedPost" to "CJy", "repostedPost" to "COe",
+            "linkedInlineMedia" to "BkA", "shareInfo" to "CRY",
+            "quotedAttachmentPost" to "CEY", "quotedPost" to "CEc", "repostedPost" to "CIt",
         )
         for (build in Fixtures.declaredBuilds()) {
             val where = build.name
@@ -190,7 +190,7 @@ class SaveMediaFixtureTest {
             val bridge = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods.associateBy { it.name }
             fun call(name: String) = bridge.getValue(name).body().mapNotNull { it.method() }.single()
 
-            // 458 drops the post's getters, so its info is two reads: the post's data, then the info on it.
+            // Since 458 the post has no getters, so its info is two reads: the post's data, then the info on it.
             val infoReads = bridge.getValue("textPostInfo").body().mapNotNull { it.getReference<FieldReference>() }
             assertEquals("$where: the info's reads", 2, infoReads.size)
             assertEquals("$where: read off the post", fixture.post, infoReads[0].definingClass)
@@ -207,8 +207,8 @@ class SaveMediaFixtureTest {
                 assertEquals("$where: ${post.name} comes from the share info", share.returnType, post.definingClass)
                 assertEquals("$where: ${post.name} is a post", fixture.post, post.returnType)
             }
-            if ("512814873" in build.name) {
-                assertEquals("$where: the info, read by hand", listOf("LX/007H;->A09:LX/008K;", "LX/008K;->A2t:LX/007Y;"),
+            if ("512908289" in build.name) {
+                assertEquals("$where: the info, read by hand", listOf("LX/ADo;->A09:LX/AIn;", "LX/AIn;->A2u:LX/AIl;"),
                     infoReads.map { it.toString() })
                 for ((name, getter) in readByHand) assertEquals("$where: $name", getter, call(name).name)
             }
@@ -510,16 +510,15 @@ class SaveMediaFixtureTest {
 
         /** Read off each build by hand: the menu lambda, its post and controller, and how Copy link's click closes the menu. */
         val EXPECTED = mapOf(
-            "458.0.0.54.164-512814857" to Expected("LX/Giu;", "LX/Giu;->A0C:LX/05P;", "LX/Giu;->A09:LX/2P7;", "LX/2P7;->A1y()V"),
-            "458.0.0.54.164-512814858" to Expected("LX/0Qeu;", "LX/0Qeu;->A0C:LX/007H;", "LX/0Qeu;->A09:LX/099L;", "LX/099L;->A1z()V"),
-            "458.0.0.54.164-512814859" to Expected("LX/Qlw;", "LX/Qlw;->A0C:LX/07f;", "LX/Qlw;->A09:LX/99p;", "LX/99p;->A1y()V"),
-            "458.0.0.54.164-512814862" to Expected("LX/0Qeu;", "LX/0Qeu;->A0C:LX/007H;", "LX/0Qeu;->A09:LX/099L;", "LX/099L;->A1z()V"),
-            "458.0.0.54.164-512814863" to Expected("LX/Qlw;", "LX/Qlw;->A0C:LX/07f;", "LX/Qlw;->A09:LX/99p;", "LX/99p;->A1y()V"),
-            "458.0.0.54.164-512814873" to Expected("LX/0SaU;", "LX/0SaU;->A0C:LX/007H;", "LX/0SaU;->A09:LX/09Dw;", "LX/09Dw;->A1z()V"),
-            "458.0.0.54.164-512814875" to Expected("LX/0SaU;", "LX/0SaU;->A0C:LX/007H;", "LX/0SaU;->A09:LX/09Dw;", "LX/09Dw;->A1z()V"),
-            "458.0.0.54.164-512814882" to Expected("LX/Giu;", "LX/Giu;->A0C:LX/05P;", "LX/Giu;->A09:LX/2P7;", "LX/2P7;->A1y()V"),
-            "458.0.0.54.164-512814883" to Expected("LX/0Qeu;", "LX/0Qeu;->A0C:LX/007H;", "LX/0Qeu;->A09:LX/099L;", "LX/099L;->A1z()V"),
-            "458.0.0.54.164-512814884" to Expected("LX/Qlw;", "LX/Qlw;->A0C:LX/07f;", "LX/Qlw;->A09:LX/99p;", "LX/99p;->A1y()V"),
+            "459.0.0.50.69-512908288" to Expected("LX/Ook;", "LX/Ook;->A0C:LX/012;", "LX/Ook;->A09:LX/B40;", "LX/B40;->A1t()V"),
+            "459.0.0.50.69-512908289" to Expected("LX/PrD;", "LX/PrD;->A0C:LX/ADo;", "LX/PrD;->A09:LX/BGx;", "LX/BGx;->A1u()V"),
+            "459.0.0.50.69-512908290" to Expected("LX/Qkm;", "LX/Qkm;->A0C:LX/ALo;", "LX/Qkm;->A09:LX/BYK;", "LX/BYK;->A1t()V"),
+            "459.0.0.50.69-512908291" to Expected("LX/PrD;", "LX/PrD;->A0C:LX/ADo;", "LX/PrD;->A09:LX/BGx;", "LX/BGx;->A1u()V"),
+            "459.0.0.50.69-512908293" to Expected("LX/PrD;", "LX/PrD;->A0C:LX/ADo;", "LX/PrD;->A09:LX/BGx;", "LX/BGx;->A1u()V"),
+            "459.0.0.50.69-512908313" to Expected("LX/Ook;", "LX/Ook;->A0C:LX/012;", "LX/Ook;->A09:LX/B40;", "LX/B40;->A1t()V"),
+            "459.0.0.50.69-512908314" to Expected("LX/PrD;", "LX/PrD;->A0C:LX/ADo;", "LX/PrD;->A09:LX/BGx;", "LX/BGx;->A1u()V"),
+            "459.0.0.50.69-512908315" to Expected("LX/Qkm;", "LX/Qkm;->A0C:LX/ALo;", "LX/Qkm;->A09:LX/BYK;", "LX/BYK;->A1t()V"),
+            "459.0.0.50.69-512908316" to Expected("LX/PrD;", "LX/PrD;->A0C:LX/ADo;", "LX/PrD;->A09:LX/BGx;", "LX/BGx;->A1u()V"),
         )
     }
 }

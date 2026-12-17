@@ -1,0 +1,270 @@
+{
+  "packageName": "com.spotify.music",
+  "versionName": "9.2.8.2987",
+  "versionCode": 149442989,
+  "sha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+  "totalPatchFiles": 23,
+  "totalReferencedClasses": 15,
+  "matchedReferencedClasses": 15,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/ads/BlockInAppMessagesPatch.kt",
+      "patchNames": [
+        "Suppress Spotify in-app promo modals"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/ads/EsperantoGetAdsPatch.kt",
+      "patchNames": [
+        "Zero-wait Esperanto ad slot interceptor"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 9,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/ads/SpotifyFeedAndUpsellPatches.kt",
+      "patchNames": [
+        "Hide Home/Browse Brand Ads, Promos & Watch Feed",
+        "Suppress Player Upsells & Block Video Ad Pre-Cache",
+        "Block playlist display ads & ad telemetry",
+        "Smart audio-ad automatic volume mute"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/appearance/SpotifyAppearancePatches.kt",
+      "patchNames": [
+        "Disable Canvas video loops",
+        "OLED Bedtime Veil & 120Hz Smooth Scroll Lock",
+        "Mute heart & UI touch haptics"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/audio/SpotifyAudioAndPlaybackPatches.kt",
+      "patchNames": [
+        "Smart Sleep Timer Pro & Fade-In Morning Alarm",
+        "Per-Device Audio & Day/Night Profile Scheduler",
+        "Ear Health Guard & Low-Battery Eco Mode",
+        "Audio Clarity EQ, Sub-Bass Boost & Stereo Balance",
+        "Auto-Pause Shield, Multipoint Guard & Focus Recovery",
+        "Force internal audio capture policy (DSP / EQ)"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/audio/SpotifyLyricsAndSpeedPatches.kt",
+      "patchNames": [
+        "Lyrics .LRC Exporter & Custom Speed Studio",
+        "Podcast Sponsor Chapters"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/home/HomePullToRefreshPatch.kt",
+      "patchNames": [
+        "Native Home feed pull-to-refresh"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/home/SpotifyHomeAndNavPatches.kt",
+      "patchNames": [
+        "Hide concerts, merch & live-event clutter",
+        "Hide Create (+) navigation entry",
+        "Disable Smart Shuffle defaults & upsells",
+        "Hide audiobooks upsell & podcast hero shelves",
+        "Local Quick-Pins Dock & Double-Back Exit Guard"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/library/RaisePinLimitPatch.kt",
+      "patchNames": [
+        "Unlock Library 20-pin capacity"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/lyrics/SpotifyLyricsAndVaultPatches.kt",
+      "patchNames": [
+        "Keep Screen Awake on Lyrics & LRCLIB Fetcher",
+        "Driving HUD & Compact Now-Playing Ticker",
+        "Track Notes, Podcast Bookmarks & Anki Flashcards",
+        "Listening Stats, Mini Wrapped & Session M3U Backup"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/premium/HidePremiumTabPatch.kt",
+      "patchNames": [
+        "Strip Premium tab & upgrade banners"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/privacy/SpotifyPrivacyPatches.kt",
+      "patchNames": [
+        "Zero Advertising ID & telemetry hygiene",
+        "Biometric PIN Lock, Recents Shield & Per-App Proxy"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/pro/SpotifyProEcosystemPatches.kt",
+      "patchNames": [
+        "Android Auto & Car Head Unit Bridge",
+        "Ultra-Lite Image Blocker & Safe Cache Cleaner",
+        "Now Playing Touch Lock, Scroll Lock & Shake Gestures",
+        "Audiophile DAC, A-B Loop, Shuffle+ & Auto-Skipper",
+        "Custom Accent Studio, Vinyl DSP & RoundyUI",
+        "LAN Streamer, Songlink, Pomodoro & HD Saver"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/settings/SpotifyHiddenLabPatches.kt",
+      "patchNames": [
+        "Playback, Karaoke & AutoMix Hidden Lab",
+        "Video, Lyrics & Transcripts Hidden Lab",
+        "Chat, AI DJ, Jam & Social Hidden Lab",
+        "Visual, Snake Game, Import & Debug Hidden Lab"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/settings/SpotifyRemoteConfigLabPatch.kt",
+      "patchNames": [
+        "Spotify Remote Config & Flag Explorer"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/settings/SpotifySettingsMenuPatch.kt",
+      "patchNames": [
+        "Spotify Aurora Settings Hub"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/setup/SpoofSpotifySignaturePatch.kt",
+      "patchNames": [
+        "Restore Spotify APK Signature & Update Guard"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/setup/SpotifyClonePackagePatch.kt",
+      "patchNames": [
+        "Spotify clone package"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/setup/SpotifySetupExtrasPatches.kt",
+      "patchNames": [
+        "Enable third-party & MIUI launcher widgets",
+        "Custom Spotify app name"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/share/SanitizeShareLinksPatch.kt",
+      "patchNames": [
+        "Clean Spotify tracking share URLs"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/shared/SpotifyConstants.kt",
+      "patchNames": [
+        "Spotify"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/shared/SpotifyHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 4,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/spotify/theme/OledThemePatch.kt",
+      "patchNames": [
+        "True Black OLED Audio Surface"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

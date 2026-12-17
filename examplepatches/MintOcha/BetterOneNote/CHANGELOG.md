@@ -1,3 +1,33 @@
+## [1.5.5](https://github.com/MintOcha/BetterOneNote/compare/v1.5.4...v1.5.5) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* remove bottom sync pill and hover popup; add Copy Error button to sync popover ([bf77cd8](https://github.com/MintOcha/BetterOneNote/commit/bf77cd841d4f8bb34c5760652fb933e9ed097126))
+
+## [1.5.4](https://github.com/MintOcha/BetterOneNote/compare/v1.5.3...v1.5.4) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* only show bottom sync status pill on errors and conflicts ([4bf3f45](https://github.com/MintOcha/BetterOneNote/commit/4bf3f454d479a2cbdcda87a7ea7a23250b5b26be))
+
+## [1.5.3](https://github.com/MintOcha/BetterOneNote/compare/v1.5.2...v1.5.3) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* tint Light Mode toolbar icons OneNote purple ([c6894dc](https://github.com/MintOcha/BetterOneNote/commit/c6894dc022bc28c3ba292e115652dfee76bbe711))
+
+## [1.5.2](https://github.com/MintOcha/BetterOneNote/compare/v1.5.1...v1.5.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* read OneNote native dark mode and tint native toolbar icons for light/dark contrast ([1c73e12](https://github.com/MintOcha/BetterOneNote/commit/1c73e12cd0ff327d19b7ce3b697511cb80df02f6))
+
+## [1.5.1](https://github.com/MintOcha/BetterOneNote/compare/v1.5.0...v1.5.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* real native sync diagnostics, Fluent UI icons, bottom status pill, and multi-window popup positioning ([aa6224a](https://github.com/MintOcha/BetterOneNote/commit/aa6224a91a36b781e4e30423a34efed3b4e1f260))
+
 ## [1.5.0](https://github.com/MintOcha/BetterOneNote/compare/v1.4.1...v1.5.0) (2026-12-16)
 
 ### ✨ New Features

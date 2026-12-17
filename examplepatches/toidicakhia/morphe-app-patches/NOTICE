@@ -19,3 +19,54 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+
+Third-Party Code & Attributions
+===============================
+
+This repository incorporates, adapts, or builds upon code and research from the
+following upstream open-source projects. All upstream copyright notices and
+license terms are preserved in accordance with GPL-3.0 §4, §5, and §7.
+
+KazeXor Patches — k4z3x0r
+-------------------------
+- Source: https://github.com/k4z3x0r/kazexor-patches
+- License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+- Notice: Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+  Modified 2026 by RyuuseiAkira/locket-patches and toidicakhia/morphe-app-patches.
+- Derived components:
+  - Custom Captions Studio (LocketCaptionPresets, LocketCustomCaptionsDialog,
+    LocketCustomCaptionsPatch)
+  - Custom Home Screen Widget & Widget Privacy Blur (LocketCustomWidget,
+    LocketCustomWidgetPatch)
+  - Monthly Rewind 24/7 dynamic schedule builder (LocketMonthlyRewind,
+    LocketMonthlyRewind247Patch)
+  - No-Crop gallery photo blur fit (LocketNoCropPhoto, LocketNoCropPhotoPatch)
+  - Community Locket patch research
+- Additional GPL-3.0 §7(b)/(c) terms: Upstream copyright, author attribution,
+  and repository notices are preserved in derived files and in-app About
+  credits. The names "KazeXor", "KazeXor Patches", and "Aurora X0R" are not
+  used as branding for this project and do not imply endorsement or affiliation.
+
+RyuuseiAkira
+------------
+- Sources:
+  - https://github.com/RyuuseiAkira/locket-patches
+  - https://github.com/RyuuseiAkira/w3s-patches
+- License: GNU General Public License v3.0 (GPL-3.0)
+- Notice: Copyright (C) 2026 RyuuseiAkira
+  Modified 2026 by toidicakhia/morphe-app-patches.
+- Derived components:
+  - Adapted Locket patches and extensions (including Full-res avatar viewer &
+    save, Moment drafts, EXIF scrubber, No-Crop photo fit, Custom Captions
+    Studio, Custom Home Screen Widget, Compact camera layout, etc.)
+  - W3Schools patches
+
+hxreborn
+--------
+- Source: https://github.com/hxreborn/morphe-patches
+- License: GNU General Public License v3.0 only (GPL-3.0-only)
+- Notice: Copyright (C) 2026 hxreborn
+- Derived components:
+  - Claude and TeraBox patches (patches/claude/, patches/terabox/)
+  - GmsCore / Patches menu design references

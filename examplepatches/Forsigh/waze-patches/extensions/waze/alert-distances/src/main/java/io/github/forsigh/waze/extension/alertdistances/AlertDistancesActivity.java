@@ -83,6 +83,9 @@ public final class AlertDistancesActivity extends Activity {
         }
 
         getWindow().setNavigationBarColor(panelColor());
+        if (!night && android.os.Build.VERSION.SDK_INT >= 26) {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#99000000"));

@@ -907,20 +907,9 @@ Keterbatasan:
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Setelan ini memaksa penundaan sebelum antarmuka pemutar dimuat
 
 Ini dapat digunakan saat menguji sesuatu di Utas Utama"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Mengaktifkan opsi ini akan menonaktifkan tombol Setelan di tab Anda
-
-Dalam hal ini, silakan gunakan jalur berikut untuk mengakses setelan:
-Tab Anda → Lihat channel → Menu → Setelan"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">Kolom pencarian lebar dinonaktifkan di tab Anda</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Bilah pencarian lebar diaktifkan di tab Anda
-
-Untuk mengakses setelan, silakan gunakan jalur berikut:
-Tab Anda → Lihat channel → Menu → Setelan"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Bilah pencarian lebar diaktifkan di tab Anda"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Aktifkan bilah pencarian lebar di tab Anda</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Mengaktifkan opsi ini akan menonaktifkan tombol Setelan di tab Anda
-
-Dalam hal ini, Anda mungkin perlu menggunakan jalur berikut untuk mengakses setelan:
-Tab Anda → Lihat channel → Menu → Setelan"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">Kolom pencarian lebar dinonaktifkan</string>
     <string name="revanced_enable_wide_search_bar_summary_on">Kolom pencarian lebar diaktifkan</string>
     <string name="revanced_enable_wide_search_bar_title">Aktifkan bilah pencarian lebar</string>
@@ -1882,11 +1871,6 @@ Sudah ada"</string>
     <string name="revanced_settings_search_recent_searches">Pencarian terbaru</string>
     <string name="revanced_settings_search_remove">Hapus dari riwayat pencarian</string>
     <string name="revanced_settings_search_remove_message">Hapus dari riwayat pencarian?</string>
-    <string name="revanced_settings_search_tips_summary">"• Ketuk jalur untuk berpindah ke lokasi tersebut
-• Tekan lama setelan untuk berpindah ke lokasinya
-• Tekan Enter untuk menyimpan kueri pencarian ke riwayat
-• Pencarian mengabaikan huruf besar/kecil dan tanda baca
-• Setelan induk muncul di atas setelan turunan yang nonaktif"</string>
     <string name="revanced_settings_search_tips_title">Tips Pencarian</string>
     <string name="revanced_settings_search_title">Cari %s</string>
     <string name="revanced_share_copy_url_success">URL disalin ke papan klip</string>

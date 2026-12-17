@@ -101,4 +101,17 @@ public class VaultCryptoTest {
         assertArrayEquals(hex("3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf"
             + "34007208d5b887185865"), okm);
     }
+
+    @Test
+    public void rejectsInvalidWorkFactorsBeforeAllocatingMemory() {
+        for (int[] params : new int[][]{{1, 32, Integer.MAX_VALUE, 32}, {1, 32, 1, 65},
+                {11, 32, 1, 32}, {1, 65537, 1, 32}, {1, 7, 1, 32}}) {
+            try {
+                Argon2id.hash(new byte[16], new byte[16], params[0], params[1], params[2], params[3]);
+                fail("Unbounded work factor");
+            } catch (IllegalArgumentException expected) {
+                assertEquals("invalid Argon2 parameters", expected.getMessage());
+            }
+        }
+    }
 }

@@ -41,20 +41,19 @@ import java.io.File
  */
 class PermalinkAdsFixtureTest {
     private val feedAds = "$EXTENSION_PACKAGE/ads/FeedAds;"
-    /** Reads the fetcher's result on 458; through 457 the post's ad use case did. */
+    /** Reads the fetcher's result since 458; through 457 the post's ad use case did. */
     private val reader = "Lcom/instagram/barcelona/permalink/viewmodel/ads/PermalinkAdsStateHolder;"
-    /** The result type each 458 build makes, by version code. */
+    /** The result type each 459 build makes, by version code. */
     private val adResults = mapOf(
-        "512814857" to "LX/9Kr;",
-        "512814858" to "LX/09DG;",
-        "512814859" to "LX/9JG;",
-        "512814862" to "LX/09DG;",
-        "512814863" to "LX/9JG;",
-        "512814873" to "LX/08q1;",
-        "512814875" to "LX/08q1;",
-        "512814882" to "LX/9Kr;",
-        "512814883" to "LX/09DG;",
-        "512814884" to "LX/9JG;",
+        "512908288" to "LX/5Gq;",
+        "512908289" to "LX/5HL;",
+        "512908290" to "LX/5IK;",
+        "512908291" to "LX/5HL;",
+        "512908293" to "LX/5HL;",
+        "512908313" to "LX/5Gq;",
+        "512908314" to "LX/5HL;",
+        "512908315" to "LX/5IK;",
+        "512908316" to "LX/5HL;",
     )
 
     @Test
@@ -68,7 +67,7 @@ class PermalinkAdsFixtureTest {
             val body = stock.single().instructions()
             val at = stock.single().permalinkAdResult()
 
-            // Read off each 458 build apart from the patch: the loop adds each ad it reads to v6, the
+            // Read off each 459 build apart from the patch: the loop adds each ad it reads to v6, the
             // size of what the server sent is read at 124 and 125, and the result is made at 126 and 127.
             val expectedResult = adResults.entries.single { build.name.contains("-${it.key}.") }.value
             assertEquals(where, 126, at.index)

@@ -107,8 +107,9 @@ def device_exec(serial, apk, out):
     adb("uninstall", PACKAGE)
     if "Success" not in adb("install", "-r", apk):
         sys.exit("install failed")
+    adb("shell", "settings", "put", "global", "heads_up_notifications_enabled", "0")
     adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/{PACKAGE}.core.LandingActivity")
-    time.sleep(15)
+    time.sleep(4)
     close_floating_players(adb)
     plant_newer_version(adb, out)
     try:
@@ -325,7 +326,7 @@ def drive_settings(serial, adb):
     # A check: on under its switch, a tap ticks it, and Undo puts it back. Then a list that shows only for one
     # value of a choice: picking that value shows it, and Undo hides it again. Each switch goes back off.
     for search, switch, steps in (("Hide%splayer", "Hide player buttons", ("=Share", "Undo")),
-                                  ("proxy", "Get live streams through an ad-free proxy (advanced)", ("PerfProd Asia", "Custom URL", "Undo"))):
+                                  ("proxy", "Get live streams through an ad-free proxy (advanced)", ("Luminous Asia", "Custom URL", "Undo"))):
         adb("shell", "am", "start", "-a", "android.intent.action.APPLICATION_PREFERENCES", "-p", PACKAGE)
         time.sleep(3)
         tap(serial, adb, "Search settings")
@@ -334,8 +335,14 @@ def drive_settings(serial, adb):
         time.sleep(1)
         tap(serial, adb, switch)
         for step in steps:
-            tap(serial, adb, step)
-        tap(serial, adb, switch)
+            if step == "Undo":
+                tap(serial, adb, step)
+            else:
+                scroll_to(serial, adb, step)
+        if not tap(serial, adb, switch, required=False):
+            adb("shell", "input", "swipe", 540, 600, 540, 1900, 300)
+            time.sleep(1)
+            tap(serial, adb, switch)
         for _ in range(3):
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
             time.sleep(1)

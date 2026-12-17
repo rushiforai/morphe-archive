@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.duolingo",
+  "baselineVersion": "6.108.3",
+  "baselineSha256": "2bffd094fdbcfaa8e0f1878190dd237b2d2c9d581384f3d80956b7a3513e2e2f",
+  "totalPatchFiles": 3,
+  "matchedReferencedClasses": 8,
+  "totalReferencedClasses": 8,
+  "missingUniqueClasses": []
+}

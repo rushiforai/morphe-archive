@@ -564,6 +564,7 @@ final class AnimatedCover {
             l.fixed = fixed;
             l.p = p;
             l.ch = vid == null ? new CanvasChoices.Song() : CanvasChoices.get(vid);
+            if (!forKey.equals(key)) return;   // (a skip while the queue was read: audit B5-4)
             current = new String[]{title, artist, vid};
             if (!fixed.isEmpty()) {
                 lookApple(l);

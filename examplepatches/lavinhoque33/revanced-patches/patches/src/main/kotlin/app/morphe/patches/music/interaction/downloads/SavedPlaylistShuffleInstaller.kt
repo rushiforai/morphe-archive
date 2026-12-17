@@ -81,7 +81,7 @@ internal class SavedPlaylistShuffle(
 
 /** The stock panel publishes SHUFFLE_ALL; the local shuffle transaction then permutes the committed occurrences. */
 internal fun BytecodePatchContext.prepareSavedPlaylistShuffle(
-    response: MutableClass, requestType: String, protoType: String,
+    response: MutableClass, requestType: String, protoDefault: FieldReference, parser: MethodReference,
 ): SavedPlaylistShuffle? = try {
     val abi = shuffleAbis[packageMetadata.versionName] ?: error("no stock queue ABI for this version")
     val queue = mutableClassDefBy(abi.queue)
@@ -125,8 +125,18 @@ internal fun BytecodePatchContext.prepareSavedPlaylistShuffle(
     val playlistId = classDefBy(requestType).methods.single {
         it.name == abi.playlistId && it.parameterTypes.isEmpty() && it.returnType == STRING
     }
-    val (panelType, panelRegister) = resolveAppliedPanel(apply, steps, receiver, commit, commitCall, protoType)
+    val (panelExtractor, panelRegister) = resolveAppliedPanel(
+        apply, steps, receiver, commit, commitCall, protoDefault.type,
+    )
+    val panelType = panelExtractor.returnType
     val panelId = classDefBy(panelType).fields.single { it.name == "i" && it.type == STRING }
+    val installBoundary = prepareStreamShuffleBoundary(
+        queue, apply, panelId, currentIndex, primarySize, currentItem, stockShuffle,
+    )
+    val restorePlaylist = installBoundary?.let {
+        prepareRestoredShufflePlaylist(queue, panelExtractor, protoDefault, parser)
+    }
+    val recordPlaylist = installBoundary?.let { "${queue.type}->$COMMIT_SHUFFLE_PLAYLIST($panelType)V" }
     check(steps.any { it.opcode == Opcode.IGET_BOOLEAN && it.getReference<FieldReference>()?.let { field ->
         field.definingClass == abi.shuffleState && field.name == "c" && field.type == "Z"
     } == true }) { "unrecognized shuffle panel state" }
@@ -134,7 +144,7 @@ internal fun BytecodePatchContext.prepareSavedPlaylistShuffle(
     val installNativeMatch = prepareNativeShuffleMatch(queue, localShuffle, currentIndex, primarySize, currentItem,
         splice.insert)
     val installCommit = abi.foreignCommitOwner?.let { owner ->
-        prepareModernCommit(owner, queue, stockCommit, splice)
+        prepareModernCommit(owner, queue, stockCommit, splice, recordPlaylist)
     }
     check((installCommit != null) == (rowMethod != apply)) { "unrecognized queue commit dispatch" }
 
@@ -143,6 +153,8 @@ internal fun BytecodePatchContext.prepareSavedPlaylistShuffle(
         null, emptySet(), emptySet())
     SavedPlaylistShuffle(marker, continuation) {
         installNativeMatch()
+        installBoundary?.invoke()
+        restorePlaylist?.invoke()
         val typedCommit = installCommit?.invoke()
         // A refresh may retain an unrelated current row. The fresh start must own the selected primary occurrence.
         response.instanceFields.add(marker.toMutable())
@@ -193,6 +205,16 @@ internal fun BytecodePatchContext.prepareSavedPlaylistShuffle(
             patched.replaceInstruction(commitIndex, "iget-object v$token, v$scratch, $continuation")
             patched.addInstruction(commitIndex + 1, commitCall.withContinuation(token, typedCommit))
         } else {
+            // Stale legacy replies can leave before the commit; only its accepted panel owns the native queue.
+            if (recordPlaylist != null) {
+                patched.addInstructionsWithLabels(commitIndex + 1, """
+                    iget-object v$token, v$scratch, $continuation
+                    if-nez v$token, :rvx_keep_source
+                    invoke-virtual {v$receiver, v$panelRegister}, $recordPlaylist
+                    :rvx_keep_source
+                    nop
+                """)
+            }
             splice.retain(patched, prefix, token, "iget-object v$token, v$scratch, $continuation")
         }
         val reply = receiver + 1
@@ -308,12 +330,19 @@ private fun resolveRowSplice(
     return RowSplice(receiver, selected, rows.registerA, cursor - 2, metadata, insert.getReference<MethodReference>()!!)
 }
 
-/** The three modern queue owners each have one other caller, a stock command resolver that has no replay token. */
+/** Modern queue owners have one other caller: a stock command resolver that has no replay token. */
 private fun BytecodePatchContext.prepareModernCommit(
-    foreignOwner: String, queue: MutableClass, stock: MutableMethod, splice: RowSplice,
+    foreignOwner: String, queue: MutableClass, stock: MutableMethod, splice: RowSplice, recordPlaylist: String?,
 ): () -> MethodReference {
     val token = stock.implementation!!.registerCount
     check(stock.parameterTypes.size == 3 && token <= 15) { "unexpected native commit registers" }
+    val steps = stock.implementation!!.instructions
+    val guard = steps[4] as BuilderOffsetInstruction
+    check(steps[1].getReference<MethodReference>()?.toString() == "$LIST->isEmpty()Z" &&
+        steps[2].opcode == Opcode.MOVE_RESULT &&
+        (steps[2] as OneRegisterInstruction).registerA == (guard as OneRegisterInstruction).registerA &&
+        guard.opcode == Opcode.IF_NEZ && guard.target.location.index == splice.metadata && splice.entry > 5
+    ) { "unrecognized accepted native commit edge" }
 
     val foreign = mutableClassDefBy(foreignOwner).methods.single { candidate ->
         candidate.name == "c" && candidate.returnType == "V" && candidate.implementation?.instructions?.any {
@@ -335,6 +364,15 @@ private fun BytecodePatchContext.prepareModernCommit(
             parameters = stock.parameters + ImmutableMethodParameter(OBJECT, null, null),
         )
         splice.retain(typed, 0, token)
+        if (recordPlaylist != null) {
+            // The empty-list edge only updates metadata. Replay continuations do not change the source.
+            typed.addInstructionsWithLabels(5, """
+                if-nez v$token, :stock_commit
+                invoke-virtual {p0, p1}, $recordPlaylist
+                :stock_commit
+                nop
+            """)
+        }
         queue.methods.remove(stock)
         queue.methods.add(typed)
 
@@ -529,7 +567,7 @@ private fun BytecodePatchContext.prepareNativeShuffleMatch(
 private fun resolveAppliedPanel(
     apply: Method, steps: List<Instruction>, receiver: Int,
     commit: MethodReference, commitCall: FiveRegisterInstruction, protoType: String,
-): Pair<String, Int> {
+): Pair<MethodReference, Int> {
     val loadIndex = steps.indexOfFirst { it.opcode == Opcode.IGET_OBJECT }
     val reply = receiver + 1
     val exit = steps.lastIndex
@@ -584,7 +622,7 @@ private fun resolveAppliedPanel(
         }) { "queue row builder does not take the extracted panel" }
     }
 
-    return panelType to panel
+    return extract to panel
 }
 
 private fun Instruction.branchesTo(opcode: Opcode, target: Int, register: Int? = null): Boolean =

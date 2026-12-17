@@ -31,6 +31,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.CheckBox;
@@ -1025,6 +1026,9 @@ public final class InboxFilter {
                     MessagesTab.refreshList(Patch.INBOX_FILTER_CHIPS);
                 }
             }
+            if (mounted.overlayMode) {
+                LabelRowPin.install(mounted);
+            }
             applyBarState(mounted, enabled);
             attachSwipeTabSwitcher(listView);
             ZaxorLog.i(Patch.INBOX_FILTER_CHIPS, TAG,
@@ -1228,6 +1232,7 @@ public final class InboxFilter {
         }
         int topOverlap = visible ? fullBleedTop : 0;
         int nativeTabOffset = visible ? findVisibleNativeTabBarHeight(handle.rootView) : 0;
+        handle.nativeTabBar = nativeTabOffset > 0 ? tabBarBesideStrip(handle) : null;
         int targetMargin = resolveOverlayDockTopMargin(
             visible, topOverlap, nativeTabOffset, ZaloUi.px(ctx, 4), ZaloUi.px(ctx, 2));
         ViewGroup.LayoutParams lp = handle.rootView.getLayoutParams();
@@ -1439,6 +1444,100 @@ public final class InboxFilter {
             }
         }
         return handle;
+    }
+
+    /**
+     * Keeps Zalo's "Ưu tiên | Khác" row in place while the overlay dock is shown under it. When the
+     * conversation list is scrolled, Zalo's hide-on-scroll animation ({@code MessagesView.R6/S6})
+     * slides the row up by its height with {@code translationY}, with no layout pass. The dock's
+     * top margin keeps it under the row as laid out, so the row slid away from above the dock and
+     * left a band of the scrolling list between the top bar and the dock. With the dock shown, the
+     * row stays put like a header: before each frame, a translation Zalo's animation has left on
+     * the row is set back to 0, so the moved row is never drawn. Zalo's own state is untouched,
+     * and with the dock hidden (the chips turned off) Zalo slides the row as before.
+     */
+    private static final class LabelRowPin implements ViewTreeObserver.OnPreDrawListener,
+            View.OnAttachStateChangeListener {
+        private final BarHandle handle;
+        private ViewTreeObserver observer;
+
+        private LabelRowPin(BarHandle handle) {
+            this.handle = handle;
+        }
+
+        static void install(BarHandle handle) {
+            LabelRowPin pin = new LabelRowPin(handle);
+            handle.rootView.addOnAttachStateChangeListener(pin);
+            if (handle.rootView.isAttachedToWindow()) pin.onViewAttachedToWindow(handle.rootView);
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            try {
+                pinLabelRow(handle);
+            } catch (Throwable failure) {
+                ZaxorLog.swallowedOnce(Patch.INBOX_FILTER_CHIPS, TAG, "label row pin failed", failure);
+            }
+            return true;
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View v) {
+            ViewTreeObserver current = v.getViewTreeObserver();
+            if (current == observer) return;
+            stopObserving();
+            observer = current;
+            current.addOnPreDrawListener(this);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View v) {
+            stopObserving();
+        }
+
+        private void stopObserving() {
+            if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
+            observer = null;
+        }
+    }
+
+    /** Sets Zalo's row back where it is laid out while the overlay dock is shown; see {@link LabelRowPin}. */
+    private static void pinLabelRow(BarHandle handle) {
+        View strip = handle.rootView;
+        if (strip.getVisibility() != View.VISIBLE || !(strip.getParent() instanceof ViewGroup)) return;
+        View bar = handle.nativeTabBar == null ? null : handle.nativeTabBar.get();
+        if (bar == null) return;
+        View row = childHolding(bar, (ViewGroup) strip.getParent());
+        if (row != null && row.getVisibility() == View.VISIBLE && row.getTranslationY() != 0f) {
+            row.setTranslationY(0f);
+        }
+    }
+
+    /** The child of {@code parent} that holds {@code view}, or null when {@code view} is not inside it. */
+    private static View childHolding(View view, ViewGroup parent) {
+        for (View v = view; ; ) {
+            ViewParent up = v.getParent();
+            if (up == parent) return v;
+            if (!(up instanceof View)) return null;
+            v = (View) up;
+        }
+    }
+
+    /**
+     * Zalo's {@code ZdsTabBar} in a sibling of the overlay strip (the row inflated from
+     * {@code stub_conversation_label_tab}). Looked up when the strip's margin is set, so the pin
+     * reads only that reference before each frame. The conversation list is not searched.
+     */
+    private static WeakReference<View> tabBarBesideStrip(BarHandle handle) {
+        if (!(handle.rootView.getParent() instanceof ViewGroup)) return null;
+        ViewGroup parent = (ViewGroup) handle.rootView.getParent();
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if (child == handle.rootView || child == handle.listView) continue;
+            View hit = findViewByClassName(child, ZDS_TAB_BAR_CLASS);
+            if (hit != null) return new WeakReference<>(hit);
+        }
+        return null;
     }
 
     private static InboxTabDock createDock(Context context, View listView, boolean alwaysSample) {
@@ -1857,6 +1956,8 @@ public final class InboxFilter {
         int baseTopPadding;
         int appliedExtraTop;
         boolean adjustingPadding;
+        /** Zalo's {@code ZdsTabBar} next to the overlay strip, once Zalo has built its row. */
+        WeakReference<View> nativeTabBar;
 
         BarHandle(View rootView, InboxTabDock dock, View listView, int heightPx,
                 boolean overlayMode, boolean inPlaceMode, NativeRowBackup backup) {

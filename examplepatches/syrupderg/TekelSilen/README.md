@@ -2,10 +2,12 @@
 
 **English** | [Türkçe](README.tr.md)
 
-Patches for [Morphe](https://github.com/MorpheApp/morphe-manager) that remove ads and popups from apps and make them nicer to use.
+Patches for [Reseam](https://reseam.app) that remove ads and popups from apps and make them nicer to use.
+
+[![Add to Reseam](.github/assets/add-to-reseam.svg)](https://reseam.app/add/?url=https%3A%2F%2Fgithub.com%2Fsyrupderg%2FTekelSilen)
 
 > [!IMPORTANT]
-> This is an unofficial project. It is not affiliated with or endorsed by Morphe or the makers of the apps. Modified apps may be against an app's terms of use, so use the patches at your own risk.
+> This is an unofficial project. It is not affiliated with or endorsed by Reseam or the makers of the apps. Modified apps may be against an app's terms of use, so use the patches at your own risk.
 
 ## Supported apps
 
@@ -17,10 +19,15 @@ More apps are planned. The patches only work with the listed version of an app.
 
 ## Installation
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager).
-2. Download the latest `.mpp` file from the [releases](https://github.com/syrupderg/TekelSilen/releases) and add it to Morphe Manager as a patch source.
+1. Install [Reseam Manager](https://reseam.app).
+2. On your phone, tap the **Add to Reseam** button above. Or download the latest `.reseam` file from the [releases](../../releases) and add it to Reseam Manager as a patch source. Check that it shows this public key:
+
+   ```text
+   0fe8a14cca4572d8be0fc08e2bcab196ed6ac1a0098b077e42cf7ec49cfe016b
+   ```
+
 3. Get the supported version of the app you want to patch. Apps are not provided here.
-4. Select the app in Morphe Manager, patch it and install the result.
+4. Select the app in Reseam Manager, patch it and install the result.
 
 All patches are on by default, and you can leave out any of them when patching. Check the section of the app below for anything else you need to know.
 
@@ -30,7 +37,7 @@ Removes ads, popups and the TOBi assistant, and adds a dark mode, your remaining
 
 - **Requirements:** Android 8.0 or newer, and Android 10 or newer for dark mode. Only tested on Android 16.
 - **File:** you need the APK bundle. If the app is partly in English although you chose Turkish, the bundle is missing its Turkish language file (`split_config.tr.apk`).
-- **Installing:** with "Change package name", the patched app is installed next to the original one. Without it, you have to uninstall the original app first. Either way, you need to log in again.
+- **Installing:** with "Change package name", the patched app is installed next to the original one. Without it, you have to uninstall the original app first. Either way, you need to log in again. If you have the Morphe version of these patches, uninstall it first.
 
 ### Patches
 
@@ -89,19 +96,18 @@ Open **Hesabım → Yamalar → Tekel Silen** in the app to choose the theme and
 
 ## Building
 
-You need a JDK, the Android SDK with platform 36, and a GitHub token with the `read:packages` permission to download Morphe's build tools.
+You need JDK 17 or 21, the Android SDK with `ANDROID_HOME` set, and the [Reseam CLI](https://reseam.app/docs/cli/install/) 1.6.0 on `PATH` or in `RESEAM_BIN`. The bundle is signed with your own key, which you only create once:
 
 ```bash
-export GITHUB_ACTOR=your-username
-export GITHUB_TOKEN=your-token
-./gradlew :patches:buildAndroid
+reseam bundle keygen --out ~/.reseam/bundle-signing.key
+./gradlew bundle
 ```
 
-The patches are then in `patches/build/libs`.
+The patches are then in `build/reseam`.
 
 ## Reporting problems
 
-Open an [issue](https://github.com/syrupderg/TekelSilen/issues) with the app, your Android version, the patches you used and what went wrong. Hide personal details, such as your name and phone number, in screenshots.
+Open an [issue](../../issues) with the app, your Android version, the patches you used and what went wrong. Hide personal details, such as your name and phone number, in screenshots.
 
 ## License
 

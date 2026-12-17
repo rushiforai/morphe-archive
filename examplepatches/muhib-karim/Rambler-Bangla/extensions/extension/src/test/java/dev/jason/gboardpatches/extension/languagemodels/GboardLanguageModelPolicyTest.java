@@ -20,14 +20,22 @@ public class GboardLanguageModelPolicyTest {
         nwp.accept("[TfLiteNwpEngine] \n  Ready? 1, Version? 0, FilterCandidates? 1\n[OtherEngine]");
         assertTrue(nwp.isReady());
     }
-    @Test public void absentPreferencesDefaultToDisabledWithBakedSelections() {
+    @Test public void absentPreferencesDefaultToEnabledWithFlagshipSelections() {
         var state = GboardLanguageModelSettings.fromValues(Map.of());
-        assertNotNull(state); assertFalse(state.enabled);
-        for (Family family : Family.values()) assertEquals("apk", state.choice(family));
+        assertNotNull(state); assertTrue(state.enabled);
+        for (Family family : Family.values()) {
+            assertEquals(GboardLanguageModelCatalog.defaultChoice(family), state.choice(family));
+        }
+        assertEquals(GboardLanguageModelCatalog.NWP_2023, state.choice(Family.NWP));
+        assertEquals(GboardLanguageModelCatalog.S25, state.choice(Family.KEY_CORRECTION));
+        assertEquals(GboardLanguageModelCatalog.PIXEL, state.choice(Family.DELIGHT));
+        assertEquals(GboardLanguageModelCatalog.PIXEL, state.choice(Family.GRAMMAR));
     }
 
     @Test public void bakedMeansActualApkDefaultNotEffectiveRemoteValue() {
-        var state = GboardLanguageModelSettings.fromValues(Map.of(GboardLanguageModelSettings.ENABLED, true));
+        var state = GboardLanguageModelSettings.fromValues(Map.of(
+                GboardLanguageModelSettings.ENABLED, true,
+                Family.HMM.preferenceKey(), GboardLanguageModelCatalog.APK));
         assertEquals(2025110701L, GboardLanguageModelPolicy.apply("hmm_superpacks_manifest_version", 2026101403L, 2025110701L, state));
         assertEquals("actual baked", GboardLanguageModelPolicy.apply("hmm_superpacks_manifest_url", "remote", "actual baked", state));
         assertEquals("remote", GboardLanguageModelPolicy.apply("hmm_superpacks_manifest_url", "remote", null, state));
@@ -139,7 +147,9 @@ public class GboardLanguageModelPolicyTest {
     }
 
     @Test public void noOtherModelOrBehaviourFlagsAreTouched() {
-        var state = GboardLanguageModelSettings.fromValues(Map.of(GboardLanguageModelSettings.ENABLED, true));
+        var state = GboardLanguageModelSettings.fromValues(Map.of(
+                GboardLanguageModelSettings.ENABLED, true,
+                Family.GRAMMAR.preferenceKey(), GboardLanguageModelCatalog.APK));
         assertEquals(5L, GboardLanguageModelPolicy.apply("max_chinese_context_length", 5L, 20L, state));
         assertEquals(false, GboardLanguageModelPolicy.apply("enable_grammar_checker", false, true, state));
         assertEquals(false, GboardLanguageModelPolicy.apply("enable_inline_suggestions_on_client_side", false, true, state));

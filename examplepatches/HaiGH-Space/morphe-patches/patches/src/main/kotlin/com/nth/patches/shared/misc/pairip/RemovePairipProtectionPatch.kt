@@ -12,6 +12,8 @@ import com.nth.patches.chineseskill.shared.ChineseSkillConstants.COMPATIBILITY_C
 import com.nth.patches.pitchtrainer.shared.PitchTrainerConstants.COMPATIBILITY_PITCH_TRAINER
 import com.nth.patches.snaptranslate.shared.SnapTranslateConstants.COMPATIBILITY_SNAP_TRANSLATE
 import com.nth.patches.playlingo.shared.PlayLingoConstants.COMPATIBILITY_PLAYLINGO
+import com.nth.patches.chesspatterns.shared.ChessPatternsConstants.COMPATIBILITY_CHESS_PATTERNS
+import com.nth.patches.chillwallpaper.shared.ChillWallpaperConstants.COMPATIBILITY_CHILL_WALLPAPER
 
 @Suppress("unused")
 val removePairipProtectionPatch: Patch = patch(
@@ -22,7 +24,9 @@ val removePairipProtectionPatch: Patch = patch(
         COMPATIBILITY_CHINESE_SKILL,
         COMPATIBILITY_PITCH_TRAINER,
         COMPATIBILITY_SNAP_TRANSLATE,
-        COMPATIBILITY_PLAYLINGO
+        COMPATIBILITY_PLAYLINGO,
+        COMPATIBILITY_CHILL_WALLPAPER,
+        COMPATIBILITY_CHESS_PATTERNS
     )
 
     execute {

@@ -24,19 +24,26 @@ import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val ZALO_CAMERA_VIEW = "Lcom/zing/zalo/camera/ZaloCameraView;"
 private const val CAMERA_INPUT_PARAMS = "Lcom/zing/zalo/camera/common/models/CameraInputParams;"
@@ -94,6 +101,44 @@ private object OpenCameraViewFingerprint : Fingerprint(
         string("BUNDLE_FORCE_OPEN_MAIN_APP"),
         string("ZaloCameraView"),
     ),
+)
+
+/**
+ * Zalo's "activity stopped" tracker, `(Activity activity, long activityId)`. Once it decides the app
+ * has left the foreground, it marks the app stopped and shows Mini Chat again.
+ */
+private object AppStoppedTrackerFingerprint : Fingerprint(
+    // Only "static": access flags must match exactly, and the tracker is also final.
+    isStatic = true,
+    returnType = "V",
+    parameters = listOf("Landroid/app/Activity;", "J"),
+    filters = listOf(
+        string("app_stopped"),
+        string("END track time to use app "),
+    ),
+)
+
+/**
+ * Zalo's "activity started" tracker, `(Activity activity, long activityId)`. It marks the app in the
+ * foreground, then hides Mini Chat and collapses it to its bubble.
+ */
+private object AppStartedTrackerFingerprint : Fingerprint(
+    // Only "static": access flags must match exactly, and the tracker is also final.
+    isStatic = true,
+    returnType = "V",
+    parameters = listOf("Landroid/app/Activity;", "J"),
+    filters = listOf(
+        string("START track time to use app "),
+        string("app_stopped"),
+    ),
+)
+
+/** `onPause()` of Zalo's base activity, which every Zalo screen, the camera included, runs in. */
+private object ZaloActivityPauseFingerprint : Fingerprint(
+    definingClass = "Lcom/zing/zalo/ui/BaseZaloActivity;",
+    name = "onPause",
+    returnType = "V",
+    parameters = listOf(),
 )
 
 /** Zalo's soft keyboard height for a chat screen: `(View view, KeyboardState state, int previousHeight)`. */
@@ -160,6 +205,45 @@ private fun windowCallOf(instruction: Instruction): WindowCall? {
     if (instruction.opcode != Opcode.INVOKE_INTERFACE && instruction.opcode != Opcode.INVOKE_INTERFACE_RANGE) return null
     val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
     return windowCallOf(ref)
+}
+
+/**
+ * A local register that is free right before [index] in [method]: the code from [index] runs
+ * straight to a return, without branches or throws, and never mentions the register.
+ */
+internal fun straightLineScratchRegister(method: MutableMethod, index: Int): Int {
+    val implementation = method.implementation!!
+    val instructions = implementation.instructions.toList()
+    val tail = instructions.subList(index, instructions.size)
+    check(
+        tail.none {
+            it is OffsetInstruction ||
+                it.opcode == Opcode.THROW ||
+                it.opcode == Opcode.PACKED_SWITCH ||
+                it.opcode == Opcode.SPARSE_SWITCH
+        },
+    ) { "${method.definingClass}->${method.name}: code after $index branches" }
+    val mentioned = tail.flatMap { instruction ->
+        val registers = when (instruction) {
+            is RegisterRangeInstruction -> (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
+            is FiveRegisterInstruction -> listOf(
+                instruction.registerC, instruction.registerD, instruction.registerE,
+                instruction.registerF, instruction.registerG,
+            ).take(instruction.registerCount)
+            is ThreeRegisterInstruction ->
+                listOf(instruction.registerA, instruction.registerB, instruction.registerC)
+            is TwoRegisterInstruction -> listOf(instruction.registerA, instruction.registerB)
+            is OneRegisterInstruction -> listOf(instruction.registerA)
+            else -> emptyList()
+        }
+        // A wide value also takes the next register.
+        registers.flatMap { listOf(it, it + 1) }
+    }.toSet()
+    val parameterRegisters = method.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } +
+        if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
+    val locals = implementation.registerCount - parameterRegisters
+    return (0 until locals).firstOrNull { it !in mentioned }
+        ?: error("${method.definingClass}->${method.name}: no free register at $index")
 }
 
 /**
@@ -420,14 +504,144 @@ internal val chatHeadsPatch = patch {
                 invoke-static {v0, v1}, $CHAT_HEAD_ACTION->launchRedirectIntent(Landroid/content/Context;Landroid/content/Intent;)Z
                 move-result v0
                 if-eqz v0, :zalo_minichat_camera_passthrough
-                sget-object v0, ${controllerSingletonField.definingClass}->${controllerSingletonField.name}:${controllerSingletonField.type}
-                if-eqz v0, :zalo_minichat_camera_done
-                invoke-virtual {v0}, ${collapseMethod.definingClass}->${collapseMethod.name}()V
-                :zalo_minichat_camera_done
                 const/4 v0, 0x0
                 return-object v0
                 """.trimIndent(),
                 ExternalLabel("zalo_minichat_camera_passthrough", routerInstructions[0]),
+            )
+
+            // Closing the redirected camera finishes Zalo's last task. Zalo's "activity stopped"
+            // tracker then finds no task of its own, takes the app for still in the foreground and
+            // skips what it does when the app leaves it: it never marks the app stopped, so Mini
+            // Chat hides itself again on Back, and never shows Mini Chat again. Count that case as
+            // leaving the foreground in the tracker's own check.
+            check(AppStoppedTrackerFingerprint.matchAll(1..1).size == 1)
+            val appStopped = AppStoppedTrackerFingerprint.method
+            val appStoppedInstructions = appStopped.implementation!!.instructions.toList()
+            val appStoppedIndex = appStoppedInstructions.indexOfFirst {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "app_stopped"
+            }
+            check(appStoppedIndex > 0)
+            // The tracker shows Mini Chat through its controller once the app has left the foreground.
+            val showIndex = (appStoppedIndex + 1 until appStoppedInstructions.size).firstOrNull { index ->
+                val call = (appStoppedInstructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+                appStoppedInstructions[index].opcode == Opcode.INVOKE_VIRTUAL &&
+                    call != null &&
+                    call.definingClass == controllerSingletonField.type &&
+                    call.parameterTypes == listOf("Z") &&
+                    call.returnType == "V" &&
+                    appStoppedInstructions[index - 1].opcode == Opcode.SGET_OBJECT &&
+                    (appStoppedInstructions[index - 1] as ReferenceInstruction).reference == controllerSingletonField
+            }
+            check(showIndex != null) { "Activity stopped tracker no longer shows Mini Chat through its controller" }
+            // Its first check: whether another app's activity is on top of Zalo's task.
+            val foregroundChecks = appStoppedInstructions.indices.filter { index ->
+                val call = (appStoppedInstructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+                appStoppedInstructions[index].opcode == Opcode.INVOKE_STATIC &&
+                    call != null &&
+                    call.definingClass == appStopped.definingClass &&
+                    call.parameterTypes.isEmpty() &&
+                    call.returnType == "Z"
+            }
+            check(foregroundChecks.size == 1 && foregroundChecks.single() < appStoppedIndex)
+            val leftForegroundIndex = foregroundChecks.single() + 1
+            check(appStoppedInstructions[leftForegroundIndex].opcode == Opcode.MOVE_RESULT)
+            val leftForegroundRegister = (appStoppedInstructions[leftForegroundIndex] as OneRegisterInstruction).registerA
+            // `true` must mean "left the foreground": the tracker branches on it with if-nez.
+            val leftForegroundBranch = (leftForegroundIndex + 1 until appStoppedIndex).firstOrNull { index ->
+                val instruction = appStoppedInstructions[index]
+                instruction is OneRegisterInstruction &&
+                    instruction.registerA == leftForegroundRegister &&
+                    (instruction.opcode.setsRegister() || instruction.opcode == Opcode.IF_EQZ || instruction.opcode == Opcode.IF_NEZ)
+            }
+            check(leftForegroundBranch != null && appStoppedInstructions[leftForegroundBranch].opcode == Opcode.IF_NEZ) {
+                "Activity stopped tracker no longer branches on its foreground check with if-nez"
+            }
+            check(!app.zaxor.patches.shared.isParamRegisterClobbered(appStopped, 0))
+            appStopped.addInstructionsWithLabels(
+                leftForegroundIndex + 1,
+                """
+                if-nez v$leftForegroundRegister, :zalo_app_left_foreground
+                invoke-static/range {p0 .. p0}, $CHAT_HEAD_ACTION->leftForegroundByClosingLastTask(Landroid/app/Activity;)Z
+                move-result v$leftForegroundRegister
+                """.trimIndent(),
+                ExternalLabel("zalo_app_left_foreground", appStoppedInstructions[leftForegroundIndex + 1]),
+            )
+
+            // When a Zalo activity starts, Zalo's "activity started" tracker hides Mini Chat and then
+            // collapses it to its bubble. For the camera Mini Chat redirected to the main activity,
+            // skip the collapse: Mini Chat is only hidden behind the camera and comes back on the
+            // same chat when the camera closes.
+            check(AppStartedTrackerFingerprint.matchAll(1..1).size == 1)
+            val appStarted = AppStartedTrackerFingerprint.method
+            val appStartedInstructions = appStarted.implementation!!.instructions.toList()
+            val collapseIndices = appStartedInstructions.indices.filter { index ->
+                val call = (appStartedInstructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+                val hide = (appStartedInstructions.getOrNull(index - 1) as? ReferenceInstruction)?.reference as? MethodReference
+                appStartedInstructions[index].opcode == Opcode.INVOKE_VIRTUAL &&
+                    call != null &&
+                    call.definingClass == collapseMethod.definingClass &&
+                    call.name == collapseMethod.name &&
+                    call.parameterTypes.isEmpty() &&
+                    hide != null &&
+                    appStartedInstructions[index - 1].opcode == Opcode.INVOKE_VIRTUAL &&
+                    hide.definingClass == controllerSingletonField.type &&
+                    hide.parameterTypes == listOf("Z") &&
+                    hide.returnType == "V" &&
+                    (appStartedInstructions[index - 1] as FiveRegisterInstruction).registerC ==
+                    (appStartedInstructions[index] as FiveRegisterInstruction).registerC
+            }
+            check(collapseIndices.size == 1) { "Activity started tracker no longer hides, then collapses Mini Chat" }
+            val collapseIndex = collapseIndices.single()
+            val scratch = straightLineScratchRegister(appStarted, collapseIndex)
+            appStarted.addInstructionsWithLabels(
+                collapseIndex,
+                """
+                invoke-static {}, $CHAT_HEAD_ACTION->keepMiniChatOpenBehindCamera()Z
+                move-result v$scratch
+                if-nez v$scratch, :zalo_keep_minichat_open
+                """.trimIndent(),
+                ExternalLabel("zalo_keep_minichat_open", appStartedInstructions[collapseIndex + 1]),
+            )
+
+            // Zalo shows Mini Chat again only once the closed camera has stopped, after its close
+            // animation, so the home screen shows in between. Show it as soon as the camera Mini Chat
+            // is open behind starts closing, with the controller call the stopped tracker uses: the
+            // camera then closes underneath Mini Chat, and the tracker still marks the app stopped.
+            val showMethod = (appStoppedInstructions[showIndex] as ReferenceInstruction).reference as MethodReference
+            check(ZaloActivityPauseFingerprint.matchAll(1..1).size == 1)
+            val activityPause = ZaloActivityPauseFingerprint.method
+            val activityClass = mutableClassDefBy(activityPause.definingClass)
+            val showHelperName = "zaxor_showMiniChatAsCameraCloses"
+            check(activityClass.methods.none { it.name == showHelperName })
+            val showHelper = ImmutableMethod(
+                activityClass.type,
+                showHelperName,
+                listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, null)),
+                "V",
+                AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                MutableMethodImplementation(3),
+            ).toMutable()
+            showHelper.addInstructions(
+                0,
+                """
+                invoke-static {p0}, $CHAT_HEAD_ACTION->showMiniChatAsCameraCloses(Landroid/app/Activity;)Z
+                move-result v0
+                if-eqz v0, :zalo_show_minichat_done
+                sget-object v0, ${controllerSingletonField.definingClass}->${controllerSingletonField.name}:${controllerSingletonField.type}
+                if-eqz v0, :zalo_show_minichat_done
+                const/4 v1, 0x1
+                invoke-virtual {v0, v1}, ${showMethod.definingClass}->${showMethod.name}(Z)V
+                :zalo_show_minichat_done
+                return-void
+                """.trimIndent(),
+            )
+            activityClass.methods.add(showHelper)
+            activityPause.addInstruction(
+                0,
+                "invoke-static/range {p0 .. p0}, ${activityClass.type}->$showHelperName(Landroid/app/Activity;)V",
             )
 
             // 6) Repair Mini Chat WindowManager touch modality & Android 12-18 untrusted-touch occlusion:

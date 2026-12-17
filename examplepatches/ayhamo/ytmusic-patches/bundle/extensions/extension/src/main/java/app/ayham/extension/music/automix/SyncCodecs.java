@@ -6,15 +6,15 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 
 /**
- * Our addon players decode with MediaCodec in synchronous mode. YT's bundled ExoPlayer (9.30.53)
+ * Our addon players decode with MediaCodec in synchronous mode. YT's bundled ExoPlayer (9.35.54)
  * always makes an asynchronous adapter from Android 12 on: its DefaultMediaCodecAdapterFactory
  * (dhs) has no switch left. Released at a hand-over, the outgoing song's player aborted the app in
  * the FLAC decoder (emulator, 2026-12-12: MediaCodec CHECK(!info->mOwnedByClient), 4 ms after the
  * release), a race between the codec's callback thread and the release. The synchronous adapter has
  * no callback thread.
  * <p>
- * Each renderer's codec factory (a field of the factory interface dhx, MediaCodecRenderer's) is
- * set to the synchronous one (div) after the player is built, before any codec exists. div has no
+ * Each renderer's codec factory (a field of the factory interface cgc, MediaCodecRenderer's) is
+ * set to the synchronous one (cgv) after the player is built, before any codec exists. cgv has no
  * constructor left (R8), so it is allocated as Gson does on Android (Unsafe.allocateInstance).
  */
 final class SyncCodecs {
@@ -29,7 +29,7 @@ final class SyncCodecs {
     static int apply(ClassLoader cl, Object player) {
         int n = 0;
         try {
-            Class<?> factory = cl.loadClass("dhx");
+            Class<?> factory = cl.loadClass("cgc");
             Object s = sync(cl, factory);
             for (Object r : renderers(player)) {
                 for (Class<?> c = r.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
@@ -54,8 +54,8 @@ final class SyncCodecs {
 
     private static synchronized Object sync(ClassLoader cl, Class<?> factory) throws Exception {
         if (sync == null) {
-            Class<?> div = cl.loadClass("div");
-            if (!factory.isAssignableFrom(div)) throw new IllegalStateException("div is not the codec factory");
+            Class<?> div = cl.loadClass("cgv");
+            if (!factory.isAssignableFrom(div)) throw new IllegalStateException("cgv is not the codec factory");
             Class<?> u = Class.forName("sun.misc.Unsafe");
             Field f = u.getDeclaredField("theUnsafe");
             f.setAccessible(true);

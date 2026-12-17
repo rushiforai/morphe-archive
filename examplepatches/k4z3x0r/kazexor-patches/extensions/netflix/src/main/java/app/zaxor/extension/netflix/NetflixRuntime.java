@@ -1031,6 +1031,38 @@ public final class NetflixRuntime {
         return NetflixSettings.isActive(NetflixPatchFeature.HIDE_PAUSE_ADS);
     }
 
+    /** Secondary runtime view-hierarchy guard ensuring V2 pause-ad containers stay hidden if mounted. */
+    public static void suppressPauseAdViewsIfPresent(View root) {
+        if (root == null || !shouldHidePauseAds()) return;
+        scanAndHidePauseAdViews(root, 0);
+    }
+
+    private static void scanAndHidePauseAdViews(View view, int depth) {
+        if (view == null || depth > 12 || view.getVisibility() == View.GONE) return;
+        String cls = view.getClass().getName().toLowerCase(Locale.US);
+        if (cls.contains("pauseads") || cls.contains("pausead")) {
+            view.setVisibility(View.GONE);
+            return;
+        }
+        int id = view.getId();
+        if (id != View.NO_ID && id != 0) {
+            try {
+                String entry = view.getResources().getResourceEntryName(id).toLowerCase(Locale.US);
+                if (entry.contains("pause_ad") || entry.contains("pauseads")) {
+                    view.setVisibility(View.GONE);
+                    return;
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            int count = Math.min(vg.getChildCount(), 40);
+            for (int i = 0; i < count; i++) {
+                scanAndHidePauseAdViews(vg.getChildAt(i), depth + 1);
+            }
+        }
+    }
+
     public static boolean isNavTabVisible(String tabKey, boolean original) {
         if (!original) {
             return false;

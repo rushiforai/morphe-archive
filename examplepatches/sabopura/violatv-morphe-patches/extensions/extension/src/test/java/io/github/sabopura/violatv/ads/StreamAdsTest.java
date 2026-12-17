@@ -11,16 +11,27 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.graphics.Color;
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Resources;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
+import android.util.DisplayMetrics;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.json.JSONObject;
 
@@ -57,11 +68,17 @@ public class StreamAdsTest {
         failed.setAccessible(true);
         Arrays.fill((boolean[]) failed.get(null), false);
         switches(true);
-        for (String name : new String[] {"BREAKS", "COVERED", "ASIDE"}) {
+        for (String name : new String[] {"BREAKS", "COVERED", "VIDEO_COVERED", "ASIDE"}) {
             Field field = StreamAds.class.getDeclaredField(name);
             field.setAccessible(true);
             ((Map<?, ?>) field.get(null)).clear();
         }
+        Field hostIds = StreamAds.class.getDeclaredField("videoHostIds");
+        hostIds.setAccessible(true);
+        hostIds.set(null, null);
+        Field stopId = StreamAds.class.getDeclaredField("stopContainerId");
+        stopId.setAccessible(true);
+        stopId.set(null, 0);
         Field handler = StreamAds.class.getDeclaredField("main");
         handler.setAccessible(true);
         handler.set(null, main);
@@ -191,10 +208,31 @@ public class StreamAdsTest {
     }
 
     @Test
-    public void theAdBarTurnsBlackWhileAnAdPlaysAndGetsItsBackgroundBack() {
-        View root = mock(View.class);
+    public void theAdBarAndItsWidgetsTurnBlackWhileAnAdPlaysAndGetTheirOwnAppearanceBack() {
+        ViewGroup root = mock(ViewGroup.class);
         Drawable own = mock(Drawable.class);
+        Drawable ownForeground = mock(Drawable.class);
+        View countdown = mock(View.class);
+        View learnMore = mock(View.class);
+        View goneChild = mock(View.class);
+        int[] countdownVis = {View.VISIBLE};
+        int[] learnMoreVis = {View.VISIBLE};
+        when(countdown.getAlpha()).thenReturn(1f);
+        when(learnMore.getAlpha()).thenReturn(1f);
+        when(goneChild.getAlpha()).thenReturn(0.8f);
+        when(countdown.getVisibility()).thenAnswer(call -> countdownVis[0]);
+        doAnswer(call -> countdownVis[0] = call.getArgument(0)).when(countdown).setVisibility(org.mockito.ArgumentMatchers.anyInt());
+        when(learnMore.getVisibility()).thenAnswer(call -> learnMoreVis[0]);
+        doAnswer(call -> learnMoreVis[0] = call.getArgument(0)).when(learnMore).setVisibility(org.mockito.ArgumentMatchers.anyInt());
+        when(goneChild.getVisibility()).thenReturn(View.GONE);
         when(root.getBackground()).thenReturn(own);
+        when(root.getForeground()).thenReturn(ownForeground);
+        when(root.isClickable()).thenReturn(true);
+        when(root.getChildCount()).thenReturn(4);
+        when(root.getChildAt(0)).thenReturn(countdown);
+        when(root.getChildAt(1)).thenReturn(learnMore);
+        when(root.getChildAt(2)).thenReturn(goneChild);
+        when(root.getChildAt(3)).thenReturn(null);
         try (MockedStatic<StreamAds> ads = mockStatic(StreamAds.class, CALLS_REAL_METHODS)) {
             ads.when(() -> StreamAds.rootOf("bar")).thenReturn(root);
             ads.when(() -> StreamAds.countdownOf(any())).thenAnswer(call -> {
@@ -202,10 +240,29 @@ public class StreamAdsTest {
                 return "0:15";
             });
             assertFalse(StreamAds.bar("bar", "playing"));
+            assertEquals(View.INVISIBLE, countdownVis[0]);
+            assertEquals(View.INVISIBLE, learnMoreVis[0]);
+            verify(goneChild, org.mockito.Mockito.atLeastOnce()).setAlpha(0f);
+            verify(goneChild, never()).setVisibility(org.mockito.ArgumentMatchers.anyInt());
+            // Twitch's render shows countdown again on the next second, and hides learnMore to GONE itself.
+            countdownVis[0] = View.VISIBLE;
+            learnMoreVis[0] = View.GONE;
             assertFalse(StreamAds.bar("bar", "playing"));
-            verify(root, times(1)).setBackgroundColor(Color.BLACK);
+            assertEquals(View.INVISIBLE, countdownVis[0]);
+            verify(root, times(1)).setBackground(any(GradientDrawable.class));
+            verify(root, times(1)).setForeground(any(ColorDrawable.class));
+            verify(root, times(1)).setClickable(false);
             assertFalse(StreamAds.bar("bar", "hidden"));
             verify(root).setBackground(own);
+            verify(root).setForeground(ownForeground);
+            verify(root).setClickable(true);
+            verify(countdown).setAlpha(1f);
+            verify(goneChild).setAlpha(0.8f);
+            assertEquals("only views still INVISIBLE come back", View.VISIBLE, countdownVis[0]);
+            assertEquals("a child Twitch set GONE stays GONE", View.GONE, learnMoreVis[0]);
+            // A delayed shieldAfterRender arriving after uncover does nothing.
+            StreamAds.shieldAfterRender(root);
+            assertEquals(View.VISIBLE, countdownVis[0]);
             assertFalse(StreamAds.bar("bar", "hidden"));
             verify(root, times(1)).setBackground(own);
             assertFalse(StreamAds.bar("none", "playing"));
@@ -228,7 +285,7 @@ public class StreamAdsTest {
                 ads.when(() -> StreamAds.rootOf("bar")).thenReturn(root);
                 ads.when(() -> StreamAds.countdownOf(any())).thenReturn("0:30");
                 assertFalse(StreamAds.bar("bar", "playing"));
-                verify(root, never()).setBackgroundColor(Color.BLACK);
+                verify(root, never()).setBackground(any());
             }
             // The stream is back; the next break, on another channel, is covered.
             hear("player", cue("CLASS", StreamAds.SOURCE, "X-TV-TWITCH-STREAM-SOURCE", "live"));
@@ -255,11 +312,11 @@ public class StreamAdsTest {
                 ads.when(() -> StreamAds.rootOf("bar")).thenReturn(root);
                 ads.when(() -> StreamAds.countdownOf(any())).thenReturn("0:30");
                 assertFalse(StreamAds.bar("bar", "playing"));
-                verify(root, never()).setBackgroundColor(Color.BLACK);
+                verify(root, never()).setBackground(any());
                 // Another stream loads: the supported break is over, and an ad bar there is covered.
                 assertFalse(StreamAds.loading("player"));
                 assertFalse(StreamAds.bar("bar", "playing"));
-                verify(root).setBackgroundColor(Color.BLACK);
+                verify(root).setBackground(any(GradientDrawable.class));
             }
         }
     }
@@ -286,7 +343,7 @@ public class StreamAdsTest {
             Field field = StreamAds.class.getDeclaredField("ASIDE");
             field.setAccessible(true);
             @SuppressWarnings("unchecked") Map<Object, Long> aside = (Map<Object, Long>) field.get(null);
-            aside.put("player", System.currentTimeMillis() - 1);
+            aside.put("player", StitchedAds.now() - 1);
             assertFalse(StreamAds.aside());
             // The next ad of a long break logs it again and holds the bar.
             hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "30"));
@@ -321,6 +378,272 @@ public class StreamAdsTest {
         assertNull(StreamAds.rnField(slot, "missing"));
         assertNull(StreamAds.rnVideo("native player"));
         assertNull(StreamAds.playerOf("custody"));
+    }
+
+    @Test
+    public void theCoveredAdBarShowsTheProxyTipAndOpensItsSettingInBothLanguages() {
+        java.util.Locale before = java.util.Locale.getDefault();
+        try {
+            DisplayMetrics metrics = new DisplayMetrics();
+            metrics.density = 2f;
+            Resources resources = mock(Resources.class);
+            when(resources.getDisplayMetrics()).thenReturn(metrics);
+            Context appContext = mock(Context.class);
+            when(appContext.getResources()).thenReturn(resources);
+
+            ViewGroup root = mock(ViewGroup.class);
+            Drawable own = mock(Drawable.class);
+            Drawable ownFg = mock(Drawable.class);
+            View twitchCountdown = mock(View.class);
+            int[] twitchVis = {View.VISIBLE};
+            when(twitchCountdown.getVisibility()).thenAnswer(c -> twitchVis[0]);
+            doAnswer(c -> twitchVis[0] = c.getArgument(0)).when(twitchCountdown).setVisibility(org.mockito.ArgumentMatchers.anyInt());
+            List<View> children = new ArrayList<>();
+            children.add(twitchCountdown);
+            when(root.getContext()).thenReturn(appContext);
+            when(root.getBackground()).thenReturn(own);
+            when(root.getForeground()).thenReturn(ownFg);
+            when(root.isClickable()).thenReturn(true);
+            int[] rootHeight = {0};
+            when(root.getHeight()).thenAnswer(c -> rootHeight[0]);
+            when(root.getChildCount()).thenAnswer(c -> children.size());
+            when(root.getChildAt(org.mockito.ArgumentMatchers.anyInt())).thenAnswer(c -> children.get(c.getArgument(0)));
+            doAnswer(c -> children.add(c.getArgument(0))).when(root).addView(any(View.class), any(ViewGroup.LayoutParams.class));
+            doAnswer(c -> children.remove((View) c.getArgument(0))).when(root).removeView(any(View.class));
+
+            try (org.mockito.MockedConstruction<FrameLayout> frames = mockConstruction(FrameLayout.class,
+                         (frame, ctx) -> when(frame.getVisibility()).thenReturn(View.VISIBLE));
+                 org.mockito.MockedConstruction<LinearLayout> cards = mockConstruction(LinearLayout.class);
+                 org.mockito.MockedConstruction<TextView> texts = mockConstruction(TextView.class);
+                 org.mockito.MockedConstruction<Intent> intents = mockConstruction(Intent.class, (intent, ctx) -> {
+                     when(intent.putExtra(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(intent);
+                     when(intent.addFlags(org.mockito.ArgumentMatchers.anyInt())).thenReturn(intent);
+                 });
+                 MockedStatic<StreamAds> ads = mockStatic(StreamAds.class, CALLS_REAL_METHODS)) {
+                ads.when(() -> StreamAds.rootOf("bar")).thenReturn(root);
+                String[] clock = {"0:29"};
+                ads.when(() -> StreamAds.countdownOf(any())).thenAnswer(c -> "playing".equals(c.getArgument(0)) ? clock[0] : null);
+
+                // Japanese, proxy off, room available: notice card added, Twitch widget hidden, notice kept visible, button shown.
+                java.util.Locale.setDefault(java.util.Locale.JAPAN);
+                Switches.set(Features.ADS_PLAYLIST_PROXY, false);
+                assertFalse(StreamAds.bar("bar", "playing"));
+                assertEquals(1, frames.constructed().size());
+                assertEquals(1, cards.constructed().size());
+                assertEquals(3, texts.constructed().size());
+                FrameLayout notice = frames.constructed().get(0);
+                TextView status = texts.constructed().get(0);
+                TextView detail = texts.constructed().get(1);
+                TextView action = texts.constructed().get(2);
+                assertEquals(View.INVISIBLE, twitchVis[0]);
+                verify(notice, never()).setVisibility(View.INVISIBLE);
+                verify(notice).bringToFront();
+                verify(status).setText("広告を消音・非表示中 • 0:29");
+                verify(action).setText("プロキシ設定を開く");
+                verify(action, org.mockito.Mockito.atLeastOnce()).setVisibility(View.VISIBLE);
+
+                // Tapping the action button opens ViolaTV's Ads settings scrolled to ADS_PLAYLIST_PROXY (with NEW_TASK for non-Activity Context).
+                org.mockito.ArgumentCaptor<View.OnClickListener> tap = org.mockito.ArgumentCaptor.forClass(View.OnClickListener.class);
+                verify(action).setOnClickListener(tap.capture());
+                tap.getValue().onClick(action);
+                verify(appContext).startActivity(any(Intent.class));
+                verify(intents.constructed().get(0)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+                // Calling openFeature from an Activity needs no NEW_TASK flag; non-switch features open GROUP_CORE.
+                Activity activity = mock(Activity.class);
+                io.github.sabopura.violatv.ui.SettingsActivity.openFeature(activity, Features.INSTALL_SEPARATE_APP);
+                verify(activity).startActivity(any(Intent.class));
+                verify(intents.constructed().get(1), never()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+                // English, empty countdown, proxy turned ON: button hides, detail switches to automatic return message.
+                java.util.Locale.setDefault(java.util.Locale.US);
+                Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+                clock[0] = "   ";
+                assertFalse(StreamAds.bar("bar", "playing"));
+                verify(status).setText("Ad muted and hidden");
+                verify(detail).setText("The stream returns automatically when the ad ends.");
+                verify(action, org.mockito.Mockito.atLeastOnce()).setVisibility(View.GONE);
+
+                // Japanese, proxy ON: Japanese automatic return message; if proxy fails self-repair, button reappears; compact height hides detail & button.
+                java.util.Locale.setDefault(java.util.Locale.JAPAN);
+                rootHeight[0] = 400;
+                assertFalse(StreamAds.bar("bar", "playing"));
+                verify(detail).setText("広告が終わると自動で配信に戻ります。");
+                Guard.failed(Features.ADS_PLAYLIST_PROXY, new IllegalStateException("proxy failed"));
+                assertFalse(StreamAds.bar("bar", "playing"));
+                rootHeight[0] = 200; // < 148dp * 2 = 296px
+                java.util.Locale.setDefault(java.util.Locale.US);
+                assertFalse(StreamAds.bar("bar", "playing"));
+                verify(detail, org.mockito.Mockito.atLeastOnce()).setVisibility(View.GONE);
+
+                // Ad ends (countdownOf returns null), and also check feature off: notice removed and root restored.
+                assertFalse(StreamAds.bar("bar", "done"));
+                assertFalse(children.contains(notice));
+                verify(root).setBackground(own);
+                verify(root).setForeground(ownFg);
+                assertEquals(View.VISIBLE, twitchVis[0]);
+                switches(false);
+                assertFalse(StreamAds.bar("bar", "playing"));
+            } catch (ReflectiveOperationException unexpected) {
+                throw new AssertionError(unexpected);
+            }
+        } finally {
+            java.util.Locale.setDefault(before);
+            Switches.reset();
+        }
+    }
+
+    @Test
+    public void theSiblingVideoContainerStaysShieldedWhenMinimizedToMiniPlayerAndRestoresOnBreakEnd() throws Exception {
+        java.util.Locale before = java.util.Locale.getDefault();
+        try {
+            DisplayMetrics metrics = new DisplayMetrics();
+            metrics.density = 2f;
+            metrics.scaledDensity = 2f;
+            Resources resources = mock(Resources.class);
+            when(resources.getDisplayMetrics()).thenReturn(metrics);
+            when(resources.getIdentifier("playback_view_container", "id", "tv.twitch.android.app")).thenReturn(0x7f0b0e9d);
+            when(resources.getIdentifier("player_pane", "id", "tv.twitch.android.app")).thenReturn(0x7f0b0eac);
+            when(resources.getIdentifier("video_presenter_container", "id", "tv.twitch.android.app")).thenReturn(0x7f0b1632);
+            Context context = mock(Context.class);
+            when(context.getResources()).thenReturn(resources);
+            when(context.getPackageName()).thenReturn("tv.twitch.android.app");
+
+            ViewGroup theatre = mock(ViewGroup.class);
+            when(theatre.getId()).thenReturn(0x7f0b1632);
+            ViewGroup delegate = mock(ViewGroup.class);
+            when(delegate.getParent()).thenReturn(theatre);
+            ViewGroup adContainer = mock(ViewGroup.class);
+            when(adContainer.getParent()).thenReturn(delegate);
+            View video = mock(View.class);
+            Drawable origVideoFg = mock(Drawable.class);
+            Drawable[] videoFg = {origVideoFg};
+            when(video.getForeground()).thenAnswer(c -> videoFg[0]);
+            doAnswer(c -> videoFg[0] = c.getArgument(0)).when(video).setForeground(any());
+            when(delegate.findViewById(0x7f0b0e9d)).thenReturn(video);
+
+            View root = mock(View.class);
+            when(root.getContext()).thenReturn(context);
+            when(root.getParent()).thenReturn(adContainer);
+
+            try (MockedStatic<StreamAds> ads = mockStatic(StreamAds.class, CALLS_REAL_METHODS)) {
+                ads.when(() -> StreamAds.rootOf("bar")).thenReturn(root);
+                String[] clock = {"0:29"};
+                ads.when(() -> StreamAds.countdownOf(any())).thenAnswer(c -> "playing".equals(c.getArgument(0)) ? clock[0] : null);
+
+                // Japanese tick 1 & tick 2 (simulating Twitch setting root GONE in Mini-Player while bar keeps ticking):
+                java.util.Locale.setDefault(java.util.Locale.JAPAN);
+                assertFalse(StreamAds.bar("bar", "playing"));
+                org.mockito.ArgumentCaptor<Drawable> fgCap = org.mockito.ArgumentCaptor.forClass(Drawable.class);
+                verify(video, times(1)).setForeground(fgCap.capture());
+                StreamAds.VideoShield shield = (StreamAds.VideoShield) fgCap.getValue();
+                assertEquals("広告を消音・非表示中 • 0:29", shield.label);
+                assertEquals(android.graphics.PixelFormat.OPAQUE, shield.getOpacity());
+                shield.setAlpha(255);
+                shield.setColorFilter(null);
+
+                // Draw at Mini-Player dimensions (via non-zero-origin bounds and via canvas size) and at tiny PiP dimensions.
+                android.graphics.Canvas canvas = mock(android.graphics.Canvas.class);
+                when(canvas.getWidth()).thenReturn(480);
+                when(canvas.getHeight()).thenReturn(270);
+                shield.draw(canvas);
+                shield.setBounds(10, 20, 490, 290);
+                shield.draw(canvas);
+                verify(canvas, org.mockito.Mockito.atLeast(2)).drawRoundRect(
+                        org.mockito.ArgumentMatchers.eq(172f), org.mockito.ArgumentMatchers.eq(210f),
+                        org.mockito.ArgumentMatchers.eq(308f), org.mockito.ArgumentMatchers.eq(254f),
+                        org.mockito.ArgumentMatchers.eq(22f), org.mockito.ArgumentMatchers.eq(22f), any());
+                shield.setBounds(0, 0, 0, 0);
+                when(canvas.getWidth()).thenReturn(100);
+                shield.draw(canvas);
+                when(canvas.getWidth()).thenReturn(480);
+                when(canvas.getHeight()).thenReturn(60);
+                shield.draw(canvas);
+
+                // Next tick in English with empty countdown keeps original saved foreground rather than overwriting with shield.
+                java.util.Locale.setDefault(java.util.Locale.US);
+                clock[0] = "";
+                assertFalse(StreamAds.bar("bar", "playing"));
+                verify(video, times(1)).setForeground(any());
+                assertEquals("Ad muted", shield.label);
+
+                // Ad ends while root's parent was detached (orphan cleanup via bar match) -> restores origVideoFg!
+                when(root.getParent()).thenReturn(null);
+                assertFalse(StreamAds.bar("bar", "hidden"));
+                verify(video).setForeground(origVideoFg);
+
+                // Re-attach and verify direct uncover + cue break end cleanup + stopContainer boundary + zero-density fallback.
+                when(root.getParent()).thenReturn(adContainer);
+                clock[0] = "0:15";
+                assertFalse(StreamAds.bar("bar", "playing"));
+                assertFalse(StreamAds.bar("bar", "hidden"));
+                verify(video, times(2)).setForeground(origVideoFg);
+
+                // Cue break end (e.g. channel reload while minimized) also clears any remaining video shields.
+                assertFalse(StreamAds.bar("bar", "playing"));
+                ads.when(() -> StreamAds.mediaOf("player")).thenReturn("media");
+                ads.when(() -> StreamAds.isMuted("media")).thenReturn(false);
+                assertFalse(StreamAds.cue("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "15")));
+                assertFalse(StreamAds.loading("player"));
+                verify(video, times(3)).setForeground(origVideoFg);
+
+                // Stop boundary at video_presenter_container, self-match & ancestor-match (e.g. player_pane wrapping root) rejected!
+                when(delegate.findViewById(0x7f0b0e9d)).thenReturn(null);
+                when(delegate.findViewById(0x7f0b0eac)).thenReturn(adContainer); // ancestor of root must NEVER be covered!
+                assertNull("an ancestor wrapping the ad overlay is never returned as the video surface", StreamAds.videoOf(root));
+                when(delegate.findViewById(0x7f0b0eac)).thenReturn(root); // self-match ignored
+                assertNull(StreamAds.videoOf(root));
+                // WeakReference cleared on orphan VideoCover is also cleaned up on next uncoverVideo.
+                Field vcField = StreamAds.class.getDeclaredField("VIDEO_COVERED");
+                vcField.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                Map<View, StreamAds.VideoCover> vcMap = (Map<View, StreamAds.VideoCover>) vcField.get(null);
+                View orphanVideo = mock(View.class);
+                StreamAds.VideoCover orphanCover = new StreamAds.VideoCover(origVideoFg, shield, root);
+                orphanCover.bar.clear();
+                vcMap.put(orphanVideo, orphanCover);
+                StreamAds.uncoverVideo(root);
+                verify(orphanVideo).setForeground(origVideoFg);
+                assertTrue(vcMap.isEmpty());
+                Context bareCtx = mock(Context.class);
+                View bareView = mock(View.class);
+                when(bareView.getContext()).thenReturn(bareCtx);
+                assertNull(StreamAds.videoOf(bareView));
+
+                // Zero-density metrics fallback in VideoShield + player_pane fallback lookup.
+                DisplayMetrics zeroDm = new DisplayMetrics();
+                Resources paneRes = mock(Resources.class);
+                when(paneRes.getDisplayMetrics()).thenReturn(zeroDm);
+                when(paneRes.getIdentifier("playback_view_container", "id", "pkg")).thenReturn(0);
+                when(paneRes.getIdentifier("player_pane", "id", "pkg")).thenReturn(0x7f0b0eac);
+                Context paneCtx = mock(Context.class);
+                when(paneCtx.getResources()).thenReturn(paneRes);
+                when(paneCtx.getPackageName()).thenReturn("pkg");
+                StreamAds.VideoShield fallbackShield = new StreamAds.VideoShield(paneCtx);
+                assertEquals(android.graphics.PixelFormat.OPAQUE, fallbackShield.getOpacity());
+                fallbackShield.update("0:15");
+                android.graphics.Canvas fallbackCanvas = mock(android.graphics.Canvas.class);
+                when(fallbackCanvas.getWidth()).thenReturn(240);
+                when(fallbackCanvas.getHeight()).thenReturn(135);
+                fallbackShield.draw(fallbackCanvas);
+                verify(fallbackCanvas, times(2)).drawRoundRect(
+                        org.mockito.ArgumentMatchers.eq(86f), org.mockito.ArgumentMatchers.eq(105f),
+                        org.mockito.ArgumentMatchers.eq(154f), org.mockito.ArgumentMatchers.eq(127f),
+                        org.mockito.ArgumentMatchers.eq(11f), org.mockito.ArgumentMatchers.eq(11f), any());
+                Field hostIds = StreamAds.class.getDeclaredField("videoHostIds");
+                hostIds.setAccessible(true);
+                hostIds.set(null, null);
+                View pane = mock(View.class);
+                ViewGroup paneParent = mock(ViewGroup.class);
+                when(paneParent.findViewById(0x7f0b0eac)).thenReturn(pane);
+                View barInPane = mock(View.class);
+                when(barInPane.getContext()).thenReturn(paneCtx);
+                when(barInPane.getParent()).thenReturn(paneParent);
+                assertEquals(pane, StreamAds.videoOf(barInPane));
+            }
+        } finally {
+            java.util.Locale.setDefault(before);
+        }
     }
 
     @Test

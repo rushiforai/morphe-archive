@@ -24,7 +24,19 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS = "Lapp/bin0culars/extension/reddit/SameSubredditMediaPatch;"
 
-private fun relabelSmali(hasPodcast: Boolean): String {
+private fun inferredPdpGetterSmali(hasInferredPdp: Boolean): String? =
+    if (hasInferredPdp) {
+        """
+        invoke-virtual/range { p2 .. p2 }, Lcom/reddit/domain/model/media/MediaContext;->getInferredPdpListingType()Lcom/reddit/listing/common/ListingType;
+        move-result-object v11
+        """.trimIndent()
+    } else {
+        null
+    }
+
+private fun relabelSmali(constructorParams: List<String>): String {
+    val hasPodcast = constructorParams.size >= 9
+    val hasInferredPdp = constructorParams.size == 10
     val podcastGetter =
         if (hasPodcast) {
             """
@@ -37,13 +49,8 @@ private fun relabelSmali(hasPodcast: Boolean): String {
 
     val crossPostReg = if (hasPodcast) "v9" else "v8"
     val markReadReg = if (hasPodcast) "v10" else "v9"
-    val lastReg = if (hasPodcast) "v10" else "v9"
-    val descriptor =
-        if (hasPodcast) {
-            "(Ljava/util/List;Lcom/reddit/listing/common/ListingType;Ljava/lang/String;Ljava/util/List;ZZZLjava/lang/String;Z)V"
-        } else {
-            "(Ljava/util/List;Lcom/reddit/listing/common/ListingType;Ljava/lang/String;Ljava/util/List;ZZLjava/lang/String;Z)V"
-        }
+    val lastReg = if (hasInferredPdp) "v11" else markReadReg
+    val descriptor = "(${constructorParams.joinToString("")})V"
 
     val parts =
         listOfNotNull(
@@ -69,6 +76,9 @@ private fun relabelSmali(hasPodcast: Boolean): String {
             move-result-object $crossPostReg
             invoke-virtual/range { p2 .. p2 }, Lcom/reddit/domain/model/media/MediaContext;->getMarkArticleAsRead()Z
             move-result $markReadReg
+            """.trimIndent(),
+            inferredPdpGetterSmali(hasInferredPdp),
+            """
             new-instance v1, Lcom/reddit/domain/model/media/MediaContext;
             invoke-direct/range { v1 .. $lastReg }, Lcom/reddit/domain/model/media/MediaContext;-><init>$descriptor
             move-object/16 p2, v1
@@ -133,21 +143,19 @@ val sameSubredditMediaPatch =
                 "Z",
             )
 
-            val has9ArgConstructor = mediaContextClass.methods.any { method ->
-                method.name == "<init>" &&
-                    method.returnType == "V" &&
-                    method.parameterTypes.map { it.toString() } == expectedConstructorParams9
-            }
-            val has8ArgConstructor = !has9ArgConstructor && mediaContextClass.methods.any { method ->
-                method.name == "<init>" &&
-                    method.returnType == "V" &&
-                    method.parameterTypes.map { it.toString() } == expectedConstructorParams8
-            }
-            if (!has9ArgConstructor && !has8ArgConstructor) {
-                throw PatchException("MediaContext has no supported constructor")
-            }
+            val expectedConstructorParams10 = expectedConstructorParams9 + "Lcom/reddit/listing/common/ListingType;"
 
-            val hasPodcast = has9ArgConstructor
+            val matchedConstructorParams = listOf(
+                expectedConstructorParams10,
+                expectedConstructorParams9,
+                expectedConstructorParams8,
+            ).firstOrNull { expected ->
+                mediaContextClass.methods.any { method ->
+                    method.name == "<init>" &&
+                        method.returnType == "V" &&
+                        method.parameterTypes.map { it.toString() } == expected
+                }
+            } ?: throw PatchException("MediaContext has no supported constructor")
 
             val requiredMethods = listOf(
                 "getLinkKindWithId",
@@ -156,7 +164,9 @@ val sameSubredditMediaPatch =
                 "isArticleLink",
                 "getCrossPostSeedId",
                 "getMarkArticleAsRead",
-            ) + if (hasPodcast) listOf("isPodcastFeedEntry") else emptyList()
+            ) +
+                (if (matchedConstructorParams.size >= 9) listOf("isPodcastFeedEntry") else emptyList()) +
+                (if (matchedConstructorParams.size == 10) listOf("getInferredPdpListingType") else emptyList())
 
             for (methodName in requiredMethods) {
                 if (mediaContextClass.methods.none { it.name == methodName }) {
@@ -169,7 +179,7 @@ val sameSubredditMediaPatch =
                 RecommendedVideosRequestFingerprint,
             )
 
-            val relabelSmali = relabelSmali(hasPodcast)
+            val relabelSmali = relabelSmali(matchedConstructorParams)
 
             for (fingerprint in targetFingerprints) {
                 val method = fingerprint.method

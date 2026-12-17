@@ -43,24 +43,24 @@ public final class InsightsNavigation {
         if(!TAB.equals(v.getClass().getName()))return false;
         Object model=field(v,"c");
         if(model==null)return false;
-        for(String method:new String[]{"v2","y2"}){
+        for(String method:new String[]{"u2","y2"}){
             Object state=model.getClass().getMethod(method).invoke(model);
             if(state==null)continue;
             Object text=state.getClass().getMethod("getTitle").invoke(state);
-            if(text!=null&&TITLES[i].equalsIgnoreCase(String.valueOf(text.getClass().getMethod("c3").invoke(text)).trim()))return true;
+            if(text!=null&&TITLES[i].equalsIgnoreCase(String.valueOf(text.getClass().getMethod("d3").invoke(text)).trim()))return true;
         }
         return false;
     }
     public static void bind(ViewGroup bar,Activity activity){
         if(!RuntimePreferences.showDashboard()||bar==null||!BAR.equals(bar.getClass().getName()))return;
         try{
-            int count=bar.getChildCount();
-            if(!(bar instanceof LinearLayout)||bar.findViewWithTag(TAG)!=null||count==0)return;
-            for(int i=0;i<count;i++)if(!TAB.equals(bar.getChildAt(i).getClass().getName()))return;
+            if(!(bar instanceof LinearLayout)||bar.findViewWithTag(TAG)!=null||bar.getChildCount()!=4)return;
+            // Match the exact four native tabs instead of shifting unknown configs.
+            for(int i=0;i<4;i++)if(!expected(bar.getChildAt(i),i))return;
             Context c=bar.getContext();
-            LocalTab tab=new LocalTab(c,bar,bar.getChildAt(count-1));
+            LocalTab tab=new LocalTab(c,bar);
             tab.setTag(TAG);tab.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));
-            View original=tab.reference;
+            View original=bar.getChildAt(3);
             ViewGroup.LayoutParams p=original.getLayoutParams();
             if(p instanceof LinearLayout.LayoutParams){
                 LinearLayout.LayoutParams copy=new LinearLayout.LayoutParams((LinearLayout.LayoutParams)p);
@@ -69,8 +69,38 @@ public final class InsightsNavigation {
             tab.setPadding(original.getPaddingLeft(),original.getPaddingTop(),original.getPaddingRight(),original.getPaddingBottom());
             tab.setOnClickListener(v->open(bar));
             bar.addView(tab);host=new WeakReference<>(bar);boundActivity=new WeakReference<>(activity);
-
-        }catch(RuntimeException|LinkageError ignored){}
+            collapse(bar);
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
+    }
+    public static void collapse(ViewGroup bar){
+        if(bar==null||!RuntimePreferences.showDashboard())return;
+        try{
+            View local=bar.findViewWithTag(TAG);if(local==null)return;
+            float progress=((Number)field(bar,"W0")).floatValue();
+            if(active!=null&&active.bar==bar&&progress>=.99f)close();
+            float alpha=Math.max(0f,Math.min(1f,1f-progress));
+            local.setAlpha(alpha);local.setClickable(progress<.99f);
+            local.setImportantForAccessibility(progress<.99f?View.IMPORTANT_FOR_ACCESSIBILITY_YES:View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
+    }
+    /** Handle only the fifth tab before stock dispatchTouchEvent's shape gate.
+     * Other gestures continue through the unmodified native dispatcher. */
+    public static boolean dispatchLocal(ViewGroup bar,MotionEvent e){
+        if(!RuntimePreferences.showDashboard()||bar==null||e==null)return false;
+        View local=bar.findViewWithTag(TAG);if(!(local instanceof LocalTab))return false;
+        LocalTab t=(LocalTab)local;
+        int action=e.getActionMasked();
+        boolean inside=e.getX()>=t.getX()&&e.getX()<t.getX()+t.getWidth()&&e.getY()>=t.getY()&&e.getY()<t.getY()+t.getHeight();
+        if(action==MotionEvent.ACTION_DOWN){
+            t.localGesture=inside&&t.isShown()&&t.isEnabled()&&t.getAlpha()>.01f;
+            return t.localGesture;
+        }
+        if(!t.localGesture)return false;
+        if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+            t.localGesture=false;
+            if(action==MotionEvent.ACTION_UP&&inside){lastOpen="Tap received";t.performClick();}
+        }
+        return true;
     }
     private static Activity owner(Context c){
         for(int i=0;i<12&&c!=null;i++){
@@ -95,7 +125,7 @@ public final class InsightsNavigation {
         FrameLayout parent=null;
         if(content instanceof FrameLayout&&descendant(bar,(FrameLayout)content))parent=(FrameLayout)content;
         else if(decor instanceof FrameLayout&&descendant(bar,(FrameLayout)decor))parent=(FrameLayout)decor;
-        if(parent==null||!bar.isShown()||bar.getChildCount()<2){failOpen(activity,"Host layout unavailable");return;}
+        if(parent==null||!bar.isShown()||bar.getChildCount()<5){failOpen(activity,"Host layout unavailable");return;}
         Session session=new Session(activity,parent,bar);
         active=session;
         try{
@@ -155,6 +185,23 @@ public final class InsightsNavigation {
         }
     }
 
+    /** Supply draw bounds for the floating bar without mutating its native animation. */
+    public static android.graphics.RectF floatingIndicatorBounds(View bar, android.graphics.RectF bounds) {
+        Session session = active != null ? active : exiting;
+        if (session == null || session.bar != bar || session.indicatorProgress <= 0f ||
+                session.local.getParent() != bar || session.local.getWidth() <= 0 || bounds.isEmpty()) {
+            return bounds;
+        }
+
+        float center = session.local.getX() + session.local.getWidth() / 2f;
+        float offset = (center - bounds.centerX()) * session.indicatorProgress;
+        android.graphics.RectF shifted = session.floatingBounds;
+        shifted.set(bounds);
+        shifted.offset(offset, 0f);
+        session.indicatorDrawn = true;
+        return shifted;
+    }
+
     private static View findIndicator(ViewGroup bar) {
         if (!(bar.getParent() instanceof ViewGroup)) return null;
         ViewGroup parent = (ViewGroup) bar.getParent();
@@ -165,20 +212,15 @@ public final class InsightsNavigation {
     }
     static boolean returnTo(Activity activity,int index){
         ViewGroup bar=host.get();
-        if(bar==null||boundActivity.get()!=activity||!bar.isAttachedToWindow()||index<0||index>=TITLES.length)return false;
-        for(int i=0;i<bar.getChildCount();i++){
-            View view=bar.getChildAt(i);
-            try{if(!expected(view,index))continue;}
-            catch(ReflectiveOperationException|RuntimeException|LinkageError e){continue;}
-            if(!view.isAttachedToWindow()||!view.isEnabled())return false;
-            animateClose();
-            return view.performClick();
-        }
-        return false;
+        if(bar==null||boundActivity.get()!=activity||!bar.isAttachedToWindow()||index<0||index>=4||bar.getChildCount()<4)return false;
+        View v=bar.getChildAt(index);
+        try{if(!expected(v,index))return false;}catch(ReflectiveOperationException|RuntimeException|LinkageError e){return false;}
+        animateClose();
+        return v.isAttachedToWindow()&&v.isEnabled()&&v.performClick();
     }
     private static final class Session implements ViewTreeObserver.OnPreDrawListener,Application.ActivityLifecycleCallbacks{
         final Activity activity;final FrameLayout content,mount;final ViewGroup bar;
-        final View[] original;
+        final View[] original=new View[4];
         final Map<View,Object> visualStates=new IdentityHashMap<>();
         final Map<View,Integer> accessibility=new IdentityHashMap<>();
         SpendingDashboardActivity dashboard;View local;Object backCallback;
@@ -189,6 +231,7 @@ public final class InsightsNavigation {
         float indicatorProgress=0f;
         android.animation.ValueAnimator transition;
         View indicatorView;
+        final android.graphics.RectF floatingBounds = new android.graphics.RectF();
         final android.graphics.RectF indicatorBounds=new android.graphics.RectF();
         final int[] indicatorPosition=new int[2],localPosition=new int[2];
         boolean indicatorDrawn;
@@ -199,13 +242,12 @@ public final class InsightsNavigation {
         String nativeSelectedFamily;
         Session(Activity activity,FrameLayout content,ViewGroup bar){
             this.activity=activity;this.content=content;this.bar=bar;mount=new FrameLayout(activity);
-            original=new View[bar.getChildCount()-1];
             mount.setClickable(true);mount.setFocusable(true);
         }
         boolean attach()throws ReflectiveOperationException{
             lastOpen="Check native tabs";
             local=bar.findViewWithTag(TAG);if(!(local instanceof LocalTab))return false;
-            for(int i=0;i<original.length;i++){original[i]=bar.getChildAt(i);if(!TAB.equals(original[i].getClass().getName()))return false;}
+            for(int i=0;i<4;i++){original[i]=bar.getChildAt(i);if(!TAB.equals(original[i].getClass().getName()))return false;}
             indicatorView=findIndicator(bar);
             lastOpen="Check dashboard bounds";
             FrameLayout.LayoutParams lp=geometry();if(lp==null)return false;
@@ -221,9 +263,9 @@ public final class InsightsNavigation {
                 Object model=field(v,"c");
                 if(model!=null&&(v.isSelected()||Boolean.TRUE.equals(model.getClass().getMethod("m").invoke(model)))){
                     selectedStock=v;
-                    Object title=field(field(v,"b"),"f");
+                    Object title=field(field(v,"b"),"b");
                     if(title instanceof View){nativeSelectedText=titleColor((View)title);nativeSelectedWeight=titleWeight((View)title);nativeSelectedFamily=titleFamily((View)title);}
-                    Object previous=model.getClass().getMethod("v2").invoke(model),normal=model.getClass().getMethod("y2").invoke(model);
+                    Object previous=field(v,"f"),normal=model.getClass().getMethod("y2").invoke(model);
                     if(previous!=null&&normal!=null){visualStates.put(v,previous);visual(v,normal);}
                 }
             }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
@@ -282,7 +324,7 @@ public final class InsightsNavigation {
             try{
                 if(!RuntimePreferences.showDashboard()||bar.findViewWithTag(TAG)!=local||activity.isFinishing()||activity.isDestroyed()){abort();return true;}
                 FrameLayout.LayoutParams next=geometry();if(next==null){abort();return true;}
-                for(int i=0;i<original.length;i++)if(bar.getChildAt(i)!=original[i]){abort();return true;}
+                for(int i=0;i<4;i++)if(bar.getChildAt(i)!=original[i]){abort();return true;}
                 FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)mount.getLayoutParams();
                 if(mount.getPaddingTop()!=statusTop)mount.setPadding(0,statusTop,0,0);
                 if(lp.topMargin!=next.topMargin||lp.bottomMargin!=next.bottomMargin){mount.setLayoutParams(next);return false;}
@@ -356,8 +398,8 @@ public final class InsightsNavigation {
     /** Align to the measured native label and artwork, not fixed dp guesses.
      * Original DEX binding b.b is the title, b.d is the image view. */
     static final class LocalTab extends FrameLayout implements ViewTreeObserver.OnPreDrawListener{
+        boolean localGesture;
         final ViewGroup bar;
-        final View reference;
         final TextView label;
         InsightsTabGlyph icon;
         int iconW,iconH,iconY,labelH,labelY,inkColor,activeText;
@@ -369,8 +411,8 @@ public final class InsightsNavigation {
         boolean fontPadding=true,initialized,wasSelected;
         int lastWeight;
         String lastFamily;
-        LocalTab(Context c,ViewGroup bar,View reference){
-            super(c);this.bar=bar;this.reference=reference;
+        LocalTab(Context c,ViewGroup bar){
+            super(c);this.bar=bar;
             int color=SettingsStyle.secondary(c);
             icon=new InsightsTabGlyph(c,color,false);
             label=SettingsStyle.text(c,"Insights",12,color,false);
@@ -388,8 +430,8 @@ public final class InsightsNavigation {
             int fallback=activeVisual?(activeText!=0?activeText:SettingsStyle.ink(getContext())):SettingsStyle.secondary(getContext());
             if(!initialized||wasSelected!=activeVisual){icon.setStyle(SettingsStyle.secondary(getContext()),activeVisual);label.setTextColor(fallback);label.setTypeface(SettingsStyle.font(getContext(),activeVisual));}
             try{
-                View ref=reference;if(ref.getParent()!=bar)return;
-                Object binding=field(ref,"b");Object title=field(binding,"f"),art=field(binding,"d");
+                View ref=bar.getChildAt(3);if(ref==null||ref==this)return;
+                Object binding=field(ref,"b");Object title=field(binding,"b"),art=field(binding,"d");
                 if(!(title instanceof View)||!(art instanceof View))return;
                 // BlinkitTextView extends View, NOT Android TextView.
                 View nativeTitle=(View)title,nativeIcon=(View)art;
@@ -417,7 +459,7 @@ public final class InsightsNavigation {
         @Override protected void onMeasure(int width,int height){
             super.onMeasure(width,height);
             int h=getMeasuredHeight(),w=getMeasuredWidth();
-            int refHeight=reference.getMeasuredHeight();
+            int refHeight=bar.getChildAt(3)==null?0:bar.getChildAt(3).getMeasuredHeight();
             if(refHeight>0&&MeasureSpec.getMode(height)!=MeasureSpec.EXACTLY)h=resolveSize(refHeight,height);
             if(h<=0)h=resolveSize(SettingsStyle.dp(getContext(),48),height);
             setMeasuredDimension(w,h);

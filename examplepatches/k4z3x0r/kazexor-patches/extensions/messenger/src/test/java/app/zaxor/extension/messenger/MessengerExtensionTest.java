@@ -326,7 +326,8 @@ public class MessengerExtensionTest {
         int[] dims = MessengerCallVideoRecorder.computeAlignedDimensions(1280, 2772);
         assertEquals(0, dims[0] % 16);
         assertEquals(0, dims[1] % 16);
-        assertTrue(Math.max(dims[0], dims[1]) <= 720);
+        assertTrue(Math.max(dims[0], dims[1]) <= 1280);
+        assertTrue(Math.max(dims[0], dims[1]) >= 1024);
         assertEquals(android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME,
                 MessengerCallVideoRecorder.sanitizeMuxerFlags(android.media.MediaExtractor.SAMPLE_FLAG_SYNC | 4));
         assertEquals(0, MessengerCallVideoRecorder.sanitizeMuxerFlags(4));
@@ -571,6 +572,35 @@ public class MessengerExtensionTest {
         String crafted = "{\"schema\":\"zaxor-messenger-settings\",\"version\":1,\"settings\":{"
                 + "\"msg_local_read_map\":\"evil\",\"msg_local_read_held\":\"evil\",\"msg_language\":\"en\"}}";
         assertEquals(1, MessengerSettings.importJson(crafted));
+    }
+
+    @Test
+    public void vivoLauncherBadgeHonorsTogglePauseAndUnappliedPatch() {
+        assertEquals(30, MessengerAppearanceNavHelpers.filterVivoLauncherBadge(30));
+        MessengerSettings.markApplied(MessengerPatchFeature.HIDE_TAB_BADGES.id);
+        assertEquals(30, MessengerAppearanceNavHelpers.filterVivoLauncherBadge(30));
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.HIDE_TAB_BADGES, true);
+        assertEquals(0, MessengerAppearanceNavHelpers.filterVivoLauncherBadge(30));
+        assertEquals(0, MessengerAppearanceNavHelpers.filterVivoLauncherBadge(0));
+        MessengerSettings.setPaused(true);
+        assertEquals(30, MessengerAppearanceNavHelpers.filterVivoLauncherBadge(30));
+        MessengerSettings.setPaused(false);
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.HIDE_TAB_BADGES, false);
+        assertEquals(7, MessengerAppearanceNavHelpers.filterVivoLauncherBadge(7));
+    }
+
+    @Test
+    public void hidingBadgesDoesNotMarkUnreadConversationsAsRead() {
+        MessengerSettings.markApplied(MessengerPatchFeature.HIDE_TAB_BADGES.id);
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.HIDE_TAB_BADGES, true);
+        assertTrue(MessengerAppearanceNavHelpers.shouldHideTabBadge("inbox"));
+        assertEquals(30, MessengerPrivacySafetyHelpers.onUnreadBadgeUpdate(
+                null, "test", "inbox", 0, 30, 0, 0, 0));
+
+        MessengerSettings.markApplied(MessengerPatchFeature.LOCAL_READ_STATE.id);
+        MessengerPrivacySafetyHelpers.markThreadLocallyRead("GROUP:1", System.currentTimeMillis());
+        assertEquals(29, MessengerPrivacySafetyHelpers.adjustUnreadBadgeCount(30));
+        assertEquals(0, MessengerPrivacySafetyHelpers.adjustUnreadBadgeCount(1));
     }
 
     @Test
@@ -1117,5 +1147,23 @@ public class MessengerExtensionTest {
                     combined <= 0.8001d && perWin > 0.0f && perWin < 0.8f);
         }
         assertFalse(MessengerVoiceAndStoryHelpers.isTransparentEmptyChatHeadProxy(null));
+    }
+
+    @Test public void badgeZeroSurvivesPendingRecountAndThreadCacheIsBounded() throws Exception {
+        MessengerSettings.markApplied(MessengerPatchFeature.MARK_CHATS_READ_LOCALLY.id);
+        MessengerSettings.markApplied(MessengerPatchFeature.LOCAL_READ_STATE.id);
+        FakeBadgeCalculator calc = new FakeBadgeCalculator();
+        calc.updateBadge("init", "test", 0, 1, 1, 0, 0);
+        for (int n = 0; n < 900; n++) {
+            MessengerPrivacySafetyHelpers.evaluateLocalReadComparison("GROUP:" + n, new Object(), 200L, -1);
+        }
+        calc.updateBadge("read", "test", 0, 0, 0, 0, 0);
+        MessengerPrivacySafetyHelpers.runBadgeRecountNow();
+        assertEquals(0, calc.lastAdjustedTotal);
+        for (String field : new String[]{"LAST_STOCK_UNREAD", "LAST_OBSERVED_NEWEST_MS", "ASKED_LATELY"}) {
+            java.lang.reflect.Field f = MessengerPrivacySafetyHelpers.class.getDeclaredField(field);
+            f.setAccessible(true);
+            assertTrue(field, ((java.util.Map<?, ?>) f.get(null)).size() <= 512);
+        }
     }
 }

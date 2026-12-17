@@ -81,6 +81,16 @@ public static class DownloadsSnapshotAssertions
         return that;
     }
 
+    /// <summary>The folder holds no file of <paramref name="image"/>: none by its file name.</summary>
+    public static AssertingThat<DownloadsSnapshot> HoldsNoImageOf(this AssertingThat<DownloadsSnapshot> that, RedditImageSnapshot image)
+    {
+        var files = that.InstanceToAssert.Files;
+        Assert.True(
+            files.All(file => file.Name != image.FileName),
+            $"Downloads/BaconReader holds {Listed(files)}, but not \"{image.FileName}\" was expected.");
+        return that;
+    }
+
     private static string Listed(IReadOnlyCollection<SavedFile> files) =>
         files.Count == 0 ? "nothing" : string.Join(", ", files.Select(file => $"\"{file.Name}\" ({file.Size} bytes)"));
 }

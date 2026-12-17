@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="disable_popups">Disable popups</string>
+    <string name="disable_popups_description">Disables campaign popups, popups triggered by push messages, and the rating prompt.</string>
+    <string name="hide_home_promotions">Hide home promotions</string>
+    <string name="hide_home_promotions_description">Hides the offer banner, stories, shop products, the cards next to the bill, the floating campaign badge and all promotional sections below the bill on the home screen.</string>
+    <string name="hide_category_tiles">Hide category tiles</string>
+    <string name="hide_category_tiles_description">Hides the grid with Vodafone Pay, Happy, Premium and other categories on the home screen.</string>
+    <string name="hide_account_promotions">Hide account menu promotions</string>
+    <string name="hide_account_promotions_description">Hides the Yanımda Premium and Puanlar Yanımda tiles from the account menu.</string>
+    <string name="hide_tariff_banner">Hide tariff page banners</string>
+    <string name="hide_tariff_banner_description">Hides the tariff and Happy promotions on \"Tarifem ve Paketlerim\" and \"Taahhüt Detaylarım\".</string>
+    <string name="hide_usage_banner">Hide remaining usage banner</string>
+    <string name="hide_usage_banner_description">Hides the tariff promotion on the remaining usage page.</string>
+    <string name="limit_notifications">Only tariff notifications</string>
+    <string name="limit_notifications_description">Only keeps notifications of the \"Tarife ve paketler\" category, both on the phone and on the notifications page of the app. Reminders and information in other categories are hidden too.</string>
+    <string name="hide_advantages_tab">Hide Avantajlar tab</string>
+    <string name="hide_advantages_tab_description">Hides the advantages tab, which only lists campaigns, from the bottom bar.</string>
+    <string name="hide_digital_services">Hide Dijital servisler</string>
+    <string name="hide_digital_services_description">Hides the Dijital servisler entry from the Tarife tab.</string>
+    <string name="clean_shortcuts">Remove promotional shortcuts</string>
+    <string name="clean_shortcuts_description">Removes \"Eğlence\" and \"Bana ne var?\" from the menu shown when the app icon is long pressed.</string>
+    <string name="remove_assistant_button">Remove TOBi button</string>
+    <string name="remove_assistant_button_description">Removes the TOBi assistant from the bottom bar.</string>
+    <string name="hide_floating_assistant">Hide floating TOBi icon</string>
+    <string name="hide_floating_assistant_description">Hides the floating TOBi icon on bill, tariff, usage, settings and shop pages.</string>
+    <string name="hide_assistant_bubble">Hide TOBi speech bubble</string>
+    <string name="hide_assistant_bubble_description">Hides the speech bubble of the TOBi assistant on the home screen, and stops TOBi from opening by itself.</string>
+    <string name="dark_mode">Dark mode</string>
+    <string name="dark_mode_description">Darkens the app while the dark theme of the phone is on, or as chosen in the settings. Needs Android 10 or newer.</string>
+    <string name="usage_on_home">Remaining usage on home screen</string>
+    <string name="usage_on_home_description">Shows the full \"Kalan Kullanımlarım\" page on the home screen: the tariff card above the bill and the add-on packages below it. Only for postpaid lines.</string>
+    <string name="wheel_on_home">Hediye Çarkı on home screen</string>
+    <string name="wheel_on_home_description">Adds a card that opens Hediye Çarkı to the right of the bill. Only for postpaid lines.</string>
+    <string name="show_used_amounts">Show used amounts</string>
+    <string name="show_used_amounts_description">Shows how much internet, minutes and SMS have been used below the bars of the tariff card.</string>
+    <string name="skip_happy_animation">Skip Vodafone Happy animation</string>
+    <string name="skip_happy_animation_description">Skips the welcome animation and its sound when opening Vodafone Happy or Hediye Çarkı.</string>
+    <string name="settings_menu">Settings menu</string>
+    <string name="settings_menu_description">Adds \"Tekel Silen\" to the account menu, where the other patches can be switched on and off.</string>
+    <string name="fix_account_menu">Fix account menu</string>
+    <string name="fix_account_menu_description">Fixes the settings, privacy and security sections of the account menu, which never load if the app was installed without its Turkish language file.</string>
+    <string name="disable_update_prompts">Disable update prompts</string>
+    <string name="disable_update_prompts_description">Stops the app from asking for or forcing an update. The Play Store can not replace a patched app, because it is signed with a different key.</string>
+    <string name="change_package_name">Change package name</string>
+    <string name="change_package_name_description">Renames the app to com.vodafone.selfservis.tekelsilen, so that the Play Store does not recognize it and never offers an update. It is installed as a separate app, so you need to log in again.</string>
+</resources>

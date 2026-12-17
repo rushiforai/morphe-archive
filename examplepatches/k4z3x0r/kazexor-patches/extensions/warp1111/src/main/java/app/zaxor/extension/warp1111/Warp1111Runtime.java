@@ -11,6 +11,7 @@
 package app.zaxor.extension.warp1111;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
@@ -22,11 +23,13 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
-import android.widget.LinearLayout;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -34,11 +37,14 @@ import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.CompoundButton;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -48,7 +54,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import app.zaxor.aurora.AuroraBackExitGuard;
 import app.zaxor.aurora.AuroraExclusiveSettingsEntry;
+import app.zaxor.aurora.AuroraI18n;
 
 public final class Warp1111Runtime {
 
@@ -58,14 +66,23 @@ public final class Warp1111Runtime {
     private static final String TAG_DIMMER = "zaxor_wp_bedtime_dimmer";
     private static final String TAG_PANIC = "zaxor_wp_panic_veil";
     private static final String TAG_NATIVE_ROW = "zaxor_wp_native_settings_row";
+    private static final String TAG_DISCONNECT_GUARD = "zaxor_wp_disconnect_guard_wired";
 
-    private static final List<String> DECLUTTER_MARKERS = Arrays.asList("warp+", "upgrade to unlimited", "refer friends");
+    private static final List<String> DECLUTTER_MARKERS = Arrays.asList(
+            "warp+", "upgrade to unlimited", "refer friends", "get warp+ unlimited");
 
     private static volatile boolean initialized = false;
     private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
     private static volatile long lastBackPressMs = 0L;
+    private static volatile boolean allowNextDisconnectBypass = false;
     private static volatile SensorEventListener flipListener;
     private static volatile long faceDownSinceMs = 0L;
+
+    private static final class Api30Display {
+        static Display getDisplay(Activity activity) {
+            return activity.getDisplay();
+        }
+    }
 
     private Warp1111Runtime() {}
 
@@ -98,8 +115,10 @@ public final class Warp1111Runtime {
                     attachExclusiveSettingsEntry(activity);
                 }
                 if (cls.contains("MainActivity")) {
+                    AuroraBackExitGuard.sync(activity, Warp1111Hooks::shouldInterceptBackPress, "1.1.1.1 WARP");
                     syncFloatingPill(activity);
                     scheduleDeclutter(activity);
+                    scheduleDisconnectGuardAttach(activity);
                 }
             }
 
@@ -119,7 +138,17 @@ public final class Warp1111Runtime {
     }
 
     public static boolean shouldInterceptBackPress(Activity activity) {
-        return false;
+        if (activity == null || !Warp1111Settings.isActive(Warp1111PatchFeature.DOUBLE_BACK_EXIT)) return false;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastBackPressMs < 2000L) return false;
+        lastBackPressMs = now;
+        String langMode = Warp1111Settings.isVietnamese() ? AuroraI18n.LANG_VI : AuroraI18n.getActiveLanguageMode();
+        Toast.makeText(activity,
+                AuroraI18n.localize(langMode,
+                        "Press Back again to exit 1.1.1.1 WARP",
+                        "Bấm Quay lại lần nữa để thoát 1.1.1.1 WARP"),
+                Toast.LENGTH_SHORT).show();
+        return true;
     }
 
     public static void applyPolicies(Activity activity) {
@@ -128,11 +157,8 @@ public final class Warp1111Runtime {
         Window window = activity.getWindow();
         if (window == null) return;
         try {
-            if (Warp1111Settings.isActive(Warp1111PatchFeature.RECENTS_PRIVACY_VEIL) || Warp1111AppLock.isLocked()) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            }
+            app.zaxor.aurora.AuroraWindowPrivacy.privacy(window, Warp1111Settings.isActive(Warp1111PatchFeature.RECENTS_PRIVACY_VEIL));
+            app.zaxor.aurora.AuroraWindowPrivacy.lock(window, Warp1111AppLock.isLocked());
             if (Warp1111Settings.isActive(Warp1111PatchFeature.KEEP_SCREEN_AWAKE)) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             } else {
@@ -148,15 +174,19 @@ public final class Warp1111Runtime {
             if (Warp1111Settings.isActive(Warp1111PatchFeature.REFRESH_120HZ)) {
                 requestHighestRefreshRate(activity, window);
             }
+            if (activity.getClass().getName().contains("MainActivity")) {
+                AuroraBackExitGuard.sync(activity, Warp1111Hooks::shouldInterceptBackPress, "1.1.1.1 WARP");
+            }
             syncBedtimeDimmer(activity);
             syncFloatingPill(activity);
         } catch (Throwable ignored) {}
     }
 
+    @SuppressWarnings("deprecation")
     private static void requestHighestRefreshRate(Activity activity, Window window) {
         try {
             Display display = Build.VERSION.SDK_INT >= 30
-                    ? activity.getDisplay()
+                    ? Api30Display.getDisplay(activity)
                     : activity.getWindowManager().getDefaultDisplay();
             if (display == null) return;
             Display.Mode best = null;
@@ -169,6 +199,114 @@ public final class Warp1111Runtime {
                 window.setAttributes(lp);
             }
         } catch (Throwable ignored) {}
+    }
+
+    public static boolean isVpnTransportActive(Context context) {
+        if (context == null) return false;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            Network active = cm.getActiveNetwork();
+            if (active != null) {
+                NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+                if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                    return true;
+                }
+            }
+            for (Network net : cm.getAllNetworks()) {
+                NetworkCapabilities caps = cm.getNetworkCapabilities(net);
+                if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static void scheduleDisconnectGuardAttach(final Activity activity) {
+        if (activity == null || activity.getWindow() == null) return;
+        final View decor = activity.getWindow().getDecorView();
+        decor.postDelayed(() -> attachDisconnectGuardToRoot(decor), 450L);
+    }
+
+    public static void attachDisconnectGuardToRoot(final View root) {
+        if (root == null) return;
+        try {
+            CompoundButton primaryToggle = findPrimaryTunnelToggle(root);
+            if (primaryToggle == null) return;
+            if (TAG_DISCONNECT_GUARD.equals(primaryToggle.getTag())) return;
+            primaryToggle.setTag(TAG_DISCONNECT_GUARD);
+            primaryToggle.setOnTouchListener((v, event) -> {
+                if (!Warp1111Settings.isActive(Warp1111PatchFeature.DISCONNECT_CONFIRM_GUARD)) {
+                    return false;
+                }
+                if (allowNextDisconnectBypass) {
+                    if (event.getActionMasked() == MotionEvent.ACTION_UP
+                            || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                        allowNextDisconnectBypass = false;
+                    }
+                    return false;
+                }
+                if (!(v instanceof CompoundButton)) return false;
+                CompoundButton toggle = (CompoundButton) v;
+                boolean tunnelActive = toggle.isChecked() || isVpnTransportActive(v.getContext());
+                if (!tunnelActive) return false;
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_UP) {
+                    showDisconnectConfirmationDialog(v.getContext(), toggle);
+                    return true;
+                }
+                return action == MotionEvent.ACTION_MOVE;
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    private static CompoundButton findPrimaryTunnelToggle(View v) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return null;
+        if (v instanceof CompoundButton) {
+            return (CompoundButton) v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                CompoundButton found = findPrimaryTunnelToggle(vg.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static void showDisconnectConfirmationDialog(final Context rawCtx, final CompoundButton toggle) {
+        Activity host = currentActivity != null ? currentActivity.get() : null;
+        if (host == null && rawCtx instanceof Activity) {
+            host = (Activity) rawCtx;
+        }
+        if (host == null || host.isFinishing() || host.isDestroyed()) return;
+        final Activity act = host;
+        final boolean vi = Warp1111Settings.isVietnamese();
+        final String langMode = vi ? AuroraI18n.LANG_VI : AuroraI18n.getActiveLanguageMode();
+        new AlertDialog.Builder(act)
+                .setTitle(AuroraI18n.localize(langMode,
+                        "Disconnect Active WARP Tunnel?",
+                        "Ngắt kết nối đường hầm WARP đang bật?"))
+                .setMessage(AuroraI18n.localize(langMode,
+                        "Your device traffic is currently protected by 1.1.1.1 WARP. Disconnect now?",
+                        "Lưu lượng mạng đang được bảo vệ bởi 1.1.1.1 WARP. Bạn có chắc muốn ngắt kết nối ngay?"))
+                .setPositiveButton(AuroraI18n.localize(langMode, "Disconnect", "Ngắt kết nối"), (d, w) -> {
+                    allowNextDisconnectBypass = true;
+                    try {
+                        toggle.performClick();
+                    } finally {
+                        allowNextDisconnectBypass = false;
+                    }
+                })
+                .setNeutralButton(AuroraI18n.localize(langMode, "Edge Trace Studio", "Chẩn Đoán Edge"), (d, w) ->
+                        Warp1111TraceStudio.show(act))
+                .setNegativeButton(AuroraI18n.localize(langMode, "Keep Connected", "Giữ kết nối"), null)
+                .show();
     }
 
     private static void syncBedtimeDimmer(Activity activity) {
@@ -219,6 +357,13 @@ public final class Warp1111Runtime {
         bg.setCornerRadius(999f);
         pill.setBackground(bg);
         pill.setOnClickListener(v -> Warp1111SettingsDialog.show(activity));
+        pill.setOnLongClickListener(v -> {
+            if (Warp1111Settings.isApplied(Warp1111PatchFeature.EDGE_TRACE_DIAGNOSTICS)) {
+                Warp1111TraceStudio.show(activity);
+                return true;
+            }
+            return false;
+        });
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END);
@@ -251,10 +396,6 @@ public final class Warp1111Runtime {
         } catch (Throwable ignored) {}
     }
 
-    /**
-     * Injects a flush, 1-row native Settings button matching Cloudflare's own "Account" / "Advanced"
-     * rows pixel-for-pixel (Zalo-style), with zero bulky banner chrome.
-     */
     private static boolean attachNativeSettingsRow(final Activity activity) {
         String pkg = activity.getPackageName();
         int containerId = activity.getResources().getIdentifier("warpSettingsContainer", "id", pkg);

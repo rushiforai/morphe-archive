@@ -1,0 +1,125 @@
+{
+  "slug": "reddit",
+  "appName": "Reddit",
+  "packageName": "com.reddit.frontpage",
+  "versionName": "2026.50.0",
+  "versionCode": 2650001,
+  "sha256": "862256ef1e56d1929fde38c86285f00ec9edcc256a0a76c3a936af0deca36aac",
+  "applicationClass": "com.reddit.frontpage.FrontpageApplication",
+  "launchableActivity": null,
+  "obfuscationRatio": 0.6849,
+  "topPackages": [
+    {
+      "package": "defpackage",
+      "classCount": 62314
+    },
+    {
+      "package": "com.reddit.mod",
+      "classCount": 3377
+    },
+    {
+      "package": "com.reddit.data",
+      "classCount": 2561
+    },
+    {
+      "package": "com.reddit.auth",
+      "classCount": 1639
+    },
+    {
+      "package": "com.reddit.matrix",
+      "classCount": 1370
+    },
+    {
+      "package": "com.reddit.feeds",
+      "classCount": 1355
+    },
+    {
+      "package": "com.reddit.postdetail",
+      "classCount": 1020
+    },
+    {
+      "package": "org.matrix.android",
+      "classCount": 1014
+    },
+    {
+      "package": "com.reddit.domain",
+      "classCount": 998
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 961
+    },
+    {
+      "package": "com.reddit.screen",
+      "classCount": 863
+    },
+    {
+      "package": "com.reddit.ads",
+      "classCount": 694
+    },
+    {
+      "package": "com.reddit.screens",
+      "classCount": 686
+    },
+    {
+      "package": "com.reddit.comments",
+      "classCount": 680
+    },
+    {
+      "package": "com.reddit.notification",
+      "classCount": 617
+    },
+    {
+      "package": "androidx.compose.ui",
+      "classCount": 586
+    },
+    {
+      "package": "com.reddit.fullbleedplayer",
+      "classCount": 568
+    },
+    {
+      "package": "com.reddit.devplatform",
+      "classCount": 533
+    },
+    {
+      "package": "com.reddit.profile",
+      "classCount": 515
+    },
+    {
+      "package": "com.reddit.search",
+      "classCount": 486
+    },
+    {
+      "package": "androidx.compose.foundation",
+      "classCount": 483
+    },
+    {
+      "package": "com.reddit.postsubmit",
+      "classCount": 482
+    },
+    {
+      "package": "com.reddit.safety",
+      "classCount": 458
+    },
+    {
+      "package": "com.reddit.pro",
+      "classCount": 432
+    },
+    {
+      "package": "com.google.firebase",
+      "classCount": 430
+    }
+  ],
+  "counts": {
+    "classes": 102311,
+    "methods": 443544,
+    "fields": 418821,
+    "strings": 17107,
+    "resources": 17062,
+    "xrefs": 120,
+    "native_libs": 4,
+    "entry_points": 100,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

@@ -1,0 +1,7 @@
+{
+  "packageName": "com.facebook.lite",
+  "activeBaseline": "542.0.0.7.103",
+  "historicalVersions": [],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/fblite/shared/FbLiteConstants.kt",
+  "livePatchCount": 50
+}

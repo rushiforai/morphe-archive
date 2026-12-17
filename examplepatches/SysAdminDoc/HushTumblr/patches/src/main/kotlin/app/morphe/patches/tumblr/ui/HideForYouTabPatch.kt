@@ -67,8 +67,8 @@ internal class VisibleTabs(val method: Method, val asked: Int, val tab: Int, val
  *
  * The hidden answer is [DASHBOARD_TAB]'s `()Z` getter of the boolean its description prints after
  * [TAB_HIDDEN_LABEL], and the loop is the one place that asks it, branches on the answer and adds
- * the tab to a collection. In Tumblr 47.5.0.107 the getter is `Tab.s` and the loop is in
- * `sy6$e$b.emit` (2026-12-12).
+ * the tab to a collection. In Tumblr 47.6.0.109 the getter is `Tab.s` and the loop is in
+ * `tz6$e$b.emit` (2026-12-16).
  */
 @Suppress("unused")
 val hideForYouTabPatch = bytecodePatch(

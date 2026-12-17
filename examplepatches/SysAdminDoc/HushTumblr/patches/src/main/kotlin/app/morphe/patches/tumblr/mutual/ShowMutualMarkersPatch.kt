@@ -77,21 +77,21 @@ internal data class MutualPlan(val bind: MutableMethod, val fullBind: MutableMet
 
 internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
     listOf(MUTUAL_BIND, MUTUAL_CLEAR).forEach { requireExtensionHook(PATCH, it) }
-    val bind = mutualMethod(MUTUAL_HEADER, "t2", listOf("Ljeg;", "Lgeo;", "Z", MUTUAL_BLOG, "Z"), "V")
+    val bind = mutualMethod(MUTUAL_HEADER, "t2", listOf("Ljgg;", "Lbho;", "Z", MUTUAL_BLOG, "Z"), "V")
     val body = bind.instructionList()
     requireShape(PATCH, bind.implementation!!.registerCount == 21 && body.size == 128 && bind.implementation!!.tryBlocks.isEmpty()
         && body[1].opcode == Opcode.MOVE_OBJECT_FROM16 && body[1].namedRegisters() == listOf(5, 19)
-        && body[14].methodRef()?.toString() == "$MUTUAL_HEADER->Z0(Ljeg;$MUTUAL_BLOG)$STRING"
+        && body[14].methodRef()?.toString() == "$MUTUAL_HEADER->Z0(Ljgg;$MUTUAL_BLOG)$STRING"
         && body[14].namedRegisters() == listOf(15, 2, 5) && body[15].opcode == Opcode.MOVE_RESULT_OBJECT && body[15].namedRegisters() == listOf(13)
         && body[104].fieldRef()?.toString() == "$MUTUAL_HEADER->K:Landroid/widget/TextView;" && body[104].namedRegisters() == listOf(0, 15)
         && body[105].methodRef()?.toString() == "Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V"
         && body[105].namedRegisters() == listOf(0, 8) && body.subList(2, 106).none { writesRegister(it, 5) }
         && body.subList(16, 106).none { writesRegister(it, 13) }, "the native displayed blog, name span or holder changed")
-    val name = mutualMethod(MUTUAL_HEADER, "Z0", listOf("Ljeg;", MUTUAL_BLOG), STRING).instructionList()
+    val name = mutualMethod(MUTUAL_HEADER, "Z0", listOf("Ljgg;", MUTUAL_BLOG), STRING).instructionList()
     requireShape(PATCH, name.size == 17 && name[4].methodRef()?.toString() == "$MUTUAL_BLOG->Q()$STRING",
         "the native displayed-name fallback changed")
     val full = classDefByOrNull(MUTUAL_HEADER)?.methods?.filter { it.name == "S0" && it.returnType == "V" }.orEmpty().only(PATCH, "full post-header bind")
-    requireShape(PATCH, full.implementation?.registerCount == 35 && full.parameterTypes.size == 18 && full.parameterTypes.first() == "Ljeg;"
+    requireShape(PATCH, full.implementation?.registerCount == 35 && full.parameterTypes.size == 18 && full.parameterTypes.first() == "Ljgg;"
         && full.instructionList().size == 293 && full.instructionList()[7].methodRef()?.toString() == "$MUTUAL_HEADER->X1()V",
         "the unconditional post-header recycle boundary changed")
     val detach = mutualMethod(MUTUAL_HEADER, "onDetachedFromWindow", emptyList(), "V")
@@ -112,7 +112,7 @@ internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
     requireShape(PATCH, primaryDefaultMethod.implementation?.registerCount == 129 && primaryDefaults.size == 283
         && primaryConstructor.implementation?.registerCount == 111 && primaryBody.size == 84
         && primaryConstructor.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } == 60
-        && primaryDefaultMethod.parameterTypes.takeLast(3) == listOf("I", "I", "Lo87;")
+        && primaryDefaultMethod.parameterTypes.takeLast(3) == listOf("I", "I", "Lp97;")
         && primaryBody[12].opcode == Opcode.MOVE_OBJECT_FROM16 && primaryBody[12].namedRegisters() == listOf(0, 50)
         && primaryBody.subList(13, 61).none { writesRegister(it, 0) }
         && primaryBody[59].opcode == Opcode.MOVE_FROM16 && primaryBody[59].namedRegisters() == listOf(1, 95)
@@ -153,7 +153,7 @@ internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
     val followerBody = followerConstructor.instructionList()
     requireShape(PATCH, followerDefaultMethod.implementation?.registerCount == 10 && followerDefaults.size == 18
         && followerConstructor.implementation?.registerCount == 7 && followerBody.size == 7
-        && followerDefaultMethod.parameterTypes == followerConstructor.parameterTypes + listOf("I", "Lo87;")
+        && followerDefaultMethod.parameterTypes == followerConstructor.parameterTypes + listOf("I", "Lp97;")
         && followerBody[4].opcode == Opcode.IPUT_BOOLEAN && followerBody[4].namedRegisters() == listOf(5, 0)
         && followerBody[4].fieldRef()?.toString() == "$MUTUAL_FOLLOWER->isFollowing:Z"
         && followerDefaults[10].opcode == Opcode.AND_INT_LIT8 && followerDefaults[10].namedRegisters() == listOf(9, 8)
@@ -196,11 +196,11 @@ internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
     requireShape(PATCH, original.size == 18 && original[9].stringRef() == ".tumblr.com"
         && original[14].methodRef()?.toString() == get.toString() && fields != null && "uuid" in fields.split(','), "the native primary-domain follower request changed")
     requireShape(PATCH, mutualMethod("Lcom/tumblr/CoreApp;", "Z", emptyList(), MUTUAL_SERVICE).isStatic(), "the native authenticated service getter changed")
-    listOf("execute" to RESPONSE, "timeout" to "Lxem;", "cancel" to "V").forEach { (method, result) ->
+    listOf("execute" to RESPONSE, "timeout" to "Lphm;", "cancel" to "V").forEach { (method, result) ->
         val declared = mutualMethod(CALL, method, emptyList(), result)
         requireShape(PATCH, AccessFlags.ABSTRACT.isSet(declared.accessFlags), "the native Retrofit call interface changed")
     }
-    mutualMethod("Lxem;", "timeout", listOf("J", "Ljava/util/concurrent/TimeUnit;"), "Lxem;")
+    mutualMethod("Lphm;", "timeout", listOf("J", "Ljava/util/concurrent/TimeUnit;"), "Lphm;")
     mutualMethod(RESPONSE, "isSuccessful", emptyList(), "Z"); mutualMethod(RESPONSE, "body", emptyList(), OBJECT)
 
     val bridges = listOf(
@@ -230,10 +230,10 @@ internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
         replacement(mutualMethod(MUTUAL_SOURCE, "execute", listOf(OBJECT, "J"), OBJECT), 8, """
             move-object v0, p1
             check-cast v0, $CALL
-            invoke-interface { v0 }, $CALL->timeout()Lxem;
+            invoke-interface { v0 }, $CALL->timeout()Lphm;
             move-result-object v1
             sget-object v2, Ljava/util/concurrent/TimeUnit;->MILLISECONDS:Ljava/util/concurrent/TimeUnit;
-            invoke-virtual { v1, p2, p3, v2 }, Lxem;->timeout(JLjava/util/concurrent/TimeUnit;)Lxem;
+            invoke-virtual { v1, p2, p3, v2 }, Lphm;->timeout(JLjava/util/concurrent/TimeUnit;)Lphm;
             invoke-interface { v0 }, $CALL->execute()$RESPONSE
             move-result-object v1
             invoke-virtual { v1 }, $RESPONSE->isSuccessful()Z
@@ -282,7 +282,7 @@ private fun BytecodePatchContext.requireDirectGetter(descriptor: String, field: 
         && body[1].namedRegisters() == listOf(0), "$descriptor direct getter changed")
 }
 private fun BytecodePatchContext.mutualJsonGetter(owner: String, key: String, result: String): String {
-    val writer = mutualMethod(owner.removeSuffix(";") + "JsonAdapter;", "toJson", listOf("Likb;", OBJECT), "V").instructionList()
+    val writer = mutualMethod(owner.removeSuffix(";") + "JsonAdapter;", "toJson", listOf("Lslb;", OBJECT), "V").instructionList()
     val at = writer.indexOfFirst { it.stringRef() == key }
     requireShape(PATCH, at >= 0, "$owner JSON key $key is missing")
     val getter = writer.drop(at + 1).takeWhile { it.stringRef() == null }.firstNotNullOfOrNull {

@@ -91,9 +91,13 @@ public final class Planner {
          * song second, loop length?}, the last without a loop; only on a plain blend; null: B plays straight on.
          */
         public double[][] cuesIn;
+        /** What Automix v2's own blend took from the editor's tools (versions.md "Auto's tools", plan.schema.json tools), or null. */
+        public Tools tools;
         public double rate = 1, outRate = 1;
         /** Sync's glide back after the blend, B's rate change a second (editor.md §4, plan.schema.json); 0: Mix's own 1%. */
         public double glideBackPerSec;
+        /** The beat a drawing's x counts in, in mix seconds (editor.md §10 rule 4); 0 when no drawing was read. */
+        public double drawBeatSec;
         public int rampBeats;
         public double rampSongSec, beatSec = Double.NaN;
         /** The Looping lane (editor.md §13): A's seconds looped from mixOutTrackTime, 0: none. */
@@ -139,7 +143,9 @@ public final class Planner {
             if (glide != null) b.append(String.format(Locale.US, ", glide x%.4f over %d beats", glide.q, glide.beats));
             if (trim != null && (trim.outDb != 0 || trim.inDb != 0)) b.append(String.format(Locale.US, ", trim out %.1f / in %.1f dB", trim.outDb, trim.inDb));
             if (reason != null) b.append(" (").append(reason).append(')');
-            if (preset != null || warnings != null) {
+            if (tools != null) {
+                b.append(" [Auto's tools: ").append(String.join(", ", tools.moves)).append(" (").append(String.join("; ", tools.why)).append(")]");
+            } else if (preset != null || warnings != null) {
                 b.append(" [editor: ").append(preset != null ? preset : "auto");
                 if (warnings != null) for (String w : warnings) b.append("; ").append(w);
                 b.append(']');
@@ -228,21 +234,33 @@ public final class Planner {
         return sum / (i1 - i0 + 1) / a.energy;
     }
 
+    /** Automix v2's long intro (versions.md "Auto's tools" rule 7): 16 of B's bars or more; the caps 12 s -> 16 s, 16 s -> 32 s. */
+    static final int LONG_INTRO_BARS = 16;
+    static final double LONG_MAX_SEC = 16, LONG_CALM_MAX_SEC = 32;
+
     static int autoBars(Analysis cur, Analysis next, Grid g, double entrySec, boolean filter) {
+        return autoBars(cur, next, g, entrySec, filter, 2);
+    }
+
+    static int autoBars(Analysis cur, Analysis next, Grid g, double entrySec, boolean filter, int version) {
         double window = ENERGY_WINDOW_BEATS * g.beatSec;
         double exit = cur.durationSec - g.barSec;
         double out = energyShare(cur, exit - window, exit);
         double into = energyShare(next, entrySec, entrySec + window);
         boolean calm = !Double.isNaN(out) && !Double.isNaN(into) && out < CALM_ENERGY && into < CALM_ENERGY;
-        int beats = AUTO_BEATS * (calm ? 2 : 1);
-        double cap = Math.min(Math.min(beats * g.beatSec, filter ? AUTO_FILTER_MAX_SEC : calm ? AUTO_CALM_MAX_SEC : AUTO_MAX_SEC),
+        // Automix v2: an intro of 16 or more of B's bars past its first downbeat holds a window twice as long
+        double inBar = next.beatIntervalSec > 0 ? next.beatIntervalSec * 4 : 0;
+        boolean longIntro = version == 3 && !filter && inBar > 0 && next.introEndSec > 0 && next.introEndSec - entrySec >= LONG_INTRO_BARS * inBar - 1e-6;
+        int beats = AUTO_BEATS * (calm ? 2 : 1) * (longIntro ? 2 : 1);
+        double cap = Math.min(Math.min(beats * g.beatSec, filter ? AUTO_FILTER_MAX_SEC
+                        : longIntro ? (calm ? LONG_CALM_MAX_SEC : LONG_MAX_SEC) : calm ? AUTO_CALM_MAX_SEC : AUTO_MAX_SEC),
                 next.durationSec > 0 ? next.durationSec * MAX_NEXT_SHARE : Double.POSITIVE_INFINITY);
         for (int b : AUTO_BAR_CHOICES) if (b * g.barSec <= cap + 1e-6) return b;
         return AUTO_BAR_CHOICES[AUTO_BAR_CHOICES.length - 1];
     }
 
     static int requestedBars(Settings s, Analysis cur, Analysis next, Grid g, double entrySec, boolean filter) {
-        return s.bars <= 0 ? autoBars(cur, next, g, entrySec, filter) : s.bars;
+        return s.bars <= 0 ? autoBars(cur, next, g, entrySec, filter, s.version) : s.bars;
     }
 
     // ───────── transition planner (BitChord engine/transition-scheduler.ts) ─────────
@@ -417,7 +435,8 @@ public final class Planner {
                 && Double.isNaN(pinnedSec(pinned, from)) && (p.handoff || p.bridge || p.fallback))
             warnings.add(ov.bars + " bars not used: " + (p.reason != null ? p.reason : "a plain fade here") + " (no tempo for this song)");
         if (ov != null && !ov.loop()) {
-            if (ov.out != null || ov.in != null) {
+            // (a mix file's cue jumps alone move B too: audit B3-02)
+            if (ov.out != null || ov.in != null || (p.cuesIn != null && p.cuesIn.length > 0)) {
                 String u = undecoded(p, from, to);
                 if (u != null) warnings.add(u);
             }
@@ -436,6 +455,7 @@ public final class Planner {
             double sOutPlay = sp != null ? sp[0] : 1;
             double songBeat = ov.gridBpm > 0 ? 60 / ov.gridBpm : aGrid != null && aGrid.beatSec > 0 ? aGrid.beatSec : 0.5;
             double drawBeat = matched ? p.barSec / 4 : songBeat / sOutPlay;
+            if (!matched) p.drawBeatSec = drawBeat;   // (plan.schema.json: only without beat match)
             Curves pc = !(p.fallback && !both) ? MixOverride.presetCurves(ov, p.durationSec, p.style.equals("crossfade") ? Double.NaN : p.beatSec,
                     drawBeat, matched ? p.glide : null) : null;
             if (pc != null) {
@@ -456,7 +476,230 @@ public final class Planner {
             }
             if (lateNotes != null) for (String w : lateNotes) note(p, w);
         }
+        // Auto's tools (versions.md "Auto's tools" rule 1): Automix v2's own plain blend, nothing of the
+        // editor picked but a length
+        boolean own = s.version == 3 && from != null && to != null && (ov == null || (!ov.forced() && ov.family == null
+                && (ov.preset == null || "auto".equals(ov.preset)) && (ov.beatMatch == null || "auto".equals(ov.beatMatch))
+                && (ov.cuesIn == null || ov.cuesIn.length == 0) && !(ov.in != null && ov.in.delaySec > 0)));
+        if (own && p.v2 && "blend".equals(p.style) && p.shape == null && !p.fallback && !p.handoff && !p.bridge && !p.unanalysed
+                && p.preset == null && p.cuesIn == null && !(p.inDelaySec > 0) && p.curves != null) {
+            Analysis f = from.copy();
+            f.durationSec = durationSec;
+            Analysis cur = asOutgoing(f);
+            Picks t = autoTools(p, cur, to, carved(sung, cur, to), !s.noHistory);
+            if (t != null) applyTools(p, t);
+        }
         return p;
+    }
+
+    // ───────── Auto's tools (versions.md "Auto's tools", the user 2026-12-15: "auto should use all new tools") ─────────
+    // Automix v2's own plain blend takes the editor's tools where the pair fits them: one lane move (a
+    // preset's lanes), an Effects tail, the Looping lane, a cue of B to its hook (automix.js autoTools).
+    static final double TOOL_UNSUNG = 0.3, TOOL_B_SUNG = 0.5, TOOL_BEAT = 0.3, TOOL_KEYS = 0.65, TOOL_CUE_GRID = 0.6;
+    static final double TOOL_DROP = 1.4, TOOL_BUILD = 1.2, TOOL_FALL = 0.8, TOOL_STEADY = 1.18;
+
+    /** On the plan (rule 9): the moves as rule 8 counts them, why each fits, and what was set. */
+    public static final class Tools {
+        public final List<String> moves = new ArrayList<>(), why = new ArrayList<>();
+        public String lanes, fx, looping;
+        public boolean cue;
+    }
+
+    /** What autoTools picked: each {value, why} or null; the cue {t, s} and its why. */
+    static final class Picks {
+        String[] lane, fx, looping;
+        double[] cue;
+        String cueWhy;
+    }
+
+    private static boolean unsung(double r) {
+        return !Double.isNaN(r) && r < TOOL_UNSUNG;
+    }
+
+    private static double ratio(double x, double y) {
+        return x > 0 && y > 0 ? x / y : Double.NaN;
+    }
+
+    private static String x2(double v) {
+        return String.format(Locale.US, "%.2f", v);
+    }
+
+    /** Rules 3-6 for a plain v2 blend; null when nothing fits or the grids are missing. */
+    static Picks autoTools(Plan p, Analysis cur, Analysis next, Sung sung, boolean history) {
+        Grid g = gridOf(cur), tg = gridOf(next);
+        if (g == null || tg == null || !(p.bars > 0) || !(p.durationSec > 0)) return null;
+        int bars = p.bars;
+        double outSpan = bars * g.barSec;
+        double inPerOut = p.glide != null && p.glide.q > 0 ? 1 / p.glide.q : (p.rate > 0 ? p.rate : 1) / (p.outRate > 0 ? p.outRate : 1);
+        double inSpan = outSpan * inPerOut;
+        double o = p.mixOutTrackTime, i = p.mixInTrackTime;
+        double[][] sOut = sung != null ? sung.out : null, sIn = sung != null ? sung.in : null;
+        java.util.function.BiFunction<Double, Double, Double> aL = (f0, f1) -> ampMean(cur, o + f0 * outSpan, o + f1 * outSpan);
+        java.util.function.BiFunction<Double, Double, Double> bL = (f0, f1) -> ampMean(next, i + f0 * inSpan, i + f1 * inSpan);
+        java.util.function.BiFunction<Double, Double, Double> aRisk = (f0, f1) -> voiceRisk(cur, o + f0 * outSpan, o + f1 * outSpan, sOut);
+        java.util.function.BiFunction<Double, Double, Double> bRisk = (f0, f1) -> voiceRisk(next, i + f0 * inSpan, i + f1 * inSpan, sIn);
+        double uA = cur.loudnessCurve != null && cur.loudnessCurve.values != null && cur.loudnessCurve.values.length > 0 ? usualLevel(cur) : Double.NaN;
+        double uB = next.loudnessCurve != null && next.loudnessCurve.values != null && next.loudnessCurve.values.length > 0 ? usualLevel(next) : Double.NaN;
+        boolean levels = uA > 0 && uB > 0;
+        Harmonic h = p.harmonic;
+        boolean keys = h != null && h.confidence >= TRUSTED_KEY && h.score >= TOOL_KEYS;
+        double clash = Double.isNaN(p.clash) ? 0 : p.clash;
+        boolean midSwap = p.swapMoved == null;
+        // rule 3: the lane moves that fit, in their order
+        List<String[]> fits = new ArrayList<>();
+        double aRise = levels ? ratio(aL.apply(0.5, 1.0), aL.apply(0.0, 0.5)) : Double.NaN;
+        double bRise = levels ? ratio(bL.apply(0.5, 1.0), bL.apply(0.0, 0.5)) : Double.NaN;
+        if (levels && bars % 2 == 0) {
+            double drop = ratio(bL.apply(0.5, 0.75), bL.apply(0.25, 0.5)), beatF = 1.0 / (bars * 4);
+            if (drop >= TOOL_DROP && bL.apply(0.5, 0.75) >= 0.8 * uB && aL.apply(0.25, 0.5) >= 0.7 * uA && unsung(aRisk.apply(0.5 - beatF, 0.5)))
+                fits.add(new String[]{"slam", "the next song drops at the centre (x" + x2(drop) + "): a slam"});
+        }
+        if (bars >= 4 && keys && clash <= 0.1 && bRise >= TOOL_BUILD && aRise > TOOL_FALL)
+            fits.add(new String[]{"rise", "the next song builds (x" + x2(bRise) + "): a rise"});
+        if (bars >= 4 && keys && clash <= 0.15 && !Double.isNaN(aRise) && aRise <= TOOL_FALL && midSwap)
+            fits.add(new String[]{"melt", "the playing song winds down (x" + x2(aRise) + "): a melt"});
+        double aBass = bassMean(cur, o, o + outSpan), bBass = bassMean(next, i, i + tg.barSec);
+        if (!Double.isNaN(aBass) && !Double.isNaN(bBass) && aBass < TOOL_BEAT && bBass >= 0.5)
+            fits.add(new String[]{"bassStart", "no beat in the playing song, the next one's from its first bar: the bass swaps at the start"});
+        if (bars >= 4 && keys && clash > 0.1 && clash <= V2_CLASH_MAX)
+            fits.add(new String[]{"blend", "both sing " + Math.round(clash * 100) + "%: a 3-band fade"});
+        if (bars >= 4 && keys && clash <= 0.1 && midSwap && steady(aRise) && steady(bRise))
+            fits.add(new String[]{"wave", "both songs steady: a wave"});
+        // rule 8: a move heard on the last two mixes isn't picked; one not heard last time comes first
+        String[] lane = null, first = null;
+        for (String[] f : fits) {
+            if (history && avoidedTool(f[0])) continue;
+            if (first == null) first = f;
+            if (!history || !heardLast(f[0])) {
+                lane = f;
+                break;
+            }
+        }
+        if (lane == null) lane = first;
+        String L = lane != null ? lane[0] : null;
+        // rule 4: the tail
+        String[] fx = null;
+        if ("slam".equals(L)) {
+            if (unsung(aRisk.apply(0.25, 0.5))) fx = new String[]{"reverbOutCenter", "the playing song rings on over the cut"};
+        } else if (!"melt".equals(L) && !"bassStart".equals(L)) {
+            boolean full = "rise".equals(L) || "blend".equals(L) || "wave".equals(L) || (levels && aL.apply(0.85, 1.0) >= 0.6 * uA);
+            double bR = bRisk.apply(0.5, 1.0);
+            if (full && unsung(aRisk.apply(0.5, 1.0)) && !(bR >= TOOL_B_SUNG)) {
+                boolean calm = levels && aL.apply(0.5, 1.0) < 0.7 * uA;
+                fx = calm ? new String[]{"reverbOutEnd", "a calm, unsung exit: a reverb tail"}
+                        : new String[]{g.beatSec >= 0.55 ? "echoHalfOutEnd" : "echo1OutEnd", "an unsung exit at full level: an echo tail"};
+            }
+        }
+        if (fx != null && history && avoidedTool(tailTool(fx[0]))) fx = null;
+        // rule 5: the Looping lane
+        String[] looping = null;
+        if (p.glide == null && !"slam".equals(L) && uA > 0 && !(history && avoidedTool("looping"))) {
+            int N = bars >= 8 ? 8 : 4;
+            double span = N * g.beatSec;
+            double l = ampMean(cur, o, o + span), beat = bassMean(cur, o, o + span);
+            if (span < outSpan - 1e-6 && unsung(voiceRisk(cur, o, o + span, sOut)) && !Double.isNaN(beat) && beat >= TOOL_BEAT && l >= 0.5 * uA) {
+                double after = voiceRisk(cur, o + span, o + outSpan, sOut), rest = ampMean(cur, o + span, o + outSpan);
+                String gain = !Double.isNaN(after) && after >= TOOL_UNSUNG ? "the playing song sings later in the window"
+                        : musicEnd(cur).durationSec < o + outSpan - 1e-6 ? "its music ends inside the window"
+                        : !Double.isNaN(rest) && rest < 0.6 * l ? "it drops out after them" : null;
+                if (gain != null) looping = new String[]{"loop" + N, N + " unsung beats looped: " + gain};
+            }
+        }
+        // rule 6: B cued to its hook over the window's last bar
+        double[] cue = null;
+        String cueWhy = null;
+        if (p.glide == null && !"slam".equals(L) && bars >= 2 && next.gridConfidence >= TOOL_CUE_GRID && uB > 0 && !(history && avoidedTool("cue"))) {
+            double intro = next.introEndSec > 0 ? next.introEndSec : 0;
+            double hook = phraseAtOrAfter(tg, Math.max(intro, tg.downbeatSec));
+            double tc = p.durationSec * (bars - 1) / bars, at = i + tc * (p.rate > 0 ? p.rate : 1), sec = hook - tg.barSec;
+            double phase = (sec - at) / tg.barSec, left = (hook - (i + inSpan)) / tg.barSec;
+            double before = voiceRisk(next, at - 0.5, at, sIn);
+            if (left >= 8 - 1e-6 && Math.abs(phase - Math.round(phase)) <= 0.02 && ampMean(next, hook, hook + 4 * tg.barSec) >= 0.8 * uB
+                    && !(!Double.isNaN(before) && before >= TOOL_B_SUNG) && hook + 4 * tg.barSec < next.durationSec - 0.3
+                    && tc >= 0.05 && tc <= 120 && p.durationSec - tc > 0.05
+                    // (the phone keeps a long song decoded at its head and tail only: the cue's stretch must
+                    // be there, with room to hand B over; undecoded's rule, audit B3-02)
+                    && kept(next.durationSec, sec - 1, sec + (p.durationSec - tc) * (p.rate > 0 ? p.rate : 1) + 3)
+                    && sec + (p.durationSec - tc) * (p.rate > 0 ? p.rate : 1) + 2.5 <= next.durationSec) {
+                cue = new double[]{r3(tc), r3(sec)};
+                cueWhy = "the next song's intro runs " + Math.round(left) + " more bars: cued to its hook at " + String.format(Locale.US, "%.1f", hook) + " s";
+            }
+        }
+        if (lane == null && fx == null && looping == null && cue == null) return null;
+        Picks t = new Picks();
+        t.lane = lane;
+        t.fx = fx;
+        t.looping = looping;
+        t.cue = cue;
+        t.cueWhy = cueWhy;
+        return t;
+    }
+
+    private static boolean steady(double r) {
+        return !Double.isNaN(r) && r >= 1 / TOOL_STEADY && r <= TOOL_STEADY;
+    }
+
+    private static String tailTool(String fx) {
+        return "reverbSend".equals(MixOverride.FX_SHAPES.get(fx).send) ? "reverbTail" : "echoTail";
+    }
+
+    /**
+     * The tools on the plan (rule 9, automix.js applyTools): a lane move plays as a preset does (its
+     * curves, the blend's tempo); a tail, a loop or a cue on Auto's own curves are added to them.
+     */
+    static void applyTools(Plan p, Picks t) {
+        Tools tools = new Tools();
+        double D = p.durationSec;
+        // the tail repeats on the mix's beat at its end, where it rings over B (a glide's last step: B's own tempo)
+        GlideSteps G = p.glide != null && p.glide.q > 0 ? glideSteps(p.glide.q, p.glide.beats, p.glide.beatOutSec) : null;
+        double endBeat = G != null ? G.dur[G.dur.length - 1] : p.barSec > 0 ? p.barSec / 4 : p.beatSec;
+        MixOverride.FxShape fs = t.fx != null ? MixOverride.FX_SHAPES.get(t.fx[0]) : null;
+        double[] tail = fs == null ? null
+                : MixOverride.fxTime(fs.send.equals("echoSend") ? fs.beats : 0, fs.send.equals("delaySend") ? fs.beats : 0, endBeat);
+        if (t.lane != null) {
+            MixOverride o = new MixOverride();
+            o.preset = "custom";
+            String[] lanes = "bassStart".equals(t.lane[0]) ? new String[]{"smooth", "startBassSwap", "none"} : MixOverride.lanesOf(t.lane[0]);
+            for (int k = 0; k < 3; k++) o.setLane(k, lanes[k]);
+            o.setLane(MixOverride.FX, t.fx != null ? t.fx[0] : "none");
+            o.setLane(MixOverride.FX + 1, t.looping != null ? t.looping[0] : "none");
+            Curves pc = MixOverride.presetCurves(o, D, p.beatSec, p.barSec / 4, p.glide);
+            if (pc == null) return;
+            if (p.curves.out.containsKey("rate")) pc.out.put("rate", p.curves.out.get("rate"));
+            if (p.curves.in.containsKey("rate")) pc.in.put("rate", p.curves.in.get("rate"));
+            if (tail != null) pc.fxTime = tail;
+            p.curves = pc;
+            p.preset = "bassStart".equals(t.lane[0]) ? "custom" : t.lane[0];
+            tools.moves.add(t.lane[0]);
+            tools.why.add(t.lane[1]);
+            tools.lanes = t.lane[0];
+        } else {
+            if (fs != null) {
+                double[][] pts = new double[fs.curve.length][];
+                for (int k = 0; k < pts.length; k++) pts[k] = new double[]{Math.round(fs.curve[k][0] * D * 1e6) / 1e6, fs.curve[k][1]};
+                p.curves.out.put(fs.send, pts);
+                p.curves.fxTime = tail;
+            }
+            if (t.looping != null) p.curves.loopBeats = Integer.parseInt(t.looping[0].substring(4));
+        }
+        if (t.fx != null) {
+            tools.moves.add(tailTool(t.fx[0]));
+            tools.why.add(t.fx[1]);
+            tools.fx = t.fx[0];
+        }
+        if (t.looping != null) {
+            p.loopSec = Integer.parseInt(t.looping[0].substring(4)) * p.beatSec;
+            tools.moves.add("looping");
+            tools.why.add(t.looping[1]);
+            tools.looping = t.looping[0];
+        }
+        if (t.cue != null) {
+            p.cuesIn = new double[][]{t.cue};
+            tools.moves.add("cue");
+            tools.why.add(t.cueWhy);
+            tools.cue = true;
+        }
+        if (!tools.moves.isEmpty()) p.tools = tools;
     }
 
     /**
@@ -727,7 +970,8 @@ public final class Planner {
         // is the user's choice: the style gates warn instead)
         if (v3 && !userMatch && stretchOf(played) > V2_MAX_STRETCH) {
             String why = "tempos " + Math.round(stretchOf(played) * 100) + "% apart (v2 stretches at most " + Math.round(V2_MAX_STRETCH * 100) + "%)";
-            if (!forced && (pick == null || pick.bars == 0)) return unmatchedMix(s, cur, next, fromGrid, toGrid, pos, earliest, why, sung, speeds);
+            // (a length alone isn't the user's beat choice: the filter mix, PC audit 2026-12-16)
+            if (!forced) return unmatchedMix(s, cur, next, fromGrid, toGrid, pos, earliest, why, sung, speeds);
             // the user's preset, length or window: played as asked without beat match (editor.md §6)
             warnings.add(why + ": plays without beat match");
             return overlap(cur, next, fromGrid, pick, earliest, why, warnings);
@@ -836,9 +1080,10 @@ public final class Planner {
         Reroute dj = null;
         MixOverride.Resolved wIn = pick != null ? MixOverride.resolveWindow(pick.in, toGrid) : null;
         if (wIn != null) {
-            // (B's cue jumps: B plays straight only up to its first cue, a cue's mix seconds at A's speed)
+            // (B's cue jumps: B plays straight only up to its first cue; B's song seconds, a cue's mix seconds
+            // at B's rate, as windowLimits counts them: mix-file.md rule 2, PC audit 2026-12-16)
             double run = outSpan * inPerOut, cue = firstCueRun(pick, Double.POSITIVE_INFINITY);
-            mixIn = clampWindow(wIn.sec, 0, Math.max(0, next.durationSec - 0.3 - Math.min(run, cue * spOut * inPerOut)), "the mix-in", warnings, toGrid);
+            mixIn = clampWindow(wIn.sec, 0, Math.max(0, next.durationSec - 0.3 - Math.min(run, cue * rate)), "the mix-in", warnings, toGrid);
             if (wIn.moved) warnings.add("the mix-in moved with a new beat grid");
         }
         if (curator) {
@@ -1801,6 +2046,7 @@ public final class Planner {
     static final int RECENT_MOVES = 16;
     static final List<String> EFFECT_MOVES = java.util.Arrays.asList("filter", "echo", "dropin", "muffle");
     private static final List<String> recentMoves = new ArrayList<>();
+    private static final List<List<String>> recentTools = new ArrayList<>();
 
     /** A mix's move: its shape (filter mix, echo out, drop-in, muffle, loop, blend, bridge, hand-over) or crossfade. */
     static String moveOf(Plan p) {
@@ -1813,9 +2059,33 @@ public final class Planner {
 
     /** A mix heard (at its hand-over; one aborted before doesn't count): kept in order, the last 16. */
     public static synchronized void heard(String move) {
+        heard(move, null);
+    }
+
+    /** A mix heard, with its tools ("Auto's tools" rule 8; null or empty: none). */
+    public static synchronized void heard(String move, List<String> tools) {
         if (move == null) return;
         recentMoves.add(move);
+        recentTools.add(tools != null ? new ArrayList<>(tools) : new ArrayList<>());
         while (recentMoves.size() > RECENT_MOVES) recentMoves.remove(0);
+        while (recentTools.size() > RECENT_MOVES) recentTools.remove(0);
+    }
+
+    /** A tool heard on both of the last two mixes isn't picked for the next one ("Auto's tools" rule 8). */
+    static synchronized boolean avoidedTool(String t) {
+        int n = recentTools.size();
+        return n >= 2 && recentTools.get(n - 1).contains(t) && recentTools.get(n - 2).contains(t);
+    }
+
+    static synchronized boolean heardLast(String t) {
+        int n = recentTools.size();
+        return n > 0 && recentTools.get(n - 1).contains(t);
+    }
+
+    static synchronized List<List<String>> recentTools() {
+        List<List<String>> r = new ArrayList<>();
+        for (List<String> t : recentTools) r.add(new ArrayList<>(t));
+        return r;
     }
 
     /**
@@ -1823,11 +2093,15 @@ public final class Planner {
      * times running" rule 1, audit 2026-11-24). Armed, called off, or aborted after its hand-over: not heard.
      */
     static void ended(String move, boolean ok, boolean handedOver) {
-        if (ok && handedOver) heard(move);
+        ended(move, null, ok, handedOver);
+    }
+
+    static void ended(String move, List<String> tools, boolean ok, boolean handedOver) {
+        if (ok && handedOver) heard(move, tools);
     }
 
     public static void heard(Plan p) {
-        heard(moveOf(p));
+        heard(moveOf(p), p != null && p.tools != null ? p.tools.moves : null);
     }
 
     static synchronized List<String> recentMoves() {
@@ -1836,6 +2110,7 @@ public final class Planner {
 
     static synchronized void forgetMoves() {
         recentMoves.clear();
+        recentTools.clear();
     }
 
     /** The effect move heard the last two times (skipped for the next mix), or null. */

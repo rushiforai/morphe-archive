@@ -35,7 +35,7 @@ private const val DO_NOT_AUTO_TRANSLATE = "Lapp/morphe/extension/pinedrama/trans
 /**
  * PineDrama's read of its Don't translate list. TikTok's service calls the controller's
  * `getSelectedDoNotTranslateLanguageCodes`, but PineDrama's R8 folded that getter into the static
- * it wraps (`LX/0FkL;->LIZJ` on 48.2.3), so the service calls the static and no call by the old
+ * it wraps (`LX/0Fjz;->LIZJ` on 48.2.4), so the service calls the static and no call by the old
  * name is left in it. The static is the one that takes nothing, returns String[] and reads the
  * list's Keva key; the key's other readers return a boolean or nothing.
  */

@@ -1,0 +1,44 @@
+{
+  "classification": "Active Baseline",
+  "slug": "reddit",
+  "appName": "Reddit",
+  "packageName": "com.reddit.frontpage",
+  "versionName": "2026.50.0",
+  "versionCode": 2650001,
+  "minSdk": null,
+  "targetSdk": 36,
+  "baseApkSha256": "862256ef1e56d1929fde38c86285f00ec9edcc256a0a76c3a936af0deca36aac",
+  "splitCount": 4,
+  "totalDexCount": 11,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "CN=Mobile Apps, O=reddit Inc., L=San Francisco, ST=CA, C=US",
+      "sha256": "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f",
+      "sha1": "8bca1dda8b2418e5300fc91ac43bbf211290792e"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 102311,
+    "methods": 443544,
+    "fields": 418821,
+    "strings": 17107,
+    "resources": 17062,
+    "xrefs": 120,
+    "native_libs": 4,
+    "entry_points": 100,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.6849,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

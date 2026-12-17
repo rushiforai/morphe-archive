@@ -227,6 +227,34 @@ public final class RichTextEditor {
         notifyChanged();
     }
 
+    /**
+     * Loads saved styles: replaces every toolbar style of the text with {@code runs} (offsets into the current
+     * text, as {@link RichTextParser#parse} returns them), inline styles and line styles alike. For restoring a
+     * stored note; the text itself is not touched.
+     */
+    public void applyRuns(List<RichTextRun> runs) {
+        Editable text = edit.getText();
+        int end = text.length();
+        internal = true;
+        try {
+            for (Kind kind : INLINE_KINDS) {
+                List<Run> old = readRuns(text, kind);
+                List<Run> next = new ArrayList<>();
+                for (RichTextRun run : runs) {
+                    if (run.kind != kind) continue;
+                    int value = RichTextRuns.isOnOff(kind) ? 1 : run.value;
+                    next = RichTextRanges.assign(next, Math.max(0, run.start), Math.min(end, run.end), false, value);
+                }
+                writeIfChanged(text, kind, old, next);
+            }
+            normalizeLines(text, RichTextRuns.pasteLineOverrides(text, 0, text.toString(), runs));
+        } finally {
+            internal = false;
+        }
+        clearPending("styles loaded");
+        notifyChanged();
+    }
+
     /** Bullet or numbered list on the touched lines: removed when they all have it, else applied. */
     public void toggleList(int type) {
         Editable text = edit.getText();

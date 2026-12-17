@@ -25,7 +25,7 @@ import org.junit.rules.TemporaryFolder
  * Open on Home's hook on the real default landing tab of every declared build. 48.0.3 filled the
  * default's lazy holder inside a `synchronized` block, and the v0.4.0 release verifier caught the
  * old hook, which added a call before every return, failing ART's lock verification there (one
- * return sat inside the block's catch-all range). 48.2.3's default has no lock, but the wrap is the
+ * return sat inside the block's catch-all range). 48.2.4's default has no lock, but the wrap is the
  * same either way: the getter PineDrama calls holds no lock code and no try block, and the copy it
  * asks is PineDrama's own body, instruction for instruction, try blocks included.
  */

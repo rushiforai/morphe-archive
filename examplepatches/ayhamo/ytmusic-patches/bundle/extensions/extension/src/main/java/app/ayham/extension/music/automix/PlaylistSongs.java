@@ -278,7 +278,7 @@ final class PlaylistSongs {
             android.content.Context c = Automix.context();
             return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
         } catch (Throwable t) {
-            return "9.30.53";
+            return "9.35.54";
         }
     }
 }

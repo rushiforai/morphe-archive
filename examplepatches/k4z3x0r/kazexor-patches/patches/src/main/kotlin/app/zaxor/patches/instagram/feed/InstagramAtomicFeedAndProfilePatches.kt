@@ -24,8 +24,8 @@ import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
 @Suppress("unused")
 val instagramLaunchOnFollowingFeedPatch = bytecodePatch(
     name = "Instagram Launch Directly on Following Feed",
-    description = "Opens Instagram straight onto the chronological Following feed instead of algorithmic Home. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -39,8 +39,8 @@ val instagramLaunchOnFollowingFeedPatch = bytecodePatch(
 @Suppress("unused")
 val instagramLaunchOnDmInboxPatch = bytecodePatch(
     name = "Instagram Launch Directly on DM Inbox",
-    description = "Opens Instagram straight into Direct Messages on startup. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -54,8 +54,8 @@ val instagramLaunchOnDmInboxPatch = bytecodePatch(
 @Suppress("unused")
 val instagramFilterReelsCaptionKeywordsPatch = bytecodePatch(
     name = "Instagram Filter Reels by Caption Keywords",
-    description = "Hides Reels whose captions match your offline blocked-keyword list. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -69,8 +69,8 @@ val instagramFilterReelsCaptionKeywordsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideLowViewReelsPatch = bytecodePatch(
     name = "Instagram Hide Low-View Reels",
-    description = "Filters out low-view spam Reels below a configurable view threshold. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -84,8 +84,8 @@ val instagramHideLowViewReelsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideAlreadyWatchedReelsPatch = bytecodePatch(
     name = "Instagram Hide Already-Watched Reels",
-    description = "Suppresses duplicate Reels you have already viewed in recent sessions. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -99,8 +99,8 @@ val instagramHideAlreadyWatchedReelsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideAiLabeledReelsPatch = bytecodePatch(
     name = "Instagram Hide AI-Labeled Reels",
-    description = "Filters out Reels tagged with AI-generated content labels. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -114,8 +114,8 @@ val instagramHideAiLabeledReelsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHidePaidPartnershipReelsPatch = bytecodePatch(
     name = "Instagram Hide Paid Partnership Reels",
-    description = "Hides sponsored paid-partnership Reels from your clips stream. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -129,8 +129,8 @@ val instagramHidePaidPartnershipReelsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideLivesInReelsPatch = bytecodePatch(
     name = "Instagram Hide Live Broadcasts in Reels",
-    description = "Removes live broadcast cards injected into the Reels feed. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -144,8 +144,8 @@ val instagramHideLivesInReelsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideMadeWithEditsBadgePatch = bytecodePatch(
     name = "Instagram Hide Made-With-Edits Badges",
-    description = "Removes promotional Made-with-Edits badges from Reels overlays. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -159,8 +159,8 @@ val instagramHideMadeWithEditsBadgePatch = bytecodePatch(
 @Suppress("unused")
 val instagramFilterSpamBotCommentsPatch = bytecodePatch(
     name = "Instagram Filter Spam & Bot Comments",
-    description = "Hides automated bot, promo, and link-in-bio spam comments automatically. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -174,8 +174,8 @@ val instagramFilterSpamBotCommentsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramShowExactPostTimePatch = bytecodePatch(
     name = "Instagram Show Exact Post Timestamps",
-    description = "Displays exact YYYY-MM-DD HH:mm publication timestamps on feed posts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -189,8 +189,8 @@ val instagramShowExactPostTimePatch = bytecodePatch(
 @Suppress("unused")
 val instagramShowExactReelTimePatch = bytecodePatch(
     name = "Instagram Show Exact Reel Timestamps",
-    description = "Displays exact publication timestamps on Reels. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -204,8 +204,8 @@ val instagramShowExactReelTimePatch = bytecodePatch(
 @Suppress("unused")
 val instagramShowExactStoryTimePatch = bytecodePatch(
     name = "Instagram Show Exact Story Timestamps",
-    description = "Displays exact posting timestamps inside the Story viewer. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -219,8 +219,8 @@ val instagramShowExactStoryTimePatch = bytecodePatch(
 @Suppress("unused")
 val instagramRevealHiddenLikeCountsPatch = bytecodePatch(
     name = "Instagram Reveal Hidden Like Counts",
-    description = "Surfaces hidden like counts on posts where authors hid the counter. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -234,8 +234,8 @@ val instagramRevealHiddenLikeCountsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramShowMutualFollowBadgePatch = bytecodePatch(
     name = "Instagram Show Mutual Follow Indicator",
-    description = "Displays a clean badge on profiles showing whether the user follows you back. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -249,8 +249,8 @@ val instagramShowMutualFollowBadgePatch = bytecodePatch(
 @Suppress("unused")
 val instagramViewSentFollowRequestsPatch = bytecodePatch(
     name = "Instagram View Sent Follow Requests",
-    description = "Adds quick access to inspect pending follow requests you have sent. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -264,8 +264,8 @@ val instagramViewSentFollowRequestsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramJumpProfileGridToDatePatch = bytecodePatch(
     name = "Instagram Jump Profile Grid to Date",
-    description = "Jumps directly to posts around any chosen date on a profile grid. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -279,8 +279,8 @@ val instagramJumpProfileGridToDatePatch = bytecodePatch(
 @Suppress("unused")
 val instagramDisplayProfileAsListPatch = bytecodePatch(
     name = "Instagram Display Profile Posts as List",
-    description = "Offers a clean vertical list mode for browsing profile posts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -294,8 +294,8 @@ val instagramDisplayProfileAsListPatch = bytecodePatch(
 @Suppress("unused")
 val instagramAutoExpandLongCaptionsPatch = bytecodePatch(
     name = "Instagram Auto-Expand Long Captions",
-    description = "Expands truncated post and Reel captions automatically. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -309,8 +309,8 @@ val instagramAutoExpandLongCaptionsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramPreservePostCaptionsPatch = bytecodePatch(
     name = "Instagram Preserve Copied Post Captions",
-    description = "Preserves full multi-line formatting and line breaks when copying captions. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -324,8 +324,8 @@ val instagramPreservePostCaptionsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramInlineCommentSearchPatch = bytecodePatch(
     name = "Instagram Inline Comment Keyword Search",
-    description = "Searches comments on any post or Reel by keyword offline. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -339,8 +339,8 @@ val instagramInlineCommentSearchPatch = bytecodePatch(
 @Suppress("unused")
 val instagramOpenCommentsNoKeyboardPatch = bytecodePatch(
     name = "Instagram Open Comments Without Keyboard",
-    description = "Prevents the soft keyboard from popping up automatically when opening comments. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -354,8 +354,8 @@ val instagramOpenCommentsNoKeyboardPatch = bytecodePatch(
 @Suppress("unused")
 val instagramPreventCommentTapReplyPatch = bytecodePatch(
     name = "Instagram Prevent Reply on Comment Tap",
-    description = "Stops tapping a comment body from accidentally triggering Reply mode. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
@@ -399,8 +399,8 @@ val instagramDisableSwipeToCameraPatch = bytecodePatch(
 @Suppress("unused")
 val instagramDisableTabSwipingPatch = bytecodePatch(
     name = "Instagram Disable Horizontal Tab Swiping",
-    description = "Prevents unintended horizontal swipes between Home, Camera, and Direct. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
@@ -414,8 +414,8 @@ val instagramDisableTabSwipingPatch = bytecodePatch(
 @Suppress("unused")
 val instagramSwipeLeftOpenProfilePatch = bytecodePatch(
     name = "Instagram Swipe Left to Open Profile",
-    description = "Enables swiping left on a post to jump straight to the author's profile. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -429,8 +429,8 @@ val instagramSwipeLeftOpenProfilePatch = bytecodePatch(
 @Suppress("unused")
 val instagramConfirmPullToRefreshPatch = bytecodePatch(
     name = "Instagram Confirm Before Pull-to-Refresh",
-    description = "Asks confirmation before refreshing the Home feed so you never lose your scroll place. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
@@ -444,8 +444,8 @@ val instagramConfirmPullToRefreshPatch = bytecodePatch(
 @Suppress("unused")
 val instagramSkipSaveCollectionsPickerPatch = bytecodePatch(
     name = "Instagram Skip Save Collections Picker",
-    description = "Saves posts immediately in 1 tap without popping up the collections tray. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)

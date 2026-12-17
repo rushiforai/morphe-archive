@@ -413,16 +413,31 @@ public final class ZVaultSettings {
             new int[] { text | InputType.TYPE_TEXT_VARIATION_URI, text, text, text,
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD },
             vi, values -> {
-                String endpoint = values[0].trim();
+                String endpoint = VaultConfig.normalizeEndpoint(values[0]);
                 if (!endpoint.startsWith("https://") && !endpoint.startsWith("http://")) {
                     return vi ? "Địa chỉ máy chủ phải bắt đầu bằng https://" : "The endpoint must start with https://";
                 }
                 SharedPreferences.Editor editor = prefs.edit()
                     .putString(VaultConfig.ENDPOINT, endpoint)
                     .putString(VaultConfig.REGION, values[1].trim())
-                    .putString(VaultConfig.BUCKET, values[2].trim())
-                    .putString(VaultConfig.ACCESS_KEY, values[3].trim());
-                if (!values[4].trim().isEmpty()) editor.putString(VaultConfig.SECRET_KEY, values[4].trim());
+                    .putString(VaultConfig.BUCKET, values[2].trim());
+                String binding = endpoint + "|" + values[2].trim();
+                String secret = values[4].trim();
+                if (secret.isEmpty()) {
+                    if (!binding.equals(VaultConfig.target(context)) || !values[3].trim().equals(VaultConfig.accessKey(context))) {
+                        return vi ? "Nhập lại khóa bí mật khi đổi máy chủ, kho hoặc tài khoản."
+                            : "Re-enter the secret when changing server, bucket or account.";
+                    }
+                    secret = VaultConfig.secretKey(context);
+                }
+                if (secret.isEmpty() || values[2].trim().isEmpty() || values[3].trim().isEmpty()) {
+                    return vi ? "Cần tên kho và cả hai khóa." : "Bucket and both keys are required.";
+                }
+                try {
+                    VaultConfig.writeCredentials(editor, binding, values[3].trim(), secret);
+                } catch (java.security.GeneralSecurityException | RuntimeException unavailable) {
+                    return vi ? "Không thể lưu khóa an toàn." : "Could not securely store credentials.";
+                }
                 editor.apply();
                 VaultServices.invalidate();
                 onSaved.run();

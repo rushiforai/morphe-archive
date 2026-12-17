@@ -28,6 +28,13 @@ public final class SoftCommit extends InputConnectionWrapper {
     private int start = -1;
     /** The sentence text as last written to the editor. */
     private String written = "";
+    /**
+     * The sentence a selection elsewhere closed, and when: Gboard may still be answering a
+     * command sent before (a cursor poke) with that sentence as its composing text, which
+     * would write it again at the new cursor.
+     */
+    private String closedText = "";
+    private long closedAt;
     /** Gboard set a composing region itself (reconversion): pass everything through. */
     private boolean native_;
     /** Last selection the editor reported. */
@@ -174,6 +181,16 @@ public final class SoftCommit extends InputConnectionWrapper {
                     if (e[0] == ss && e[5] == 0 && e[4] == editSeq) { hit = e; break; }
                 }
             }
+            if (hit == null && start >= 0 && ss == start + written.length()) {
+                // Some editors leave the cursor at the end of the sentence after a rewrite
+                // inside it (a zenz correction of the part after the cursor, 着て -> 来て)
+                // instead of after the replaced text: the latest edit's in-between cursor,
+                // not a tap (a tap there moved the cursor to the end).
+                for (int[] e : expected) {
+                    if (e[5] == 1 && e[4] == editSeq) { hit = e; break; }
+                }
+                if (hit != null) d("end of the sentence taken as the rewrite's in-between cursor");
+            }
             // If consecutive following entries are ownSelection snaps to the same cursor
             // (the editor coalesces redundant setSelection calls), consume them together
             // so no leftover entry traps subsequent taps.
@@ -244,6 +261,8 @@ public final class SoftCommit extends InputConnectionWrapper {
         // Anywhere else: the sentence is closed and stays as written.
         if (start >= 0) {
             d("soft commit closed by selection " + ss + "-" + se);
+            closedText = written;
+            closedAt = android.os.SystemClock.uptimeMillis();
             SegmentStrip.onSentenceClosed();
         }
         start = -1;
@@ -304,8 +323,12 @@ public final class SoftCommit extends InputConnectionWrapper {
         final SoftCommit self = this;
         Runnable snap = () -> {
             synchronized (LOCK) {
-                if (current != self || native_ || start < 0 || selStart != selEnd) return;
+                if (current != self || native_ || start < 0) return;
                 if (MozkeyBridge.tapPending()) return;  // the engine has not taken it yet
+                // Where the editor's cursor really is: a quick tap right after a rewrite can
+                // leave it where our own setSelection put it although the tap was reported last.
+                queryCursor();
+                if (selStart != selEnd) return;
                 int dc = MozkeyBridge.displayCursor();
                 int at = start + (dc < 0 ? written.length() : Math.min(dc, written.length()));
                 if (at != selStart) {
@@ -353,6 +376,14 @@ public final class SoftCommit extends InputConnectionWrapper {
             String t = text == null ? "" : text.toString();
             if (start < 0) {
                 if (t.isEmpty()) return true;
+                if (!closedText.isEmpty() && t.equals(closedText)
+                        && android.os.SystemClock.uptimeMillis() - closedAt < 800) {
+                    // A late answer to a command sent while the sentence was open.
+                    d("late composing text of the closed sentence ignored");
+                    closedText = "";
+                    return true;
+                }
+                closedText = "";
                 if (selStart < 0) queryCursor();
                 if (selStart < 0) {
                     // Position unknown: behave like stock Gboard for this sentence.

@@ -4,7 +4,7 @@
   <img src="docs/images/icon.png" alt="ViolaTV icon" width="128">
 </p>
 
-Patches for the Twitch Android app, for use with [Morphe](https://github.com/MorpheApp/morphe-manager). ViolaTV blocks ads, adds 7TV/BTTV/FFZ emotes, sends chat across the player as danmaku (as on Niconico), translates chat, and lets you switch over 100 features inside Twitch's settings without patching again. Its settings are in English and Japanese.
+Patches for the Twitch Android app, for use with [Morphe](https://github.com/MorpheApp/morphe-manager). ViolaTV blocks ads, transcribes and translates live streams, sends chat across the player as danmaku (as on Niconico), adds 7TV/BTTV/FFZ emotes, and lets you switch over 110 features inside Twitch's settings without patching again. Its settings are in English and Japanese.
 
 <p align="center">
   <a href="https://morphe.software/add-source?github=sabopura/violatv-morphe-patches&name=ViolaTV">
@@ -26,16 +26,17 @@ Patches for the Twitch Android app, for use with [Morphe](https://github.com/Mor
 
 ## What it does
 
-- **Ads**: stops the app's video and display ads. Ads stitched into a stream are replaced by an ad-free copy of the stream; when there is none, the ad is muted and covered. Also supports an optional ad-free proxy and an allowlist for channels you want to support.
+- **Ads**: stops the app's display and video ads, and replaces stitched stream ads with an ad-free stream at full quality when available. An optional ad-free proxy can run only during ad breaks (keeping normal playback direct from Twitch, with fallback across presets). Unavoidable ads are muted and covered, in the mini-player too, and an allowlist lets ads play on channels you support.
+- **Live captions and translation**: transcribes live speech on your phone with a local model (downloaded once in settings, no account or API key, audio stays on your phone) or with Deepgram or OpenAI. Rolling two-line captions can be translated as you watch, and "Transcribe last 30s" in the player menu catches lines you missed.
 - **Danmaku**: live chat, and a video's chat replay, flies across the player as on Niconico, emotes included, with custom text colors, comment filters, and automatic translation. A button in the player turns it on and off.
 - **Chat**: translate messages (on-device, Google Translate, DeepL or MyMemory), gather spam reactions in fast chats into a top strip, search the chat, pin the streamer's messages, keep deleted messages, add timestamps, muted words, highlights and notes on users.
 - **Third-party emotes**: BetterTTV, FrankerFaceZ and 7TV emotes (animated and zero-width) in chat, autocomplete and the emote picker, with favorites.
-- **Player**: playback speed (live too), sleep timer, volume leveling, per-channel volume and speed, automatic audio fallback on weak connections, VOD chapters, skip muted parts, clip downloads, swipe for brightness and volume, latency control and more.
+- **Player**: playback speed (live too), sleep timer, volume leveling, per-channel volume and speed, automatic audio fallback on weak connections, VOD chapters, skip muted parts, clip downloads, use the camera cutout area in landscape, swipe for brightness and volume, latency control and more.
 - **Channel points and Drops**: bonuses and Drops claimed for you.
 - **Appearance**: a calmer dark and light theme with readable chat names, player tools by the message box, and optional ambient tinting from the stream.
 - **Home, layout and privacy**: a tidier home, custom channel alerts and morning digests, no Turbo or subscription upsells, no analytics or tracking, and self-repair if a feature fails.
 
-There are 115 features in all. Most can be switched one by one in ViolaTV's settings, without patching again. Every setting says what it does, and the chat, danmaku, home and player pages show a preview of your changes.
+There are 116 features in all. Most can be switched one by one in ViolaTV's settings, without patching again. Every setting says what it does, and the chat, danmaku, home and player pages show a preview of your changes.
 
 ### Ways to start
 
@@ -53,8 +54,8 @@ At the top of the settings, three rows each turn several features on in one tap.
 - **Block ad requests**: Stops the app from fetching ads from Twitch's ad server, such as the banner under the video and the ads in the feeds.
 - **Avoid ads in the stream**: When Twitch puts ads into the stream you watch, plays the same stream from a second viewing session that gets no ads, at the same quality where Twitch allows it (else up to 360p), and goes back to yours when the ads end.
 - **Stop the app's own video ads**: Stops the video ads the app fetches by itself before a stream starts or during it (the ads inside the stream are for "Avoid ads in the stream"). The app's check whether you should get one gets Twitch's own answer "no ad", so it fetches none.
-- **Cover ads in the stream**: While an ad inside the stream plays (one "Avoid ads in the stream" couldn't avoid, or any while that is off), turns its sound off and covers the video with black under Twitch's countdown. The sound comes back as it was when the stream returns.
-- **Get live streams through an ad-free proxy (advanced)** (off by default): Fetches live streams' playlists (the list of the video's next seconds, where Twitch puts its ads) from the proxy you pick (PerfProd or Luminous), or from your own https address, to watch without Twitch's ads, in both of Twitch's players. In your own address, {channel} passes only the channel's name to the proxy, {url} Twitch's whole address. For experienced users: the proxy sees which channels you watch and your IP address, and with {url} your playback token.
+- **Cover ads in the stream**: While an ad inside the stream plays (one "Avoid ads in the stream" couldn't avoid, or any while that is off), turns its sound off and covers the video and Twitch's countdown with a quiet notice (and a shortcut to the ad-free proxy setting while that is off). The sound comes back as it was when the stream returns.
+- **Get live streams through an ad-free proxy (advanced)** (off by default): Fetches live streams' playlists (the list of the video's next seconds, where Twitch puts its ads) from the proxy you pick (Luminous or PerfProd, automatically trying the other healthy presets if the picked preset is down or also gets ads), or from your own https address, to watch without Twitch's ads. With "Only during ads" (the default when "Avoid ads in the stream" works in the Android player), streams open directly from Twitch and the proxy is asked only while an ad break could not be avoided on the device; with "Every stream open" (or in Twitch's newer player), streams open through the proxy from the start. In your own address, {channel} passes only the channel's name to the proxy, {url} Twitch's whole address. For experienced users: when asked, the proxy sees which channels you watch and your IP address, and with {url} your playback token.
 - **Watch ads on channels you support**: On the live streams of the channels in the list below, the ad features above step aside, so the streamer earns from your views as without ViolaTV: the ads in the stream play and are heard, the stream is fetched from Twitch rather than a proxy, and the app's own video ads are checked and fetched as Twitch does.
 - **Hide the ad notice under the video**: When an ad break is avoided or covered, hides Twitch's line under the video about the ad, such as "Thanks for watching this ad to support …". Twitch shows it when an ad begins and keeps it until the last ad of the break ends, so it can stay while the stream plays; once hidden, it stays hidden until Twitch writes it again.
 
@@ -102,7 +103,7 @@ At the top of the settings, three rows each turn several features on in one tap.
 
 </details>
 <details>
-<summary>Player (30)</summary>
+<summary>Player (31)</summary>
 
 - **Open live streams in the Android player**: Opens live channels in Twitch's Android player, where ViolaTV's playback and ad features work, instead of the newer player Twitch moves some accounts to.
 - **Keep playing audio when you leave the app**: Keeps a stream's audio playing when you leave Twitch, unless you choose otherwise for Background Audio in Twitch's Preferences.
@@ -134,6 +135,7 @@ At the top of the settings, three rows each turn several features on in one tap.
 - **Show how long the stream usually runs** (off by default): Adds how long the channel's streams usually run (the middle of its last 30) after the time live that Twitch's player shows with its controls, as in 1:01:46 · usually 3h, or says that this one runs longer than usual: whether starting it before bed is worth it.
 - **Start videos at a set quality**: Starts videos at the quality chosen here, and at a second one on mobile data if you like, until you pick a quality in the player; Twitch remembers what you pick there.
 - **Show the stream delay** (off by default): Shows how far behind the broadcast a live stream plays, after the viewer count on the player, every second.
+- **Show live captions and translation** (off by default): Transcribes the on-screen stream's audio on this phone (Cohere Transcribe 2.0 Nano, in an isolated process) or with Deepgram / OpenAI, rolls finalized captions over or below the video with customizable look, and optionally translates them with Google Translate, this phone (Android 12+), DeepL or MyMemory. Also adds a "Transcribe last 30s" row to the player's gear menu.
 
 </details>
 <details>
@@ -227,12 +229,12 @@ At the top of the settings, three rows each turn several features on in one tap.
 
 1. Install [Morphe Manager](https://morphe.software) on your phone.
 2. Add ViolaTV with the **Add to Morphe** button above.
-3. Download the Twitch bundle from APKMirror ([32.4.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-4-0-release/), or other supported versions on [APKMirror](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/)), open it in Morphe Manager, then patch and install it.
+3. Download the Twitch bundle from APKMirror ([32.5.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-5-0-release/), or other supported versions on [APKMirror](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/)), open it in Morphe Manager, then patch and install it.
 
 - Back up your signing key in Morphe Manager so future updates keep your login and settings.
 - To keep the official Twitch app installed next to it, also turn on **Separate app** and **App name and icon** (both are off by default).
 - ViolaTV's settings are in Twitch's settings under **ViolaTV**, and in Android's app info.
-- Supported Twitch versions: **32.4.0** (every feature); **32.3.0** also works, with every feature.
+- Supported Twitch versions: **32.5.0** (every feature); **32.4.0** also works, with every feature.
 
 ## Reporting a problem
 

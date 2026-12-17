@@ -238,6 +238,35 @@ public final class InstagramExtensionTest {
             "changeLikeAnimation must return null when no animation is selected"
         );
 
+        // 12. Reels flirty comment suggestions must match reel context & offer multiple options.
+        check(
+            InstagramReelsFlirtyLines.detectCategory("Late night gym workout with @alexfit")
+                == InstagramReelsFlirtyLines.Category.FITNESS,
+            "fitness reel caption must detect FITNESS category"
+        );
+        List<InstagramReelsFlirtyLines.LineOption> gymLines =
+            InstagramReelsFlirtyLines.suggestForReel("Late night gym workout with @alexfit", "all");
+        check(gymLines.size() >= 5, "must offer multiple flirty options for the reel");
+        check(
+            gymLines.get(0).getText().contains("gym") || gymLines.get(0).getText().contains("@alexfit"),
+            "first suggestion should reference detected reel context"
+        );
+
+        check(
+            InstagramReelsFlirtyLines.detectCategory("Homemade pasta recipe for dinner")
+                == InstagramReelsFlirtyLines.Category.FOOD_COFFEE,
+            "cooking reel caption must detect FOOD_COFFEE category"
+        );
+        List<InstagramReelsFlirtyLines.LineOption> boldFoodLines =
+            InstagramReelsFlirtyLines.suggestForReel("Homemade pasta recipe", "bold");
+        check(boldFoodLines.size() >= 3, "tone-filtered suggestions must still offer multiple options");
+
+        check(
+            InstagramReelsFlirtyLines.detectCategory(null)
+                == InstagramReelsFlirtyLines.Category.GENERAL,
+            "empty reel context must fall back to GENERAL"
+        );
+
         System.out.println("Instagram extension helper tests passed");
     }
 

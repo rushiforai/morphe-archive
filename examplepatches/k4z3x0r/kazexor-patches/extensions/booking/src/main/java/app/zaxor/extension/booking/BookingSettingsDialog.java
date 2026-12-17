@@ -43,15 +43,15 @@ public final class BookingSettingsDialog {
         String[] changelog = vi
                 ? new String[]{
                         "Giao diện Aurora v6.0 Glassmorphism với công tắc trực tiếp & lọc isApplied tuyệt đối",
-                        "Bộ 16 bản vá Clean-Room cho Booking 71.8",
-                        "Nền đen thuần OLED, 120Hz, Khóa sinh trắc học & Úp máy che màn hình",
-                        "100% không cần Root, hỗ trợ cài song song Booking X0R"
+                        "Bộ 19 bản vá Clean-Room cho Booking 71.8: Tổng giá gồm thuế, Giá/đêm, Soi giá gạch ngang, Theo dõi giá, So sánh đa nền tảng & Liên hệ trực tiếp",
+                        "Chặn quảng cáo/hối thúc/bảo hiểm tầng Model, Ghi nhớ sắp xếp, Chế độ Stays-Only, Mở trình duyệt ngoài & Đồng bộ giao diện hệ thống",
+                        "100% không cần Root, hỗ trợ MicroG/GmsCore, gỡ quyền thừa & cài song song Booking X0R"
                 }
                 : new String[]{
                         "Aurora v6.0 Glassmorphism Control Hub with live toggles & strict isApplied gating",
-                        "16 Clean-Room modular patches for Booking 71.8",
-                        "OLED Pure Black, Bedtime Dimmer, 120Hz, Biometric App Lock & Flip-to-Hide Panic Shield",
-                        "100% non-root architecture with Side-by-Side Clone coexistence"
+                        "19 Clean-Room modular patches for Booking 71.8: All-Inclusive & Per-Night Rates, Crossed-Out Deal Audit, Price Watch, Compare & Direct Contact",
+                        "Model-layer Ad/Urgency/Insurance Filter, Persistent Sort, Stays-Only Focus, External Browser & Adaptive System Theme Sync",
+                        "100% non-root architecture with MicroG/GmsCore Bridge, Permission Sanitizers & Side-by-Side Clone"
                 };
         return new AuroraTokens.BrandSpec(
                 "Booking X0R",
@@ -78,6 +78,7 @@ public final class BookingSettingsDialog {
         final AuroraConfig cfg = AuroraConfig.load(activity);
         final AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, cfg, brand);
         final boolean vi = BookingSettings.isVietnamese();
+        final String langMode = vi ? AuroraI18n.LANG_VI : AuroraI18n.getActiveLanguageMode();
 
         final Dialog dialog = AuroraComponents.createFullscreenDialog(activity, p, cfg);
         final FrameLayout host = new FrameLayout(activity);
@@ -131,15 +132,37 @@ public final class BookingSettingsDialog {
                     BookingRuntime.syncFloatingPill(activity);
                 }));
 
+        if (BookingSettings.isApplied(BookingPatchFeature.TRAVEL_PRICE_TAXI_STUDIO)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode,
+                            "🧳 Open Travel Price, 35-Currency Tax & Show-Taxi Studio",
+                            "🧳 Mở Trạm Tính Giá Sau Thuế, 35 Ngoại Tệ & Thẻ Địa Chỉ Taxi"),
+                    1, v -> BookingTravelStudio.show(activity)));
+        }
+
+        if (BookingSettings.isApplied(BookingPatchFeature.CROSSED_OUT_PRICE_AUDIT)
+                || BookingSettings.isApplied(BookingPatchFeature.MULTI_SITE_PRICE_COMPARE)
+                || BookingSettings.isApplied(BookingPatchFeature.LOCAL_PRICE_WATCH)
+                || BookingSettings.isApplied(BookingPatchFeature.HOTEL_DIRECT_CONTACT)
+                || BookingSettings.isApplied(BookingPatchFeature.REVIEW_TRUST_AUDIT)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode,
+                            "🔍 Open Deal Audit, Price Watch & Hotel Contact Inspector",
+                            "🔍 Mở Bảng Soi Giá Thật, Theo Dõi Giá & Liên Hệ Khách Sạn"),
+                    1, v -> BookingPropertyIntel.showPropertyInspector(activity)));
+        }
+
         content.addView(AuroraComponents.makeButton(activity, p,
-                vi ? "🧪 Mở Menu Ẩn Booking Search Debug Lab" : "🧪 Open Hidden Booking Search Debug Lab",
+                AuroraI18n.localize(langMode, "🧪 Open Hidden Booking Search Debug Lab", "🧪 Mở Menu Ẩn Booking Search Debug Lab"),
                 1, v -> {
                     try {
                         Intent i = new Intent();
                         i.setClassName(activity.getPackageName(), "com.booking.accommodations.searchresults.list.presentation.debugsettings.SRDebugSettingsActivity");
                         activity.startActivity(i);
                     } catch (Throwable ignored) {
-                        Toast.makeText(activity, vi ? "Menu ẩn bị hạn chế trên bản build này" : "Hidden debug menu restricted on this build", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity,
+                                AuroraI18n.localize(langMode, "Hidden debug menu restricted on this build", "Menu ẩn bị hạn chế trên bản build này"),
+                                Toast.LENGTH_SHORT).show();
                     }
                 }));
 
@@ -152,13 +175,18 @@ public final class BookingSettingsDialog {
             }
             if (secFeatures.isEmpty()) continue;
 
-            TextView header = AuroraComponents.makeSectionHeading(activity, p, vi ? sec.vi : sec.en);
+            TextView header = AuroraComponents.makeSectionHeading(activity, p, sec.title(vi));
             content.addView(header);
             for (final BookingPatchFeature f : secFeatures) {
                 content.addView(AuroraComponents.makeSwitchRow(activity, p,
                         f.title(vi), f.description(vi),
                         BookingSettings.getFeatureEnabled(f),
                         (sw, checked) -> {
+                            if (checked && f == BookingPatchFeature.BIOMETRIC_APP_LOCK
+                                    && !app.zaxor.aurora.AuroraDeviceAuth.canEnable(activity, vi)) {
+                                sw.setChecked(false);
+                                return;
+                            }
                             BookingSettings.setFeatureEnabled(f, checked);
                             BookingRuntime.applyPolicies(activity);
                             Toast.makeText(activity,

@@ -924,11 +924,6 @@ API キーの発行方法については、ここをタップしてください�
     <string name="revanced_settings_search_recent_searches">最近の検索</string>
     <string name="revanced_settings_search_remove">検索履歴から削除</string>
     <string name="revanced_settings_search_remove_message">検索履歴から削除しますか？</string>
-    <string name="revanced_settings_search_tips_summary">"• カテゴリをタップするとそのカテゴリの設定メニューに移動する
-• 設定を長押しすると設定メニューに移動しその設定までスクロールする
-• Enter キーを押すと検索クエリが履歴に保存される
-• 検索では、大文字・小文字や句読点は無視される
-• 無効化されている下位設定の上には、その設定を無効化している上位設定が表示される"</string>
     <string name="revanced_settings_search_tips_title">検索のヒント</string>
     <string name="revanced_settings_search_title">設定を検索</string>
     <string name="revanced_share_copy_settings_success">設定をクリップボードにコピーしました。</string>

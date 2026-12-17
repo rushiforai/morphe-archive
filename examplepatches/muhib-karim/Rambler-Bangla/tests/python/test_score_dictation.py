@@ -111,6 +111,28 @@ class ScorerTests(unittest.TestCase):
         self.assertEqual(result.errors, 1)
         self.assertAlmostEqual(result.wer, 1 / 3)
 
+    def test_raw_exact_metrics_expose_normalizer_defects_when_norm_wer_is_zero(self):
+        # Exact match gives 0.0 for all four metrics
+        exact = score('আজ কাজ অনেক।', 'আজ কাজ অনেক।')
+        self.assertEqual(exact.raw_wer, 0.0)
+        self.assertEqual(exact.raw_cer, 0.0)
+        self.assertEqual(exact.norm_wer, 0.0)
+        self.assertEqual(exact.norm_cer, 0.0)
+
+        # NFD drift, dropped danda, unjoined suffix, or English case mismatch:
+        # normalized WER/CER are 0.0, but raw exact WER/CER are strictly > 0.0!
+        for canonical_ref, unnormalized_pred in (
+            ('বা\u09a1\u09bcি যাব', 'বা\u09dcি যাব'),
+            ('কালকে দেখা হবে', 'কাল-কে দেখা হবে'),
+            ('আজ কাজ।', 'আজ কাজ'),
+            ('আমার office', 'আমার Office'),
+        ):
+            r = score(canonical_ref, unnormalized_pred, lang='mixed')
+            self.assertEqual(r.norm_wer, 0.0, (canonical_ref, unnormalized_pred))
+            self.assertEqual(r.norm_cer, 0.0, (canonical_ref, unnormalized_pred))
+            self.assertGreater(r.raw_cer, 0.0, (canonical_ref, unnormalized_pred))
+            self.assertGreater(r.raw_wer, 0.0, (canonical_ref, unnormalized_pred))
+
 
 class TokenizationTests(unittest.TestCase):
     """The scorer must split text the way the on-device normalizer does.
@@ -259,7 +281,12 @@ class CliTests(unittest.TestCase):
             transcript.write_text('আজ কাজ অনেক\nবাড়ি যাব\n', encoding='utf-8')
             done = self.run_cli('--corpus', str(corpus), str(transcript))
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout.strip().splitlines()[-1],
+        lines = done.stdout.strip().splitlines()
+        self.assertRegex(
+            lines[-2],
+            r'^METRICS raw_wer=\d\.\d{4} raw_cer=\d\.\d{4} norm_wer=\d\.\d{4} norm_cer=\d\.\d{4}$',
+        )
+        self.assertEqual(lines[-1],
                          'SCORE overall_wer=0.0000 valid_wrong=0 malformed=0 missing=0')
 
     def test_piped_transcript_is_scored_and_errors_classified(self):
@@ -318,6 +345,8 @@ class ShippedLexiconTests(unittest.TestCase):
     @unittest.skipUnless(scorer.ENGLISH_WORDS_JAVA.exists(), 'English word list missing')
     def test_english_lexicon_supports_code_mixing(self):
         english = scorer.load_english_lexicon()
+        self.assertIsNotNone(english)
+        self.assertGreaterEqual(len(english), 20000)
         self.assertIn('office', english)
         self.assertIn('meeting', english)
 

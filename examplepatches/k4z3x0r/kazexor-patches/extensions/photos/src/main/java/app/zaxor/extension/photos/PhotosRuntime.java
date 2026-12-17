@@ -71,8 +71,11 @@ public final class PhotosRuntime {
         }
         registerActivityLifecycleCallbacks(app);
         PhotosWaveVController.registerMemoryCallbacks(app);
-        PhotosWindowController.ensureNoMediaCacheShield(app);
-        registerDynamicShortcut(app);
+        // Defer non-critical filesystem I/O (.nomedia) and ShortcutManager Binder IPC off cold startup
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try { PhotosWindowController.ensureNoMediaCacheShield(app); } catch (Throwable ignored) {}
+            try { registerDynamicShortcut(app); } catch (Throwable ignored) {}
+        }, 1500L);
         scheduleMicroGPhenotypeBootstrap(app);
 
         PhotosLogger.info("Photos Aurora initialized (version=" + BuildConfig.BUNDLE_VERSION

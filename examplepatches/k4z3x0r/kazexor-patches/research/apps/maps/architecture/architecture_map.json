@@ -1,0 +1,125 @@
+{
+  "slug": "maps",
+  "appName": "Google Maps",
+  "packageName": "com.google.android.apps.maps",
+  "versionName": "26.49.00.1032234246",
+  "versionCode": 1068916962,
+  "sha256": "6a1d9904b7bf92ba5007d04549bf65198bd19a16a937389d8a2de5d51f734527",
+  "applicationClass": "com.google.android.apps.gmm.base.app.GoogleMapsApplication",
+  "launchableActivity": "com.google.android.maps.MapsActivity",
+  "obfuscationRatio": 0.9582,
+  "topPackages": [
+    {
+      "package": "defpackage",
+      "classCount": 68941
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 1788
+    },
+    {
+      "package": "j$.util.stream",
+      "classCount": 303
+    },
+    {
+      "package": "com.google.ar",
+      "classCount": 259
+    },
+    {
+      "package": "j$.nio.file",
+      "classCount": 104
+    },
+    {
+      "package": "j$.util",
+      "classCount": 84
+    },
+    {
+      "package": "org.chromium.support_lib_boundary",
+      "classCount": 82
+    },
+    {
+      "package": "org.chromium.net",
+      "classCount": 70
+    },
+    {
+      "package": "androidx.camera.camera2",
+      "classCount": 60
+    },
+    {
+      "package": "androidx.xr.arcore",
+      "classCount": 53
+    },
+    {
+      "package": "androidx.appsearch.builtintypes",
+      "classCount": 42
+    },
+    {
+      "package": "com.spotify.protocol",
+      "classCount": 40
+    },
+    {
+      "package": "com.garmin.android",
+      "classCount": 40
+    },
+    {
+      "package": "java.util.function",
+      "classCount": 38
+    },
+    {
+      "package": "j$.util.concurrent",
+      "classCount": 36
+    },
+    {
+      "package": "j$.time",
+      "classCount": 36
+    },
+    {
+      "package": "j$.time.chrono",
+      "classCount": 36
+    },
+    {
+      "package": "com.google.geo",
+      "classCount": 35
+    },
+    {
+      "package": "j$.time.format",
+      "classCount": 35
+    },
+    {
+      "package": "org.jni_zero",
+      "classCount": 30
+    },
+    {
+      "package": "j$.util.function",
+      "classCount": 29
+    },
+    {
+      "package": "android.support.v7",
+      "classCount": 27
+    },
+    {
+      "package": "androidx.camera.video",
+      "classCount": 27
+    },
+    {
+      "package": "j$.time.temporal",
+      "classCount": 25
+    },
+    {
+      "package": "com.google.gson",
+      "classCount": 22
+    }
+  ],
+  "counts": {
+    "classes": 72696,
+    "methods": 369303,
+    "fields": 346354,
+    "strings": 5269,
+    "resources": 24682,
+    "xrefs": 99,
+    "native_libs": 19,
+    "entry_points": 220,
+    "dependencies": 131
+  },
+  "compatibilityRisk": "MEDIUM"
+}

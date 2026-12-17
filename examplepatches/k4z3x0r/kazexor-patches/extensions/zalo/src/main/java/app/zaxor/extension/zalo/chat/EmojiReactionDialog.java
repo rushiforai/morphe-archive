@@ -8,15 +8,20 @@
  */
 package app.zaxor.extension.zalo.chat;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.provider.Settings;
 import android.text.InputFilter;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
@@ -174,16 +179,34 @@ public final class EmojiReactionDialog {
         return cp >= 0xE0000 && cp <= 0xE007F;
     }
 
+    static Activity resolveHostActivity(Context context) {
+        Context cur = context;
+        for (int i = 0; i < 8 && cur instanceof ContextWrapper; i++) {
+            if (cur instanceof Activity) {
+                Activity act = (Activity) cur;
+                return (!act.isFinishing() && !act.isDestroyed()) ? act : null;
+            }
+            cur = ((ContextWrapper) cur).getBaseContext();
+        }
+        return null;
+    }
+
+    public static int resolveDialogRootBackgroundColor(boolean darkMode) {
+        return darkMode ? 0xEC222938 : 0xFAFFFFFF;
+    }
+
     public static void show(Context context, boolean darkMode, boolean vietnamese, Callback callback) {
         if (context == null || callback == null) return;
-        LinearLayout root = new LinearLayout(context);
+        Activity hostActivity = resolveHostActivity(context);
+        Context uiContext = hostActivity != null ? hostActivity : context;
+        LinearLayout root = new LinearLayout(uiContext);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = ZaloUi.px(context, 16);
-        root.setPadding(pad, ZaloUi.px(context, 14), pad, pad);
+        int pad = ZaloUi.px(uiContext, 16);
+        root.setPadding(pad, ZaloUi.px(uiContext, 14), pad, pad);
         GradientDrawable rootBg = new GradientDrawable();
-        rootBg.setCornerRadius(ZaloUi.px(context, 20));
-        rootBg.setColor(darkMode ? 0xFF141923 : 0xFFFFFFFF);
-        rootBg.setStroke(ZaloUi.px(context, 1), darkMode ? 0xFF28354D : 0xFFDCE6F7);
+        rootBg.setCornerRadius(ZaloUi.px(uiContext, 20));
+        rootBg.setColor(resolveDialogRootBackgroundColor(darkMode));
+        rootBg.setStroke(ZaloUi.px(uiContext, 1), darkMode ? 0x664A5D80 : 0xFFDCE6F7);
         root.setBackground(rootBg);
 
         // Header
@@ -269,9 +292,17 @@ public final class EmojiReactionDialog {
         int dialogTheme = darkMode
             ? android.R.style.Theme_DeviceDefault_Dialog_Alert
             : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
-        AlertDialog dialog = new AlertDialog.Builder(context, dialogTheme)
+        AlertDialog dialog = new AlertDialog.Builder(uiContext, dialogTheme)
             .setView(root)
             .create();
+        Window preWin = dialog.getWindow();
+        if (preWin != null) {
+            preWin.setBackgroundDrawableResource(android.R.color.transparent);
+            preWin.setDimAmount(darkMode ? 0.35f : 0.25f);
+            if (hostActivity == null && Build.VERSION.SDK_INT >= 26 && Settings.canDrawOverlays(uiContext)) {
+                preWin.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
+            }
+        }
         closeBtn.setOnClickListener(v -> dialog.dismiss());
 
         Callback dispatch = chosen -> {

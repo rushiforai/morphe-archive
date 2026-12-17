@@ -105,8 +105,8 @@ public final class InstagramAudioStudio {
                 case 3: gains = new short[]{-250, -100, 100, -150, -300}; break; // Night Soft
                 default: gains = new short[]{0, 0, 0, 0, 0}; break;           // Flat
             }
-            for (short i = 0; i < bands && i < gains.length; i++) {
-                equalizer.setBandLevel(i, gains[i]);
+            for (int i = 0; i < Math.min((int) bands, gains.length); i++) {
+                equalizer.setBandLevel((short) i, gains[i]);
             }
             equalizer.setEnabled(activePresetIdx != 0);
 

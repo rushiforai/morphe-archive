@@ -1,0 +1,11 @@
+{
+  "packageName": "com.facebook.lite",
+  "baselineVersion": "542.0.0.7.103",
+  "versionCode": 517801948,
+  "baseApkSha256": "ba68aa25f2b36c6ebce33ee78c4797a63f7fe3bc5650304b95c7ad43bff4fa96",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

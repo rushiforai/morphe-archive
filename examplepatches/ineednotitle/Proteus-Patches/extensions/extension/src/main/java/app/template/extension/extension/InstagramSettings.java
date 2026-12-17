@@ -37,6 +37,8 @@ public final class InstagramSettings {
     public static final String KEY_GHOST_HIDE_STORY_SEEN = "ghost_hide_story_seen";
     public static final String KEY_REELS_PLAYBACK_SPEED = "reels_playback_speed";
     public static final String KEY_REELS_SEEK_CONTROLS = "reels_seek_controls";
+    public static final String KEY_REELS_FLIRTY_COMMENTS = "reels_flirty_comments";
+    public static final String KEY_FLIRTY_TONE = "reels_flirty_tone";
     public static final String KEY_LIKE_ANIMATION = "like_animation";
 
     private static final Map<String, Boolean> DEFAULTS;
@@ -50,6 +52,7 @@ public final class InstagramSettings {
         defaults.put(KEY_GHOST_HIDE_STORY_SEEN, true);
         defaults.put(KEY_REELS_PLAYBACK_SPEED, true);
         defaults.put(KEY_REELS_SEEK_CONTROLS, true);
+        defaults.put(KEY_REELS_FLIRTY_COMMENTS, true);
         DEFAULTS = Collections.unmodifiableMap(defaults);
     }
 
@@ -198,6 +201,11 @@ public final class InstagramSettings {
         return getString(KEY_LIKE_ANIMATION, InstagramLikeAnimations.DEFAULT);
     }
 
+    public static String getFlirtyTone() {
+        return InstagramReelsFlirtyLines.normalizeTone(
+                getString(KEY_FLIRTY_TONE, InstagramReelsFlirtyLines.TONE_ALL));
+    }
+
     /**
      * Re-reads every preference into the Android-free runtime snapshot.
      */
@@ -213,7 +221,9 @@ public final class InstagramSettings {
                 current.getBoolean(KEY_GHOST_HIDE_STORY_SEEN, true),
                 current.getBoolean(KEY_REELS_PLAYBACK_SPEED, true),
                 current.getBoolean(KEY_REELS_SEEK_CONTROLS, true),
-                current.getString(KEY_LIKE_ANIMATION, InstagramLikeAnimations.DEFAULT));
+                current.getString(KEY_LIKE_ANIMATION, InstagramLikeAnimations.DEFAULT),
+                current.getBoolean(KEY_REELS_FLIRTY_COMMENTS, true),
+                current.getString(KEY_FLIRTY_TONE, InstagramReelsFlirtyLines.TONE_ALL));
         InstagramGhostMode.refreshRequestFilter();
     }
 

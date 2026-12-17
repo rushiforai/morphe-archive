@@ -486,25 +486,25 @@ class FilterCommentsFixtureTest {
         const val CAPTURE = "$COMMENTS->captureResponse($OBJECT)V"
         val TYPES = FILTER_COMMENTS_TYPES
 
-        /** Read off 512814873's dex by hand: its parse is static and takes the answer first. */
-        val BY_HAND_ANSWER = mapOf("512814873" to "p0")
+        /** Read off 512908289's dex by hand: RepliesListLoader's parse A01 is static and takes the answer first. */
+        val BY_HAND_ANSWER = mapOf("512908289" to "p0")
 
-        /** Read off 512814873's dex by hand: the answer's one getter answering a thread. */
-        val BY_HAND_THREAD = mapOf("512814873" to "B3t")
+        /** Read off 512908289's dex by hand: the answer's one getter answering a thread. */
+        val BY_HAND_THREAD = mapOf("512908289" to "B1Y")
 
         /**
-         * Read off 512814873's dex by hand: the post's text, its caption, the caption's text getter,
+         * Read off 512908289's dex by hand: the post's text, its caption, the caption's text getter,
          * the post's info and the preview getter on it. The model's readers answer "caption" with
-         * A2m and "text_post_app_info" with A2t, and of the caption's two Pando models only 02Lx
-         * reads "text", in Co8.
+         * A2n and "text_post_app_info" with A2u, and of the caption's two Pando models only 2Xy
+         * reads "text", in Chp.
          */
         val BY_HAND = mapOf(
-            "512814873" to listOf(
-                "LX/008K;->A2U:$TEXT_WITH_ENTITIES",
-                "LX/008K;->A2m:LX/001C;",
-                "Co8",
-                "LX/008K;->A2t:LX/007Y;",
-                "Bnk",
+            "512908289" to listOf(
+                "LX/AIn;->A2V:$TEXT_WITH_ENTITIES",
+                "LX/AIn;->A2n:LX/AA2;",
+                "Chp",
+                "LX/AIn;->A2u:LX/AIl;",
+                "Bjr",
             ),
         )
 

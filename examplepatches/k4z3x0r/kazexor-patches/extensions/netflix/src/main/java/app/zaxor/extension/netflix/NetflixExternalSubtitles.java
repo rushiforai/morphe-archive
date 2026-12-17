@@ -327,14 +327,17 @@ public final class NetflixExternalSubtitles {
     // ---- Runtime State & O(log N) Cue Lookup ----
 
     public static int loadFromContent(String sourceLabel, String rawContent) {
-        List<Cue> parsed = parse(rawContent);
+        return installParsed(sourceLabel, parse(rawContent));
+    }
+
+    static int installParsed(String sourceLabel, List<Cue> parsed) {
         synchronized (LOCK) {
             loadedCues = parsed;
             loadedLabel = sanitizeLabel(sourceLabel);
             syncOffsetMs = 0;
             lastRenderedText = "";
         }
-        NetflixLogger.info("External subtitles loaded: " + parsed.size() + " cues (" + loadedLabel + ")");
+        NetflixLogger.info("External subtitles loaded: " + parsed.size() + " cues");
         refreshOverlayNow();
         return parsed.size();
     }
@@ -512,8 +515,9 @@ public final class NetflixExternalSubtitles {
         if (url.isEmpty()) return false;
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(intent);
+            Intent chooser = Intent.createChooser(intent, NetflixI18n.t("Chọn ứng dụng tra từ", "Choose dictionary app"));
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(chooser);
             return true;
         } catch (Throwable ignored) {
             return false;

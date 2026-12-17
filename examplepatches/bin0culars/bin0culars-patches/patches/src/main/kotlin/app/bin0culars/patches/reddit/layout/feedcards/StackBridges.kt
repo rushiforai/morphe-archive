@@ -22,6 +22,8 @@ internal fun hookStackBridges() {
     hookLayerScopeBridges()
     hookFeedLayoutBridges()
     hookCardShadowBridges()
+    hookScrollBridge()
+    hookInteropFilterBridges()
 }
 
 private fun hookModifierStackBridges() {

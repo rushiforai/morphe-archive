@@ -58,13 +58,16 @@ public final class InstagramHooks {
     public static boolean shouldBlockRequestPath(String rawPath) {
         if (rawPath == null || rawPath.isEmpty()) return false;
         String path = rawPath.toLowerCase(Locale.ROOT);
+        // Never interfere with Live broadcasts (prevents Live-mode crashes)
+        if (path.contains("/live/")
+                || path.contains("broadcast/")
+                || path.contains("live_video")
+                || path.contains("ig_live")) {
+            return false;
+        }
         if (InstagramPrivacyAndDmEngine.shouldBlockExtendedPath(path)
                 || InstagramSystemAndChatEngine.shouldBlockWave4SystemPath(path)) {
             return true;
-        }
-        // Never interfere with Live broadcasts (prevents Live-mode crashes)
-        if (path.contains("/live/") || path.contains("broadcast/")) {
-            return false;
         }
         if (InstagramSettings.isFeatureActive(InstagramPatchFeature.GHOST_STORY_VIEWER)
                 && (path.contains("media/seen") || path.contains("reel_seen") || path.contains("story_seen"))) {
@@ -84,6 +87,11 @@ public final class InstagramHooks {
         }
         if (InstagramSettings.isFeatureActive(InstagramPatchFeature.SPONSORED_FEED_REELS)
                 && (path.contains("ads/inject")
+                || path.contains("ads/async_ads")
+                || path.contains("ads/get_ads")
+                || path.contains("injected_story_units")
+                || path.contains("feed/timeline_ad")
+                || path.contains("sponsored_stories")
                 || path.contains("sponsored_feed")
                 || path.contains("clips/ad_")
                 || path.contains("meta_verified/upsell")
@@ -107,6 +115,7 @@ public final class InstagramHooks {
     public static String filterTigonUrl(String rawUrl) {
         if (rawUrl == null || rawUrl.isEmpty()) return rawUrl;
         InstagramSignatureExclusiveEngine.observeMediaUrl(rawUrl);
+        InstagramPowerSuite.observeTigonMediaUrl(rawUrl);
         maybeArchiveViewOnceMediaUrl(rawUrl);
         if (shouldBlockRequestPath(rawUrl)) {
             return "https://127.0.0.1:9/x0r-blocked";
@@ -127,7 +136,11 @@ public final class InstagramHooks {
             ARCHIVED_VIEW_ONCE_URLS.clear();
         }
         if (ARCHIVED_VIEW_ONCE_URLS.add(rawUrl)) {
-            InstagramPowerSuite.archiveRecalledDm(InstagramSettings.getAppContext(), "View-Once", rawUrl, true);
+            Context appCtx = InstagramSettings.getAppContext();
+            InstagramPowerSuite.archiveRecalledDm(appCtx, "View-Once", rawUrl, true);
+            if (!lower.contains(".mp4")) {
+                InstagramPowerSuite.downloadViewOncePhotoAsync(appCtx, rawUrl);
+            }
         }
     }
 

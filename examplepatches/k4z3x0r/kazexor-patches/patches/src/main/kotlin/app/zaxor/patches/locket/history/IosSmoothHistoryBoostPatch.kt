@@ -28,6 +28,7 @@ import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.localRegisterCount
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
 import app.zaxor.patches.locket.shared.queueBundleMutations
+import app.zaxor.patches.locket.shared.smaliRegisterName
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -36,6 +37,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction11x
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction22c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val PERF_BOOST_CLASS = "Lapp/zaxor/extension/locket/LocketPerformanceBoost;"
 
@@ -113,8 +115,9 @@ private val inlinedFirebaseContextProviderFingerprint = Fingerprint(
  * 1. **Native OkHttp Concurrency (`Lokhttp3/Dispatcher;<init>`)**: raises `maxRequestsPerHost`
  *    from `5` -> `24` (~5x parallel image/thumbnail fetches from the same Firebase/CDN host) and
  *    `maxRequests` from `64` -> `128`.
- * 2. **Native Glide Disk Cache (`LK6/f;<init>(Context)`)**: expands persistent on-disk image cache
- *    from `250 MiB` -> `768 MiB` so thousands of photos stay instant across restarts.
+ * 2. **Native Glide & Coil 3 Disk Cache (`Glide InternalCacheDiskCacheFactory` / `coil3_disk_cache`)**:
+ *    expands persistent on-disk image cache from `250 MiB` -> `768 MiB` so thousands of photos stay
+ *    instant across restarts.
  * 3. **Silence App Check Auto-Refresh Loop**: prevents Play Integrity from stalling Firestore RPCs
  *    every 10–60s on re-signed APKs.
  * 4. **Hermes History V4, Gallery & Friends Cache Tuning**:
@@ -156,35 +159,31 @@ internal val iosSmoothHistoryBoostPatch = patch {
         }
         val perHostReg = (dispatcherInsns[idxMaxPerHost] as OneRegisterInstruction).registerA
         val totalReg = (dispatcherInsns[idxMaxTotal] as OneRegisterInstruction).registerA
-        val isByteMaxPerHost = dispatcherInsns.getOrNull(idxMaxPerHost + 1)?.opcode == Opcode.IPUT_BYTE
         val isByteMaxTotal = dispatcherInsns.getOrNull(idxMaxTotal + 1)?.opcode == Opcode.IPUT_BYTE
-        if (isByteMaxPerHost) {
-            dispatcherMethod.addInstructions(idxMaxPerHost + 1, "const/16 v$perHostReg, 0x20")
+        dispatcherMethod.addInstructions(
+            idxMaxPerHost + 1,
+            """
+                invoke-static {}, $PERF_BOOST_CLASS->getOkHttpMaxRequestsPerHost()I
+                move-result v$perHostReg
+            """.trimIndent(),
+        )
+        val maxRequestsGetter = if (isByteMaxTotal) {
+            "getOkHttpMaxRequestsByteSafe"
         } else {
-            dispatcherMethod.addInstructions(
-                idxMaxPerHost + 1,
-                """
-                    invoke-static {}, $PERF_BOOST_CLASS->getOkHttpMaxRequestsPerHost()I
-                    move-result v$perHostReg
-                """.trimIndent(),
-            )
+            "getOkHttpMaxRequests"
         }
-        if (isByteMaxTotal) {
-            dispatcherMethod.addInstructions(idxMaxTotal + 1, "const/16 v$totalReg, 0x7f")
-        } else {
-            dispatcherMethod.addInstructions(
-                idxMaxTotal + 1,
-                """
-                    invoke-static {}, $PERF_BOOST_CLASS->getOkHttpMaxRequests()I
-                    move-result v$totalReg
-                """.trimIndent(),
-            )
-        }
+        dispatcherMethod.addInstructions(
+            idxMaxTotal + 1,
+            """
+                invoke-static {}, $PERF_BOOST_CLASS->$maxRequestsGetter()I
+                move-result v$totalReg
+            """.trimIndent(),
+        )
 
         // 2. Glide (1.247.3) & Coil3 (2.2.3+) Disk Cache: override 250 MiB ceiling with 768 MiB boost.
         glideInternalDiskCacheInitFingerprint.methodOrNull?.let { glideDiskMethod ->
             val glideInsns = glideDiskMethod.implementation?.instructions?.toList()
-                ?: throw PatchException("Missing implementation on LK6/f;-><init>(Context)V.")
+                ?: throw PatchException("Missing implementation on Glide InternalCacheDiskCacheFactory.<init>(Context)V.")
             val idxDiskBytes = glideInsns.indexOfFirst {
                 it is WideLiteralInstruction && it.wideLiteral == 262_144_000L
             }
@@ -202,17 +201,62 @@ internal val iosSmoothHistoryBoostPatch = patch {
         }
 
         coil3DiskCacheInitFingerprint.methodOrNull?.let { coilDiskMethod ->
-            val coilInsns = coilDiskMethod.implementation?.instructions?.toList().orEmpty()
-            val idxCoilMax = coilInsns.indexOfFirst {
-                it is WideLiteralInstruction && it.wideLiteral == 262_144_000L
+            val initialInsns = coilDiskMethod.implementation?.instructions?.toList().orEmpty()
+            val idxCoilAnchor = initialInsns.indexOfFirst { insn ->
+                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "coil3_disk_cache"
+            }.coerceAtLeast(0)
+            val idxAnchorEnd = initialInsns.withIndex()
+                .firstOrNull { (i, insn) ->
+                    i > idxCoilAnchor &&
+                        (insn.opcode == Opcode.RETURN_OBJECT || insn.opcode == Opcode.RETURN_VOID)
+                }?.index ?: initialInsns.size
+
+            // First hook post-coerceIn(JJJ)J -> MOVE_RESULT_WIDE (higher index) to lift Coil 3's 2% free-space clamp.
+            val idxCoerceMove = (idxCoilAnchor until (idxAnchorEnd - 1)).firstOrNull { i ->
+                val callInsn = initialInsns[i]
+                val moveInsn = initialInsns[i + 1]
+                val ref = (callInsn as? ReferenceInstruction)?.reference as? MethodReference
+                (callInsn.opcode == Opcode.INVOKE_STATIC || callInsn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                    ref != null &&
+                    ref.returnType == "J" &&
+                    ref.parameterTypes.size == 3 &&
+                    ref.parameterTypes.all { it.toString() == "J" } &&
+                    moveInsn.opcode == Opcode.MOVE_RESULT_WIDE &&
+                    moveInsn is OneRegisterInstruction
+            }?.plus(1) ?: -1
+
+            if (idxCoerceMove >= 0) {
+                val coercedRawReg = (initialInsns[idxCoerceMove] as OneRegisterInstruction).registerA
+                val regLo = coilDiskMethod.smaliRegisterName(coercedRawReg)
+                val regHi = coilDiskMethod.smaliRegisterName(coercedRawReg + 1)
+                val invokeCoilResolve = if (coercedRawReg + 1 <= 15) {
+                    "invoke-static {$regLo, $regHi}, $PERF_BOOST_CLASS->resolveCoil3DiskCacheBytes(J)J"
+                } else {
+                    "invoke-static/range {$regLo .. $regHi}, $PERF_BOOST_CLASS->resolveCoil3DiskCacheBytes(J)J"
+                }
+                coilDiskMethod.addInstructions(
+                    idxCoerceMove + 1,
+                    """
+                        $invokeCoilResolve
+                        move-result-wide $regLo
+                    """.trimIndent(),
+                )
             }
+
+            // Next raise the 250 MiB ceiling literal inside the coil3_disk_cache arm (earlier index).
+            val refreshedInsns = coilDiskMethod.implementation?.instructions?.toList().orEmpty()
+            val idxCoilMax = (idxCoilAnchor until minOf(refreshedInsns.size, idxAnchorEnd)).firstOrNull { i ->
+                val insn = refreshedInsns[i]
+                insn is WideLiteralInstruction && insn.wideLiteral == 262_144_000L && insn is OneRegisterInstruction
+            } ?: -1
             if (idxCoilMax >= 0) {
-                val coilReg = (coilInsns[idxCoilMax] as OneRegisterInstruction).registerA
+                val coilRawReg = (refreshedInsns[idxCoilMax] as OneRegisterInstruction).registerA
+                val coilRegName = coilDiskMethod.smaliRegisterName(coilRawReg)
                 coilDiskMethod.addInstructions(
                     idxCoilMax + 1,
                     """
                         invoke-static {}, $PERF_BOOST_CLASS->getGlideDiskCacheBytes()J
-                        move-result-wide v$coilReg
+                        move-result-wide $coilRegName
                     """.trimIndent(),
                 )
             }

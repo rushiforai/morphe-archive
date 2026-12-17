@@ -1,0 +1,125 @@
+{
+  "slug": "photos",
+  "appName": "Google Photos",
+  "packageName": "com.google.android.apps.photos",
+  "versionName": "8.4.0.1038368332",
+  "versionCode": 52841733,
+  "sha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
+  "applicationClass": "com.google.android.apps.photos.PhotosRoot_Application",
+  "launchableActivity": "com.google.android.apps.photos.home.HomeActivity",
+  "obfuscationRatio": 0.9658,
+  "topPackages": [
+    {
+      "package": "defpackage",
+      "classCount": 71177
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 1469
+    },
+    {
+      "package": "j$.util.stream",
+      "classCount": 202
+    },
+    {
+      "package": "androidx.media.filterfw",
+      "classCount": 146
+    },
+    {
+      "package": "androidx.media.filterpacks",
+      "classCount": 123
+    },
+    {
+      "package": "j$.nio.file",
+      "classCount": 114
+    },
+    {
+      "package": "org.chromium.support_lib_boundary",
+      "classCount": 82
+    },
+    {
+      "package": "j$.util",
+      "classCount": 79
+    },
+    {
+      "package": "org.chromium.net",
+      "classCount": 69
+    },
+    {
+      "package": "androidx.camera.camera2",
+      "classCount": 61
+    },
+    {
+      "package": "com.google.vr",
+      "classCount": 44
+    },
+    {
+      "package": "j$.time",
+      "classCount": 38
+    },
+    {
+      "package": "j$.time.chrono",
+      "classCount": 38
+    },
+    {
+      "package": "j$.time.format",
+      "classCount": 37
+    },
+    {
+      "package": "j$.util.concurrent",
+      "classCount": 34
+    },
+    {
+      "package": "com.google.research",
+      "classCount": 32
+    },
+    {
+      "package": "android.support.v7",
+      "classCount": 30
+    },
+    {
+      "package": "java.util.function",
+      "classCount": 28
+    },
+    {
+      "package": "androidx.camera.video",
+      "classCount": 27
+    },
+    {
+      "package": "j$.time.temporal",
+      "classCount": 25
+    },
+    {
+      "package": "j$.util.function",
+      "classCount": 23
+    },
+    {
+      "package": "j$.desugar.sun",
+      "classCount": 20
+    },
+    {
+      "package": "androidx.appfunctions.metadata",
+      "classCount": 20
+    },
+    {
+      "package": "com.google.mediapipe",
+      "classCount": 19
+    },
+    {
+      "package": "androidx.camera.core",
+      "classCount": 18
+    }
+  ],
+  "counts": {
+    "classes": 74296,
+    "methods": 346222,
+    "fields": 329506,
+    "strings": 9761,
+    "resources": 31313,
+    "xrefs": 109,
+    "native_libs": 10,
+    "entry_points": 460,
+    "dependencies": 101
+  },
+  "compatibilityRisk": "LOW"
+}

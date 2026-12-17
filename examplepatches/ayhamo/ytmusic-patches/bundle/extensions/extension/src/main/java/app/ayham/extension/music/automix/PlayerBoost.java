@@ -30,12 +30,12 @@ final class PlayerBoost {
     static final float CEILING_DBFS = (float) AddonPcm.DECK_CEILING_DBFS;
     static final float ATTACK_MS = 1, RELEASE_MS = (float) (app.ayham.extension.music.addons.AtmosWav.RELEASE_SEC * 1000), RATIO = 20;
 
-    /** Set once an effect could not be made: a player not started yet is not expected to get one either. */
+    /** Set while the last effect could not be made (cleared by the next one made): a player not started yet is not expected to get one either. */
     private static volatile boolean failed;
 
     /** Whether a boost of [db] gets an effect at all. */
     static boolean wanted(double db) {
-        return !Double.isNaN(db) && db >= MIN_DB;
+        return !Double.isNaN(db) && !Double.isInfinite(db) && db >= MIN_DB;
     }
 
     /** Whether a player with no audio session yet will most likely get its boost (for a mix's incoming deck). */
@@ -79,10 +79,22 @@ final class PlayerBoost {
             int on = dp.setEnabled(true);
             if (on != AudioEffect.SUCCESS) throw new IllegalStateException("not switched on (" + on + ")");
             final Boost b = new Boost(dp);
-            // taken later: not counted as heard until it comes back (logged once each way)
+            final android.media.audiofx.DynamicsProcessing fx = dp;
+            failed = false;
+            // taken later: not counted as heard until it comes back (logged once each way); set again
+            // when it does, as the other app may have left its own gain on it (audit B2-04)
             dp.setControlStatusListener((effect, granted) -> {
                 if (b.control == granted) return;
                 b.control = granted;
+                if (granted) {
+                    try {
+                        fx.setInputGainAllChannelsTo((float) db);
+                        fx.setLimiterAllChannelsTo(new android.media.audiofx.DynamicsProcessing.Limiter(true, true, 0, ATTACK_MS, RELEASE_MS, RATIO, CEILING_DBFS, 0));
+                        fx.setEnabled(true);
+                    } catch (Throwable t) {
+                        Log.w(TAG, id + ": the boost's effect came back but could not be set again", t);
+                    }
+                }
                 if (granted) Log.i(TAG, String.format(Locale.US, "%s: the boost's effect is ours again (%+.2f dB)", id, db));
                 else Log.w(TAG, String.format(Locale.US, "%s: another app took the boost's effect: %.2f dB may be lost, the next mix's deck follows", id, db));
             });
@@ -96,7 +108,8 @@ final class PlayerBoost {
                 } catch (Throwable ignored) {
                 }
             }
-            failed = true;
+            // (another app holding the effect is passing: the next player may still get one)
+            if (!(t instanceof IllegalStateException && String.valueOf(t.getMessage()).contains("another app"))) failed = true;
             Log.w(TAG, String.format(Locale.US, "%s: no gain effect: it plays %.2f dB under YouTube, the mix decks too", id, db), t);
             return null;
         }

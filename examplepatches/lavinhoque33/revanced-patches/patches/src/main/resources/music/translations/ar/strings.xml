@@ -945,11 +945,6 @@
     <string name="revanced_settings_search_recent_searches">عمليات البحث الأخيرة</string>
     <string name="revanced_settings_search_remove">إزالة من سجل البحث</string>
     <string name="revanced_settings_search_remove_message">إزالة من سجل البحث؟</string>
-    <string name="revanced_settings_search_tips_summary">"• انقر على مسار للانتقال إليه
-• اضغط مطولًا على إعداد للانتقال إليه
-• اضغط على Enter لحفظ استعلام البحث في السجل
-• يتجاهل البحث حالة الأحرف وعلامات الترقيم
-• تظهر الإعدادات الرئيسية فوق الإعدادات الفرعية المعطلة"</string>
     <string name="revanced_settings_search_tips_title">نصائح البحث</string>
     <string name="revanced_settings_search_title">بحث %s</string>
     <string name="revanced_share_copy_settings_success">تم نسخ الإعدادات إلى الحافظة</string>

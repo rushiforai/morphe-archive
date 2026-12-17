@@ -514,30 +514,35 @@ public final class AddonDirect {
             try {
                 openedAt = SystemClock.elapsedRealtime();
                 ClassLoader cl = ctx.getClassLoader();
-                Class<?> crg = cl.loadClass("crg"), ctb = cl.loadClass("ctb"), dvp = cl.loadClass("dvp"), dme = cl.loadClass("dme"),
-                        cmj = cl.loadClass("cmj"), dvy = cl.loadClass("dvy"), cdv = cl.loadClass("cdv"), ceg = cl.loadClass("ceg"),
-                        cmq = cl.loadClass("cmq");
+                Class<?> crg = cl.loadClass("bwp"), ctb = cl.loadClass("bxi"), dvp = cl.loadClass("cpf"), dme = cl.loadClass("cjb"),
+                        cmj = cl.loadClass("bsz"), dvy = cl.loadClass("cpm"), cdv = cl.loadClass("bnf"), ceg = cl.loadClass("bnp"),
+                        cmq = cl.loadClass("btf");
                 // streamed (AddonPrep.streamAndFit): read in ranges through the addon cache
                 Object data = p.stream != null ? CachedDataSource.factory(cl, p.stream) : cmq.getConstructor(Context.class).newInstance(ctx);
                 Object ext = dvp.getConstructor().newInstance();
                 dvp.getMethod("d").invoke(ext); // constant-bitrate seeking for a header-less MP3
                 Object factory = dme.getConstructor(cmj, dvy).newInstance(data, ext);
-                Object pl = crg.getMethod("a").invoke(crg.getConstructor(Context.class).newInstance(ctx));
-                // synchronous codecs: an asynchronous one aborted the app when released at a hand-over
-                SyncCodecs.apply(cl, pl);
-                PlayerTap.markOurs(pl);
-                this.pl = pl;
-                state = ctb.getMethod("n");
-                pos = ctb.getMethod("r");
-                play = ctb.getMethod("A", boolean.class);
-                vol = ctb.getMethod("E", float.class);
-                speed = ctb.getMethod("patch_setPlaybackParameters", float.class, float.class);
+                // every handle found before the player is made: a name that moved leaves no player behind (audit B1-1)
+                Method state = ctb.getMethod("n"), pos = ctb.getMethod("r"), play = ctb.getMethod("A", boolean.class),
+                        vol = ctb.getMethod("E", float.class), speed = ctb.getMethod("patch_setPlaybackParameters", float.class, float.class),
+                        setSources = ctb.getMethod("ae", List.class, long.class), prepare = ctb.getMethod("z");
+                ctb.getMethod("L");   // release, used by end()
                 Object mib = cdv.getConstructor().newInstance();
                 cdv.getField("b").set(mib, p.stream != null ? Uri.parse("https://addon.stream/" + p.stream.key) : Uri.fromFile(p.file));
                 Object src = dme.getMethod("a", ceg).invoke(factory, cdv.getMethod("a").invoke(mib));
+                Object pl = crg.getMethod("a").invoke(crg.getConstructor(Context.class).newInstance(ctx));
+                this.pl = pl;
+                // synchronous codecs: an asynchronous one aborted the app when released at a hand-over
+                SyncCodecs.apply(cl, pl);
+                PlayerTap.markOurs(pl);
+                this.state = state;
+                this.pos = pos;
+                this.play = play;
+                this.vol = vol;
+                this.speed = speed;
                 long at = Math.max(0, Math.round(target(ytMs)));
-                ctb.getMethod("ae", List.class, long.class).invoke(pl, Collections.singletonList(src), at);
-                ctb.getMethod("z").invoke(pl);
+                setSources.invoke(pl, Collections.singletonList(src), at);
+                prepare.invoke(pl);
                 vol.invoke(pl, 0f);
                 lastVol = 0;
                 audioSession();

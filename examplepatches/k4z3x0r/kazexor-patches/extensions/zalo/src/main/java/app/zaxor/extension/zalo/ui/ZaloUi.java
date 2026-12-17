@@ -1312,30 +1312,37 @@ public final class ZaloUi {
 
     /** The rounded buttons of {@link #confirm}: blue filled when {@code primary}, else grey. */
     public static TextView button(Context context, String value, boolean primary, boolean darkMode) {
-        return primary ? pill(context, value, accentColor(darkMode), onAccentColor(darkMode), darkMode)
-            : pill(context, value, darkMode ? 0xFF34363A : 0xFFEAEDF0, textColor(context, darkMode), darkMode);
+        boolean dark = auroraPalette(context, darkMode).dark;
+        return primary ? pill(context, value, accentColor(dark), onAccentColor(dark), dark)
+            : pill(context, value, dark ? 0xFF34363A : 0xFFEAEDF0, textColor(context, dark), dark);
     }
 
-    /** Theme resource for platform {@link android.app.AlertDialog.Builder} matching Zalo's Light/Dark mode. */
+    /**
+     * Theme resource for platform {@link android.app.AlertDialog.Builder} matching Zalo's Light/Dark mode.
+     * Uses explicit Material Dark/Light alert themes instead of {@code Theme_DeviceDefault_Dialog_Alert}
+     * so OEM skins like Honor MagicOS cannot override dark dialogs back to white-background/black-text
+     * when system Day/Night differs from Zalo/Aurora Hub (#244).
+     */
     public static int dialogTheme(boolean darkMode) {
         return darkMode
-            ? android.R.style.Theme_DeviceDefault_Dialog_Alert
-            : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+            ? android.R.style.Theme_Material_Dialog_Alert
+            : android.R.style.Theme_Material_Light_Dialog_Alert;
     }
 
     /**
      * Styles a {@link CheckBox} placed inside a dark/light {@link android.app.AlertDialog} so its
      * label and checkbox outline remain high-contrast even when Zalo's Activity theme resolves light
-     * text attributes onto a dark alert card (Issue #113).
+     * text attributes onto a dark alert card (Issue #113, #244).
      */
     public static void styleDialogCheckBox(CheckBox cb, Context context, boolean darkMode) {
         if (cb == null || context == null) return;
-        cb.setTextColor(primaryText(context, darkMode));
+        boolean dark = auroraPalette(context, darkMode).dark;
+        cb.setTextColor(primaryText(context, dark));
         cb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         int padV = px(context, 7);
         cb.setPaddingRelative(px(context, 6), padV, px(context, 4), padV);
-        int unchecked = darkMode ? 0xFFB8C4D4 : 0xFF5A687A;
-        int accent = accentColor(darkMode);
+        int unchecked = dark ? 0xFFB8C4D4 : 0xFF5A687A;
+        int accent = accentColor(dark);
         int[][] states = new int[][] {
             new int[] { android.R.attr.state_checked },
             new int[] { }
@@ -1345,17 +1352,18 @@ public final class ZaloUi {
 
     /**
      * Styles an {@link EditText} placed inside a dark/light {@link android.app.AlertDialog} with
-     * readable text, readable hint color, and a subtle rounded border box (Issue #113).
+     * readable text, readable hint color, and a subtle rounded border box (Issue #113, #244).
      */
     public static void styleDialogEditText(EditText edit, Context context, boolean darkMode) {
         if (edit == null || context == null) return;
-        edit.setTextColor(primaryText(context, darkMode));
-        edit.setHintTextColor(secondaryText(darkMode));
+        boolean dark = auroraPalette(context, darkMode).dark;
+        edit.setTextColor(primaryText(context, dark));
+        edit.setHintTextColor(secondaryText(context, dark));
         edit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(px(context, 10));
-        bg.setColor(darkMode ? 0xFF20252E : 0xFFF3F6FA);
-        bg.setStroke(Math.max(1, px(context, 1)), darkMode ? 0xFF3A4352 : 0xFFD0D9E6);
+        bg.setColor(dark ? 0xFF20252E : 0xFFF3F6FA);
+        bg.setStroke(Math.max(1, px(context, 1)), dark ? 0xFF3A4352 : 0xFFD0D9E6);
         edit.setBackground(bg);
         int ph = px(context, 12);
         int pv = px(context, 10);
@@ -1364,7 +1372,8 @@ public final class ZaloUi {
 
     /** Background of {@link #confirm}'s box. */
     public static int dialogColor(Context context, boolean darkMode) {
-        return darkMode ? sectionColor(context, true) : 0xFFFFFFFF;
+        boolean dark = auroraPalette(context, darkMode).dark;
+        return dark ? sectionColor(context, true) : 0xFFFFFFFF;
     }
 
     public static int surface(Context context, boolean darkMode) {

@@ -38,6 +38,10 @@ OFFSET_RE = re.compile(r"\[0x[0-9a-fA-F]+\]")
 DATA_APP_PATH_RE = re.compile(r"/data/app/[^\s)]+base\.apk(?:!classes\d*\.dex|!\d+)?")
 SOURCE_LINE_RE = re.compile(r":\d+\b")
 SECRET_PATTERNS = [
+    re.compile(r"(?i)\b(?:authorization|(?:set-)?cookie)\s*[:=][^\r\n]*"),
+    re.compile(r"(?i)\bbearer[ \t]+[^\s,;]+"),
+    re.compile(r'''(?i)["'](?:access_token|refresh_token|authorization|cookie|token|api[_-]?key|password|secret)["']\s*:\s*["'][^\r\n]*'''),
+    re.compile(r"(?i)[\w.+-]+@[\w.-]+\.[a-z]{2,}"),
     re.compile(r"(?i)(authorization|bearer|cookie|token|api[_-]?key|password|secret)\s*[:=]\s*[^\s,;\"']+"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{20,}\b"),
     re.compile(r"\bAIza[0-9A-Za-z\-_]{30,}\b"),
@@ -281,7 +285,12 @@ def parse_github_issues_json(path: pathlib.Path) -> List[Dict[str, Any]]:
 def aggregate_events(events: List[Dict[str, Any]]) -> Dict[str, Any]:
     groups: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for ev in events:
-        groups[ev["fingerprint"]].append(ev)
+        safe = dict(ev)
+        for field in ("source", "app_package", "bundle_version", "android_version", "message"):
+            if safe.get(field) is not None:
+                safe[field] = redact_text(str(safe[field]))
+        safe["top_frames"] = [redact_text(frame) for frame in ev["top_frames"]]
+        groups[ev["fingerprint"]].append(safe)
 
     clusters: List[Dict[str, Any]] = []
     for fp, items in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):

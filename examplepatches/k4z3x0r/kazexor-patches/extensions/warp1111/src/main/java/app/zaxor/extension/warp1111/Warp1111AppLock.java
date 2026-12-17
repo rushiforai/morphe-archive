@@ -10,23 +10,17 @@
 
 package app.zaxor.extension.warp1111;
 
-import android.annotation.TargetApi;
+import app.zaxor.aurora.AuroraDeviceAuth;
 import android.app.Activity;
-import android.app.KeyguardManager;
-import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.hardware.biometrics.BiometricManager;
-import android.hardware.biometrics.BiometricPrompt;
 import android.os.Build;
-import android.os.CancellationSignal;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -38,7 +32,7 @@ public final class Warp1111AppLock {
     private static final long RE_LOCK_TIMEOUT_MS = 60_000L;
     private static volatile boolean locked = true;
     private static volatile long backgroundSinceMs = 0L;
-    private static volatile boolean promptActive = false;
+    private static final AuroraDeviceAuth AUTH = new AuroraDeviceAuth();
     private static int startedCount = 0;
 
     private Warp1111AppLock() {}
@@ -68,7 +62,7 @@ public final class Warp1111AppLock {
         startedCount = Math.max(0, startedCount - 1);
         if (startedCount == 0 && (activity == null || !activity.isChangingConfigurations())) {
             backgroundSinceMs = SystemClock.elapsedRealtime();
-            promptActive = false;
+            AUTH.cancel();
         }
     }
 
@@ -80,7 +74,7 @@ public final class Warp1111AppLock {
         }
         if (locked) {
             attachCurtain(activity);
-            if (!promptActive) triggerAuth(activity);
+            triggerAuth(activity);
         } else {
             removeCurtain(activity);
         }
@@ -90,7 +84,7 @@ public final class Warp1111AppLock {
         try {
             Window w = activity.getWindow();
             if (w == null) return;
-            w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            app.zaxor.aurora.AuroraWindowPrivacy.lock(w, true);
             View decor = w.getDecorView();
             if (!(decor instanceof ViewGroup)) return;
             ViewGroup root = (ViewGroup) decor;
@@ -131,9 +125,7 @@ public final class Warp1111AppLock {
         try {
             Window w = activity.getWindow();
             if (w == null) return;
-            if (!Warp1111Settings.isActive(Warp1111PatchFeature.RECENTS_PRIVACY_VEIL)) {
-                w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            }
+            app.zaxor.aurora.AuroraWindowPrivacy.lock(w, false);
             View decor = w.getDecorView();
             if (decor instanceof ViewGroup) {
                 View v = decor.findViewWithTag(TAG_CURTAIN);
@@ -143,51 +135,10 @@ public final class Warp1111AppLock {
     }
 
     private static void triggerAuth(final Activity activity) {
-        if (Build.VERSION.SDK_INT < 29) return;
-        KeyguardManager km = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
-        if (km != null && !km.isDeviceSecure()) {
+        boolean vi = Warp1111Settings.isVietnamese();
+        AUTH.request(activity, vi ? "Mở khóa 1.1.1.1 X0R" : "Unlock 1.1.1.1 X0R", vi, () -> {
             locked = false;
             removeCurtain(activity);
-            return;
-        }
-        promptActive = true;
-        Api29Auth.authenticate(activity, () -> {
-            locked = false;
-            promptActive = false;
-            activity.runOnUiThread(() -> removeCurtain(activity));
-        }, () -> promptActive = false);
-    }
-
-    @TargetApi(29)
-    private static final class Api29Auth {
-        static void authenticate(Activity activity, Runnable onSuccess, Runnable onEnd) {
-            try {
-                boolean vi = Warp1111Settings.isVietnamese();
-                BiometricPrompt.Builder b = new BiometricPrompt.Builder(activity)
-                        .setTitle(vi ? "Mở khóa 1.1.1.1 X0R" : "Unlock 1.1.1.1 X0R");
-                if (Build.VERSION.SDK_INT >= 30) {
-                    b.setAllowedAuthenticators(
-                            BiometricManager.Authenticators.BIOMETRIC_STRONG
-                                    | BiometricManager.Authenticators.BIOMETRIC_WEAK
-                                    | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
-                } else {
-                    //noinspection deprecation
-                    b.setDeviceCredentialAllowed(true);
-                }
-                b.build().authenticate(new CancellationSignal(), activity.getMainExecutor(),
-                        new BiometricPrompt.AuthenticationCallback() {
-                            @Override
-                            public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                                onSuccess.run();
-                            }
-                            @Override
-                            public void onAuthenticationError(int errorCode, CharSequence errString) {
-                                onEnd.run();
-                            }
-                        });
-            } catch (Throwable ignored) {
-                onEnd.run();
-            }
-        }
+        });
     }
 }

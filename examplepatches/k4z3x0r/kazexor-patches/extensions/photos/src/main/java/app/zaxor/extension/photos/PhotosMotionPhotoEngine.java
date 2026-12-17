@@ -463,7 +463,7 @@ public final class PhotosMotionPhotoEngine {
                 uri = cr.insert(collection, cv);
                 if (uri == null) return null;
                 try (OutputStream os = cr.openOutputStream(uri)) {
-                    if (os == null) return null;
+                    if (os == null) throw new java.io.IOException("Missing output stream");
                     os.write(payload);
                 }
                 ContentValues done = new ContentValues();
@@ -471,7 +471,7 @@ public final class PhotosMotionPhotoEngine {
                 if (dateTakenMs > 946684800000L) {
                     done.put(MediaStore.MediaColumns.DATE_TAKEN, dateTakenMs);
                 }
-                cr.update(uri, done, null, null);
+                if (cr.update(uri, done, null, null) != 1) throw new java.io.IOException("MediaStore publish failed");
                 return uri;
             } catch (Throwable e) {
                 PhotosLogger.warn("API 29 MediaStore write failed", e);
@@ -519,7 +519,7 @@ public final class PhotosMotionPhotoEngine {
                 if (dateTakenMs > 946684800000L) {
                     done.put(MediaStore.MediaColumns.DATE_TAKEN, dateTakenMs);
                 }
-                cr.update(uri, done, null, null);
+                if (cr.update(uri, done, null, null) != 1) throw new java.io.IOException("MediaStore publish failed");
                 return uri;
             } catch (Throwable e) {
                 PhotosLogger.warn("API 29 MediaStore file write failed", e);

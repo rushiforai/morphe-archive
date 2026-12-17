@@ -224,13 +224,19 @@ class FullSizeProfilePictureFixtureTest {
             it.parameterTypes.map(Any::toString) == listOf(USER_SESSION)
     }.filter { store -> store.methods.any { it.returnType == user || it.parameterTypes.any { type -> type.toString() == user } } }
 
-    /** The user cache, read apart from the patch: the one session store with a static putting a user into it. */
+    /**
+     * The user cache, read apart from the patch: the one session store with a method of its own
+     * putting a user into it, a static taking the store too up to 458, a private one from 459.
+     */
     private fun cache(build: File): ClassDef {
         val user = TreeModelFixtures.of(build).user
         return sessionStores(build, user).single { store ->
             store.methods.any {
-                AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+                it.returnType == "V" && if (AccessFlags.STATIC.isSet(it.accessFlags)) {
                     it.parameterTypes.map(Any::toString) == listOf(user, store.type)
+                } else {
+                    AccessFlags.PRIVATE.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(user)
+                }
             }
         }
     }
@@ -244,11 +250,11 @@ class FullSizeProfilePictureFixtureTest {
 
         /** The user cache and the user's picture and name fields, read by hand from a dump of the build. */
         val BY_HAND = mapOf(
-            "512814873" to listOf(
-                "LX/02od;",
-                "LX/02lx;->A15:$PROFILE_PIC_URL_INFO",
-                "LX/02lx;->A1b:$IMAGE_URL",
-                "LX/02lx;->A7R:Ljava/lang/String;",
+            "512908289" to listOf(
+                "LX/2om;",
+                "LX/2nA;->A15:$PROFILE_PIC_URL_INFO",
+                "LX/2nA;->A1b:$IMAGE_URL",
+                "LX/2nA;->A7S:Ljava/lang/String;",
             ),
         )
     }

@@ -229,7 +229,11 @@ try {
             $signCode = $LASTEXITCODE
         } finally {
             $ErrorActionPreference = $preference
-            [Environment]::SetEnvironmentVariable($passwordVariable, $savedPassword, [EnvironmentVariableTarget]::Process)
+            # pwsh hands $null to a .NET string as "", and .NET keeps an empty variable, so an unset
+            # password would come back as an empty one: the next build in this process would then
+            # sign as an unprotected store and fail.
+            if ($null -eq $savedPassword) { Remove-Item -LiteralPath "Env:$passwordVariable" -ErrorAction SilentlyContinue }
+            else { [Environment]::SetEnvironmentVariable($passwordVariable, $savedPassword, [EnvironmentVariableTarget]::Process) }
         }
         if ($signCode -ne 0) { throw "APK signing failed (exit $signCode): $($signOutput -join ' ')" }
         $signOutput | ForEach-Object { Write-Host "[device] $_" }

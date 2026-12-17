@@ -39,7 +39,7 @@ jobs:
               for cp in p.get('compatiblePackages') or []: assert cp.get('packageName')
           print('Validated',len(d['patches']),'patches')
           PY
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"

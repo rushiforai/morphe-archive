@@ -67,7 +67,11 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
             textColorSecondary = textColorPrimary;
         }
 
-        Editor editor = new Editor(context, textColorPrimary, textColorSecondary);
+        NavigationBarPreview preview =
+                context.getResources().getConfiguration().screenHeightDp >= 600
+                        ? new NavigationBarPreview(context)
+                        : null;
+        Editor editor = new Editor(context, textColorPrimary, textColorSecondary, preview);
         for (String name : visibleTabs) {
             editor.addVisibleRow(name);
         }
@@ -91,6 +95,14 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
                 LinearLayout.LayoutParams.WRAP_CONTENT);
         messageParams.bottomMargin = dp(context, 12);
         dialogRoot.addView(messageView, messageParams);
+
+        if (preview != null) {
+            LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            previewParams.bottomMargin = dp(context, 12);
+            dialogRoot.addView(preview, previewParams);
+        }
 
         ScrollView scrollView = new ScrollView(context);
         scrollView.setVerticalScrollBarEnabled(false);
@@ -155,6 +167,7 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
         final TextView removedHeading;
         final LinearLayout removedContainer;
         final List<View> plusButtons = new ArrayList<>();
+        final NavigationBarPreview preview;
 
         View draggingRow;
         float dragStartY;
@@ -164,8 +177,13 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
         boolean customFeedChanged;
         boolean customFeedPendingClear;
 
-        Editor(Context context, int textColor, int textColorSecondary) {
+        Editor(
+                Context context,
+                int textColor,
+                int textColorSecondary,
+                NavigationBarPreview preview) {
             this.context = context;
+            this.preview = preview;
             this.dragIconId = appDrawable(context, "icon_drag");
             this.minusIconId = appDrawable(context, "icon_minus");
             this.addIconId = appDrawable(context, "icon_add");
@@ -215,12 +233,25 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
             return NavigationBarEditorPatch.getMaxVisibleTabs(searchInBar);
         }
 
+        private int countVisibleForLimit() {
+            int count = 0;
+            for (int i = 0, n = visibleContainer.getChildCount(); i < n; i++) {
+                if (!NavigationShortcuts.AUTO_SCROLL_ID.equals(visibleContainer.getChildAt(i).getTag())) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         void updateEditorState() {
+            if (preview != null) {
+                preview.setTabs(collectTags(visibleContainer));
+            }
             removedHeading.setVisibility(
                     removedContainer.getChildCount() == 0 ? View.GONE : View.VISIBLE);
 
             int max = currentMaxVisibleTabs();
-            boolean full = visibleContainer.getChildCount() >= max;
+            boolean full = countVisibleForLimit() >= max;
             for (View plusButton : plusButtons) {
                 plusButton.setEnabled(!full);
                 plusButton.setClickable(!full);
@@ -289,8 +320,12 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
                     textColor,
                     showHandle ? 0 : dp(context, 8));
             if (isConfigurable(tabName)) {
-                label.setOnClickListener(v -> openShortcutConfig(tabName, () ->
-                        label.setText(getTabLabel(context, tabName, 0))));
+                label.setOnClickListener(v -> openShortcutConfig(tabName, () -> {
+                    label.setText(getTabLabel(context, tabName, 0));
+                    if (preview != null) {
+                        preview.refresh();
+                    }
+                }));
             }
             row.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
 
@@ -349,13 +384,13 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
                     getString(context, "bin0culars_nav_bar_tabs_add"));
             plusButtons.add(plusButton);
             plusButton.setOnClickListener(v -> {
-                if (visibleContainer.getChildCount() >= currentMaxVisibleTabs()) {
+                if (countVisibleForLimit() >= currentMaxVisibleTabs()) {
                     return;
                 }
                 if (isConfigurable(tabName)) {
                     openShortcutConfig(tabName, () -> {
                         if (row.getParent() != removedContainer
-                                || visibleContainer.getChildCount() >= currentMaxVisibleTabs()) {
+                                || countVisibleForLimit() >= currentMaxVisibleTabs()) {
                             return;
                         }
                         plusButtons.remove(plusButton);
@@ -472,6 +507,9 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
                             container.addView(next, index);
                             dragStartY += next.getHeight();
                             offset -= next.getHeight();
+                            if (preview != null) {
+                                preview.setTabs(collectTags(container));
+                            }
                         }
                     } else if (offset < 0 && index > 0) {
                         View previous = container.getChildAt(index - 1);
@@ -480,6 +518,9 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
                             container.addView(previous, index);
                             dragStartY -= previous.getHeight();
                             offset += previous.getHeight();
+                            if (preview != null) {
+                                preview.setTabs(collectTags(container));
+                            }
                         }
                     }
                     row.setTranslationY(offset);
@@ -572,7 +613,7 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
         return tags;
     }
 
-    private static String getTabLabel(Context context, String tabName, int labelResId) {
+    static String getTabLabel(Context context, String tabName, int labelResId) {
         String shortcutLabel = NavigationShortcuts.getEditorLabel(context, tabName);
         if (shortcutLabel != null && !shortcutLabel.isEmpty()) {
             return shortcutLabel;
@@ -612,7 +653,7 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
         }
     }
 
-    private static int appDrawable(Context context, String name) {
+    static int appDrawable(Context context, String name) {
         return context.getResources().getIdentifier(name, "drawable", context.getPackageName());
     }
 

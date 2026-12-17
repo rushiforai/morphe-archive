@@ -111,4 +111,41 @@ public class MapsMicroGTest {
         NullPointerException unrelated = new NullPointerException("unrelated null");
         assertFalse(MapsMicroG.isMicrogVtmTeardownNpe("GLThread 17711", false, unrelated));
     }
+
+    @Test
+    public void mapboxStyleAssetsPreflightSkipsWhenStylesPresentButAssetOrMapContextMissing() {
+        ClassLoader nonMapboxLoader = new ClassLoader(null) {
+            @Override
+            protected Class<?> findClass(String name) throws ClassNotFoundException {
+                throw new ClassNotFoundException(name);
+            }
+        };
+        assertTrue(MapsMicroG.verifyMapboxStyleAssetsReady(null, null, nonMapboxLoader, "app.morphe.android.gms"));
+        assertFalse(MapsMicroG.hasMapContextAssetsOverride(nonMapboxLoader));
+
+        // When StylesKt is present in the provider classloader, a null/missing AssetManager must fail closed.
+        ClassLoader mapboxLoader = new ClassLoader(MapsMicroGTest.class.getClassLoader()) {
+            @Override
+            public Class<?> loadClass(String name) throws ClassNotFoundException {
+                if ("org.microg.gms.maps.mapbox.StylesKt".equals(name)) {
+                    return DummyStylesKt.class;
+                }
+                if ("org.microg.gms.maps.mapbox.MapContext".equals(name)) {
+                    return DummyMapContextWithAssets.class;
+                }
+                return super.loadClass(name);
+            }
+        };
+        assertTrue(MapsMicroG.hasMapContextAssetsOverride(mapboxLoader));
+        assertFalse(MapsMicroG.verifyMapboxStyleAssetsReady(null, null, mapboxLoader, "app.revanced.android.gms"));
+    }
+
+    private static final class DummyStylesKt { }
+
+    private static final class DummyMapContextWithAssets {
+        @SuppressWarnings("unused")
+        public Object getAssets() {
+            return null;
+        }
+    }
 }

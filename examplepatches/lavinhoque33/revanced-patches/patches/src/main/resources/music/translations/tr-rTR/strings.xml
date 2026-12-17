@@ -976,11 +976,6 @@ APl anahtarının nasıl verileceğini görmek için tıklayın"</string>
     <string name="revanced_settings_search_recent_searches">Son aramalar</string>
     <string name="revanced_settings_search_remove">Arama geçmişinden kaldır</string>
     <string name="revanced_settings_search_remove_message">Arama geçmişinden kaldırılsın mı?</string>
-    <string name="revanced_settings_search_tips_summary">"• Bir yola gitmek için ona dokunun
-• Bir ayara gitmek için üzerine uzun basın
-• Bir arama sorgusunu geçmişe kaydetmek için Enter'a basın
-• Arama, büyük/küçük harf ve noktalama işaretlerini dikkate almaz
-• Ana ayarlar, devre dışı bırakılmış alt ayarların üzerinde görünür"</string>
     <string name="revanced_settings_search_tips_title">Arama İpuçları</string>
     <string name="revanced_settings_search_title">Ara %s</string>
     <string name="revanced_settings_section_app">Uygulama</string>

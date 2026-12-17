@@ -1327,11 +1327,6 @@ Artıq var"</string>
     <string name="revanced_settings_search_recent_searches">Son axtarışlar</string>
     <string name="revanced_settings_search_remove">Axtarış tarixçəsindən sil</string>
     <string name="revanced_settings_search_remove_message">Axtarış tarixçəsindən silinsin?</string>
-    <string name="revanced_settings_search_tips_summary">"• Onu tənzimləmək üçün keçidə toxun
-• Ona keçmək üçün tənzimləməni uzun basın
-• Axtarış sorğusunu tarixçəyə qeyd etmək üçün Daxil Et-ə bas
-• Axtarış böyük/kiçik hərfləri və durğu işarələrini nəzərə almır
-• Valideyn tənzimləmələri qapadılan uşaq tənzimləmələri üstündə görünür"</string>
     <string name="revanced_settings_search_tips_title">Axtarış Tövsiyələri</string>
     <string name="revanced_share_copy_url_success">URL buferə köçürüldü</string>
     <string name="revanced_share_copy_url_timestamp_success">Vaxt möhürlü URL köçürüldü</string>

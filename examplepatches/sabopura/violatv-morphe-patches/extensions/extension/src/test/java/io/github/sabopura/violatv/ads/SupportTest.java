@@ -126,7 +126,7 @@ public class SupportTest {
             String rendition = "https://apn11.playlist.ttvnw.net/v1/playlist/main1080.m3u8";
             String master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=640x360\nhttps://apn11.playlist.ttvnw.net/v1/playlist/other.m3u8\n"
                     + "#EXT-X-STREAM-INF:BANDWIDTH=2,RESOLUTION=1920x1080\n" + rendition + "\n";
-            StitchedAds.RENDITIONS.put(rendition, new StitchedAds.Rendition(new StitchedAds.Stream("cohhcarnage", USHER),
+            StitchedAds.RENDITIONS.put(rendition, new StitchedAds.Rendition(new StitchedAds.Stream("cohhcarnage", USHER, USHER),
                     Master.read(master).variants.get(1)));
             support.when(() -> Support.pathOf("rendition")).thenReturn(rendition);
             support.when(() -> Support.pathOf("master")).thenReturn(master);

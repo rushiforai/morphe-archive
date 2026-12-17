@@ -8,6 +8,7 @@
 
 ### Checks
 
+- **Tooling:** The build runs on Morphe's 2.3.1 Gradle plugin. It keeps 2.3.0's Android Gradle Plugin 9.5.3 and Kotlin 2.4.21 and only lets its tasks run under Gradle's configuration cache. Its checksums are recorded.
 - For developers, the release walk and `scripts/phone.ps1` no longer check for a phone call or a ringing phone before they tap, install or start the app, so a phone with a work line gets walked like any other. A tap, swipe or key still needs Messenger in front.
 - For developers, the release walk now moves a walk-list device that a retarget left on an older Messenger build up to the newest stock build in place, instead of passing it over. A device whose own build goes back on after the walk is still passed over. For 0.33.0 the emulator had to be moved to 590 by hand before it could walk.
 - For developers, the release script now takes the fixture folder, Desktop jar and its other settings from the saved user values even when the shell that started it still holds older ones. The first 0.33.0 gate ran every native test against the 588 fixtures because of that.

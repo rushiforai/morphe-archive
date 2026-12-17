@@ -53,11 +53,19 @@ internal const val POST_MENU_BLAZE_HOOK = "$BLAZE_BUTTONS->postMenuItem(I)Z"
 internal const val SHARE_BLAZE_HOOK = "$BLAZE_BUTTONS->shareTarget(I)Z"
 internal const val COMMUNITY_MENU_HOOK = "$BLAZE_BUTTONS->communityMenu(Ljava/util/List;)Ljava/util/List;"
 
-/** How the state of the row under your own posts prints itself. Only that class loads it. */
-internal const val AUTHOR_ACTIONS_STATE = "AuthorActionsState(showDelete="
+/**
+ * How the printout of the state of the row under your own posts starts: the data class's name. The
+ * first field after it changes when Tumblr adds one (showDelete up to 47.5.0.107, showReport in
+ * 47.6.0.109), so only the name is matched.
+ */
+internal const val AUTHOR_ACTIONS_STATE = "AuthorActionsState("
 
-/** What the row's state prints in front of its show-Blaze flag. */
+/** What the row's state prints in front of its show-Blaze flag. Only that printout loads it. */
 internal const val SHOW_BLAZE = ", showBlaze="
+
+/** Whether the method is the row state's printout: it loads [SHOW_BLAZE] and a string starting with [AUTHOR_ACTIONS_STATE]. */
+internal fun Method.printsAuthorActionsState(): Boolean =
+    strings().let { loaded -> SHOW_BLAZE in loaded && loaded.any { it.startsWith(AUTHOR_ACTIONS_STATE) } }
 
 /** The Blaze item's label in a post's three-dot menu. R keeps its field names. */
 internal const val CORE_STRINGS = "Lcom/tumblr/core/ui/R\$string;"
@@ -153,8 +161,9 @@ internal fun BytecodePatchContext.resolveBlazeSites(): List<BlazeSite> = listOf(
  * read by the row (`a01.i`) and Tumblr TV's two post views.
  */
 internal fun BytecodePatchContext.resolveOwnPostFlame(): BlazeSite {
-    val state = appClassesWithString(AUTHOR_ACTIONS_STATE).only(PATCH, "the state of the row under your own posts")
-    val printer = state.methods.filter { AUTHOR_ACTIONS_STATE in it.strings() }
+    val state = appClassesWithString(SHOW_BLAZE).filter { owner -> owner.methods.any { it.printsAuthorActionsState() } }
+        .only(PATCH, "the state of the row under your own posts")
+    val printer = state.methods.filter { it.printsAuthorActionsState() }
         .only(PATCH, "the printer of the state of the row under your own posts")
     val body = printer.instructionList()
     val label = body.indexOfFirst { it.opcode == Opcode.CONST_STRING && it.stringRef() == SHOW_BLAZE }
@@ -183,8 +192,8 @@ internal fun BytecodePatchContext.resolveOwnPostFlame(): BlazeSite {
  * Blazed and adds the item, labeled [BLAZE_MENU_LABEL], only when it can: a no-argument boolean
  * getter, its answer and an `if-eqz` on it right before the label is read. Every builder asks the
  * same getter, which reads the post's field and returns it, and the hook goes in front of that
- * return. In 47.5.0.107 that's `jeg.J()`, asked by the post header's menu (`PostCardHeader.H2`) and
- * the notes screen's (`lxh.y`). The other readers of the label draw the flame and the blog
+ * return. In 47.6.0.109 that's `jgg.J()`, asked by the post header's menu (`PostCardHeader.H2`) and
+ * the notes screen's (`xzh.y`). The other readers of the label draw the flame and the blog
  * header's Blaze entry, which aren't asked that way.
  */
 internal fun BytecodePatchContext.resolvePostMenuBlaze(): BlazeSite {

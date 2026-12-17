@@ -4,6 +4,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.os.Build;
 
 import java.time.LocalDate;
@@ -33,6 +34,10 @@ public class ClueWidgetBridge {
     private static final String KEY_PERIOD_LENGTH = "period_length";
     private static final String KEY_PHASES = "cycle_phases";
     private static final String KEY_PREDICTIONS = "symptom_predictions";
+    private static final String KEY_DEFAULT_THEME = "widget_default_theme";
+    private static final String KEY_DEFAULT_OPACITY = "widget_default_opacity";
+    private static final String PREFIX_WIDGET_THEME = "widget_theme_";
+    private static final String PREFIX_WIDGET_OPACITY = "widget_opacity_";
 
     // Anchored directly inside Cycle(...) so end=null never accidentally matches a Phase's end date.
     private static final Pattern CYCLE_RE =
@@ -209,7 +214,140 @@ public class ClueWidgetBridge {
     }
 
     public static String readTheme(Context context) {
-        return "clue"; // Patched at build time by BetterWidgetsPatch.
+        return "auto"; // Patched at build time by BetterWidgetsPatch.
+    }
+
+    public static String getWidgetTheme(Context context, int appWidgetId) {
+        try {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String specific = prefs.getString(PREFIX_WIDGET_THEME + appWidgetId, null);
+            if (specific != null && !specific.isEmpty()) return specific;
+            String globalDefault = prefs.getString(KEY_DEFAULT_THEME, null);
+            if (globalDefault != null && !globalDefault.isEmpty()) return globalDefault;
+        } catch (Throwable ignored) {
+        }
+        return readTheme(context);
+    }
+
+    public static int getWidgetOpacity(Context context, int appWidgetId) {
+        try {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String specificKey = PREFIX_WIDGET_OPACITY + appWidgetId;
+            if (prefs.contains(specificKey)) {
+                return clampOpacity(prefs.getInt(specificKey, 100));
+            }
+            if (prefs.contains(KEY_DEFAULT_OPACITY)) {
+                return clampOpacity(prefs.getInt(KEY_DEFAULT_OPACITY, 100));
+            }
+        } catch (Throwable ignored) {
+        }
+        return "transparent".equals(getWidgetTheme(context, appWidgetId)) ? 0 : 100;
+    }
+
+    public static String resolveEffectiveTheme(Context context, String configuredTheme) {
+        if ("auto".equals(configuredTheme)) {
+            int nightMask = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return nightMask == Configuration.UI_MODE_NIGHT_YES ? "dark" : "clue";
+        }
+        return configuredTheme != null && !configuredTheme.isEmpty() ? configuredTheme : "clue";
+    }
+
+    public static void saveWidgetStyle(
+            Context context,
+            int appWidgetId,
+            String theme,
+            int opacity,
+            boolean applyToAll
+    ) {
+        try {
+            int safeOpacity = clampOpacity(opacity);
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            SharedPreferences.Editor ed = prefs.edit();
+            if (applyToAll) {
+                // Remove per-widget overrides so every existing and future widget adopts the new global style.
+                for (String key : prefs.getAll().keySet()) {
+                    if (key.startsWith(PREFIX_WIDGET_THEME) || key.startsWith(PREFIX_WIDGET_OPACITY)) {
+                        ed.remove(key);
+                    }
+                }
+                ed.putString(KEY_DEFAULT_THEME, theme);
+                ed.putInt(KEY_DEFAULT_OPACITY, safeOpacity);
+            } else {
+                ed.putString(PREFIX_WIDGET_THEME + appWidgetId, theme);
+                ed.putInt(PREFIX_WIDGET_OPACITY + appWidgetId, safeOpacity);
+            }
+            ed.apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void deleteWidgetStyle(Context context, int[] appWidgetIds) {
+        if (appWidgetIds == null || appWidgetIds.length == 0) return;
+        try {
+            SharedPreferences.Editor ed = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
+            for (int id : appWidgetIds) {
+                ed.remove(PREFIX_WIDGET_THEME + id);
+                ed.remove(PREFIX_WIDGET_OPACITY + id);
+            }
+            ed.apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static int resolveSystemColor(Context context, String name, int fallback) {
+        try {
+            int resId = context.getResources().getIdentifier(name, "color", "android");
+            if (resId != 0) {
+                return context.getResources().getColor(resId, context.getTheme());
+            }
+        } catch (Throwable ignored) {
+        }
+        return fallback;
+    }
+
+    /**
+     * Returns {titleColor, secondaryColor, mutedColor} for the resolved effective theme.
+     */
+    public static int[] resolveTextColors(Context context, String effectiveTheme) {
+        if ("dark".equals(effectiveTheme) || "amoled".equals(effectiveTheme)) {
+            return new int[]{0xFFFCFCF8, 0xB8FCFCF8, 0x80FCFCF8};
+        }
+        if ("transparent".equals(effectiveTheme)) {
+            return new int[]{0xFFFFFFFF, 0xE0FFFFFF, 0xB8FFFFFF};
+        }
+        if ("material_you".equals(effectiveTheme)) {
+            int title = resolveSystemColor(context, "system_neutral1_50", 0xFFF5F5F5);
+            int secondary = resolveSystemColor(context, "system_neutral2_200", 0xFFD0D0D0);
+            int muted = resolveSystemColor(context, "system_neutral2_300", 0xFFA8A8A8);
+            return new int[]{title, secondary, muted};
+        }
+        return new int[]{0xFF2B2B28, 0xFF6E6A65, 0xFF8C8780};
+    }
+
+    public static String cardBgDrawableName(String effectiveTheme) {
+        if ("dark".equals(effectiveTheme)) return "clue_bg_dark";
+        if ("amoled".equals(effectiveTheme)) return "clue_bg_amoled";
+        if ("transparent".equals(effectiveTheme)) return "clue_bg_transparent";
+        if ("material_you".equals(effectiveTheme)) return "clue_bg_material_you";
+        return "clue_bg_light";
+    }
+
+    public static String tileBgDrawableName(String effectiveTheme) {
+        if ("dark".equals(effectiveTheme)) return "clue_tile_dark";
+        if ("amoled".equals(effectiveTheme)) return "clue_tile_amoled";
+        if ("transparent".equals(effectiveTheme)) return "clue_tile_transparent";
+        if ("material_you".equals(effectiveTheme)) return "clue_tile_material_you";
+        return "clue_tile_light";
+    }
+
+    public static void refreshAllWidgetsNow(Context context) {
+        ClueCompactWidgetProvider.updateAll(context);
+        ClueDashboardWidgetProvider.updateAll(context);
+        ClueDiscreetWidgetProvider.updateAll(context);
+    }
+
+    private static int clampOpacity(int opacity) {
+        return Math.max(0, Math.min(100, opacity));
     }
 
     public static final class Snapshot {

@@ -90,11 +90,9 @@ public final class Fields {
     /** A6: the proxy not checked yet. */
     public static void proxyUnchecked() {
         Class<?> proxy = type("io.github.sabopura.violatv.ads.PlaylistProxy");
-        long down = (long) read(proxy, "DOWN_MILLIS");
-        long up = (long) read(proxy, "UP_MILLIS");
-        write(proxy, "downAt", -down);
-        write(proxy, "upAt", -up);
-        write(proxy, "checked", null);
+        ((java.util.Map<?, ?>) read(proxy, "DOWN_AT")).clear();
+        ((java.util.Map<?, ?>) read(proxy, "UP_AT")).clear();
+        ((java.util.Map<?, ?>) read(proxy, "ORIGINS")).clear();
     }
 
     /** D8: when the sleep timer runs out (0 while off). */

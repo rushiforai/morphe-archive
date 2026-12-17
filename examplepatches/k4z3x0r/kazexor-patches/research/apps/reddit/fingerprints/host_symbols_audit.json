@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.reddit.frontpage",
+  "baselineVersion": "2026.50.0",
+  "baselineSha256": "862256ef1e56d1929fde38c86285f00ec9edcc256a0a76c3a936af0deca36aac",
+  "totalPatchFiles": 3,
+  "matchedReferencedClasses": 4,
+  "totalReferencedClasses": 4,
+  "missingUniqueClasses": []
+}

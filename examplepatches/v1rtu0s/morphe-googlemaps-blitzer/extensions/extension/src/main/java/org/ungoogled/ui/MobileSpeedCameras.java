@@ -2340,7 +2340,7 @@ public final class MobileSpeedCameras {
         if (!MAP && !WATCHER && !(NAV && (navigating || routePreview))) return;
         long now = SystemClock.elapsedRealtime();
         MapViewport vp = readMapViewportOnly(decor);
-        float minZoom = routePreview ? 6.0f : 7.5f;
+        float minZoom = routePreview ? 4.5f : 7.5f;
         if (vp == null || !vp.isLiveCamera || vp.zoom < minZoom) return;
 
         // Re-center native map markers smoothly when panning across already-cached areas (zero network calls)
@@ -5777,8 +5777,20 @@ public final class MobileSpeedCameras {
         if (source.isEmpty()) return Collections.emptyList();
 
         if (Double.isNaN(refLat) || Double.isNaN(refLng)) {
-            refLat = source.get(0).lat;
-            refLng = source.get(0).lng;
+            if (!nav && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn())) {
+                List<RouteGeometry> routes = freshCandidateRoutesForPreview();
+                if (!routes.isEmpty() && routes.get(0) != null) {
+                    double[] mid = routes.get(0).pointAtAlong(routes.get(0).totalLengthM * 0.5);
+                    if (mid != null) {
+                        refLat = mid[0];
+                        refLng = mid[1];
+                    }
+                }
+            }
+            if (Double.isNaN(refLat) || Double.isNaN(refLng)) {
+                refLat = source.get(0).lat;
+                refLng = source.get(0).lng;
+            }
         }
 
         int cap = nav ? MAX_NAV_PINS : MAX_NORMAL_PINS;
@@ -7864,9 +7876,12 @@ public final class MobileSpeedCameras {
     }
 
     private static void prefetchCandidateRoutesForPreview() {
-        if (busy || !ON || (!MAP && !NAV && !WATCHER) || navigating || debugNavActive) return;
+        if (busy || !ON || (!MAP && !NAV && !WATCHER) || navigating || debugNavActive
+                || Steer.isPublicTransportSuppressed()) {
+            return;
+        }
         long nowElapsed = SystemClock.elapsedRealtime();
-        if (retryAtElapsed > nowElapsed || (nowElapsed - lastAutoPrefetchElapsed) < 8_000L) return;
+        if (retryAtElapsed > nowElapsed || (nowElapsed - lastAutoPrefetchElapsed) < 2_500L) return;
         List<RouteGeometry> routes = freshCandidateRoutesForPreview();
         if (routes.isEmpty()) return;
         RouteGeometry rg = routes.get(0);
@@ -9424,8 +9439,17 @@ public final class MobileSpeedCameras {
                 if (pendingForcePoll) {
                     pendingForcePoll = false;
                     schedulePoll(true);
+                } else if (!navigating && !debugNavActive && Steer.sessionOpen()
+                        && !Steer.isPublicTransportSuppressed() && ON && (MAP || NAV || WATCHER)) {
+                    MAIN.postDelayed(new PreviewPrefetchFollowupRunnable(), 2_600L);
                 }
             }
+        }
+    }
+
+    private static final class PreviewPrefetchFollowupRunnable implements Runnable {
+        @Override public void run() {
+            prefetchCandidateRoutesForPreview();
         }
     }
 

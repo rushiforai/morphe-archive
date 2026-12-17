@@ -1,0 +1,44 @@
+{
+  "classification": "Active Baseline",
+  "slug": "tinder",
+  "appName": "Tinder",
+  "packageName": "com.tinder",
+  "versionName": "17.47.0",
+  "versionCode": 17470025,
+  "minSdk": null,
+  "targetSdk": 36,
+  "baseApkSha256": "264b4d8503c8f6c3b02859362c888300451f9223f802b022b37e017adb2d5be0",
+  "splitCount": 3,
+  "totalDexCount": 9,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "O=Tinder",
+      "sha256": "8ab14fd750b820574d20c35441ea14a9b5d1959a31040cec12b46bb290f4da1b",
+      "sha1": "609823baed399d9a97138d636550ebe82014cf2e"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 80374,
+    "methods": 361182,
+    "fields": 296488,
+    "strings": 13139,
+    "resources": 25641,
+    "xrefs": 114,
+    "native_libs": 17,
+    "entry_points": 273,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.6948,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

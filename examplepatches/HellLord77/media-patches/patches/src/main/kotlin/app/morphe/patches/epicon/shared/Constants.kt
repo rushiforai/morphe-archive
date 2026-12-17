@@ -10,28 +10,20 @@ object Constants {
         Compatibility(
             packageName = "com.epicchannel.epicon",
             name = "EPIC ON",
-            apkFileType = ApkFileType.APKM,
+            apkFileType = ApkFileType.APKS,
             appIconColor = 0x6F048C,
             signatures = setOf("ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"),
-            targets =
-                listOf(
-                    AppTarget(version = "4.0.24", versionCode = 229, minSdk = 24),
-                    AppTarget(version = "4.0.22", versionCode = 227, minSdk = 24),
-                ),
+            targets = listOf(AppTarget(version = "4.0.26", versionCode = 231, minSdk = 24)),
         )
 
     val COMPATIBILITY_EPICON_TV =
         Compatibility(
             packageName = "com.epicchannel.epicon",
             name = "EPIC ON",
-            apkFileType = ApkFileType.APKM,
+            apkFileType = ApkFileType.APKS,
             appIconColor = 0x6F048C,
             signatures = setOf("ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"),
-            targets =
-                listOf(
-                    AppTarget(version = "1.1.91", versionCode = 21111, minSdk = 24),
-                    AppTarget(version = "1.1.89", versionCode = 21109, minSdk = 24),
-                ),
+            targets = listOf(AppTarget(version = "1.1.92", versionCode = 21112, minSdk = 24)),
             formFactor = FormFactor.TV,
         )
 }

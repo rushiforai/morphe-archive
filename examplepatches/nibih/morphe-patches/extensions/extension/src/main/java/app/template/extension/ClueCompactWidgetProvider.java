@@ -32,6 +32,11 @@ public class ClueCompactWidgetProvider extends AppWidgetProvider {
         updateWidgets(context, appWidgetManager, new int[]{appWidgetId});
     }
 
+    @Override
+    public void onDeleted(Context context, int[] appWidgetIds) {
+        ClueWidgetBridge.deleteWidgetStyle(context, appWidgetIds);
+    }
+
     public static void updateAll(Context context) {
         try {
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);
@@ -47,6 +52,7 @@ public class ClueCompactWidgetProvider extends AppWidgetProvider {
         String pkg = context.getPackageName();
         int layoutId = context.getResources().getIdentifier("clue_compact_widget", "layout", pkg);
         int rootId = context.getResources().getIdentifier("clue_compact_root", "id", pkg);
+        int bgId = context.getResources().getIdentifier("clue_compact_bg", "id", pkg);
         int ringId = context.getResources().getIdentifier("clue_compact_ring", "id", pkg);
         int barId = context.getResources().getIdentifier("clue_compact_bar", "id", pkg);
         int titleId = context.getResources().getIdentifier("clue_compact_title", "id", pkg);
@@ -55,31 +61,42 @@ public class ClueCompactWidgetProvider extends AppWidgetProvider {
         if (layoutId == 0) return;
 
         ClueWidgetBridge.Snapshot snap = ClueWidgetBridge.computeSnapshot(context);
-        String theme = ClueWidgetBridge.readTheme(context);
         float density = context.getResources().getDisplayMetrics().density;
         int ringPx = Math.max(120, Math.min(200, Math.round(48f * density)));
-        Bitmap ringBmp = ringId != 0 ? ClueWidgetGraphs.renderCycleRing(snap, theme, ringPx, false) : null;
-
         int badgeBgRes = context.getResources().getIdentifier(
                 ClueWidgetGraphs.phaseBadgeDrawableName(snap.phaseKey), "drawable", pkg);
-        int badgeColor = ClueWidgetGraphs.phaseAccentColor(theme, snap.phaseKey);
 
         for (int id : ids) {
+            String configuredTheme = ClueWidgetBridge.getWidgetTheme(context, id);
+            String effectiveTheme = ClueWidgetBridge.resolveEffectiveTheme(context, configuredTheme);
+            int opacity = ClueWidgetBridge.getWidgetOpacity(context, id);
+            int alpha255 = Math.round(opacity * 2.55f);
+
+            int cardBgRes = context.getResources().getIdentifier(
+                    ClueWidgetBridge.cardBgDrawableName(effectiveTheme), "drawable", pkg);
+            int[] textColors = ClueWidgetBridge.resolveTextColors(context, effectiveTheme);
+            int badgeColor = ClueWidgetGraphs.phaseAccentColor(effectiveTheme, snap.phaseKey);
+
             Bundle opts = mgr.getAppWidgetOptions(id);
             int widthDp = opts != null ? opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300) : 300;
             int heightDp = opts != null ? opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 72) : 72;
             if (widthDp <= 0) widthDp = 300;
             if (heightDp <= 0) heightDp = 72;
 
-            // Match the bar bitmap aspect ratio to the exact inner width of the card (28dp horizontal padding).
             float barWidthDp = Math.max(widthDp - 28f, 140f);
             float barHeightDp = heightDp >= 96 ? 18f : 14f;
             float scale = Math.min(density, 720f / barWidthDp);
             int barW = Math.max(220, Math.round(barWidthDp * scale));
             int barH = Math.max(22, Math.round(barHeightDp * scale));
-            Bitmap barBmp = barId != 0 ? ClueWidgetGraphs.renderTimelineBar(snap, theme, barW, barH) : null;
+
+            Bitmap ringBmp = ringId != 0 ? ClueWidgetGraphs.renderCycleRing(snap, effectiveTheme, ringPx, false) : null;
+            Bitmap barBmp = barId != 0 ? ClueWidgetGraphs.renderTimelineBar(snap, effectiveTheme, barW, barH) : null;
 
             RemoteViews views = new RemoteViews(pkg, layoutId);
+            if (bgId != 0) {
+                if (cardBgRes != 0) views.setImageViewResource(bgId, cardBgRes);
+                views.setInt(bgId, "setImageAlpha", alpha255);
+            }
             if (ringId != 0 && ringBmp != null) views.setImageViewBitmap(ringId, ringBmp);
             if (barId != 0 && barBmp != null) views.setImageViewBitmap(barId, barBmp);
 
@@ -87,10 +104,12 @@ public class ClueCompactWidgetProvider extends AppWidgetProvider {
             float subSp = widthDp >= 340 ? 12.5f : 11.5f;
             if (titleId != 0) {
                 views.setTextViewText(titleId, snap.compactTitle);
+                views.setTextColor(titleId, textColors[0]);
                 views.setTextViewTextSize(titleId, TypedValue.COMPLEX_UNIT_SP, titleSp);
             }
             if (subtitleId != 0) {
                 views.setTextViewText(subtitleId, snap.compactSubtitle);
+                views.setTextColor(subtitleId, textColors[1]);
                 views.setTextViewTextSize(subtitleId, TypedValue.COMPLEX_UNIT_SP, subSp);
             }
             if (badgeId != 0) {

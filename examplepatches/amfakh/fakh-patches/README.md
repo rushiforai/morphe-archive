@@ -23,7 +23,7 @@ Each app has its own README with the full patch list.
 | Facer (Wear OS) | `com.jeremysteckling.facerrel` | `7.0.85_11173084_wear_receiver.watch` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
 | FlipSide | `com.dinoster.flipside` | `1.6`, `1.7.1`, `2.0`, `2.1.1` | APKS from APKCube | [apps/flipside](apps/flipside/README.md) |
 | FOMO Indonesia | `id.anon.android` | `9.0.64` | XAPK from APKPure | [apps/fomo](apps/fomo/README.md) |
-| Genius | `com.genius.android` | `8.2.3.5414` | APK from APKMirror | [apps/genius](apps/genius/README.md) |
+| Genius | `com.genius.android` | `8.3.0.5506` | APK from APKMirror | [apps/genius](apps/genius/README.md) |
 | GitHub | `com.github.android` | `1.287.0`, `1.288.0` | APKM from APKMirror | [apps/github](apps/github/README.md) |
 | Goodreads | `com.goodreads` | `2.78.0 Build 4` | APKM from APKMirror | [apps/goodreads](apps/goodreads/README.md) |
 | IDN | `com.idntimes.idntimes` | `6.69.1`, `6.70.0`, `6.70.1` | XAPK or APKS from APKPure or APKCube | [apps/idn](apps/idn/README.md) |

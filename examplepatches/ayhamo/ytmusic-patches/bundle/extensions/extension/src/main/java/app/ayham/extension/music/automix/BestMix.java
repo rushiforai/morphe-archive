@@ -802,6 +802,19 @@ public final class BestMix {
          * after it is the listener's Play next (pressed and skipped to before any check saw it, 2026-12-09); a new
          * playlist, radio or song picked elsewhere leaves none of them.
          */
+        /**
+         * Rule 9.4 (PC audit 2026-12-16): the queue read again after a block was drawn, before it is
+         * appended. An end reason when the run ends (Shuffle on, the queue no longer its own); "wait" when
+         * the queue's end moved from [last] (the block goes back to the pool, drawn again next time);
+         * null to append.
+         */
+        public String beforeAppend(String last, String current, boolean shuffled, List<String> after) {
+            String end = ended(current, shuffled, after);
+            if (end != null) return end;
+            String nowLast = after.isEmpty() ? current : after.get(after.size() - 1);
+            return last.equals(nowLast) ? null : "wait";
+        }
+
         public String ended(String current, boolean shuffled, List<String> after) {
             if (shuffled) return "Shuffle is on";
             if (current == null) return "the queue was replaced";

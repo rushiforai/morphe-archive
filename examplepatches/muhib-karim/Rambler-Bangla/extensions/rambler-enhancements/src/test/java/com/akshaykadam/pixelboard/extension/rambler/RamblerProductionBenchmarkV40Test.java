@@ -81,6 +81,7 @@ public final class RamblerProductionBenchmarkV40Test {
         int nfcPassed = 0;
         int wfPassed = 0;
         int idemPassed = 0;
+        BenchmarkErrorMetrics errorMetrics = new BenchmarkErrorMetrics();
         List<FailureRecord> failures = new ArrayList<FailureRecord>();
 
         try {
@@ -114,6 +115,9 @@ public final class RamblerProductionBenchmarkV40Test {
                 String actual = executeMode(mode, input);
                 long t1 = System.nanoTime();
                 latenciesMs[i] = (t1 - t0) / 1_000_000.0;
+                if (expectedExact != null && !expectedExact.isEmpty()) {
+                    errorMetrics.record(expectedExact, actual);
+                }
 
                 String secondPass = executeMode(mode, actual);
                 boolean isNfc = Normalizer.isNormalized(actual, Normalizer.Form.NFC);
@@ -167,12 +171,18 @@ public final class RamblerProductionBenchmarkV40Test {
         File reportFile = new File("build/reports/production_benchmark_v40_real_asr.json");
         writeJsonReport(
                 reportFile, cases.size(), totalPassed, catTotals,
-                nfcPassed, wfPassed, idemPassed, meanMs, p95Ms, maxMs, failures);
+                nfcPassed, wfPassed, idemPassed, meanMs, p95Ms, maxMs, errorMetrics, failures);
 
         System.out.println(String.format(
                 Locale.US,
-                "V40_BENCHMARK total=%d passed=%d nfc=%d wf=%d idem=%d latency(mean=%.3fms p95=%.3fms max=%.3fms)",
-                cases.size(), totalPassed, nfcPassed, wfPassed, idemPassed, meanMs, p95Ms, maxMs));
+                "V40_BENCHMARK total=%d passed=%d nfc=%d wf=%d idem=%d "
+                        + "error_metrics(cases=%d raw_wer=%.4f raw_cer=%.4f norm_wer=%.4f norm_cer=%.4f) "
+                        + "latency(mean=%.3fms p95=%.3fms max=%.3fms)",
+                cases.size(), totalPassed, nfcPassed, wfPassed, idemPassed,
+                errorMetrics.getScoredCases(),
+                errorMetrics.getRawWer(), errorMetrics.getRawCer(),
+                errorMetrics.getNormWer(), errorMetrics.getNormCer(),
+                meanMs, p95Ms, maxMs));
 
         int[] enSt = catTotals.get("V40_pure_english_guard");
         assertEquals("Pure-English 0.00% FP violated", enSt[0], enSt[1]);
@@ -369,6 +379,7 @@ public final class RamblerProductionBenchmarkV40Test {
             double meanMs,
             double p95Ms,
             double maxMs,
+            BenchmarkErrorMetrics errorMetrics,
             List<FailureRecord> failures) throws Exception {
         File parent = outFile.getParentFile();
         if (parent != null && !parent.exists()) {
@@ -404,6 +415,7 @@ public final class RamblerProductionBenchmarkV40Test {
         sb.append(String.format(Locale.US, "    \"p95\": %.4f,\n", p95Ms));
         sb.append(String.format(Locale.US, "    \"max\": %.4f\n", maxMs));
         sb.append("  },\n");
+        sb.append(errorMetrics.toJsonBlock("  ")).append(",\n");
         sb.append("  \"failures\": [\n");
         for (int i = 0; i < failures.size(); i++) {
             FailureRecord f = failures.get(i);

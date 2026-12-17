@@ -1164,7 +1164,7 @@ public final class Probe extends Instrumentation {
                     }
                     case "layouts": {
                         // Every shown, on-screen view that draws a Layout of its own rather than
-                        // being a TextView (PineDrama's X.0Bjv draws captions and descriptions this
+                        // being a TextView (PineDrama's X.0BjZ draws captions and descriptions this
                         // way), with its class, place, size, text size in px and the layout's
                         // lines and width. How the caption size was shown to stay off the other
                         // text; the text itself never leaves the phone.
@@ -1219,13 +1219,13 @@ public final class Probe extends Instrumentation {
                     case "profileviewgates": {
                         // What PineDrama 47.0.3 checks before it reports a profile view
                         // (ProfilePlatformViewModel.a73 before ProfileViewerApiService.reportView),
-                        // read in this process: the feature gate X.0g3a.LIZ(), the under-16 flag,
+                        // read in this process: the feature gate X.0fMP.LIZ(), the under-16 flag,
                         // the viewer's "profile_view_history" privacy value (1 reports), the
-                        // cooldown flag X.0XAf and the follower cap it replaces. Names are this
+                        // cooldown flag X.0WtW and the follower cap it replaces. Names are this
                         // build's; each read says what it found or why it could not.
                         StringBuilder out = new StringBuilder();
                         String[][] reads = {
-                                {"featureGate", "X.0g3a", "LIZ"},
+                                {"featureGate", "X.0fMP", "LIZ"},
                         };
                         for (String[] read : reads) {
                             try {
@@ -1236,7 +1236,7 @@ public final class Probe extends Instrumentation {
                             }
                         }
                         try {
-                            Object feature = loader.loadClass("X.07qH").getMethod("LIZIZ").invoke(null);
+                            Object feature = loader.loadClass("X.07pt").getMethod("LIZIZ").invoke(null);
                             out.append(" under16=").append(feature.getClass().getMethod("LIZIZ").invoke(feature));
                         } catch (Throwable failure) {
                             out.append(" under16=?(").append(failure.getClass().getSimpleName()).append(')');
@@ -1258,16 +1258,16 @@ public final class Probe extends Instrumentation {
                             out.append(" privacy=?(").append(failure.getClass().getSimpleName()).append(": ").append(failure.getMessage()).append(')');
                         }
                         try {
-                            Object lazy = loader.loadClass("X.0XAf").getField("LIZ").get(null);
+                            Object lazy = loader.loadClass("X.0WtW").getField("LIZ").get(null);
                             out.append(" cooldownFlag=").append(lazy.getClass().getMethod("getValue").invoke(lazy));
                         } catch (Throwable failure) {
                             out.append(" cooldownFlag=?(").append(failure.getClass().getSimpleName()).append(')');
                         }
                         try {
-                            Object lazy = loader.loadClass("X.0gEo").getField("LIZIZ").get(null);
+                            Object lazy = loader.loadClass("X.0gSm").getField("LIZIZ").get(null);
                             Object config = lazy.getClass().getMethod("getValue").invoke(lazy);
                             Object cap = config == null ? null : config.getClass().getField("enabledMaxFollowers").get(config);
-                            Object me = loader.loadClass("X.0ZMq").getMethod("LIZ").invoke(null);
+                            Object me = loader.loadClass("X.0ZVC").getMethod("LIZ").invoke(null);
                             Object followers = me == null ? null : me.getClass().getField("historyMaxFollowerCount").get(me);
                             out.append(" followerCap=").append(cap == null ? "5000 (default)" : cap).append(" myHistoryMaxFollowers=").append(followers);
                         } catch (Throwable failure) {
@@ -2523,7 +2523,7 @@ public final class Probe extends Instrumentation {
                     }
                     case "countformat": {
                         // One of PineDrama's static count formatters run with a count the check
-                        // picks, and the text it wrote: -e class X.09me -e method LIZIZ -e count
+                        // picks, and the text it wrote: -e class X.09mI -e method LIZIZ -e count
                         // 123456. One that takes (long) gets just the count, one that takes
                         // (Aweme, long) the video on screen as well. A check can read what Show
                         // exact counts makes of a big count whatever the feed serves. The class
@@ -2576,7 +2576,7 @@ public final class Probe extends Instrumentation {
                         // sibling LIZIZ skips that. -e set N writes N, which the next start applies;
                         // -e set unset removes it.
                         String storeClass = intent.getStringExtra("store");
-                        if (storeClass == null) storeClass = "X.0NdO";
+                        if (storeClass == null) storeClass = "X.0Nd4";
                         String storeMethod = intent.getStringExtra("method");
                         if (storeMethod == null) storeMethod = "LIZJ";
                         Method factory = loader.loadClass(storeClass)
@@ -4623,7 +4623,7 @@ public final class Probe extends Instrumentation {
                 if (readOnly) return;
                 // 47.5.3's reset callback: LIZ() when the timeout runs out, LIZIZ(installInfo)
                 // when new install info arrives.
-                Class<?> callbackType = loader.loadClass("X.0am1");
+                Class<?> callbackType = loader.loadClass("X.0b6d");
                 final java.util.concurrent.CountDownLatch answered = new java.util.concurrent.CountDownLatch(1);
                 final String[] outcome = {"no answer"};
                 Object callback = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[]{callbackType},

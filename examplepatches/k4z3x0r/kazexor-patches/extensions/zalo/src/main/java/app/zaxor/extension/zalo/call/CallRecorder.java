@@ -393,7 +393,7 @@ public final class CallRecorder {
         job.minDurationMs = MIN_DURATION_MS;
         job.videoFailed = lostVideo;
         if (pauses != null) {
-            if (pauses.isPaused()) pauses.resume(stopNs); // close the last pause at the stop
+            pauses.resume(stopNs); // resume kiểm tra trạng thái trong cùng khóa.
             job.cuts = pauses.cuts();
             job.recordedMs = pauses.recordedNs(stopNs) / 1_000_000L;
             if (job.cuts.length > 0 && job.cuts[job.cuts.length - 1] >= stopNs - pauses.startNs()) {

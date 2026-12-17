@@ -912,7 +912,7 @@ public enum NetflixPatchFeature {
         }
 
         public String title() {
-            return NetflixI18n.isVietnamese() ? titleVi : titleEn;
+            return NetflixI18n.t(titleVi, titleEn);
         }
     }
 

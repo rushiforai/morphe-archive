@@ -56,8 +56,8 @@ public final class LanFtpServiceContainmentSourceTest {
                 + "lanftp/android/LanFtpService.java");
         String engine = read("src/main/java/dev/jason/gboardpatches/extension/"
                 + "lanftp/runtime/LanFtpEngine.java");
-        String activity = read("src/main/java/dev/jason/gboardpatches/extension/"
-                + "lanftp/runtime/LanFtpActivityFtplet.java");
+        String session = read("src/main/java/dev/jason/gboardpatches/extension/"
+                + "lanftp/runtime/LanFtpSession.java");
 
         String lifecycle = read("src/main/java/dev/jason/gboardpatches/extension/"
                 + "lanftp/android/LanFtpLifecycleExecutor.java");
@@ -65,17 +65,15 @@ public final class LanFtpServiceContainmentSourceTest {
         Assert.assertTrue(service.contains("catch (Throwable throwable)"));
         Assert.assertTrue(service.contains("onLost(Network network)"));
         Assert.assertTrue(service.contains("onLinkPropertiesChanged("));
-        Assert.assertTrue(engine.contains("factory.setMaxLogins(config.maxSessions())"));
         Assert.assertTrue(engine.contains("MAX_ACTIVE_TRANSFERS = 2"));
-        Assert.assertTrue(engine.contains("MAX_PENDING_CONTROL_EVENTS"));
-        Assert.assertTrue(engine.contains("new LanFtpBoundedServerContext("));
-        Assert.assertTrue(engine.contains("listenerFactory.setSessionFilter("));
+        Assert.assertTrue(engine.contains("new LanFtpSessionExecutor("));
         Assert.assertTrue(engine.contains("new LanFtpConnectionAdmissionFilter("));
-        Assert.assertTrue(activity.contains("LanFtpConnectionAdmissionFilter.release(session)"));
-        Assert.assertTrue(activity.contains("containCallbackFailure(session)"));
-        Assert.assertTrue(activity.contains("catch (Throwable ignored)"));
-        Assert.assertTrue(engine.contains("serverFactory.setListeners("));
-        Assert.assertFalse(engine.contains("serverFactory.addListener("));
+        Assert.assertTrue(engine.contains(
+                "new InetSocketAddress(bindInetAddress, config.controlPort())"));
+        Assert.assertTrue(session.contains("MAX_CONTROL_LINE_BYTES"));
+        Assert.assertTrue(session.contains("LanFtpConnectionAdmissionFilter.release(this)"));
+        Assert.assertTrue(session.contains("catch (Throwable ignored)"));
+        Assert.assertTrue(session.contains("hasMaxLoggedInCapacity()"));
     }
 
     @Test
@@ -83,7 +81,7 @@ public final class LanFtpServiceContainmentSourceTest {
         String support = read("src/main/java/dev/jason/gboardpatches/extension/"
                 + "lanftp/runtime/LanFtpDataCommandSupport.java");
 
-        int finish = support.indexOf("static void finish(FtpIoSession session)");
+        int finish = support.indexOf("static void finish(LanFtpSession session)");
         int reset = support.indexOf("session.resetState();", finish);
         int close = support.indexOf("closeDataConnection();", reset);
         int outerTry = support.indexOf("try {", finish);

@@ -20,6 +20,13 @@ public sealed class ImageViewer(AndroidDriver driver)
     public Task WaitUntilShownAsync() =>
         Waiting.UntilShownAsync(driver, Image, TimeSpan.FromSeconds(10), "The full-screen image viewer");
 
+    /// <summary>
+    /// Zooms in on the image as a slow pinch does: one finger rests first, which Android takes for a long press, then a
+    /// second lands and the two move apart.
+    /// </summary>
+    public Task ZoomInOnTheImageRestingOneFingerFirstAsync() =>
+        OnScreen.DoAsync(driver, () => Screens.AlbumGestures.ZoomInRestingOneFingerFirst(driver, Bounds(driver.FindElement(Image))));
+
     /// <summary>Closes the viewer with Android's Back.</summary>
     public Task ClickBackAsync() => OnScreen.PressBackAsync(driver);
 

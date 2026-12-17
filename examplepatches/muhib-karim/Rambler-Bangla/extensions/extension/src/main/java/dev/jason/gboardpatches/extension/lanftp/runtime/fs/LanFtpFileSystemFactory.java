@@ -1,15 +1,11 @@
 package dev.jason.gboardpatches.extension.lanftp.runtime.fs;
 
+import java.io.IOException;
 import java.util.Objects;
-
-import org.apache.ftpserver.ftplet.FileSystemFactory;
-import org.apache.ftpserver.ftplet.FileSystemView;
-import org.apache.ftpserver.ftplet.FtpException;
-import org.apache.ftpserver.ftplet.User;
 
 import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpUserManager;
 
-public final class LanFtpFileSystemFactory implements FileSystemFactory {
+public final class LanFtpFileSystemFactory implements FtpFileSystemFactory {
     private final LanFtpDocumentStore store;
     private final String ownerName;
     private final boolean readOnly;
@@ -29,11 +25,11 @@ public final class LanFtpFileSystemFactory implements FileSystemFactory {
     }
 
     @Override
-    public FileSystemView createFileSystemView(User user) throws FtpException {
+    public FtpFileSystemView createFileSystemView(FtpUser user) throws IOException {
         if (user == null || (!ownerName.equals(user.getName())
                 && !(allowAnonymous
                         && LanFtpUserManager.ANONYMOUS_USERNAME.equals(user.getName())))) {
-            throw new FtpException("FTP user does not match the configured filesystem owner");
+            throw new IOException("FTP user does not match the configured filesystem owner");
         }
         return new LanFtpFileSystemView(store, ownerName, readOnly);
     }

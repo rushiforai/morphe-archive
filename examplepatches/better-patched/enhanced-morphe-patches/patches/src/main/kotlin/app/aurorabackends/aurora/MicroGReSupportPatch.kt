@@ -114,6 +114,19 @@ private val microGReResourcePatch = resourcePatch(
                     },
                 )
             }
+            if (!hasNode("activity", "name", "app.aurorabackends.aurora.MicroGRePickerActivity")) {
+                application.appendChild(
+                    element(
+                        "activity",
+                        mapOf(
+                            "android:name" to "app.aurorabackends.aurora.MicroGRePickerActivity",
+                            "android:excludeFromRecents" to "true",
+                            "android:exported" to "false",
+                            "android:theme" to "@android:style/Theme.Translucent.NoTitleBar",
+                        ),
+                    ),
+                )
+            }
         }
     }
 }
@@ -121,7 +134,7 @@ private val microGReResourcePatch = resourcePatch(
 @Suppress("unused")
 val microGReSupportPatch = bytecodePatch(
     name = "MicroG-RE & GmsCore support",
-    description = "Allows signing in via MicroG-RE (ReVanced GmsCore & Morphe MicroG) alongside vanilla microG on non-rooted devices.",
+    description = "Allows signing in via Morphe MicroG-RE & GmsCore with a native MicroG-RE account picker alongside vanilla microG.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AURORA)
@@ -300,6 +313,14 @@ val microGReSupportPatch = bytecodePatch(
                 // Patch in descending index order so earlier indices stay valid.
                 val edits = mutableListOf<Pair<Int, String>>()
                 for (idx in chooseIndices) {
+                    require(idx + 1 < insns.size && insns[idx + 1].opcode == Opcode.MOVE_RESULT_OBJECT) {
+                        "Expected move-result-object after newChooseAccountIntent in ${classDef.type}->${method.name}"
+                    }
+                    val intentReg = (insns[idx + 1] as OneRegisterInstruction).registerA
+                    edits += (idx + 2) to """
+                        invoke-static/range {v$intentReg .. v$intentReg}, $BRIDGE_CLASS->wrapChooseAccountIntent(Landroid/content/Intent;)Landroid/content/Intent;
+                        move-result-object v$intentReg
+                    """.trimIndent()
                     val typesReg = argRegister(insns[idx], 2)
                     edits += idx to """
                         invoke-static/range {v$typesReg .. v$typesReg}, $BRIDGE_CLASS->getAllowableMicroGAccountTypes([Ljava/lang/String;)[Ljava/lang/String;

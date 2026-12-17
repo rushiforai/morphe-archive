@@ -3,14 +3,17 @@
 This bundle is GPLv3 (see LICENSE). Some rows port work from other Morphe patch projects; their
 authors' credits live here and in the per-file headers. Thank you to all of them.
 
-## Raitofod: in-app panel, audio apps, alert distances and Radarbot cameras
+## Raitofod: in-app panel, audio apps, alert distances, Radarbot cameras and Driving assistant
 - Pull requests: [#30](https://github.com/Forsigh/waze-patches/pull/30) (audio apps picked from inside Waze),
   [#38](https://github.com/Forsigh/waze-patches/pull/38) (alert distances edited inside Waze),
   [#39](https://github.com/Forsigh/waze-patches/pull/39) (Radarbot's fixed cameras, phone and Android Auto)
   and [#41](https://github.com/Forsigh/waze-patches/pull/41) (Forsigh Patches in Waze's own settings list,
-  speed-camera icons on the map, a per-surface FPS counter and the compass keys)
+  speed-camera icons on the map, a per-surface FPS counter and the compass keys), and
+  [#50](https://github.com/Forsigh/waze-patches/pull/50) (Driving assistant preview: route, weather,
+  police, speed and stop settings, and the hide-recent-destinations fix for route-overview Go on 5.29)
 - Used by: **Additional players as audio partners**, **Alert distances** (the sheet behind the Alerts row),
-  **Speed cameras** / **Camera units**, **Show FPS**, the compass rows and the settings entry itself.
+  **Speed cameras** / **Camera units**, **Show FPS**, the compass rows, the settings entry itself and
+  **Driving assistant**.
 - Ported from them: the audio-app picker, the sheet's level chips, per-alert steppers, enforcement zones and
   reset path; the `radars_v3` feed client (country files, ETag revalidation, weekly refresh, entry-on-drive),
   the phone card, the Android Auto alert card and its "Waze's alerts go first" rule, and the 24-language

@@ -17,9 +17,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-private const val ARTIST_TRACK_DATA = "LIlIIIlIllIlIlIll;"
-private const val RIGHTS_DATA = "LlIllIIIIIlllIII;"
-private const val ARTIST_TRACK_RIGHTS = "LlIllIlIIllIIIll;"
+private const val ARTIST_TRACK_DATA = "LIIIIlIlIlIllII;"
+private const val RIGHTS_DATA = "LlIIlIlllIlIlI;"
+private const val ARTIST_TRACK_RIGHTS = "LIIIllIlIIlIIIlI;"
 private const val DISPLAY_DATA = "morpheArtistTrackData"
 
 private fun selectableArtistTrackData(): MutableMethod {
@@ -31,20 +31,20 @@ private fun selectableArtistTrackData(): MutableMethod {
     method.addInstructionsWithLabels(
         0,
         """
-            iget-object v0, p0, LIlIIIlIllIlIlIll;->IIllIIllIlllIlII:$RIGHTS_DATA
-            iget-object v1, v0, LlIllIIIIIlllIII;->lIIlllIllIll:$ARTIST_TRACK_RIGHTS
-            sget-object v2, LlIllIlIIllIIIll;->IlIIllllllIIIl:$ARTIST_TRACK_RIGHTS
+            iget-object v0, p0, LIIIIlIlIlIllII;->IIlIIllIllIlII:$RIGHTS_DATA
+            iget-object v1, v0, LlIIlIlllIlIlI;->IlllIlIllIIIlIII:$ARTIST_TRACK_RIGHTS
+            sget-object v2, LIIIllIlIIlIIIlI;->IIlIIlllllllIIll:$ARTIST_TRACK_RIGHTS
             if-ne v1, v2, :keep_data
-            iget-boolean v6, v0, LlIllIIIIIlllIII;->lIIIIIlIllIIlIll:Z
-            sget-object v2, LlIllIlIIllIIIll;->llllIIIIlIIIlI:$ARTIST_TRACK_RIGHTS
+            iget-boolean v6, v0, LlIIlIlllIlIlI;->IllllIlIIlIllIll:Z
+            sget-object v2, LIIIllIlIIlIIIlI;->IIIIIIllIlIlIlI:$ARTIST_TRACK_RIGHTS
             new-instance v4, $RIGHTS_DATA
             invoke-direct {v4, v6, v2}, $RIGHTS_DATA-><init>(Z$ARTIST_TRACK_RIGHTS)V
-            iget-object v1, p0, LIlIIIlIllIlIlIll;->lIIIIIlIllIIlIll:LIlIllllIIllllI;
-            iget-object v2, p0, LIlIIIlIllIlIlIll;->lIIlllIllIll:LlIIIlIIIIl;
-            iget-object v3, p0, LIlIIIlIllIlIlIll;->llIllIIlIlI:LIlllIIIIlIlllII;
-            iget-boolean v5, p0, LIlIIIlIllIlIlIll;->IIlllllIIIII:Z
+            iget-object v1, p0, LIIIIlIlIlIllII;->IllllIlIIlIllIll:LIlIllIIIlIIlllll;
+            iget-object v2, p0, LIIIIlIlIlIllII;->IlllIlIllIIIlIII:LlIIIIlIIlllIIllI;
+            iget-object v3, p0, LIIIIlIlIlIllII;->IIIlIIIIllIIlIl:LlllIllIlIlIllIl;
+            iget-boolean v5, p0, LIIIIlIlIlIllII;->llIlllIlllllII:Z
             new-instance v0, $ARTIST_TRACK_DATA
-            invoke-direct/range {v0 .. v5}, $ARTIST_TRACK_DATA-><init>(LIlIllllIIllllI;LlIIIlIIIIl;LIlllIIIIlIlllII;${RIGHTS_DATA}Z)V
+            invoke-direct/range {v0 .. v5}, $ARTIST_TRACK_DATA-><init>(LIlIllIIIlIIlllll;LlIIIIlIIlllIIllI;LlllIllIlIlIllIl;${RIGHTS_DATA}Z)V
             return-object v0
             :keep_data
             return-object p0
@@ -58,12 +58,12 @@ private fun MutableMethod.useArtistTrackAction() {
     val policy = instructions.indices.last { index ->
         val instruction = instructions[index]
         instruction.opcode == Opcode.INVOKE_VIRTUAL && (instruction as ReferenceInstruction).reference.toString() ==
-            "LIllIIlIllIIlIIII;->IIllIIllIlllIlII(Ljava/lang/String;)LIllllIIllIlIIl;"
+            "LlIlllIlllllIIl;->IIlIIllIllIlII(Ljava/lang/String;)LlIIIIlIlIllIllll;"
     }
     val result = instructions[policy + 1] as OneRegisterInstruction
     check(result.opcode == Opcode.MOVE_RESULT_OBJECT)
     replaceInstruction(policy, "nop")
-    replaceInstruction(policy + 1, "sget-object v${result.registerA}, LIlllIlllIllIIll;->lIIIIIlIllIIlIll:LIlllIlllIllIIll;")
+    replaceInstruction(policy + 1, "sget-object v${result.registerA}, LlIlIlIlIIIIIIl;->IllllIlIIlIllIll:LlIlIlIlIIIIIIl;")
 }
 
 private fun MutableMethod.showSelectableArtistTrack() {
@@ -71,7 +71,7 @@ private fun MutableMethod.showSelectableArtistTrack() {
     val bind = instructions.indices.single { index ->
         val instruction = instructions[index]
         instruction.opcode == Opcode.INVOKE_VIRTUAL && (instruction as ReferenceInstruction).reference.toString() ==
-            "LIIIIllIlIlIllIl;->IIIIllIIlIIIlIlI(${ARTIST_TRACK_DATA}Z)LIIIlIIIllllll;"
+            "LlllllIIlIll;->llIlllIlIIIIIII(${ARTIST_TRACK_DATA}Z)LllIIllIllIlIlI;"
     }
     val call = instructions[bind] as FiveRegisterInstruction
     check(call.registerCount == 3)
@@ -82,7 +82,7 @@ private fun MutableMethod.showSelectableArtistTrack() {
         bind + 1,
         """
             move-result-object v$trackData
-            invoke-virtual {v${call.registerC}, v$trackData, v${call.registerE}}, LIIIIllIlIlIllIl;->IIIIllIIlIIIlIlI(${ARTIST_TRACK_DATA}Z)LIIIlIIIllllll;
+            invoke-virtual {v${call.registerC}, v$trackData, v${call.registerE}}, LlllllIIlIll;->llIlllIlIIIIIII(${ARTIST_TRACK_DATA}Z)LllIIllIllIlIlI;
         """.trimIndent(),
     )
 }
@@ -92,16 +92,16 @@ internal val artistTrackSelectionPatch = patch {
     dependsOn(artistTrackNumberDisplaySupport)
 
     execute {
-        val topTracks = mutableClassDefBy("LIllIlllllIlIIIIl;").methods.single {
-            it.name == "lIIIIIlIllIIlIll" && it.parameterTypes == listOf("Ljava/lang/Object;")
+        val topTracks = mutableClassDefBy("LIllIllllIIllIIll;").methods.single {
+            it.name == "IllllIlIIlIllIll" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }
         val instructions = checkNotNull(topTracks.implementation).instructions
         val list = instructions.indices.single { index ->
             val instruction = instructions[index]
             instruction.opcode == Opcode.IGET_OBJECT && (instruction as ReferenceInstruction).reference.toString() ==
-                "LIlIIllIlIIIlIIIl;->llIllIIlIlI:Ljava/util/List;" && index + 2 < instructions.size &&
+                "LIlIlIIlIllIlll;->IIIlIIIIllIIlIl:Ljava/util/List;" && index + 2 < instructions.size &&
                 (instructions[index + 2] as? ReferenceInstruction)?.reference.toString() ==
-                "LIllIlllllIlIIIIl;->lIIIIlIIlIIIIIlI:Z"
+                "LIllIllllIIllIIll;->IlllIlllllII:Z"
         }
         val compactFlag = instructions[list + 2] as OneRegisterInstruction
         check(compactFlag.opcode == Opcode.IGET_BOOLEAN)
@@ -109,25 +109,25 @@ internal val artistTrackSelectionPatch = patch {
 
         check(mutableClassDefBy(ARTIST_TRACK_DATA).methods.add(selectableArtistTrackData()))
         // The artist page and the full Top tracks screen bind their rows separately.
-        mutableClassDefBy("LllllIIIIIllIllI;").methods.single {
+        mutableClassDefBy("LIIlllllIlIIlIllI;").methods.single {
             it.name == "invoke" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }.showSelectableArtistTrack()
-        mutableClassDefBy("LIlIIIlllIlIllI;").methods.single {
+        mutableClassDefBy("LIIIlIIlIlIlIllII;").methods.single {
             it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }.showSelectableArtistTrack()
 
-        mutableClassDefBy("LIllIllIllllIIIl;").methods.single {
+        mutableClassDefBy("LIllIllIlIlIllIIl;").methods.single {
             it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }.useArtistTrackAction()
 
-        val allTracks = mutableClassDefBy("LIlIllllIllIIIIll;").methods.single {
+        val allTracks = mutableClassDefBy("LIIlIIlIIIlIIlIll;").methods.single {
             it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }
         val actions = checkNotNull(allTracks.implementation).instructions
         val rights = actions.indices.single { index ->
             val instruction = actions[index]
             instruction.opcode == Opcode.IGET_OBJECT && (instruction as ReferenceInstruction).reference.toString() ==
-                "LlIllIIIIIlllIII;->lIIlllIllIll:LlIllIlIIllIIIll;" &&
+                "LlIIlIlllIlIlI;->IlllIlIllIIIlIII:LIIIllIlIIlIIIlI;" &&
                 actions.getOrNull(index + 3)?.opcode == Opcode.IF_EQZ &&
                 actions.getOrNull(index + 4)?.opcode == Opcode.IF_EQ
         }
@@ -140,14 +140,14 @@ internal val artistTrackSelectionPatch = patch {
         allTracks.useArtistTrackAction()
 
         // The artist's Mix button shares this router. Send only explicit tracks to the artist queue.
-        mutableClassDefBy("LlIIIllIllllIIII;").methods.single {
-            it.name == "IIllIIllIlllIlII" && it.parameterTypes == listOf("LIIIIIlllIlllIlI;")
+        mutableClassDefBy("LllIllIlllIIlIIl;").methods.single {
+            it.name == "IIlIIllIllIlII" && it.parameterTypes == listOf("LIlllIllIlIlIl;")
         }.addInstructionsWithLabels(
             0,
             """
-                iget-object v0, p0, LlIIIllIllllIIII;->IIlllllIIIII:LllIIIllllIIlllI;
-                iget-object v1, v0, LllIIIllllIIlllI;->IIlIlIIIlIlIllIl:Ljava/lang/Object;
-                instance-of v1, v1, LIIIIlIllIIIIIIl;
+                iget-object v0, p0, LllIllIlllIIlIIl;->llIlllIlllllII:LIIlllIlIIlIlIIl;
+                iget-object v1, v0, LIIlllIlIIlIlIIl;->IIlIlIIIIIlIl:Ljava/lang/Object;
+                instance-of v1, v1, LIIIlllIlllllIlIl;
                 if-eqz v1, :original
                 return-object v0
                 :original

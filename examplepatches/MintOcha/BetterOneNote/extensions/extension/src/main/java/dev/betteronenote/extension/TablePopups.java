@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.Configuration;
+import java.lang.reflect.Method;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -318,13 +319,23 @@ public final class TablePopups {
         content.measure(wSpec, hSpec);
         int pw = fixedW > 0 ? fixedW : content.getMeasuredWidth();
         int ph = fixedH > 0 ? fixedH : content.getMeasuredHeight();
+
+        // showAtLocation(anchor, Gravity.NO_GRAVITY, x, y) positions the sub-window relative to
+        // anchor's parent window (same frame as AOSP PopupWindow.findDropDownPosition). Using
+        // getLocationInWindow + rootView dimensions avoids double-counting the window's screen
+        // offset in freeform / multi-window mode.
         int[] loc = new int[2];
-        anchor.getLocationOnScreen(loc);
-        int screenW = anchor.getResources().getDisplayMetrics().widthPixels;
-        int x = Math.max(dp(anchor.getContext(), 8), Math.min(loc[0] + (anchor.getWidth() - pw) / 2, screenW - pw - dp(anchor.getContext(), 8)));
-        int y = showAbove ? (loc[1] - ph - dp(anchor.getContext(), 8)) : (loc[1] + anchor.getHeight() + dp(anchor.getContext(), 8));
+        anchor.getLocationInWindow(loc);
+        View rootView = anchor.getRootView();
+        int winW = (rootView != null && rootView.getWidth() > 0)
+            ? rootView.getWidth()
+            : anchor.getResources().getDisplayMetrics().widthPixels;
+        int margin = dp(anchor.getContext(), 8);
+        int maxX = Math.max(margin, winW - pw - margin);
+        int x = Math.max(margin, Math.min(loc[0] + (anchor.getWidth() - pw) / 2, maxX));
+        int y = showAbove ? (loc[1] - ph - margin) : (loc[1] + anchor.getHeight() + margin);
         if (y < dp(anchor.getContext(), 24)) {
-            y = loc[1] + anchor.getHeight() + dp(anchor.getContext(), 8);
+            y = loc[1] + anchor.getHeight() + margin;
         }
         popup.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y);
     }
@@ -360,7 +371,24 @@ public final class TablePopups {
         return p;
     }
 
+    private static volatile Method cachedOnmDarkModeMethod;
+    private static volatile boolean onmDarkModeLookupDone = false;
+
     static boolean isDark(Context ctx) {
+        try {
+            if (!onmDarkModeLookupDone) {
+                onmDarkModeLookupDone = true;
+                ClassLoader cl = ctx != null ? ctx.getClassLoader() : TablePopups.class.getClassLoader();
+                Class<?> cls = Class.forName("com.microsoft.office.onenote.ui.utils.ONMCommonUtils", false, cl);
+                cachedOnmDarkModeMethod = cls.getMethod("isDarkModeEnabled");
+            }
+            if (cachedOnmDarkModeMethod != null) {
+                Object res = cachedOnmDarkModeMethod.invoke(null);
+                if (res instanceof Boolean) {
+                    return (Boolean) res;
+                }
+            }
+        } catch (Throwable ignored) {}
         return (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 

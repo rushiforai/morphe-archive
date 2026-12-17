@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.0.0-dev.4",
+  "version": "2.0.0-dev.5",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -294,6 +294,33 @@
     {
       "name": "Conversation labels",
       "description": "Unlocks Zalo's conversation labels, synced with Zalo Web/PC, and adds a glass tab bar to filter Messages by label, unread, personal or groups.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Conversation notes",
+      "description": "Adds a private note to every chat, with formatting, from a Private note row in chat info or a header button that shows when the chat has a note.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -710,6 +737,33 @@
     {
       "name": "Hide Zalo Video ads",
       "description": "Stops Zalo Video from loading sponsored videos and overlay, comment and outstream ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Zalo Video in feed",
+      "description": "Hides the Zalo Video tray shown between posts in the Newsfeed.",
       "default": true,
       "category": null,
       "compatiblePackages": [

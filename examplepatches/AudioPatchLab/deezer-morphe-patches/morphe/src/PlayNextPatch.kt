@@ -20,14 +20,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
-private const val QUEUE_EDITION_ENUM = "LIllIIIIIIlllIIIl;->IlIllIIIllllIIII:LIllIIIIIIlllIIIl;"
+private const val QUEUE_EDITION_ENUM = "LIllllIIlIIIIIlII;->IIlIllIIIlIllIlI:LIllllIIlIIIIIlII;"
 private const val HAS_ENTITLEMENT =
-    "Lcom/deezer/core/data/model/policy/lIIIIIlIllIIlIll;->IlIIlIlllIlIlIl(LIllIIIIIIlllIIIl;)Z"
-private const val TRACK_MENU = "LIIIllIlllIIlllI;"
-private const val MENU_TRACK = "LIlIIlIIlIlIlllIl;"
+    "Lcom/deezer/core/data/model/policy/IllllIlIIlIllIll;->IIlIlIIIIIlIl(LIllllIIlIIIIIlII;)Z"
+private const val TRACK_MENU = "LllIIIIIIIlllIll;"
+private const val MENU_TRACK = "LlIIIlIlIllllIlI;"
 private const val MENU_TRACK_PLAYABLE = "morpheCanQueueTrack"
-private const val MENU_CONTEXT = "LIlIllIIIlIllllIl;"
-private const val MENU_ACTION = "LIlllllIlllIlIIll;"
+private const val MENU_CONTEXT = "LIlIIllIIIIIIII;"
+private const val MENU_ACTION = "LlllllIIIIIllI;"
 private const val PREPEND_ACTION = "morphePrependPlayerAction"
 
 private fun MutableMethod.allowQueueMenuAction(occurrence: Int, isTrackMenu: Boolean = false) {
@@ -48,7 +48,7 @@ private fun MutableMethod.allowQueueMenuAction(occurrence: Int, isTrackMenu: Boo
             instructions[index].opcode == Opcode.INVOKE_INTERFACE_RANGE ||
             instructions[index].opcode == Opcode.INVOKE_VIRTUAL) &&
             (instructions[index] as ReferenceInstruction).reference.toString() ==
-                "LlllllIlIIlIllII;->lIllIlllIllIllI()Z"
+                "LIIIllIIllIIIIIlI;->IIllIIllIlIllIll()Z"
     }
     check(!isTrackMenu || editableCallIndex != null) { "Missing track-menu queue edit check" }
     if (editableCallIndex != null) {
@@ -61,7 +61,7 @@ private fun MutableMethod.allowQueueMenuAction(occurrence: Int, isTrackMenu: Boo
         val playable = (start + 1 until start + 20).first { index ->
             val instruction = instructions[index]
             instruction.opcode == Opcode.INVOKE_INTERFACE_RANGE &&
-                (instruction as ReferenceInstruction).reference.toString() == "LIlIIlIIlIlIlllIl;->IIlIIIIlIIII()Z"
+                (instruction as ReferenceInstruction).reference.toString() == "LlIIIlIlIllllIlI;->IlllIlIIlIIIlIl()Z"
         }
         val call = instructions[playable] as RegisterRangeInstruction
         check(call.registerCount == 1)
@@ -135,23 +135,23 @@ private fun queueTrackAvailability(): MutableMethod {
     method.addInstructionsWithLabels(
         0,
         """
-            invoke-interface {p0}, LIlIIlIIlIlIlllIl;->IIlIIIIlIIII()Z
+            invoke-interface {p0}, LlIIIlIlIllllIlI;->IlllIlIIlIIIlIl()Z
             move-result v0
             if-nez v0, :allowed
-            instance-of v0, p0, LlIlIIllllllIlll;
+            instance-of v0, p0, LIlIlllIlIlIIII;
             if-eqz v0, :legacy
-            check-cast p0, LlIlIIllllllIlll;
-            iget-object v0, p0, LlIlIIllllllIlll;->llIllIIlIlI:LlIllIIIIIlllIII;
-            iget-object v0, v0, LlIllIIIIIlllIII;->lIIlllIllIll:LlIllIlIIllIIIll;
-            sget-object v1, LlIllIlIIllIIIll;->IlIIllllllIIIl:LlIllIlIIllIIIll;
+            check-cast p0, LIlIlllIlIlIIII;
+            iget-object v0, p0, LIlIlllIlIlIIII;->IIIlIIIIllIIlIl:LlIIlIlllIlIlI;
+            iget-object v0, v0, LlIIlIlllIlIlI;->IlllIlIllIIIlIII:LIIIllIlIIlIIIlI;
+            sget-object v1, LIIIllIlIIlIIIlI;->IIlIIlllllllIIll:LIIIllIlIIlIIIlI;
             if-ne v0, v1, :unavailable
             :allowed
             const/4 v0, 0x1
             return v0
             :legacy
-            instance-of v0, p0, LlIIIIIIIlIlIIIIl;
+            instance-of v0, p0, LIlIlIllIlIIlllIl;
             if-eqz v0, :unavailable
-            invoke-interface {p0}, $MENU_TRACK->lIIIIIlIllIIlIll()Z
+            invoke-interface {p0}, $MENU_TRACK->IllllIlIIlIllIll()Z
             move-result v0
             return v0
             :unavailable
@@ -169,13 +169,13 @@ internal val queueInsertionSupportPatch = patch {
         check(mutableClassDefBy(TRACK_MENU).methods.add(queueTrackAvailability()))
         check(mutableClassDefBy(MENU_CONTEXT).methods.add(prependPlayerAction()))
         bypassQueueEditUpsell(
-            mutableClassDefBy("LIlIIlllIIlIIllIl;"),
-            mutableClassDefBy("LllIlIllIl;"),
+            mutableClassDefBy("LllIllIllIIllIIl;"),
+            mutableClassDefBy("LIlllIlIlIIIIIlIl;"),
         )
 
         // Allow queue insertion in IIIlIlllIlIlllll even when the queue is locked.
-        mutableClassDefBy("LIllIlllllllIIlI;").methods.single {
-            it.name == "lIIIIIlIllIIlIll" && it.parameterTypes == listOf("LIlllIlllIllIlll;", "LllIIlIlIlIIIlI;")
+        mutableClassDefBy("LIIlIlIllllIlII;").methods.single {
+            it.name == "IllllIlIIlIllIll" && it.parameterTypes == listOf("LIlIlIIlllIIIIIlI;", "LIIlIllIIIlIlllI;")
         }.apply {
             val instructions = checkNotNull(implementation).instructions
             val lockMsg = instructions.indices.single { index ->
@@ -185,7 +185,7 @@ internal val queueInsertionSupportPatch = patch {
             val editableCall = (lockMsg - 1 downTo 0).first { index ->
                 instructions[index].opcode == Opcode.INVOKE_INTERFACE &&
                     (instructions[index] as ReferenceInstruction).reference.toString() ==
-                    "LlllllIlIIlIllII;->lIllIlllIllIllI()Z"
+                    "LIIIllIIllIIIIIlI;->IIllIIllIlIllIll()Z"
             }
             val moveResult = instructions[editableCall + 1] as OneRegisterInstruction
             check(moveResult.opcode == Opcode.MOVE_RESULT)
@@ -200,24 +200,24 @@ internal val playNextPatch = patch {
 
     execute {
         // This older menu shares its permission check for both queue actions.
-        mutableClassDefBy("LllIlIllIIlIll;").methods.single {
-            it.name == "IIlIlIIIlIlIllIl" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/util/ArrayList;"
+        mutableClassDefBy("LlIIIIlIlIllIIIll;").methods.single {
+            it.name == "IlllllIlIllIIll" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/util/ArrayList;"
         }.allowQueueMenuAction(occurrence = 0)
 
-        mutableClassDefBy("LIlIlIllIIllIIIl;").methods.single {
-            it.name == "IIlllllIIIII" &&
+        mutableClassDefBy("LIlIIllIlllIIlIIl;").methods.single {
+            it.name == "llIlllIlllllII" &&
                 it.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
         }.allowQueueMenuAction(occurrence = 0)
 
-        mutableClassDefBy("LIIIllllllIIIIlII;").methods.single {
+        mutableClassDefBy("LlIlIIlIllIlllll;").methods.single {
             it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
         }.allowQueueMenuAction(occurrence = 0)
 
         mutableClassDefBy(TRACK_MENU).methods.single {
-            it.name == "lIlIIIIllllII" && it.parameterTypes.size == 6
+            it.name == "IlllllIlIllIIll" && it.parameterTypes.size == 6
         }.allowQueueMenuAction(occurrence = 0, isTrackMenu = true)
 
         mutableClassDefBy(MENU_CONTEXT).methods.single { it.name == "<clinit>" }
-            .showPlayerQueueAction("IlllIIIlIlIIllII")
+            .showPlayerQueueAction("IIIIllIIIIlIlIII")
     }
 }

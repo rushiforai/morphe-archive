@@ -63,9 +63,9 @@ class ChangePackageNameFixtureTest {
 
     /**
      * The check hands the name it was given to the extension. Yes answers yes; anything else carries
-     * on into Threads' own comparison, kept whole. On 458's ARM and x86_64 builds the check asks
-     * Redex's table of outlined strings for the debug name, and a check whose index finds another
-     * string is refused. 458's x86 builds load that name themselves.
+     * on into Threads' own comparison, kept whole. On 459's ARMv7 builds the check asks Redex's
+     * table of outlined strings for the debug name, and a check whose index finds another string is
+     * refused. The other 459 builds load that name themselves.
      */
     @Test
     fun `each declared build's copy passes Threads' own package check`() {
@@ -154,19 +154,18 @@ class ChangePackageNameFixtureTest {
         /**
          * Threads' check for its own package on each build, read off by hand, and the index it hands
          * Redex's table of outlined strings for the debug name where it does, null where the check loads
-         * that name itself, as 458's x86 builds do.
+         * that name itself, as every 459 build but the ARMv7 ones does.
          */
         val CHECKS = mapOf<String, Pair<String, Int?>>(
-            "512814857" to ("LX/C3E;->A0P" to 12),
-            "512814858" to ("LX/0BTG;->A0Q" to 10),
-            "512814859" to ("LX/16X;->A0Q" to null),
-            "512814862" to ("LX/0BTG;->A0Q" to 10),
-            "512814863" to ("LX/16X;->A0Q" to null),
-            "512814873" to ("LX/011Q;->A0Q" to 15),
-            "512814875" to ("LX/011Q;->A0Q" to 15),
-            "512814882" to ("LX/C3E;->A0P" to 12),
-            "512814883" to ("LX/0BTG;->A0Q" to 10),
-            "512814884" to ("LX/16X;->A0Q" to null),
+            "512908288" to ("LX/0o6;->A0Q" to 9),
+            "512908289" to ("LX/12n;->A0P" to null),
+            "512908290" to ("LX/10T;->A0S" to null),
+            "512908291" to ("LX/12n;->A0P" to null),
+            "512908293" to ("LX/12n;->A0P" to null),
+            "512908313" to ("LX/0o6;->A0Q" to 9),
+            "512908314" to ("LX/12n;->A0P" to null),
+            "512908315" to ("LX/10T;->A0S" to null),
+            "512908316" to ("LX/12n;->A0P" to null),
         )
 
         val cache = HashMap<File, List<ClassDef>>()

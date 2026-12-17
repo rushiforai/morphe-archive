@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.0.0-dev.4** (`dev`) · **49 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.0.0-dev.5** (`dev`) · **51 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -21,6 +21,7 @@
 | **Chat reaction picker** | Enables the chat reaction picker without the matching subscription package. |
 | **Clone package** | Installs an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.<br><sub>Options: Clone package name, Clone app name</sub> |
 | **Conversation labels** | Unlocks Zalo's conversation labels, synced with Zalo Web/PC, and adds a glass tab bar to filter Messages by label, unread, personal or groups. |
+| **Conversation notes** | Adds a private note to every chat, with formatting, from a Private note row in chat info or a header button that shows when the chat has a note. |
 | **Custom accent color** | Changes Zalo's accent color and light header gradient, with text contrast picked automatically. Android 11+, applied after restarting Zalo. |
 | **Custom app icon and name** | Adds switchable launcher icon presets, including your own icon, and an optional alternate app name. The splash screen and notifications follow it.<br><sub>Options: Custom icon: foreground, Custom icon: monochrome, Custom icon: notification, +3 more</sub> |
 | **Custom font** | Changes the font of Zalo's text, chat messages, info card, options and contacts. |
@@ -34,6 +35,7 @@
 | **Hide Media Box in Messages** | Hides the Media Box row in Messages. |
 | **Hide OA accounts in Messages** | Hides OA accounts in Messages and/or mutes their notifications. |
 | **Hide Zalo Video ads** | Stops Zalo Video from loading sponsored videos and overlay, comment and outstream ads. |
+| **Hide Zalo Video in feed** | Hides the Zalo Video tray shown between posts in the Newsfeed. |
 | **Hide ads in Messages** | Hides Z Instant Ads rows in Zalo's Messages page. |
 | **Hide delivery receipts** | Stops sending delivery receipts for received messages. |
 | **Hide feed ads** | Removes sponsored and advertising items from Zalo's user feed. |

@@ -65,7 +65,10 @@ export default {
           '&& ./gradlew generatePatchesList ' +
           '&& jq \'.version="${nextRelease.version}"\' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json ' +
           '&& python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md',
-        publishCmd: './gradlew publish -q',
+        // publish regenerates patches-list.json after @semantic-release/git has committed it; if
+        // that tracked file stays dirty, the backmerge's checkout of develop aborts. Restore the
+        // tracked worktree after the asset build (untracked build outputs stay for @semantic-release/github).
+        publishCmd: './gradlew publish -q && git checkout -- .',
       },
     ],
     [
@@ -99,7 +102,10 @@ export default {
       // calls the target list `targets` and enforces backmerge in its success hook.
       '@kilianpaquier/semantic-release-backmerge',
       {
-        targets: [{ from: 'main', to: 'develop' }],
+        // These are regexes, not literal branch names: an unanchored "develop" also matched
+        // dependabot/npm_and_yarn/develop/* and made the release try to open PRs to every such
+        // branch. Anchor both sides.
+        targets: [{ from: '^main$', to: '^develop$' }],
         platform: 'github',
       },
     ],

@@ -4,14 +4,15 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import app.morphe.patches.shared.Type
 import app.morphe.patches.shared.isNotExtension
+import app.morphe.patches.shared.morphe.android.net.NetworkCapabilities
 import com.android.tools.smali.dexlib2.Opcode
 
-object HasTransportMethodCallFingerprint :
+object NetworkCapabilitiesHasTransportMethodCallFingerprint :
     Fingerprint(
         filters =
             listOf(
                 methodCall(
-                    definingClass = "Landroid/net/NetworkCapabilities;",
+                    definingClass = NetworkCapabilities.toString(),
                     name = "hasTransport",
                     parameters = listOf(Type.int),
                     returnType = Type.boolean,

@@ -64,6 +64,7 @@ import app.morphe.patches.music.utils.extension.Constants.EXTENSION_PATH
 import app.morphe.patches.music.utils.extension.Constants.UTILS_PATH
 import app.morphe.patches.music.utils.extension.sharedExtensionPatch
 import app.morphe.patches.music.utils.mainactivity.mainActivityResolvePatch
+import app.morphe.patches.music.utils.patch.PatchList.CASTING
 import app.morphe.patches.music.utils.patch.PatchList.GMSCORE_SUPPORT
 import app.morphe.patches.music.utils.patch.PatchList.SETTINGS_FOR_YOUTUBE_MUSIC
 import app.morphe.patches.music.utils.patch.PatchList.VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE_MUSIC
@@ -81,6 +82,7 @@ import app.morphe.patches.shared.mainactivity.injectOnCreateMethodCall
 import app.morphe.patches.shared.misc.settings.MUSIC_SETTINGS_ENTRY_KEY
 import app.morphe.patches.shared.misc.settings.SETTINGS_NAME_PREFERENCE_KEY
 import app.morphe.patches.shared.misc.settings.copyRuntimeStatusResources
+import app.morphe.patches.shared.misc.settings.copySettingsSearchShortcutResources
 import app.morphe.patches.shared.misc.settings.customSettingsNameInstructions
 import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.settings.baseSettingsPatch
@@ -93,14 +95,18 @@ import app.morphe.util.copyXmlNode
 import app.morphe.util.findMethodOrThrow
 import app.morphe.util.fingerprint.matchOrThrow
 import app.morphe.util.fingerprint.methodOrThrow
+import app.morphe.util.getReference
+import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.insertLiteralOverride
 import app.morphe.util.removeStringsElements
 import app.morphe.util.valueOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.w3c.dom.Element
@@ -167,21 +173,53 @@ private val settingsBytecodePatch = bytecodePatch(
 
         // region patch for hook dummy Activity for intent
 
-        googleApiActivityFingerprint.matchOrThrow().let {
-            it.method.apply {
+        googleApiActivityFingerprint.matchOrThrow().let { match ->
+            val hooks = EXTENSION_ACTIVITY_CLASS_DESCRIPTOR
+            val activityBundleParameters = "Landroid/app/Activity;Landroid/os/Bundle;"
+            match.method.apply {
+                val index = indexOfFirstInstructionOrThrow {
+                    opcode == Opcode.INVOKE_SUPER && getReference<MethodReference>()?.name == "onCreate"
+                } + 1
                 addInstructionsWithLabels(
-                    1,
+                    index,
                     """
-                        invoke-static {p0}, $EXTENSION_ACTIVITY_CLASS_DESCRIPTOR->initialize(Landroid/app/Activity;)Z
+                        invoke-static/range {p0 .. p1}, $hooks->initialize($activityBundleParameters)Z
                         move-result v0
-                        if-eqz v0, :show
+                        if-eqz v0, :resolve
                         return-void
                         """,
-                    ExternalLabel("show", getInstruction(1)),
+                    ExternalLabel("resolve", getInstruction(index)),
                 )
             }
 
-            it.classDef.apply {
+            match.classDef.apply {
+                methods.single { method ->
+                    method.name == "onSaveInstanceState" && method.parameters.size == 1
+                }.addInstruction(
+                    0,
+                    "invoke-static/range {p0 .. p1}, $hooks->saveSettingsInstance($activityBundleParameters)V",
+                )
+
+                // Activity's super call dispatches SAF results to the preference fragment.
+                // Only the original resolution activity should finish after processing a result.
+                methods.single { method ->
+                    method.name == "onActivityResult" && method.parameters.size == 3
+                }.apply {
+                    val index = indexOfFirstInstructionOrThrow {
+                        opcode == Opcode.INVOKE_SUPER && getReference<MethodReference>()?.name == "onActivityResult"
+                    } + 1
+                    addInstructionsWithLabels(
+                        index,
+                        """
+                            invoke-static/range {p0 .. p0}, $hooks->isRvxSettingsActivity(Landroid/app/Activity;)Z
+                            move-result v0
+                            if-eqz v0, :resolve
+                            return-void
+                            """,
+                        ExternalLabel("resolve", getInstruction(index)),
+                    )
+                }
+
                 if (methods.none { method -> method.name == "finish" && method.parameters.isEmpty() }) {
                     ImmutableMethod(
                         type,
@@ -375,6 +413,7 @@ val settingsPatch = resourcePatch(
         }
         copyXmlNode("shared/settings", "values/styles.xml", "resources")
         copyRuntimeStatusResources()
+        copySettingsSearchShortcutResources(includeLanguage = false)
 
         arrayOf(
             ResourceGroup(
@@ -403,11 +442,8 @@ val settingsPatch = resourcePatch(
                 "revanced_preference_search_result_slider.xml",
                 "revanced_preference_search_result_switch.xml",
                 "revanced_settings_preferences_category.xml",
+                "revanced_settings_search_bar.xml",
                 "revanced_settings_with_toolbar.xml",
-            ),
-            ResourceGroup(
-                "menu",
-                "revanced_search_menu.xml",
             ),
         ).forEach { resourceGroup ->
             copyResources("youtube/settings", resourceGroup)
@@ -568,6 +604,28 @@ val settingsPatch = resourcePatch(
                     setAttribute("android:title", "@string/morphe_music_miniplayer_screen_title")
                     setAttribute("android:summary", "@string/morphe_music_miniplayer_screen_summary")
                     preferences.forEach { appendChild(it) }
+                }
+            }
+        }
+
+        if (CASTING.included == true) {
+            copyResources(
+                "music/settings",
+                ResourceGroup(
+                    "drawable",
+                    "rvx_music_casting_cast.xml",
+                    "rvx_music_casting_chevron.xml",
+                    "rvx_music_casting_speaker.xml",
+                    "rvx_music_casting_volume.xml",
+                ),
+            )
+            ResourceUtils.editPreferenceCategory(CategoryType.GENERAL.value) {
+                val preferences = getElementsByTagName(ResourceUtils.SWITCH_PREFERENCE_TAG_NAME)
+                for (index in 0 until preferences.length) {
+                    val preference = preferences.item(index) as Element
+                    if (preference.getAttribute("android:key") == "revanced_hide_cast_button") {
+                        preference.setAttribute("android:defaultValue", "false")
+                    }
                 }
             }
         }

@@ -1622,11 +1622,6 @@ SABR-воспроизведение (подмена видеопотоков о�
     <string name="revanced_settings_search_recent_searches">Недавние поиски</string>
     <string name="revanced_settings_search_remove">Удалить из истории поиска</string>
     <string name="revanced_settings_search_remove_message">Удалить из истории поиска?</string>
-    <string name="revanced_settings_search_tips_summary">"• Нажмите на путь, чтобы перейти к нему
-• Длительно нажмите на настройку, чтобы перейти к ней
-• Нажмите Enter, чтобы сохранить поисковый запрос в историю
-• Поиск игнорирует регистр и знаки препинания
-• Родительские настройки отображаются над отключенными дочерними настройками"</string>
     <string name="revanced_settings_search_tips_title">Советы по поиску</string>
     <string name="revanced_settings_search_title">Искать %s</string>
     <string name="revanced_settings_section_app">Приложение</string>

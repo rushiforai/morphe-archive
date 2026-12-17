@@ -25,7 +25,18 @@ import app.zaxor.patches.waze.shared.WazeConstants.PACKAGE_NAME
 import app.zaxor.patches.waze.shared.WazeConstants.SETTINGS_ACTIVITY_CLASS
 import app.zaxor.patches.waze.shared.WazeFeatureId
 import app.zaxor.patches.waze.shared.ensureWazeAppCreateHook
+import app.zaxor.patches.waze.shared.ensureWazeAudioDuckingHook
+import app.zaxor.patches.waze.shared.ensureWazeAudioPartnerHook
 import app.zaxor.patches.waze.shared.ensureWazeBrowserHook
+import app.zaxor.patches.waze.shared.ensureWazeCarHostValidatorHook
+import app.zaxor.patches.waze.shared.ensureWazeConfigOverrideHook
+import app.zaxor.patches.waze.shared.ensureWazeMapSkinHook
+import app.zaxor.patches.waze.shared.ensureWazeMoodUnlockerHook
+import app.zaxor.patches.waze.shared.ensureWazeNativeAdShieldHook
+import app.zaxor.patches.waze.shared.ensureWazeNavBroadcastHook
+import app.zaxor.patches.waze.shared.ensureWazePipHook
+import app.zaxor.patches.waze.shared.ensureWazeResumeDriveSkipperHook
+import app.zaxor.patches.waze.shared.ensureWazeSystemTtsHook
 import app.zaxor.patches.waze.shared.ensureWazeTelemetryHook
 import app.zaxor.patches.waze.shared.markWazeFeatureApplied
 import org.w3c.dom.Element
@@ -135,12 +146,12 @@ val wzMediaPowerToolsSuitePatch = bytecodePatch(
     }
 }
 
-// ── 4 / 6 · OLED Display & Hardware Studio ───────────────────────────────────
+// ── 4 / 8 · OLED Display & Hardware Studio ───────────────────────────────────
 
 @Suppress("unused")
 val wzOledHardwareStudioPatch = bytecodePatch(
     name = "Waze OLED Display & Hardware Studio",
-    description = "Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting.",
+    description = "Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and Double-Back Exit controls inside k4z3x0r Setting.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY)
@@ -160,6 +171,52 @@ val wzOledHardwareStudioPatch = bytecodePatch(
         markWazeFeatureApplied(WazeFeatureId.LOW_BATTERY_OLED_SAVER)
         markWazeFeatureApplied(WazeFeatureId.SMOOTH_120HZ_MAP_PANNING)
         markWazeFeatureApplied(WazeFeatureId.HIGHWAY_OLED_ANTIBURNIN)
+    }
+}
+
+// ── 5 / 8 · Native Takeover Ad Shield & Universal Geo-URI Bridge ─────────────
+
+@Suppress("unused")
+val wzNativeTakeoverAdAndGeoBridgePatch = bytecodePatch(
+    name = "Waze Native Takeover Ad Shield & Geo-URI Bridge",
+    description = "Blocks zero-speed red-light takeover banners at the native JNI boundary (AdsNativeManagerBase.showAdvertisementTakeoverJNI), sanitizes SimpleWebActivity webviews post-super, and converts waze.com/ul?ll=lat,lon links into universal RFC 5870 geo: URIs.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_PRIVACY)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeNativeAdShieldHook()
+        ensureWazeBrowserHook()
+        markWazeFeatureApplied(WazeFeatureId.STOP_AD_PIN_HIDER)
+        markWazeFeatureApplied(WazeFeatureId.HIDE_PARTNER_PROMO_POPUPS)
+        markWazeFeatureApplied(WazeFeatureId.GEO_URI_SHARE_CONVERTER)
+        markWazeFeatureApplied(WazeFeatureId.CLEAN_ETA_SHARE_URL)
+        markWazeFeatureApplied(WazeFeatureId.LINK_SANITIZER)
+    }
+}
+
+// ── 6 / 8 · Mirrored Windshield HUD, Thermal & Burn-In Guard Studio ──────────
+
+@Suppress("unused")
+val wzWindshieldHudAndThermalStudioPatch = bytecodePatch(
+    name = "Waze Mirrored Windshield HUD, Thermal & Burn-In Studio",
+    description = "Adds a mirrored (scaleX = -1f) #000000 OLED Night Windshield HUD projector with 4 cockpit palettes, >= 43.0°C dashboard battery overheat guard, OLED burn-in pixel-shift dimmer, and smooth voice audio-ducking clarity.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeAudioDuckingHook()
+        markWazeFeatureApplied(WazeFeatureId.MIRRORED_WINDSHIELD_HUD)
+        markWazeFeatureApplied(WazeFeatureId.HUD_COCKPIT_SPEEDOMETER)
+        markWazeFeatureApplied(WazeFeatureId.THERMAL_SAFETY_MONITOR)
+        markWazeFeatureApplied(WazeFeatureId.LONG_TRIP_HEAT_ALERT)
+        markWazeFeatureApplied(WazeFeatureId.HIGHWAY_OLED_ANTIBURNIN)
+        markWazeFeatureApplied(WazeFeatureId.VOICE_CLARITY_AUDIO_DUCK)
     }
 }
 
@@ -265,5 +322,201 @@ val wzCustomLabelUpdateLockPatch = bytecodePatch(
     execute {
         markWazeFeatureApplied(WazeFeatureId.CUSTOM_APP_NAME)
         markWazeFeatureApplied(WazeFeatureId.PLAY_STORE_SHIELD)
+    }
+}
+
+// ── 9 / 18 · Native Config, Alert Distance & Enforcement Studio ──────────────
+
+@Suppress("unused")
+val wzNativeConfigAlertStudioPatch = bytecodePatch(
+    name = "Waze Native Config, Alert Distance & Enforcement Studio",
+    description = "Hooks Waze's central ConfigValues engine to unlock live switches for extended police/hazard alert distances, speed camera sound below the speed limit, average speed zone bar, enforcement/Flock cameras, early lane guidance, native FPS counter, brief voice guidance, and reroute/AI silencing.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeConfigOverrideHook()
+        markWazeFeatureApplied(WazeFeatureId.ALERT_DISTANCE_BOOST)
+        markWazeFeatureApplied(WazeFeatureId.SPEED_CAM_SOUND_ALWAYS)
+        markWazeFeatureApplied(WazeFeatureId.AVG_SPEED_ZONE_BAR)
+        markWazeFeatureApplied(WazeFeatureId.ENFORCEMENT_FLOCK_ALERTS)
+        markWazeFeatureApplied(WazeFeatureId.EARLY_LANE_GUIDANCE)
+        markWazeFeatureApplied(WazeFeatureId.NATIVE_MAP_FPS)
+        markWazeFeatureApplied(WazeFeatureId.DISABLE_REROUTE_SUGGESTION)
+        markWazeFeatureApplied(WazeFeatureId.BRIEF_VOICE_GUIDANCE)
+        markWazeFeatureApplied(WazeFeatureId.DISABLE_AI_ASSISTANT)
+    }
+}
+
+// ── 10 / 18 · Driver Moods & Exclusive Rank Unlocker ─────────────────────────
+
+@Suppress("unused")
+val wzDriverMoodsUnlockerPatch = bytecodePatch(
+    name = "Waze Driver Moods & Exclusive Rank Unlocker",
+    description = "Hooks MoodManager so all hidden, beta, newbie-locked, and exclusive driver moods and rank badges are selectable live from k4z3x0r Setting.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeMoodUnlockerHook()
+        markWazeFeatureApplied(WazeFeatureId.UNLOCK_ALL_MOODS)
+    }
+}
+
+// ── 11 / 18 · Universal Audio Partner Bridge ─────────────────────────────────
+
+@Suppress("unused")
+val wzUniversalAudioPartnerPatch = bytecodePatch(
+    name = "Waze Universal Audio Partner Bridge",
+    description = "Hooks Waze's Audio SDK partner gate so YouTube Music (including patched/Morphe builds), SoundCloud, Spotify, and any custom installed media app can connect as an authorized Waze audio partner.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeConfigOverrideHook()
+        ensureWazeAudioPartnerHook()
+        markWazeFeatureApplied(WazeFeatureId.UNIVERSAL_AUDIO_PARTNER)
+    }
+}
+
+// ── 12 / 18 · Android Auto Host, Cluster & Reconnect Suite ───────────────────
+
+@Suppress("unused")
+val wzAndroidAutoHostClusterPatch = bytecodePatch(
+    name = "Waze Android Auto Host, Cluster & Reconnect Suite",
+    description = "Hooks WazeCarAppService.createHostValidator to allow AARE, DHU, and any Android Auto host, while unlocking Instrument Cluster telemetry, smoother car map rendering, and reconnect keep-alive.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeConfigOverrideHook()
+        ensureWazeCarHostValidatorHook()
+        markWazeFeatureApplied(WazeFeatureId.AA_ALLOW_ALL_HOSTS)
+        markWazeFeatureApplied(WazeFeatureId.AA_INSTRUMENT_CLUSTER)
+        markWazeFeatureApplied(WazeFeatureId.AA_RECONNECT_KEEPALIVE)
+    }
+}
+
+// ── 13 / 18 · Android System TTS & Voice Studio ──────────────────────────────
+
+@Suppress("unused")
+val wzSystemTtsVoiceStudioPatch = bytecodePatch(
+    name = "Waze Android System TTS & Voice Studio",
+    description = "Routes turn-by-turn navigation speech through Android's native TextToSpeech engine with navigation audio-focus ducking, bypassing cloud voice download limits.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeSystemTtsHook()
+        ensureWazeAudioDuckingHook()
+        markWazeFeatureApplied(WazeFeatureId.SYSTEM_TTS_NAVIGATION)
+    }
+}
+
+// ── 14 / 18 · Map Skin, Traffic Meter & Search Bar Studio ────────────────────
+
+@Suppress("unused")
+val wzMapSkinTrafficSearchPatch = bytecodePatch(
+    name = "Waze Map Skin, Traffic Meter & Search Bar Studio",
+    description = "Hooks MapSkinNativeManager and map view chrome to allow custom map skin overrides, minimized search bar, route balloon decluttering, and an extra live telemetry/traffic meter strip.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeMapSkinHook()
+        markWazeFeatureApplied(WazeFeatureId.MAP_SKIN_THEME_OVERRIDE)
+        markWazeFeatureApplied(WazeFeatureId.MINIMIZE_SEARCH_BAR)
+    }
+}
+
+// ── 15 / 18 · Resume Drive, Sign-In & Consent Skipper ────────────────────────
+
+@Suppress("unused")
+val wzResumeSignInSkipperPatch = bytecodePatch(
+    name = "Waze Resume Drive, Sign-In & Consent Skipper",
+    description = "Hooks ResumeDriveNativeManager and onboarding config flags to silence repetitive Resume Drive, sign-in, and consent popups.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_PRIVACY)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeConfigOverrideHook()
+        ensureWazeResumeDriveSkipperHook()
+        markWazeFeatureApplied(WazeFeatureId.SKIP_RESUME_DRIVE)
+    }
+}
+
+// ── 16 / 18 · Picture-in-Picture & Background Keep-Alive ─────────────────────
+
+@Suppress("unused")
+val wzPipAndKeepAlivePatch = bytecodePatch(
+    name = "Waze Picture-in-Picture & Background Keep-Alive",
+    description = "Enters compact Picture-in-Picture (PiP) navigation mode when leaving Waze on Android 8+ and reinforces background keep-alive behavior.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeConfigOverrideHook()
+        ensureWazePipHook()
+        markWazeFeatureApplied(WazeFeatureId.PIP_NAVIGATION)
+    }
+}
+
+// ── 17 / 18 · Navigation Data & Alert Broadcaster ────────────────────────────
+
+@Suppress("unused")
+val wzNavDataBroadcasterPatch = bytecodePatch(
+    name = "Waze Navigation Data & Alert Broadcaster",
+    description = "Broadcasts real-time turn guidance, street names, and speed/alert telemetry via local Android intents (app.zaxor.waze.NAVIGATION_UPDATE) for external HUDs, Tasker, and companion apps.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeNavBroadcastHook()
+        markWazeFeatureApplied(WazeFeatureId.BROADCAST_NAV_DATA)
+    }
+}
+
+// ── 18 / 18 · Speedometer Pro, Alert Pins & Gearslip Guard ───────────────────
+
+@Suppress("unused")
+val wzSpeedometerPinsGearslipPatch = bytecodePatch(
+    name = "Waze Speedometer Pro, Alert Pins & Gearslip Guard",
+    description = "Unlocks enhanced speedometer & speed-limit controls, Gearslip passenger interaction without driving-speed lockouts, and high-visibility alert pin ergonomics.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(wzCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureWazeConfigOverrideHook()
+        markWazeFeatureApplied(WazeFeatureId.SPEEDOMETER_PRO_GEARSLIP)
     }
 }

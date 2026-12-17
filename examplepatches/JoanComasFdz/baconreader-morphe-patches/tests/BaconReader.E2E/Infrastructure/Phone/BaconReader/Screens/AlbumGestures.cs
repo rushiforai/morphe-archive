@@ -8,9 +8,10 @@ using OpenQA.Selenium.Interactions;
 namespace BaconReader.E2E.Infrastructure.Phone.BaconReader.Screens;
 
 /// <summary>
-/// The gestures on an album's image or video, a Reddit gallery's or an Imgur album's ("Swipe through albums"): a quick
-/// swipe across it, from near one side to near the other, and a pinch that zooms in on it. Both go through
-/// <see cref="OnScreen"/>, so the recording draws a ring following each finger.
+/// The gestures on an album's image or video, a Reddit gallery's or an Imgur album's ("Swipe through albums"), and on the
+/// full-screen viewer's image ("Embed comment images"): a quick swipe across it, from near one side to near the other, a
+/// pinch that zooms in on it, a slow one whose first finger rests before the second lands, and a long press. Each goes
+/// through <see cref="OnScreen"/>, so the recording draws a ring following each finger.
 /// </summary>
 internal static class AlbumGestures
 {
@@ -39,6 +40,35 @@ internal static class AlbumGestures
         var (second, secondPath) = Finger("second", new Point(x + start, y), new Point(x + end, y));
         OnScreen.PerformPinch(driver, first, firstPath, second, secondPath);
     }
+
+    /// <summary>How long the first finger of a slow pinch rests: longer than Android's long press (0.5 s).</summary>
+    private static readonly TimeSpan Rest = TimeSpan.FromMilliseconds(800);
+
+    /// <summary>
+    /// Zooms in on <paramref name="media"/> as a slow pinch does: one finger rests at its middle for <see cref="Rest"/>,
+    /// which Android takes for a long press, then a second lands and the two move apart, along its width
+    /// (<see cref="OnScreen.PerformSlowPinch"/>: Appium can't play it).
+    /// </summary>
+    public static void ZoomInRestingOneFingerFirst(AndroidDriver driver, Rectangle media)
+    {
+        var center = new Point(media.Left + (media.Width / 2), media.Top + (media.Height / 2));
+        OnScreen.PerformSlowPinch(driver, center, media.Width / 12, media.Width / 3, Rest);
+    }
+
+    /// <summary>Long presses <paramref name="media"/> at its middle, with UiAutomator's long click.</summary>
+    public static Task LongPressAsync(AndroidDriver driver, Func<Rectangle> media) =>
+        OnScreen.TouchAtAsync(
+            driver,
+            () =>
+            {
+                var shown = media();
+                return new Point(shown.Left + (shown.Width / 2), shown.Top + (shown.Height / 2));
+            },
+            middle => driver.ExecuteScript("mobile: longClickGesture", new Dictionary<string, object>
+            {
+                ["x"] = middle.X,
+                ["y"] = middle.Y,
+            }));
 
     private static (ActionSequence Moves, (Point From, Point To) Path) Finger(string name, Point from, Point to)
     {

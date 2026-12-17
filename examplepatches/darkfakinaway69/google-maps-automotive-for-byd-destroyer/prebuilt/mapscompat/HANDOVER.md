@@ -42,4 +42,4 @@
 - Confirm on a real Android 10 BYD (DiLink 3): tiles, search, navigation, voice.
 - With a newer Maps, read the patch log's "no shim for" list, regenerate with `tools/`, and run `build.sh`.
   - Today's two entries (`EdgeEffect_new(Context)`, `Font_Builder_new(Resources,int)`) exist on Android 10 and need
-    no shim.
+    no shim, so the patch leaves them out of that list (`ON_ANDROID_10`).

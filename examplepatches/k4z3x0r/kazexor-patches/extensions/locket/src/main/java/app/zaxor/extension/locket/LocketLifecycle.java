@@ -128,6 +128,7 @@ public final class LocketLifecycle implements Application.ActivityLifecycleCallb
         LocketGridDrawable.refreshAll();
         LocketStreakGuard.checkAndNotifyIfDue(activity);
         LocketWave14ApexEngine.onHostActivityResumed(activity);
+        LocketWave15NativeEngine.onHostActivityResumed(activity);
         maybeTriggerBackgroundMomentSync();
     }
 

@@ -175,12 +175,13 @@ public final class ZaloRecalledMessageKeeper {
     }
 
     /**
-     * Hooked at entry of Zalo's deferred delete-control batch handler after socket auth/ACK/parsing.
-     * Records every target message and returns {@code true} so deferred deletions never wipe kept items.
+     * Hooked at entry of Zalo's delete-control batch handler ({@code SpecialMessageProcessor.b(msg, deferred)})
+     * after socket auth/ACK/parsing. Intercepts BOTH deferred and immediate delete-for-everyone batches so
+     * neither deferred queues nor unhooked sub-handlers ({@code Lprr;.c}) can wipe kept incoming messages.
      */
     public static boolean interceptDeferredDeleteBatch(Object processor, Object message, boolean deferred) {
         try {
-            if (!deferred || message == null) return false;
+            if (message == null) return false;
             Context context = ZaloEnv.appContext(Patch.RECALLED_MESSAGE_VAULT);
             boolean enabled = isEnabled(context);
             if (!enabled) return false;
@@ -189,7 +190,7 @@ public final class ZaloRecalledMessageKeeper {
             String senderField = bakedSenderField();
             String sender = readStringField(message, senderField.isEmpty() ? "c" : senderField);
             String account = ZaloEnv.currentAccount(Patch.RECALLED_MESSAGE_VAULT);
-            if (!shouldInterceptDeferredBatch(true, true, keepOwn, sender, account)) return false;
+            if (!shouldKeepIncoming(true, keepOwn, sender, account)) return false;
 
             Collection<?> targets = extractBatchTargets(message);
             String eventMsgIdField = bakedControlEventMsgIdField();
@@ -199,13 +200,13 @@ public final class ZaloRecalledMessageKeeper {
                     if (item == null) continue;
                     Object msgId = readObjectField(item, eventMsgIdField.isEmpty() ? "b" : eventMsgIdField);
                     if (msgId != null) {
-                        markIncomingRecall(processor, msgId, message, 2);
+                        markIncomingRecall(processor, msgId, message, deferred ? 2 : 1);
                         marked++;
                     }
                 }
             }
             ZaxorLog.i(Patch.RECALLED_MESSAGE_VAULT, TAG,
-                "intercepted deferred batch targets=" + marked);
+                "intercepted delete batch deferred=" + deferred + " targets=" + marked);
             return true;
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.RECALLED_MESSAGE_VAULT, TAG, "interceptDeferredDeleteBatch failed", failure);

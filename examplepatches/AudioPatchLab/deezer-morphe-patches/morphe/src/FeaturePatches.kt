@@ -28,9 +28,10 @@ val onDemandPlaybackPatch = featurePatch(
 @Suppress("unused")
 val playerNavigationPatch = featurePatch(
     "Enable player navigation",
-    "Enables unlimited track skips, previous and next controls, and seeking within a track.",
+    "Enables unlimited track skips, previous and next controls, seeking within a track, and native shuffle and repeat controls.",
     unlimitedSkipsPatch,
     seekPatch,
+    playbackModesPatch,
 )
 
 @Suppress("unused")

@@ -2150,8 +2150,8 @@ public class DexDiff {
     private static final String ADS = "Lapp/morphe/extension/hushthreads/ads/FeedAds;->";
     /** Filter comments: its own class, the opened post's reply parser, and the schema interfaces it reads. */
     private static final String COMMENTS = "Lapp/morphe/extension/hushthreads/comments/CommentFilter;->";
-    /** The kept class whose parse of an opened post's answer reads its replies. 458 moved it to a repository package. */
-    private static final String PERMALINK_SCREEN = "Lcom/instagram/barcelona/permalink/data/repository/PermalinkScreenCoordinator;";
+    /** The kept class whose parse of an opened post's answer reads its replies. 459 renamed PermalinkScreenCoordinator to RepliesListLoader. */
+    private static final String PERMALINK_SCREEN = "Lcom/instagram/barcelona/permalink/data/repository/RepliesListLoader;";
     private static final String REPLIES_RESPONSE = "Lcom/instagram/api/schemas/TextAppRepliesResponseIntf;";
     private static final String THREAD = "Lcom/instagram/api/schemas/ThreadIntf;";
     private static final String THREAD_ITEM = "Lcom/instagram/api/schemas/ThreadItemIntf;";
@@ -2199,9 +2199,8 @@ public class DexDiff {
     private static final String BADGE_DECISION = "badge_decision";
     private static final String HOLD_VIDEO = "Lapp/morphe/extension/hushthreads/feed/VideoAutoplay;->play(Z)Z";
     private static final String SKIP_PREFETCH = "Lapp/morphe/extension/hushthreads/feed/VideoAutoplay;->skipPrefetch(Z)Z";
-    /** The two flag names Instagram's autoplay-off check holds, and the string the video prefetch dispatcher queues under. */
-    private static final String AUTOPLAY_OFF = "ig_disable_video_autoplay";
-    private static final String AUTOPLAY_OFF_OLYMPUS = "ig_olympus_disable_video_autoplay";
+    /** The key Instagram's data saver setting is stored under, and the string the video prefetch dispatcher queues under. */
+    private static final String DATA_SAVER = "data_saver_mode_on";
     private static final String PREFETCH_DISPATCHER = "VideoPrefetchDispatcher.queue";
     /** Compose's notes naming Threads' video in a post and the effect that starts its player. They name the source file, so they survive Redex. */
     private static final String POST_VIDEO_NOTE = "com.instagram.barcelona.feed.post.video.PostVideo (PostVideo.kt:";
@@ -4429,6 +4428,7 @@ public class DexDiff {
             int self = m.getImplementation().getRegisterCount() - 2;
             FeatureFlow resumedFlow = new FeatureFlow(m);
             Map<Integer, FeatureBlock> resumed = new HashMap<>();
+            List<Integer> recalled = stockReads;
             final int key, recall;
             if (!fetches.isEmpty()) {
                 // The receiver, then the four arguments: the post is the second and the continuation the last.
@@ -4443,20 +4443,37 @@ public class DexDiff {
             } else if (m.getName().equals("invokeSuspend") && !AccessFlags.STATIC.isSet(m.getAccessFlags())
                     && m.getParameterTypes().size() == 1 && m.getParameterTypes().get(0).toString().equals("Ljava/lang/Object;")
                     && m.getReturnType().equals("Ljava/lang/Object;") && !featureHandsLinkStraightBack(stock, stockReads, type)) {
+                List<Integer> ownCasts = java.util.stream.IntStream.range(1, stock.size()).boxed()
+                        .filter(cast -> ownPostCast(resumedFlow, cast, self, type)).toList();
                 Set<Integer> postCasts = new TreeSet<>();
+                Map<Integer, Integer> castAfter = new TreeMap<>();
                 for (int read : stockReads) {
-                    List<Integer> casts = java.util.stream.IntStream.range(1, read).boxed()
-                            .filter(cast -> ownPostCast(resumedFlow, cast, self, type)
-                                    && !resumedFlow.reachableWithoutEdge(read, cast, cast + 1)).toList();
-                    postCasts.add(featureOne(casts, featureSig(m) + " own post cast completed on every path to link read " + read));
+                    List<Integer> casts = ownCasts.stream()
+                            .filter(cast -> cast < read && !resumedFlow.reachableWithoutEdge(read, cast, cast + 1)).toList();
+                    if (casts.isEmpty()) {
+                        castAfter.put(read, featureCastAfterRead(resumedFlow, ownCasts, read, featureSig(m)));
+                    } else {
+                        postCasts.add(featureOne(casts, featureSig(m) + " own post cast completed on every path to link read " + read));
+                    }
                 }
-                key = featureOne(postCasts.stream().map(cast -> ((TwoRegisterInstruction) stock.get(cast - 1)).getRegisterB())
+                recalled = stockReads.stream().filter(read -> !castAfter.containsKey(read)).toList();
+                key = postCasts.isEmpty() ? -1 : featureOne(postCasts.stream().map(cast -> ((TwoRegisterInstruction) stock.get(cast - 1)).getRegisterB())
                         .distinct().toList(), featureSig(m) + " coroutine field receiver");
                 for (int cast : postCasts) {
                     requireFeature(resumedFlow.parameterOnEveryPath(cast + 1, key, self),
                             featureSig(m) + " loses its coroutine alias before remembering the post");
                     int kept = registerA(stock.get(cast));
                     resumed.put(cast + 1, (now, at) -> featureRemember(now, at, key, kept, resumedFlow, cast + 1));
+                }
+                // 459's Share to Instagram reads the link a few instructions before it casts its post.
+                // There the hook waits for the cast and takes the post the cast just made, and a branch
+                // to the instruction after the cast skips it, since that one came with no link.
+                for (Map.Entry<Integer, Integer> later : castAfter.entrySet()) {
+                    int read = later.getKey(), cast = later.getValue();
+                    requireFeature(!resumed.containsKey(cast + 1), featureSig(m) + " hooks the cast at " + cast + " twice");
+                    int value = registerA(stock.get(read + 1)), made = registerA(stock.get(cast));
+                    resumed.put(cast + 1, (FeatureInsert) (now, at) -> featureLowLink(now, at, value, resumedFlow, cast + 1, "after-cast link hook",
+                            (from, low) -> featureFetchLink(postReads, now, from, low, made, resumedFlow, cast + 1)));
                 }
                 // The recall goes through this itself: 452 reuses the alias for an instance-of
                 // between the cast and the read.
@@ -4466,14 +4483,16 @@ public class DexDiff {
             } else {
                 continue;
             }
-            remembers.put(featureSig(m), resumed.size());
-            for (int read : stockReads) {
+            int remembered = (int) resumed.values().stream().filter(block -> !(block instanceof FeatureInsert)).count();
+            if (remembered > 0) remembers.put(featureSig(m), remembered);
+            for (int read : recalled) {
                 int value = registerA(stock.get(read + 1));
+                requireFeature(!resumed.containsKey(read + 2), featureSig(m) + " hooks instruction " + (read + 2) + " twice");
                 resumed.put(read + 2, (now, at) -> featureLowLink(now, at, value, resumedFlow, read + 2, "resumed link hook",
                         (from, low) -> featureResumeLink(postReads, now, from, low, recall, resumedFlow, read + 2)));
             }
             featureBody(m, featureMethod(patched, featureSig(m)), 0, Map.of(), POST_LINK, null, resumed);
-            recalls.put(featureSig(m), stockReads.size());
+            if (!recalled.isEmpty()) recalls.put(featureSig(m), recalled.size());
             calls.put(featureSig(m), stockReads.size());
         }
         requireFeature(fetcher, "nothing outside a holder hands the plain fetch a post and reads the permalink");
@@ -4538,6 +4557,29 @@ public class DexDiff {
             if (from != k - 1 && flow.normal.get(from).contains(k) || flow.guarded.get(from).contains(k)) return false;
         }
         return true;
+    }
+
+    /**
+     * The cast of the coroutine's own post in [casts] that the run from the link read at [read] gets
+     * to straight, with the link still in its register: each instruction leads only to the next,
+     * nothing else leads into the next and nothing on the way can throw to a handler.
+     */
+    private static int featureCastAfterRead(FeatureFlow flow, List<Integer> casts, int read, String where) {
+        List<Instruction> body = flow.layout.instructions;
+        int link = registerA(body.get(read + 1));
+        int[] into = new int[body.size()];
+        for (int from = 0; from < body.size(); from++) {
+            for (int to : flow.normal.get(from)) into[to]++;
+            for (int to : flow.exceptional.get(from)) into[to]++;
+        }
+        for (int at = read + 1; at < body.size() - 1; at++) {
+            if (!flow.normal.get(at).equals(List.of(at + 1)) || !flow.exceptional.get(at).isEmpty() || into[at + 1] != 1) break;
+            if (casts.contains(at + 1)) return at + 1;
+            Instruction next = body.get(at + 1);
+            if (next.getOpcode().setsRegister() && (registerA(next) == link || next.getOpcode().setsWideRegister() && registerA(next) + 1 == link)) break;
+        }
+        requireFeature(false, where + " reads the link at " + read + " without one cast of its own post field on every path there or straight after");
+        return -1;
     }
 
     /**
@@ -5631,52 +5673,66 @@ public class DexDiff {
     }
 
     /**
-     * Where the video prefetcher asks Instagram's autoplay-off check: the static one-object boolean
-     * [check] holding both flag names, the [dispatcher] holding "VideoPrefetchDispatcher.queue", the
-     * [skip] test it calls that calls the check, the check's call at [call] followed by its
-     * move-result and the if-nez at [test] reading it from [register], the [siblings] holding the
-     * Olympus name without the check's, and the check's [others] callers, Instagram's legacy checker.
+     * Where the video prefetcher asks whether to skip: the [dispatcher] holding
+     * "VideoPrefetchDispatcher.queue", the static boolean [skip] test it calls that asks a [savers]
+     * data saver check (a boolean method holding "data_saver_mode_on"), the dispatcher's call at
+     * [call] followed by its move-result and an if-nez reading it, the skip test's [returns] with the
+     * register each answers in, and the skip test's [others] callers. Up to 458 the skip test also
+     * asked Instagram's autoplay-off check, which 459 took out.
      */
-    private record PrefetchSites(Method check, Method dispatcher, Method skip, int call, int test, int register,
-            List<Method> siblings, List<Method> others) {}
+    private record PrefetchSites(List<Method> savers, Method dispatcher, Method skip, int call,
+            Map<Integer, Integer> returns, List<Method> others) {}
 
     private static PrefetchSites featurePrefetchSites(Map<String, List<Method>> clean) {
-        Method check = featureTarget(clean, m -> AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getReturnType().equals("Z")
-                && m.getParameterTypes().size() == 1 && m.getParameterTypes().get(0).toString().startsWith("L")
-                && holds(m, AUTOPLAY_OFF, AUTOPLAY_OFF_OLYMPUS), "Instagram's autoplay-off check");
-        String checkSig = featureSig(check);
+        List<Method> savers = new ArrayList<>();
+        for (List<Method> definitions : clean.values()) for (Method m : definitions) {
+            if (m.getReturnType().equals("Z") && holds(m, DATA_SAVER)) savers.add(m);
+        }
+        requireFeature(!savers.isEmpty(), "no data saver check, a boolean method holding " + DATA_SAVER);
+        Set<String> saverSigs = new TreeSet<>();
+        for (Method m : savers) saverSigs.add(featureSig(m));
         Method dispatcher = featureTarget(clean, m -> holds(m, PREFETCH_DISPATCHER), "video prefetch dispatcher");
+        List<Instruction> dispatched = instructions(dispatcher);
+        List<Integer> calls = new ArrayList<>();
         Set<String> callees = new TreeSet<>();
-        for (Instruction i : instructions(dispatcher)) {
+        for (int at = 0; at < dispatched.size(); at++) {
+            Instruction i = dispatched.get(at);
             if (!isStaticInvoke(i.getOpcode()) || !(((ReferenceInstruction) i).getReference() instanceof MethodReference)) continue;
             MethodReference callee = (MethodReference) ((ReferenceInstruction) i).getReference();
             List<Method> found = clean.get(featureSig(callee));
-            if (callee.getReturnType().equals("Z") && found != null && found.size() == 1
-                    && !callSites(instructions(found.get(0)), checkSig).isEmpty()) callees.add(featureSig(callee));
+            if (!callee.getReturnType().equals("Z") || found == null || found.size() != 1) continue;
+            boolean asksSaver = false;
+            for (String saver : saverSigs) asksSaver |= !callSites(instructions(found.get(0)), saver).isEmpty();
+            if (asksSaver) {
+                calls.add(at);
+                callees.add(featureSig(callee));
+            }
         }
+        int call = featureOne(calls, "the dispatcher's call to the prefetch skip test");
         Method skip = featureMethod(clean, featureOne(new ArrayList<>(callees), "the prefetch skip test"));
+        requireFeature(call + 2 < dispatched.size() && dispatched.get(call + 1).getOpcode() == Opcode.MOVE_RESULT
+                && dispatched.get(call + 2).getOpcode() == Opcode.IF_NEZ && registerA(dispatched.get(call + 2)) == registerA(dispatched.get(call + 1)),
+                featureSig(dispatcher) + " doesn't test the prefetch skip test's answer straight away");
         List<Instruction> body = instructions(skip);
-        int call = featureOne(callSites(body, checkSig), "the skip test's call to the autoplay-off check");
-        requireFeature(call + 2 < body.size() && body.get(call + 1).getOpcode() == Opcode.MOVE_RESULT
-                && body.get(call + 2).getOpcode() == Opcode.IF_NEZ && registerA(body.get(call + 2)) == registerA(body.get(call + 1)),
-                featureSig(skip) + " doesn't test the autoplay-off check's answer straight away");
-        List<Method> siblings = new ArrayList<>(), others = new ArrayList<>();
-        for (List<Method> definitions : clean.values()) for (Method m : definitions) {
-            if (m == skip || m == check) continue;
-            if (holds(m, AUTOPLAY_OFF_OLYMPUS)) siblings.add(m);
-            if (!callSites(instructions(m), checkSig).isEmpty()) others.add(m);
+        Map<Integer, Integer> returns = new TreeMap<>();
+        for (int at = 0; at < body.size(); at++) {
+            if (body.get(at).getOpcode() == Opcode.RETURN) returns.put(at, registerA(body.get(at)));
         }
-        requireFeature(!others.isEmpty(), "no method but the skip test calls the autoplay-off check");
-        return new PrefetchSites(check, dispatcher, skip, call, call + 2, registerA(body.get(call + 1)), siblings, others);
+        requireFeature(!returns.isEmpty(), "the prefetch skip test " + featureSig(skip) + " never returns its answer");
+        String skipSig = featureSig(skip);
+        List<Method> others = new ArrayList<>();
+        for (List<Method> definitions : clean.values()) for (Method m : definitions) {
+            if (m != dispatcher && !callSites(instructions(m), skipSig).isEmpty()) others.add(m);
+        }
+        return new PrefetchSites(savers, dispatcher, skip, call, returns, others);
     }
 
     /**
-     * Disable video autoplay also holds the video prefetcher: the skip test, the one place the
-     * dispatcher's prefetch asks Instagram's autoplay-off check, hands the check's answer to the
-     * extension right before its if-nez, in the register that if-nez reads and the answer comes
-     * back in, with every branch to the if-nez landing on the call. The if-nez, its target, the
-     * check, its Olympus sibling, Instagram's legacy checker and the dispatcher stay as Threads
-     * wrote them, and nothing but the skip test calls skipPrefetch, once.
+     * Disable video autoplay also holds the video prefetcher: the skip test hands its answer to the
+     * extension right before each return, in the register that return reads and the answer comes
+     * back in, with every branch to the return landing on the call. The data saver checks, the
+     * dispatcher and the skip test's other callers stay as Threads wrote them, and nothing but the
+     * skip test calls skipPrefetch, once per return.
      */
     private static void featureVideoPrefetch(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
         PrefetchSites sites = featurePrefetchSites(clean);
@@ -5689,26 +5745,27 @@ public class DexDiff {
         }
         for (String caller : found.keySet()) requireFeature(caller.equals(skipSig), "skipPrefetch is called from " + caller + ", not only from the prefetch skip test " + skipSig);
         int calls = found.getOrDefault(skipSig, 0);
-        requireFeature(calls > 0, "the prefetch skip test " + skipSig + " never calls skipPrefetch");
-        requireFeature(calls == 1, "the prefetch skip test " + skipSig + " calls skipPrefetch " + calls + " times");
+        requireFeature(calls == sites.returns().size(), "the prefetch skip test " + skipSig + " calls skipPrefetch " + calls
+                + " times, not once before each of its " + sites.returns().size() + " returns");
         Method actual = featureMethod(patched, skipSig);
         List<Instruction> now = instructions(actual);
-        int at = callSites(now, SKIP_PREFETCH).get(0), register = sites.register();
-        List<Integer> asks = callSites(now, featureSig(sites.check()));
-        requireFeature(asks.size() == 1 && at == asks.get(0) + 2 && now.get(asks.get(0) + 1).getOpcode() == Opcode.MOVE_RESULT,
-                "skipPrefetch isn't right after the autoplay-off check's move-result in " + skipSig);
-        requireFeature(isStaticInvoke(now.get(at).getOpcode()) && Arrays.equals(invokeRegisters(now.get(at)), new int[]{register}),
-                "skipPrefetch is passed " + Arrays.toString(invokeRegisters(now.get(at))) + ", not the check's answer in v" + register);
-        requireFeature(now.get(at + 1).getOpcode() == Opcode.MOVE_RESULT && registerA(now.get(at + 1)) == register,
-                "skipPrefetch's answer doesn't go back into v" + register);
-        featureBody(sites.skip(), actual, 0, Map.of(sites.test(), register), SKIP_PREFETCH);
+        for (int at : callSites(now, SKIP_PREFETCH)) {
+            requireFeature(at + 2 < now.size() && now.get(at + 2).getOpcode() == Opcode.RETURN,
+                    "skipPrefetch isn't right before a return in " + skipSig);
+            int register = registerA(now.get(at + 2));
+            requireFeature(isStaticInvoke(now.get(at).getOpcode()) && Arrays.equals(invokeRegisters(now.get(at)), new int[]{register}),
+                    "skipPrefetch is passed " + Arrays.toString(invokeRegisters(now.get(at))) + ", not the answer in v" + register);
+            requireFeature(now.get(at + 1).getOpcode() == Opcode.MOVE_RESULT && registerA(now.get(at + 1)) == register,
+                    "skipPrefetch's answer doesn't go back into v" + register);
+        }
+        featureBody(sites.skip(), actual, 0, sites.returns(), SKIP_PREFETCH);
         featurePrefetchKept(clean, patched, sites);
     }
 
-    /** The check, its Olympus siblings, Instagram's other callers of the check and the dispatcher, as Threads wrote them. */
+    /** The data saver checks, the dispatcher and the skip test's other callers, as Threads wrote them. */
     private static void featurePrefetchKept(Map<String, List<Method>> clean, Map<String, List<Method>> patched, PrefetchSites sites) {
-        List<Method> kept = new ArrayList<>(List.of(sites.check(), sites.dispatcher()));
-        kept.addAll(sites.siblings());
+        List<Method> kept = new ArrayList<>(sites.savers());
+        kept.add(sites.dispatcher());
         kept.addAll(sites.others());
         for (Method m : kept) featureBody(m, featureMethod(patched, featureSig(m)), 0, Map.of(), SKIP_PREFETCH);
     }
@@ -7184,7 +7241,7 @@ public class DexDiff {
     /**
      * Left out, Disable video autoplay makes no call and leaves PostVideo, its effect, the viewer
      * and the feed posts, Instagram posts, trend previews and ad cards that call it, and the
-     * prefetch skip test with the check and the methods around it, as Threads wrote them.
+     * prefetch skip test with the data saver check and the methods around it, as Threads wrote them.
      */
     private static void featureOmittedVideoAutoplay(Map<String, List<Method>> clean, Map<String, List<Method>> patched) {
         featureHostCalls(patched, HOLD_VIDEO, Map.of());
@@ -7192,8 +7249,8 @@ public class DexDiff {
         VideoSites sites = featureVideoSites(clean);
         PrefetchSites prefetch = featurePrefetchSites(clean);
         Set<String> hooked = new HashSet<>(List.of(featureSig(sites.postVideo()), featureSig(sites.effect()), featureSig(prefetch.skip())));
-        for (Method kept : List.of(prefetch.check(), prefetch.dispatcher())) hooked.add(featureSig(kept));
-        for (Method kept : prefetch.siblings()) hooked.add(featureSig(kept));
+        hooked.add(featureSig(prefetch.dispatcher()));
+        for (Method kept : prefetch.savers()) hooked.add(featureSig(kept));
         for (Method kept : prefetch.others()) hooked.add(featureSig(kept));
         for (Method forwarder : sites.forwarders()) hooked.add(featureSig(forwarder));
         for (Method caller : sites.calls().keySet()) hooked.add(featureSig(caller));
@@ -8907,7 +8964,8 @@ public class DexDiff {
      * on its Repost row; the model's [repost], its one static taking the model alone that calls the
      * post repository; and the menu's [factory], the class the menu's function builds whose one
      * no-argument method, [create], makes a model, with [factoryInit], the constructor the menu
-     * builds it with (Redex can drop a trivial one, leaving Object's).
+     * builds it with (Redex can drop a trivial one, leaving Object's; 459's takes the factory's
+     * fields).
      */
     private record RepostSites(Method tap, Method hold, String model, Method repost, String factory, String factoryInit,
             Method create) {}
@@ -8915,10 +8973,10 @@ public class DexDiff {
     private static RepostSites featureRepostSites(Map<String, List<Method>> clean) {
         Method tap = featureOne(featureHolders(clean, REPOST_BUTTON_TAP), "the repost button's handler logging \"" + REPOST_BUTTON_TAP + "\",");
         List<String> types = featureParams(tap);
-        requireFeature(!AccessFlags.STATIC.isSet(tap.getAccessFlags()) && tap.getReturnType().equals("V") && types.size() == 9
-                && types.get(0).startsWith("L") && !types.get(0).equals(FEATURE_STRING)
-                && types.subList(1, 6).stream().allMatch(FEATURE_STRING::equals) && types.subList(6, 9).stream().allMatch("Z"::equals),
-                featureSig(tap) + " isn't the tap's (kind, five Strings, three booleans) void method");
+        requireFeature(!AccessFlags.STATIC.isSet(tap.getAccessFlags()) && tap.getReturnType().equals("V") && types.size() == 10
+                && types.subList(0, 2).stream().allMatch(t -> t.startsWith("L") && !t.equals(FEATURE_STRING))
+                && types.subList(2, 7).stream().allMatch(FEATURE_STRING::equals) && types.subList(7, 10).stream().allMatch("Z"::equals),
+                featureSig(tap) + " isn't the tap's (kind, repost snapshot, five Strings, three booleans) void method");
         List<String> holdTypes = List.of(types.get(0), FEATURE_STRING, FEATURE_STRING, FEATURE_STRING, "Z", "Z");
         Method hold = featureTarget(clean, m -> m.getDefiningClass().equals(tap.getDefiningClass()) && !AccessFlags.STATIC.isSet(m.getAccessFlags())
                 && m.getReturnType().equals("V") && featureParams(m).equals(holdTypes) && holds(m, REPOST_QUOTE), "the repost button's hold");
@@ -8941,21 +8999,92 @@ public class DexDiff {
                             .anyMatch(x -> x.getOpcode() == Opcode.NEW_INSTANCE && reference(x).equals(model))) creators.add(m);
                 }
                 if (creators.size() != 1) continue;
-                int built = registerA(i);
+                // The first constructor called on the new object or a copy still holding it: 459's
+                // sheet copies it into a range first.
+                Set<Integer> holders = new HashSet<>(List.of(registerA(i)));
                 String init = null;
                 for (int next = at + 1; next < code.size() && init == null; next++) {
                     Instruction call = code.get(next);
                     if ((call.getOpcode() == Opcode.INVOKE_DIRECT || call.getOpcode() == Opcode.INVOKE_DIRECT_RANGE)
-                            && !callRegisters(call).isEmpty() && callRegisters(call).get(0) == built
-                            && reference(call).contains("-><init>(")) init = reference(call);
+                            && !callRegisters(call).isEmpty() && holders.contains(callRegisters(call).get(0))
+                            && reference(call).contains("-><init>(")) {
+                        init = reference(call);
+                    } else if (call instanceof OneRegisterInstruction one && call.getOpcode().setsRegister()) {
+                        boolean copied = (call.getOpcode() == Opcode.MOVE_OBJECT || call.getOpcode() == Opcode.MOVE_OBJECT_FROM16
+                                || call.getOpcode() == Opcode.MOVE_OBJECT_16) && holders.contains(((TwoRegisterInstruction) call).getRegisterB());
+                        if (copied) holders.add(one.getRegisterA()); else holders.remove(one.getRegisterA());
+                    }
                 }
                 if (init == null) continue;
-                requireFeature(init.endsWith("-><init>()V"), "the repost menu builds " + reference(i) + " with " + init + ", which takes arguments");
                 factories.put(List.of(reference(i), init), creators.get(0));
             }
         }
         List<String> factory = featureOne(new ArrayList<>(factories.keySet()), "the factory the repost menu builds its model with,");
         return new RepostSites(tap, hold, model, repost, factory.get(0), factory.get(1), factories.get(factory));
+    }
+
+    /**
+     * Whether the model stub builds the factory the way the patch writes it: the handler's two reads
+     * and the factory made, then through 458 the constructor taking nothing and three stores into the
+     * factory, one of them the id, and on 459 one load per constructor argument into the registers
+     * after the factory's (the id and the two reads once each, everything else null, zero or false)
+     * and the constructor over that range; then the factory's create, answered.
+     */
+    private static boolean featureRepostModelBuilt(List<Instruction> model, Method stub, String handler, RepostSites sites) {
+        if (model.size() < 8 || model.get(0).getOpcode() != Opcode.CHECK_CAST || !reference(model.get(0)).equals(handler)) return false;
+        for (int n = 1; n <= 2; n++) {
+            if (model.get(n).getOpcode() != Opcode.IGET_OBJECT || !reference(model.get(n)).startsWith(handler + "->")) return false;
+        }
+        if (model.get(3).getOpcode() != Opcode.NEW_INSTANCE || !reference(model.get(3)).equals(sites.factory())) return false;
+        int built = registerA(model.get(3)), id = featureParameterRegister(stub, 1);
+        String init = sites.factoryInit();
+        List<String> takes = new ArrayList<>();
+        String inside = init.substring(init.indexOf('(') + 1, init.indexOf(')'));
+        for (int at = 0; at < inside.length(); ) {
+            int end = at;
+            while (inside.charAt(end) == '[') end++;
+            end = inside.charAt(end) == 'L' ? inside.indexOf(';', end) + 1 : end + 1;
+            takes.add(inside.substring(at, end));
+            at = end;
+        }
+        int call;
+        if (takes.isEmpty()) {
+            if (model.size() != 11 || model.get(4).getOpcode() != Opcode.INVOKE_DIRECT || !reference(model.get(4)).equals(init)
+                    || !callRegisters(model.get(4)).equals(List.of(built))) return false;
+            List<Integer> stored = new ArrayList<>();
+            for (int n = 5; n < 8; n++) {
+                if (model.get(n).getOpcode() != Opcode.IPUT_OBJECT || !reference(model.get(n)).startsWith(sites.factory() + "->")) return false;
+                stored.add(registerA(model.get(n)));
+            }
+            if (!stored.contains(id)) return false;
+            call = 8;
+        } else {
+            Map<Integer, Integer> sources = new HashMap<>();
+            int register = built + 1;
+            for (int p = 0; p < takes.size(); p++) {
+                Instruction load = model.get(4 + p);
+                if (registerA(load) != register) return false;
+                if (load.getOpcode() == Opcode.MOVE_OBJECT_FROM16) {
+                    sources.merge(((TwoRegisterInstruction) load).getRegisterB(), 1, Integer::sum);
+                } else if (!(load.getOpcode() == Opcode.CONST_16 || load.getOpcode() == Opcode.CONST_4 || load.getOpcode() == Opcode.CONST_WIDE_16)
+                        || ((WideLiteralInstruction) load).getWideLiteral() != 0) {
+                    return false;
+                }
+                register += slots(takes.get(p));
+            }
+            if (!sources.equals(Map.of(id, 1, registerA(model.get(1)), 1, registerA(model.get(2)), 1))) return false;
+            Instruction construct = model.get(4 + takes.size());
+            List<Integer> range = new ArrayList<>();
+            for (int r = built; r < register; r++) range.add(r);
+            if (construct.getOpcode() != Opcode.INVOKE_DIRECT_RANGE || !reference(construct).equals(init) || !callRegisters(construct).equals(range)) {
+                return false;
+            }
+            call = 5 + takes.size();
+            if (model.size() != call + 3) return false;
+        }
+        return model.get(call).getOpcode() == Opcode.INVOKE_VIRTUAL && reference(model.get(call)).equals(featureSig(sites.create()))
+                && callRegisters(model.get(call)).equals(List.of(built))
+                && model.get(call + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && model.get(call + 2).getOpcode() == Opcode.RETURN_OBJECT;
     }
 
     /**
@@ -9010,32 +9139,27 @@ public class DexDiff {
 
         Method menuStub = featureMethod(patched, REPOST_OPEN_MENU);
         List<Instruction> menu = instructions(menuStub);
+        // The kind, no repost snapshot (the tap only logs its event from one), the id, four nulls,
+        // two yeses and the permalink flag.
         List<Opcode> opening = new ArrayList<>(List.of(Opcode.MOVE_OBJECT, Opcode.CHECK_CAST, Opcode.MOVE_OBJECT, Opcode.CHECK_CAST,
-                Opcode.MOVE_OBJECT));
+                Opcode.CONST_4, Opcode.MOVE_OBJECT));
         for (int n = 0; n < 6; n++) opening.add(Opcode.CONST_4);
         opening.addAll(List.of(Opcode.MOVE, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.RETURN_VOID));
         requireFeature(featureRuns(menu, opening) && reference(menu.get(1)).equals(handler)
                 && reference(menu.get(3)).equals(sites.tap().getParameterTypes().get(0).toString())
-                && reference(menu.get(12)).equals(featureSig(sites.tap()))
-                && callRegisters(menu.get(12)).equals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9))
-                && ((TwoRegisterInstruction) menu.get(11)).getRegisterB() == featureParameterRegister(menuStub, 3)
-                && java.util.stream.IntStream.range(5, 11).allMatch(n -> registerA(menu.get(n)) == n - 2
-                        && ((WideLiteralInstruction) menu.get(n)).getWideLiteral() == (n < 9 ? 0 : 1)),
+                && registerA(menu.get(4)) == 2 && ((WideLiteralInstruction) menu.get(4)).getWideLiteral() == 0
+                && registerA(menu.get(5)) == 3 && ((TwoRegisterInstruction) menu.get(5)).getRegisterB() == featureParameterRegister(menuStub, 2)
+                && reference(menu.get(13)).equals(featureSig(sites.tap()))
+                && callRegisters(menu.get(13)).equals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10))
+                && ((TwoRegisterInstruction) menu.get(12)).getRegisterB() == featureParameterRegister(menuStub, 3)
+                && java.util.stream.IntStream.range(6, 12).allMatch(n -> registerA(menu.get(n)) == n - 2
+                        && ((WideLiteralInstruction) menu.get(n)).getWideLiteral() == (n < 10 ? 0 : 1)),
                 REPOST_OPEN_MENU + " doesn't call the handler's tap " + featureSig(sites.tap())
-                        + " with the kind, the id, four nulls, two yeses and the permalink flag");
+                        + " with the kind, no snapshot, the id, four nulls, two yeses and the permalink flag");
 
         Method modelStub = featureMethod(patched, REPOST_MENU_MODEL);
         List<Instruction> model = instructions(modelStub);
-        requireFeature(featureRuns(model, List.of(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.NEW_INSTANCE,
-                Opcode.INVOKE_DIRECT, Opcode.IPUT_OBJECT, Opcode.IPUT_OBJECT, Opcode.IPUT_OBJECT, Opcode.INVOKE_VIRTUAL,
-                Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT))
-                && reference(model.get(0)).equals(handler)
-                && reference(model.get(1)).startsWith(handler + "->") && reference(model.get(2)).startsWith(handler + "->")
-                && reference(model.get(3)).equals(sites.factory()) && reference(model.get(4)).equals(sites.factoryInit())
-                && callRegisters(model.get(4)).equals(List.of(registerA(model.get(3))))
-                && java.util.stream.IntStream.range(5, 8).allMatch(n -> reference(model.get(n)).startsWith(sites.factory() + "->"))
-                && ((TwoRegisterInstruction) model.get(5)).getRegisterA() == featureParameterRegister(modelStub, 1)
-                && reference(model.get(8)).equals(featureSig(sites.create())),
+        requireFeature(featureRepostModelBuilt(model, modelStub, handler, sites),
                 REPOST_MENU_MODEL + " doesn't build " + sites.factory() + " with " + sites.factoryInit() + " for the handler and the id, and answer its "
                         + featureSig(sites.create()));
 

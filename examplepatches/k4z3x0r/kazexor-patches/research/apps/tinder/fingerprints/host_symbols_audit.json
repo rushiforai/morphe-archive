@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.tinder",
+  "baselineVersion": "17.47.0",
+  "baselineSha256": "264b4d8503c8f6c3b02859362c888300451f9223f802b022b37e017adb2d5be0",
+  "totalPatchFiles": 3,
+  "matchedReferencedClasses": 5,
+  "totalReferencedClasses": 5,
+  "missingUniqueClasses": []
+}

@@ -17,7 +17,14 @@ import android.content.Intent;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
@@ -103,13 +110,13 @@ public final class AuroraExclusiveSettingsEntry {
         boolean dark = isNightMode(context);
         DisplayMetrics dm = context.getResources().getDisplayMetrics();
 
-        // Outer wrapper — flat native Settings row container (blends cleanly into host background)
+        // Outer wrapper — flat native host background (Zalo minimalist style, zero flashy card clutter)
         LinearLayout wrapper = new LinearLayout(context);
         wrapper.setTag(ENTRY_TAG);
         wrapper.setOrientation(LinearLayout.VERTICAL);
-        wrapper.setBackgroundColor(Color.TRANSPARENT);
+        wrapper.setBackgroundColor(dark ? Color.parseColor("#0B0D12") : Color.WHITE);
 
-        // Single-line native Settings list item row (Zalo-style flush row)
+        // Clean flush 1-row native Settings item aligned to the exact pixel with Messenger/Zalo lists
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -118,9 +125,9 @@ public final class AuroraExclusiveSettingsEntry {
         row.setContentDescription(CANONICAL_LABEL);
         AuroraComponents.setButtonRole(row);
         int padH = dp(dm, 16f);
-        int padV = dp(dm, 14f);
+        int padV = dp(dm, 13f);
         row.setPadding(padH, padV, padH, padV);
-        row.setMinimumHeight(dp(dm, 52f));
+        row.setMinimumHeight(dp(dm, 56f));
 
         TypedValue rippleOut = new TypedValue();
         if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, rippleOut, true)) {
@@ -129,35 +136,64 @@ public final class AuroraExclusiveSettingsEntry {
             row.setBackgroundColor(Color.TRANSPARENT);
         }
 
-        // Subtle monochrome gear glyph (Zalo-style clean native icon)
-        TextView iconView = new TextView(context);
-        iconView.setText("\u2699");
-        iconView.setTextColor(dark ? Color.parseColor("#B8C0CC") : Color.parseColor("#525866"));
-        iconView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-        iconView.setGravity(Gravity.CENTER);
-        iconView.setIncludeFontPadding(false);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(dm, 24f), dp(dm, 24f));
-        iconLp.setMarginEnd(dp(dm, 14f));
-        row.addView(iconView, iconLp);
+        // Clean monochrome vector KazeXor "X" emblem (26x26dp + 22dp gap = 64dp / 192px exact text column)
+        final int inkColor = dark ? Color.parseColor("#E5E7EB") : Color.parseColor("#111827");
+        View emblem = new View(context) {
+            private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final RectF box = new RectF();
 
-        // Single-line native Settings label ("k4z3x0r Setting")
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                float w = getWidth();
+                float h = getHeight();
+                if (w <= 0f || h <= 0f) return;
+                float sw = Math.max(2f, w * 0.088f);
+                strokePaint.setStyle(Paint.Style.STROKE);
+                strokePaint.setStrokeWidth(sw);
+                strokePaint.setStrokeCap(Paint.Cap.ROUND);
+                strokePaint.setStrokeJoin(Paint.Join.ROUND);
+                strokePaint.setColor(inkColor);
+
+                // Crisp rounded-square monochrome frame (matches native flat monochrome icon weight)
+                float pad = sw * 0.9f;
+                box.set(pad, pad, w - pad, h - pad);
+                float corner = w * 0.28f;
+                canvas.drawRoundRect(box, corner, corner, strokePaint);
+
+                // Minimalist sharp "X" inside
+                float cx = w * 0.5f;
+                float cy = h * 0.5f;
+                float d = w * 0.19f;
+                canvas.drawLine(cx - d, cy - d, cx + d, cy + d, strokePaint);
+                canvas.drawLine(cx + d, cy - d, cx - d, cy + d, strokePaint);
+            }
+        };
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(dm, 26f), dp(dm, 26f));
+        iconLp.setMarginEnd(dp(dm, 22f));
+        row.addView(emblem, iconLp);
+
+        // Crisp single-line label aligned at exact 64dp (192px) with native Settings text
         TextView titleView = new TextView(context);
         titleView.setText(CANONICAL_LABEL);
-        titleView.setTextColor(dark ? Color.parseColor("#F2F4F8") : Color.parseColor("#111827"));
+        titleView.setTextColor(inkColor);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-        titleView.setTypeface(Typeface.DEFAULT);
+        titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        titleView.setLetterSpacing(-0.01f);
         titleView.setSingleLine(true);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
+        titleView.setIncludeFontPadding(true);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleLp.setMarginEnd(dp(dm, 8f));
         row.addView(titleView, titleLp);
 
-        // Subtle native right chevron
+        // Subtle muted right chevron
         TextView chevron = new TextView(context);
         chevron.setText("\u203A");
-        chevron.setTextColor(dark ? Color.parseColor("#7D8898") : Color.parseColor("#8A94A6"));
+        chevron.setTextColor(dark ? Color.parseColor("#6B7280") : Color.parseColor("#9CA3AF"));
         chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+        chevron.setGravity(Gravity.CENTER);
         chevron.setIncludeFontPadding(false);
         row.addView(chevron);
 
@@ -169,14 +205,6 @@ public final class AuroraExclusiveSettingsEntry {
 
         wrapper.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Thin hairline bottom divider matching native Android Settings lists
-        View divider = new View(context);
-        divider.setBackgroundColor(dark ? Color.parseColor("#1AFFFFFF") : Color.parseColor("#14000000"));
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(dm, 0.75f)));
-        divLp.setMarginStart(dp(dm, 54f));
-        wrapper.addView(divider, divLp);
 
         return wrapper;
     }
@@ -236,56 +264,108 @@ public final class AuroraExclusiveSettingsEntry {
             }
         }
 
-        // Strategy 2: Native top Settings row coupled 1:1 to RecyclerView/Compose scroll (never floats over content)
+        // Strategy 2: Dock native Settings row cleanly at the BOTTOM of RecyclerView/Compose Settings
+        // so the top profile avatar & header remain 100% stock and thumb-reachable at the bottom.
         View card = buildCard(activity, spec);
+        // Add crisp top hairline border separating the scrolling list from the docked bottom row
+        boolean dark = isNightMode(activity);
         DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-        int topOffset = computeSafeTopOffset(activity, host, dm);
+        if (card instanceof LinearLayout) {
+            View topDiv = new View(activity);
+            topDiv.setBackgroundColor(dark ? Color.parseColor("#1AFFFFFF") : Color.parseColor("#14000000"));
+            ((LinearLayout) card).addView(topDiv, 0, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(dm, 0.75f))));
+        }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = Gravity.TOP;
-        lp.topMargin = topOffset;
+        lp.gravity = Gravity.BOTTOM;
+        lp.bottomMargin = computeSafeBottomOffset(activity, dm);
         host.addView(card, lp);
 
-        // Push down any direct scrollable list underneath AND scroll the row away 1:1 with list scroll
+        // Pin card flush at the list's bottom edge and shift the list's bottomMargin up above it
         Runnable applyListClearance = () -> {
             View scrollable = findFirstScrollableList(host);
             if (scrollable == null) return;
             int cardH = card.getHeight() > 0 ? card.getHeight() : card.getMeasuredHeight();
-            int extraTop = cardH > 0 ? cardH : dp(dm, 60f);
-            Object savedOrig = scrollable.getTag(0x58305202);
-            int origTop = savedOrig instanceof Integer ? (Integer) savedOrig : scrollable.getPaddingTop();
-            if (!(savedOrig instanceof Integer)) {
-                scrollable.setTag(0x58305202, origTop);
-            }
-            int targetTop = origTop + extraTop;
-            if (scrollable.getPaddingTop() != targetTop) {
-                scrollable.setPadding(
-                        scrollable.getPaddingLeft(),
-                        targetTop,
-                        scrollable.getPaddingRight(),
-                        scrollable.getPaddingBottom()
-                );
-            }
-            if (scrollable instanceof ViewGroup) {
-                ((ViewGroup) scrollable).setClipToPadding(false);
-            }
-            scrollable.setTag(0x58305201, Boolean.TRUE);
+            int extraBottom = cardH > 0 ? cardH : dp(dm, 56f);
 
-            // Couple the native row 1:1 with the list's vertical scroll so it behaves like a real list item
-            if (!Boolean.TRUE.equals(scrollable.getTag(TAG_SCROLL_LISTENER))) {
-                scrollable.setTag(TAG_SCROLL_LISTENER, Boolean.TRUE);
-                scrollable.setOnScrollChangeListener((v, scrollX, scrollY, oldX, oldY) -> {
-                    int offset = readVerticalScrollOffset(v, scrollY);
-                    int h = card.getHeight() > 0 ? card.getHeight() : extraTop;
-                    float shift = Math.min(offset, h + dp(dm, 16f));
-                    card.setTranslationY(-shift);
-                    card.setVisibility(shift >= h ? View.INVISIBLE : View.VISIBLE);
-                });
+            int[] decorLoc = new int[2];
+            int[] hostLoc = new int[2];
+            int[] listLoc = new int[2];
+            decor.getLocationInWindow(decorLoc);
+            host.getLocationInWindow(hostLoc);
+            scrollable.getLocationInWindow(listLoc);
+
+            int decorBottom = decorLoc[1] + decor.getHeight();
+            int hostBottom = hostLoc[1] + host.getHeight();
+            int listBottom = listLoc[1] + scrollable.getHeight();
+            int navInsetBottom = resolveSystemNavInsetBottom(decor, activity, dm);
+            int unconsumedNavOverlap = (decor.getHeight() > 0 && host.getHeight() > 0)
+                    ? Math.max(0, navInsetBottom - Math.max(0, decorBottom - hostBottom))
+                    : navInsetBottom;
+
+            Object savedBaseBottom = scrollable.getTag(0x58305204);
+            int baseListBottomInset;
+            if (savedBaseBottom instanceof Integer) {
+                baseListBottomInset = (Integer) savedBaseBottom;
+            } else {
+                baseListBottomInset = Math.max(0, hostBottom - listBottom - host.getPaddingBottom());
+                if (host.getHeight() > 0 && scrollable.getHeight() > 0) {
+                    scrollable.setTag(0x58305204, baseListBottomInset);
+                }
+            }
+            int effectiveBottomMargin = Math.max(baseListBottomInset, unconsumedNavOverlap);
+            if (host.getHeight() > 0 && scrollable.getHeight() > 0) {
+                ViewGroup.LayoutParams rawCardLp = card.getLayoutParams();
+                if (rawCardLp instanceof FrameLayout.LayoutParams) {
+                    FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) rawCardLp;
+                    if (flp.bottomMargin != effectiveBottomMargin) {
+                        flp.bottomMargin = effectiveBottomMargin;
+                        card.setLayoutParams(flp);
+                    }
+                }
+            }
+
+            int listClearanceNeeded = extraBottom + Math.max(0, effectiveBottomMargin - baseListBottomInset);
+            ViewGroup.LayoutParams listLp = scrollable.getLayoutParams();
+            if (listLp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) listLp;
+                Object savedOrigMargin = scrollable.getTag(0x58305205);
+                int origMarginBottom = savedOrigMargin instanceof Integer ? (Integer) savedOrigMargin : mlp.bottomMargin;
+                if (!(savedOrigMargin instanceof Integer)) {
+                    scrollable.setTag(0x58305205, origMarginBottom);
+                }
+                int targetMargin = origMarginBottom + listClearanceNeeded;
+                if (mlp.bottomMargin != targetMargin) {
+                    mlp.bottomMargin = targetMargin;
+                    scrollable.setLayoutParams(mlp);
+                }
+                scrollable.setTag(0x58305201, Boolean.TRUE);
+            } else {
+                Object savedOrig = scrollable.getTag(0x58305202);
+                int origBottom = savedOrig instanceof Integer ? (Integer) savedOrig : scrollable.getPaddingBottom();
+                if (!(savedOrig instanceof Integer)) {
+                    scrollable.setTag(0x58305202, origBottom);
+                }
+                int targetBottom = origBottom + listClearanceNeeded + dp(dm, 8f);
+                if (scrollable.getPaddingBottom() != targetBottom) {
+                    scrollable.setPadding(
+                            scrollable.getPaddingLeft(),
+                            scrollable.getPaddingTop(),
+                            scrollable.getPaddingRight(),
+                            targetBottom
+                    );
+                }
+                if (scrollable instanceof ViewGroup) {
+                    ((ViewGroup) scrollable).setClipToPadding(false);
+                }
+                scrollable.setTag(0x58305201, Boolean.TRUE);
             }
         };
         applyListClearance.run();
         card.post(applyListClearance);
         host.postDelayed(applyListClearance, 220L);
+        host.postDelayed(applyListClearance, 650L);
         return true;
     }
 
@@ -305,17 +385,25 @@ public final class AuroraExclusiveSettingsEntry {
         }
         View scrollable = findFirstScrollableList(decor);
         if (scrollable != null && Boolean.TRUE.equals(scrollable.getTag(0x58305201))) {
+            Object savedOrigMargin = scrollable.getTag(0x58305205);
+            if (savedOrigMargin instanceof Integer && scrollable.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) scrollable.getLayoutParams();
+                mlp.bottomMargin = (Integer) savedOrigMargin;
+                scrollable.setLayoutParams(mlp);
+            }
             Object savedOrig = scrollable.getTag(0x58305202);
             if (savedOrig instanceof Integer) {
                 scrollable.setPadding(
                         scrollable.getPaddingLeft(),
-                        (Integer) savedOrig,
+                        scrollable.getPaddingTop(),
                         scrollable.getPaddingRight(),
-                        scrollable.getPaddingBottom()
+                        (Integer) savedOrig
                 );
             }
             scrollable.setTag(0x58305201, null);
             scrollable.setTag(0x58305202, null);
+            scrollable.setTag(0x58305204, null);
+            scrollable.setTag(0x58305205, null);
         }
     }
 
@@ -486,8 +574,22 @@ public final class AuroraExclusiveSettingsEntry {
         return findListRecursive(group, 0);
     }
 
+    private static boolean isScrollableListView(View v) {
+        if (v == null) return false;
+        if (v instanceof android.widget.ListView) return true;
+        Class<?> c = v.getClass();
+        while (c != null && c != View.class && c != Object.class) {
+            String n = c.getName();
+            if (n.endsWith("RecyclerView")) {
+                return true;
+            }
+            c = c.getSuperclass();
+        }
+        return false;
+    }
+
     private static View findListRecursive(ViewGroup group, int depth) {
-        if (group == null || depth > 8) {
+        if (group == null || depth > 24) {
             return null;
         }
         for (int i = 0; i < group.getChildCount(); i++) {
@@ -495,8 +597,7 @@ public final class AuroraExclusiveSettingsEntry {
             if (ENTRY_TAG.equals(child.getTag())) {
                 continue;
             }
-            String name = child.getClass().getName();
-            if (name.endsWith("RecyclerView") || child instanceof android.widget.ListView) {
+            if (isScrollableListView(child)) {
                 return child;
             }
             if (child instanceof ViewGroup) {
@@ -518,6 +619,34 @@ public final class AuroraExclusiveSettingsEntry {
     }
 
     private static volatile int cachedStatusBarHeightResId = -1;
+
+    @SuppressWarnings("deprecation")
+    private static int resolveSystemNavInsetBottom(View decor, Activity activity, DisplayMetrics dm) {
+        try {
+            if (decor != null && Build.VERSION.SDK_INT >= 23) {
+                android.view.WindowInsets insets = decor.getRootWindowInsets();
+                if (insets != null) {
+                    int sysBottom = insets.getSystemWindowInsetBottom();
+                    if (sysBottom >= 0) {
+                        return sysBottom;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return computeSafeBottomOffset(activity, dm);
+    }
+
+    private static int computeSafeBottomOffset(Activity activity, DisplayMetrics dm) {
+        try {
+            int resId = activity.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+            if (resId > 0) {
+                return activity.getResources().getDimensionPixelSize(resId);
+            }
+        } catch (Throwable ignored) {
+        }
+        return dp(dm, 16f);
+    }
 
     private static int computeSafeTopOffset(Activity activity, ViewGroup host, DisplayMetrics dm) {
         int toolbarBottom = findHeaderBottomPx(host, 0);

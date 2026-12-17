@@ -20,7 +20,7 @@ val separateAppPatch = resourcePatch(
     description = "Устанавливает пропатченное приложение рядом с оригиналом под своим именем пакета и названием.",
     default = false,
 ) {
-    compatibleWith(MOVIELAB_COMPATIBILITY)
+    compatibleWith(MOVIELAB_COMPATIBILITY, MOVIELAB_TV_COMPATIBILITY)
 
     val packageNameOption = stringOption(
         key = "packageName",

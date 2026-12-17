@@ -252,7 +252,7 @@ public final class MapThemeHook {
                     THEME_COLOURS.put(entry.getKey(), set);
                 }
                 set.add(entry.getValue());
-                set.add(entry.getValue().toLowerCase());
+                set.add(entry.getValue().toLowerCase(java.util.Locale.ROOT));
             }
         }
     }
@@ -419,7 +419,7 @@ public final class MapThemeHook {
         }
         String[] split = split(defaults);
         byte[] out = transform(buffer, length, entry.getName(), split[0], split[1]);
-        if (out == null || out == buffer) {
+        if (out == null || out == buffer || out.length > buffer.length) {
             return length;
         }
         System.arraycopy(out, 0, buffer, 0, out.length);

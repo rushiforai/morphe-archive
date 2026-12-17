@@ -49,7 +49,20 @@ public enum SoundCloudPatchFeature {
     BLUETOOTH_CAR_VOLUME_GUARD("sc_bluetooth_car_volume_guard", "sc_bluetooth_car_volume_guard_on", Section.UX, "SoundCloud Bluetooth & Car Audio Stability Guard", "Ổn định âm lượng loa Bluetooth & xe hơi", "Maintains safe, consistent audio levels when connecting to Bluetooth or car stereos.", "Giữ mức âm lượng êm và an toàn khi kết nối loa Bluetooth hoặc ô tô.", false),
     HIDE_RELATED_UPSELL_ROWS("sc_hide_related_upsell_rows", "sc_hide_related_upsell_rows_on", Section.DECLUTTER, "SoundCloud Related Tracks & Fans-Also-Like Cleaner", "Gọn trang bài hát không bị đẩy nhạc lạ", "Reduces promotional related-track shelves below the active song screen.", "Giữ trang chi tiết bài hát sạch sẽ không bị chèn nhiều nhạc quảng bá.", false),
     QUEUE_END_SLEEP_STOP("sc_queue_end_sleep_stop", "sc_queue_end_sleep_stop_on", Section.UX, "SoundCloud Queue-End Quiet Sleep Stop", "Dừng êm khi hết hàng đợi lúc ngủ", "Supports distraction-free bedtime listening without unexpected autoplay switches.", "Hỗ trợ nghe nhạc trước khi ngủ mà không tự nhảy sang bài lạ.", false),
-    LOW_BRIGHTNESS_OLED_PLAYER("sc_low_brightness_oled_player", "sc_low_brightness_oled_player_on", Section.UX, "SoundCloud Dark-Room OLED Night Player", "Chế độ trình phát dịu mắt phòng tối", "Combines pure black player bars with gentle night dimmer comfort in dark rooms.", "Kết hợp nền đen thuần và màng lọc dịu mắt khi nghe nhạc ban đêm.", false);
+    LOW_BRIGHTNESS_OLED_PLAYER("sc_low_brightness_oled_player", "sc_low_brightness_oled_player_on", Section.UX, "SoundCloud Dark-Room OLED Night Player", "Chế độ trình phát dịu mắt phòng tối", "Combines pure black player bars with gentle night dimmer comfort in dark rooms.", "Kết hợp nền đen thuần và màng lọc dịu mắt khi nghe nhạc ban đêm.", false),
+    PLAYBACK_SPEED_DSP_STUDIO("sc_playback_speed_dsp_studio", "sc_playback_speed_dsp_studio_on", Section.UX, "SoundCloud Playback Speed, Pitch & 5-Band DSP Studio", "Phòng thu Tốc độ 0.5x–2.5x, Cao độ & EQ 5 dải", "Unlocks live 0.5x–2.5x Media3 speed with Pitch Lock / Slowed Vinyl / Nightcore modes, non-root Equalizer, BassBoost, and LoudnessEnhancer.", "Điều chỉnh tốc độ 0.5x–2.5x, giữ cao độ hoặc đĩa than Slowed/Nightcore kèm Equalizer & chuẩn hóa âm lượng DJ.", true),
+    LAUNCHER_ICON_APPFEATURES_LAB("sc_launcher_icon_appfeatures_lab", "sc_launcher_icon_appfeatures_lab_on", Section.UX, "SoundCloud Sunset/Lavender Icon Switcher & AppFeatures Lab", "Đổi biểu tượng Sunset/Lavender & Phòng cờ AppFeatures", "Unlocks dormant Classic, Sunset, and Lavender launcher icon aliases plus curated AppFeatures privacy & UX flags.", "Chuyển đổi biểu tượng màn hình chính Classic / Sunset / Lavender và bật cờ tính năng ẩn AppFeatures.", true),
+    CONSENT_POPUP_SUPPRESSOR("sc_consent_suppressor", "sc_consent_suppressor_on", Section.PRIVACY, "SoundCloud OneTrust Consent & CMP Suppressor", "Chặn popup đồng ý OneTrust & GDPR", "Suppresses repetitive OneTrust CMP consent banners and startup GDPR popups in SoundCloud.", "Tắt triệt để các popup hỏi quyền riêng tư OneTrust CMP gây phiền khi mở app.", true),
+    HIDE_CAST_ICON("sc_hide_cast_icon", "sc_hide_cast_icon_on", Section.DECLUTTER, "SoundCloud Cast Button Toolbar Declutter", "Ẩn biểu tượng Chromecast trên thanh công cụ", "Hides the Cast / MediaRoute button from SoundCloud toolbars and player chrome.", "Ẩn nút kết nối Cast / Chromecast khỏi thanh tiêu đề và trình phát.", false),
+    HIDE_MESSAGE_ICON("sc_hide_message_icon", "sc_hide_message_icon_on", Section.DECLUTTER, "SoundCloud Inbox & Message Icon Hider", "Ẩn biểu tượng Tin nhắn (Inbox)", "Hides the top-bar Messages / Inbox icon when you only use SoundCloud for music.", "Ẩn nút hộp thư tin nhắn trên thanh công cụ để giao diện gọn gàng hơn.", false),
+    ANDROID_AUTO_HOME("sc_android_auto_home", "sc_android_auto_home_on", Section.UX, "SoundCloud Android Auto Home Feed Unlocker", "Mở khóa Trang chủ (Home) trên Android Auto", "Forces Android Auto MediaBrowser root to expose Discovery, Stream, and Library shelves.", "Mở khóa đầy đủ tab Khám phá, Dòng nhạc và Thư viện khi kết nối Android Auto.", true),
+    MATERIAL_YOU_THEME("sc_material_you_theme", "sc_material_you_theme_on", Section.UX, "SoundCloud Material You Dynamic Monet Theme", "Chủ đề động Material You theo hình nền", "Extracts your Android 12+ wallpaper Monet accent color for X0R Hub, waveform, and tabs.", "Tự động lấy màu nhấn Monet từ hình nền Android 12+ cho thanh tab, sóng nhạc và Hub.", false),
+    CUSTOM_ACCENT_COLOR("sc_custom_accent_color", "sc_custom_accent_color_on", Section.UX, "SoundCloud Custom Studio Accent Color", "Tùy biến màu nhấn (Accent Color) Studio", "Applies a custom studio accent color across SoundCloud waveform, active tabs, and X0R Hub.", "Đổi màu nhấn chủ đạo cho sóng nhạc, biểu tượng tab đang chọn và X0R Hub.", false),
+    SMOOTH_WAVEFORM("sc_smooth_waveform", "sc_smooth_waveform_on", Section.UX, "SoundCloud Smooth 120Hz Anti-Aliased Waveform", "Sóng nhạc mượt 120Hz bo tròn khử răng cưa", "Upgrades WaveformCanvas paints with anti-aliased rounded bar caps and accent-tinted playback.", "Nâng cấp sóng nhạc với nét vẽ bo tròn khử răng cưa mượt mà và đồng bộ màu nhấn.", false),
+    LIQUID_GLASS_TAB_BAR("sc_liquid_glass_tab_bar", "sc_liquid_glass_tab_bar_on", Section.UX, "SoundCloud Liquid Glass Translucent Tab Bar", "Thanh điều hướng Kính lỏng (Liquid Glass)", "Applies a translucent frosted Liquid Glass backdrop with specular hairline rim to the bottom tab bar.", "Phủ hiệu ứng kính mờ xuyên thấu kèm viền sáng specular cho thanh điều hướng dưới.", false),
+    GLASS_PLAYER_WIDGET("sc_glass_player_widget", "sc_glass_player_widget_on", Section.UX, "SoundCloud Glass Mini-Player & Console Widget", "Trình phát Kính lỏng & Widget điều khiển nổi", "Styles the mini-player in translucent glass chrome and enables an optional floating glass mini-console.", "Làm mờ kính sang trọng cho mini-player và bật tùy chọn bảng điều khiển kính nổi.", false),
+    REALTIME_VISUALIZER("sc_realtime_visualizer", "sc_realtime_visualizer_on", Section.UX, "SoundCloud Realtime Mini-Player Audio Visualizer", "Sóng phổ âm thanh thời gian thực (Visualizer)", "Renders a live 24-band spectrum visualizer synced to Media3 audioSessionId above the mini-player.", "Hiển thị dải phổ âm thanh 24 cột nhảy theo nhịp nhạc thời gian thực ngay trên trình phát.", false),
+    SYNCED_LYRICS_OVERLAY("sc_synced_lyrics_overlay", "sc_synced_lyrics_overlay_on", Section.UX, "SoundCloud Synced Karaoke Lyrics Overlay", "Lời bài hát đồng bộ thời gian thực (Lyrics)", "Displays a draggable Liquid Glass karaoke lyrics overlay synced to playback via open LRC lookup.", "Hiển thị khung lời bài hát karaoke chạy đồng bộ theo từng giây phát nhạc.", false);
 
     public enum Section {
         SETTINGS("Core Control Hub", "Trung tâm điều khiển"),
@@ -88,6 +101,15 @@ public enum SoundCloudPatchFeature {
         this.defaultEnabled = defaultEnabled;
     }
 
-    public String title(boolean vi) { return vi ? titleVi : titleEn; }
-    public String description(boolean vi) { return vi ? descVi : descEn; }
+    public String title(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                titleEn, titleVi);
+    }
+
+    public String description(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                descEn, descVi);
+    }
 }

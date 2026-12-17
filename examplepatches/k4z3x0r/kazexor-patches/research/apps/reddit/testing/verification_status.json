@@ -1,0 +1,11 @@
+{
+  "packageName": "com.reddit.frontpage",
+  "baselineVersion": "2026.50.0",
+  "versionCode": 2650001,
+  "baseApkSha256": "862256ef1e56d1929fde38c86285f00ec9edcc256a0a76c3a936af0deca36aac",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

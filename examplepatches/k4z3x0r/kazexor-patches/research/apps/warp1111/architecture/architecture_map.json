@@ -1,0 +1,125 @@
+{
+  "slug": "warp1111",
+  "appName": "1.1.1.1 WARP",
+  "packageName": "com.cloudflare.onedotonedotonedotone",
+  "versionName": "6.38.12",
+  "versionCode": 5722,
+  "sha256": "605a432c2bfb0d351920bd007ee4d97b4f72c386ddc0a4890dc6834ab87c3f92",
+  "applicationClass": "com.cloudflare.app.App",
+  "launchableActivity": "com.cloudflare.app.presentation.main.SplashActivity",
+  "obfuscationRatio": 0.0265,
+  "topPackages": [
+    {
+      "package": "com.google.android",
+      "classCount": 3821
+    },
+    {
+      "package": "com.cloudflare.app",
+      "classCount": 2793
+    },
+    {
+      "package": "com.google.common",
+      "classCount": 1944
+    },
+    {
+      "package": "io.reactivex.internal",
+      "classCount": 1467
+    },
+    {
+      "package": "com.google.firebase",
+      "classCount": 961
+    },
+    {
+      "package": "com.android.dx",
+      "classCount": 598
+    },
+    {
+      "package": "uniffi.warp_mobile",
+      "classCount": 479
+    },
+    {
+      "package": "androidx.datastore.preferences",
+      "classCount": 393
+    },
+    {
+      "package": "kotlinx.coroutines.flow",
+      "classCount": 358
+    },
+    {
+      "package": "zendesk.classic.messaging",
+      "classCount": 321
+    },
+    {
+      "package": "zendesk.support.request",
+      "classCount": 278
+    },
+    {
+      "package": "com.android.billingclient",
+      "classCount": 273
+    },
+    {
+      "package": "androidx.core.view",
+      "classCount": 263
+    },
+    {
+      "package": "androidx.appcompat.widget",
+      "classCount": 263
+    },
+    {
+      "package": "androidx.constraintlayout.core",
+      "classCount": 247
+    },
+    {
+      "package": "org.checkerframework.checker",
+      "classCount": 231
+    },
+    {
+      "package": "zendesk.support",
+      "classCount": 228
+    },
+    {
+      "package": "androidx.core.app",
+      "classCount": 222
+    },
+    {
+      "package": "com.google.gson",
+      "classCount": 217
+    },
+    {
+      "package": "zendesk.core",
+      "classCount": 214
+    },
+    {
+      "package": "org.threeten.bp",
+      "classCount": 202
+    },
+    {
+      "package": "inet.ipaddr.format",
+      "classCount": 189
+    },
+    {
+      "package": "android.support.v4",
+      "classCount": 189
+    },
+    {
+      "package": "androidx.fragment.app",
+      "classCount": 184
+    },
+    {
+      "package": "androidx.recyclerview.widget",
+      "classCount": 175
+    }
+  ],
+  "counts": {
+    "classes": 24470,
+    "methods": 74214,
+    "fields": 51402,
+    "strings": 4320,
+    "resources": 5829,
+    "xrefs": 90,
+    "native_libs": 9,
+    "entry_points": 69,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

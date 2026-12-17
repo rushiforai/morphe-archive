@@ -117,6 +117,14 @@ The prior update preserved app data. A publisher-signed installation has a diffe
 
 Use **Profile > Settings > Patch controls** to choose each scenario before a probe. Choices save automatically. After a change that needs it, a **Restart** prompt appears at the bottom. It recreates the activity stack, not the OS process, and does not clear data or sign out. Restore the owner's choices after testing; do not change global phone settings.
 
+Device gotchas found while testing WebNovel 8.26.0:
+
+- **Wireless debugging** changes port on each pairing. Find it with `adb mdns services` and connect to the `_adb-tls-connect` entry.
+- **Patch controls** is not exported, so `am start` cannot open it. Open it through Profile > settings > Patch controls.
+- **The reader** blocks screenshots; captures of chapter pages come out black.
+- **Launcher icons:** a phone-wide icon theme (Samsung Theme Park, for example) draws over the app's own launcher icon, and `PackageManager.loadIcon` returns that themed icon. Check the enabled `app.saketh.icon.*` alias with `adb shell dumpsys package com.qidian.Int.reader | grep -A12 enabledComponents`.
+- **UI automation:** find controls by resource id or content description (`uiautomator dump`), never by fixed coordinates. Settings ends with Sign Out, so a stray tap at the bottom of a scrolled Settings page can sign the account out.
+
 ### Appearance
 
 1. Enable app and reader Material You, then run `python3 scripts/check_customization.py --scope reader --material-you on --reader-theme on`.
@@ -163,6 +171,8 @@ The Navigation card offers **Reorder tabs**, per-tab visibility and **Reset to s
 
 ## Offline regression methods
 
+Run all offline checks with `scripts/run_offline_checks.sh`. CI runs the same script, then builds the bundle, runs `:patches:checkPatchListGenerator` and fails when `patches-list.json` is stale. Enable the pre-commit hook once per checkout with `git config core.hooksPath .githooks`; it rejects whitespace errors and, through gitleaks, staged credentials. The sections below cover each check and the device-only checks.
+
 The branch checker catches malformed serialized DEX jump destinations that previously caused a reader-exit `VerifyError`. It covers reader, text, skin, native color/navigation consumers, reader-exit popup handling and the Google hub. It is not a replacement for Android's verifier or UI checks.
 
 ```sh
@@ -170,7 +180,7 @@ The branch checker catches malformed serialized DEX jump destinations that previ
   -d /tmp/webnovel-branch-check scripts/CheckPatchBranches.java
 ../tools/jdk21/bin/java -Xmx512m -XX:ActiveProcessorCount=2 \
   -cp ../tools/morphe-desktop-2.1.1-all.jar:/tmp/webnovel-branch-check \
-  CheckPatchBranches ../out/webnovel-8.24.2-controls-cleanup.apk
+  CheckPatchBranches ../out/webnovel-8.26.0-solo-test.apk
 ```
 
 The standalone navigation policy check covers all 120 tab orders, malformed saved order, hidden-tab combinations, pinned reachability and native availability:

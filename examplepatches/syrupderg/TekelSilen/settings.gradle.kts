@@ -1,20 +1,18 @@
-rootProject.name = "tekel-silen"
-
 pluginManagement {
     repositories {
+        mavenCentral()
         gradlePluginPortal()
-        google()
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials {
-                username = providers.gradleProperty("gpr.user").getOrElse(System.getenv("GITHUB_ACTOR") ?: "")
-                password = providers.gradleProperty("gpr.key").getOrElse(System.getenv("GITHUB_TOKEN") ?: "")
-            }
+        maven("https://git.reseam.app/api/packages/reseam/maven") {
+            mavenContent { includeGroupAndSubgroups("app.reseam") }
         }
     }
+    (System.getenv("RESEAM_WORKSPACE") ?: providers.gradleProperty("reseam.workspace").orNull)
+        ?.takeIf { it.isNotBlank() }
+        ?.let { includeBuild(it) }
 }
 
 plugins {
-    id("app.morphe.patches") version "1.3.4"
+    id("app.reseam.workspace") version "1.6.0"
 }
+
+rootProject.name = "tekel-silen"

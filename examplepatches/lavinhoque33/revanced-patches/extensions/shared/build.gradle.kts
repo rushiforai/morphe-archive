@@ -48,6 +48,19 @@ val offlinePlaybackAbiJar by tasks.registering(Jar::class) {
 }
 artifacts.add(offlinePlaybackAbi.name, offlinePlaybackAbiJar)
 
+// The assistant uses shared extension APIs, never the host settings classes or the shared runtime dependencies.
+val assistantAbi = configurations.create("assistantAbi") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
+val assistantAbiJar = tasks.register<Jar>("assistantAbiJar") {
+    archiveClassifier.set("assistant-abi")
+    from(tasks.named<JavaCompile>("compileReleaseJavaWithJavac").flatMap { it.destinationDirectory }) {
+        include("app/morphe/extension/shared/**/*.class")
+    }
+}
+artifacts.add(assistantAbi.name, assistantAbiJar)
+
 android {
     namespace = "app.morphe.extension"
     compileSdk = 35

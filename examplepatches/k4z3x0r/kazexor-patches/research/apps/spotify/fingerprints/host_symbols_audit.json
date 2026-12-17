@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.spotify.music",
+  "baselineVersion": "9.2.8.2987",
+  "baselineSha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+  "totalPatchFiles": 23,
+  "matchedReferencedClasses": 15,
+  "totalReferencedClasses": 15,
+  "missingUniqueClasses": []
+}

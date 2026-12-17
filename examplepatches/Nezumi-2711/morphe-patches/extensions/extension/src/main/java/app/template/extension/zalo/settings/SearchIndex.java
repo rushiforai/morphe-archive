@@ -226,6 +226,7 @@ public final class SearchIndex {
         add(76, "bug_off", "Tắt hoàn toàn log lỗi", "Turn off bug log completely", NezumiSettingsPage.FEATURE_BUG_LOG, Location.MAIN);
         add(77, "bug_export", "Xuất log", "Export log", NezumiSettingsPage.FEATURE_BUG_LOG, Location.MAIN);
         add(78, "bug_clear", "Xóa log", "Clear log", NezumiSettingsPage.FEATURE_BUG_LOG, Location.MAIN);
+        add(79, "feed_zalo_video", "Ẩn Zalo Video trong Nhật ký", "Hide Zalo Video in feed", NezumiSettingsPage.FEATURE_FEED_ZALO_VIDEO, Location.MAIN);
     }
 
     /**

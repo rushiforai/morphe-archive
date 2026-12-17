@@ -24,6 +24,8 @@ then fail (core.update_notice reaches raw.githubusercontent.com at the start).
 usage: python -I gates/offdiff.py <serial> <original.apkm|re-signed.apk> <patched.apk> <out-dir> [--runs 3] [--on KEY,...]
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import inspect
 import json
 import os
 import pathlib
@@ -44,7 +46,8 @@ ADB = str(SDK / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb"))
 AVD_HOME = pathlib.Path(os.environ.get("ANDROID_AVD_HOME", pathlib.Path.home() / ".android" / "avd"))
 PACKAGE = "tv.twitch.android.app"
 LAUNCH = f"{PACKAGE}/{PACKAGE}.core.LandingActivity"
-WAIT = 10
+WAIT = 4
+POLL = 1.5
 LIMIT = 45
 # Connections Twitch's start screen makes in every run, signed out, both apps (captures of 2026-12-01): a run without
 # them did not see the app's traffic.
@@ -78,6 +81,7 @@ def install_patched(serial, apk):
 
 def screen(serial):
     """Multiset of "class#resource-id" for every view on screen."""
+    adb(serial, "shell", "rm", "-f", "/sdcard/violatv-ui.xml")
     adb(serial, "shell", "uiautomator", "dump", "/sdcard/violatv-ui.xml")
     xml = adb(serial, "shell", "cat", "/sdcard/violatv-ui.xml")
     try:
@@ -97,7 +101,7 @@ def settled_screen(serial):
     time.sleep(WAIT)
     previous = screen(serial)
     while time.time() < deadline:
-        time.sleep(3)
+        time.sleep(POLL)
         current = screen(serial)
         if current == previous and len(current) > 10:
             return current
@@ -119,8 +123,20 @@ def exceptions(log, pid):
     return found
 
 
+def warmup_once(serial, label, prepare=None):
+    """First start after install compiles and warms one-time state without spending ~17 s on discarded pcap/UI dumps."""
+    adb(serial, "shell", "am", "force-stop", PACKAGE)
+    adb(serial, "shell", "pm", "clear", PACKAGE)
+    if prepare and not prepare():
+        sys.exit(f"could not prepare the {label} warmup")
+    adb(serial, "shell", "am", "start", "-W", "-n", LAUNCH)
+    time.sleep(3)
+    adb(serial, "shell", "am", "force-stop", PACKAGE)
+
+
 def run_once(serial, out, label, index, prepare=None):
-    capture = f"violatv-{label}-{index}.pcap"
+    safe_serial = re.sub(r"[^A-Za-z0-9_.-]", "_", serial)
+    capture = f"violatv-{safe_serial}-{label}-{index}.pcap"
     adb(serial, "shell", "am", "force-stop", PACKAGE)
     adb(serial, "shell", "pm", "clear", PACKAGE)
     if prepare and not prepare():
@@ -190,30 +206,106 @@ def compare(original_runs, patched_runs, kinds=VERDICT):
     return result
 
 
-def measure(a, out, prepares, round_label=""):
-    """Each app's runs, the two apps taking turns: the capture sees the whole device, whose own traffic changes over
-    time, so whatever the system does at a given time falls on both."""
-    adb(a.serial, "shell", "svc", "wifi", "disable")
+def _bind_prepare(prepare, serial, worker_out):
+    if prepare is None:
+        return None
     try:
-        runs = {"original": [], "patched": []}
-        if a.original.endswith(".apkm"):
-            original = lambda: install_original(a.serial, a.original, out)
-        else:
-            original = lambda: install_patched(a.serial, a.original)
-        installs = {"original": original, "patched": lambda: install_patched(a.serial, a.patched)}
-        for i in range(a.runs):
+        params = inspect.signature(prepare).parameters
+    except (TypeError, ValueError):
+        return prepare
+    return (lambda: prepare(serial, worker_out)) if len(params) >= 2 else prepare
+
+
+def _stage_installers(serial, original_path, patched_path, worker_out):
+    """Pushes original splits (or single APK) and patched APK to /data/local/tmp once per emulator so alternating
+    installs run on-device via `pm install` (~1 s) instead of re-transferring ~300 MB over ADB each round."""
+    stage = f"/data/local/tmp/violatv-offdiff-{os.getpid()}"
+    adb(serial, "shell", f"rm -rf {stage} && mkdir -p {stage}/orig")
+    orig_remotes = []
+    if str(original_path).endswith(".apkm"):
+        abi = adb(serial, "shell", "getprop", "ro.product.cpu.abi").strip().replace("-", "_")
+        with zipfile.ZipFile(original_path) as z:
+            for name in ("base.apk", f"split_config.{abi}.apk", "split_config.xxhdpi.apk"):
+                if name in z.namelist():
+                    local_part = worker_out / name
+                    local_part.write_bytes(z.read(name))
+                    remote_part = f"{stage}/orig/{name}"
+                    adb(serial, "push", local_part, remote_part)
+                    orig_remotes.append(remote_part)
+    else:
+        remote_orig = f"{stage}/orig/original.apk"
+        adb(serial, "push", original_path, remote_orig)
+        orig_remotes.append(remote_orig)
+    remote_patched = f"{stage}/patched.apk"
+    adb(serial, "push", patched_path, remote_patched)
+
+    def install_orig():
+        adb(serial, "uninstall", PACKAGE)
+        if orig_remotes and "Success" in adb(serial, "shell", "pm", "install", "-r", *orig_remotes):
+            return True
+        return install_original(serial, original_path, worker_out) if str(original_path).endswith(".apkm") else install_patched(serial, original_path)
+
+    def install_pat():
+        adb(serial, "uninstall", PACKAGE)
+        if "Success" in adb(serial, "shell", "pm", "install", "-r", remote_patched):
+            return True
+        return install_patched(serial, patched_path)
+
+    def cleanup():
+        adb(serial, "shell", "rm", "-rf", stage)
+
+    return {"original": install_orig, "patched": install_pat}, cleanup
+
+
+def _measure_on_serial(serial, indices, a, out, worker_out, prepares, round_label):
+    worker_out.mkdir(parents=True, exist_ok=True)
+    local_prepares = {label: _bind_prepare(fn, serial, worker_out) for label, fn in prepares.items()}
+    adb(serial, "shell", "svc", "wifi", "disable")
+    installs, cleanup_stage = _stage_installers(serial, a.original, a.patched, worker_out)
+    by_index = {}
+    try:
+        for i in indices:
+            pair = {}
             for label, install in installs.items():
                 if not install():
-                    sys.exit(f"could not install the {label} app")
-                run_once(a.serial, out, f"{label}{round_label}-warmup", i, prepares[label])  # the first start after install compiles and lags
-                runs[label].append(run_once(a.serial, out, label + round_label, i, prepares[label]))
-        for label, rs in runs.items():
-            print(f"{label}{round_label}: " + ", ".join(f"{len(r['screen'])} views, {len(r['dns'])} names, {len(r['tls'])} TLS hosts, "
-                                                         f"{len(r['exceptions'])} exceptions" for r in rs))
-        return runs
+                    sys.exit(f"could not install the {label} app on {serial}")
+                warmup_once(serial, f"{label}{round_label}", local_prepares[label])  # the first start after install compiles and lags
+                pair[label] = run_once(serial, out, label + round_label, i, local_prepares[label])
+            by_index[i] = pair
+        return by_index
     finally:
-        adb(a.serial, "shell", "svc", "wifi", "enable")
-        adb(a.serial, "uninstall", PACKAGE)
+        cleanup_stage()
+        adb(serial, "shell", "svc", "wifi", "enable")
+        adb(serial, "uninstall", PACKAGE)
+
+
+def measure(a, out, prepares, round_label=""):
+    """Each app's runs, the two apps taking turns on the same emulator per round: the capture sees the whole device,
+    whose own traffic changes over time, so whatever the system does at a given time falls on both. Multiple rounds
+    shard across comma-separated serials when more than one emulator is given."""
+    serials = [s.strip() for s in a.serial.split(",") if s.strip()]
+    buckets = [[] for _ in serials]
+    for i in range(a.runs):
+        buckets[i % len(serials)].append(i)
+    active = [(idx, s, b) for idx, (s, b) in enumerate(zip(serials, buckets)) if b]
+    by_index = {}
+    if len(active) <= 1:
+        for idx, s, b in active:
+            by_index.update(_measure_on_serial(s, b, a, out, out, prepares, round_label))
+    else:
+        with ThreadPoolExecutor(max_workers=len(active)) as pool:
+            futs = [pool.submit(_measure_on_serial, s, b, a, out, out / f"worker-{idx}", prepares, round_label)
+                    for idx, s, b in active]
+            for fut in futs:
+                by_index.update(fut.result())
+    runs = {
+        "original": [by_index[i]["original"] for i in range(a.runs)],
+        "patched": [by_index[i]["patched"] for i in range(a.runs)],
+    }
+    for label, rs in runs.items():
+        print(f"{label}{round_label}: " + ", ".join(f"{len(r['screen'])} views, {len(r['dns'])} names, {len(r['tls'])} TLS hosts, "
+                                                     f"{len(r['exceptions'])} exceptions" for r in rs))
+    return runs
 
 
 def agreed(first, second):
@@ -236,14 +328,17 @@ def main(argv):
     out.mkdir(parents=True, exist_ok=True)
     # Every switch off: written into ViolaTV's settings file after each clear of the app's data, which
     # is private (the gates' emulator runs adb as root). Without it the app would run its defaults.
-    adb(a.serial, "root")
-    adb(a.serial, "wait-for-device")
+    serials = [s.strip() for s in a.serial.split(",") if s.strip()]
+    for s in serials:
+        adb(s, "root")
+        adb(s, "wait-for-device")
     keys = pairwise.switches()
     on = [key for key in a.on.split(",") if key]
     unknown = [key for key in on if key not in keys]
     if unknown:
         sys.exit(f"not a switch: {', '.join(unknown)}")
-    all_off = lambda: pairwise.write_settings(a.serial, keys, [key in on for key in keys], out)
+    first_serial = serials[0]
+    all_off = lambda serial=first_serial, target_out=out: pairwise.write_settings(serial, keys, [key in on for key in keys], target_out)
     prepares = {"original": None, "patched": all_off}
     runs = measure(a, out, prepares)
     unseen = blind(runs)

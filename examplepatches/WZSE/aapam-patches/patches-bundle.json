@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T14:58:08",
-  "description": "## [1.10.0](https://github.com/WZSE/aapam-patches/compare/v1.9.1...v1.10.0) (2026-12-14)\n\n### 🐛 Bug Fixes\n\n* **jiohotstartv:** improve mobile spoof playback, player menu, and CTA handling ([2ea6589](https://github.com/WZSE/aapam-patches/commit/2ea658992dbb51f861fe6c71b5998e9e0d6a6aa0))\n\n### ✨ New Features\n\n* **jiohotstartv:** add Aapam Extended Settings, multi-account switcher, and fast splash ([1721b40](https://github.com/WZSE/aapam-patches/commit/1721b40ed676383b9551e2723755d346bbcefd28))\n* **jiohotstartv:** add disable launch sound patch ([4d6655c](https://github.com/WZSE/aapam-patches/commit/4d6655c13e75dbe76acdfbe7af92108ea94bb8a2))\n* **jiohotstartv:** add opt-in debug logs patch ([f1822dc](https://github.com/WZSE/aapam-patches/commit/f1822dc11114fe3c3a9b2b371cd3f49e105c1ee2))\n* **jiohotstartv:** add remove ads patch ([63a7c53](https://github.com/WZSE/aapam-patches/commit/63a7c53d2ee79e453073d2342163256626b71798))\n* **jiohotstartv:** add spoof mobile client headers patch ([1eec844](https://github.com/WZSE/aapam-patches/commit/1eec8440f4e5fa6eb3317ec37fcce05c0c3df52f))\n* **jiohotstartv:** add spoof mobile client headers patch ([c4d1def](https://github.com/WZSE/aapam-patches/commit/c4d1def07a82bf8cee6cf51e8d5b138f746755d8))",
-  "download_url": "https://github.com/WZSE/aapam-patches/releases/download/v1.10.0/patches-1.10.0.mpp",
+  "created_at": "2026-12-17T05:17:42",
+  "description": "## [1.11.0](https://github.com/WZSE/aapam-patches/compare/v1.10.0...v1.11.0) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **zee5:** support 5.92.4 with R8-resilient fingerprints and merge analytics patches ([f5e50f3](https://github.com/WZSE/aapam-patches/commit/f5e50f3915333133fa33cfb6d38c6551c40f5ee9))\n\n### ✨ New Features\n\n* **zee5:** add Fix Next Episode timing patch for 5.9x ([47d7373](https://github.com/WZSE/aapam-patches/commit/47d73734ff71366ef48af64a6da39df304ee2d78))",
+  "download_url": "https://github.com/WZSE/aapam-patches/releases/download/v1.11.0/patches-1.11.0.mpp",
   "signature_download_url": "",
-  "version": "1.10.0"
+  "version": "1.11.0"
 }

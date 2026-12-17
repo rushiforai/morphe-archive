@@ -228,11 +228,11 @@ public final class InstagramFeedAndUiApexEngine {
     private static void applyLiveGlassAndM3Pass(Activity activity, View root, int accent, boolean oledBlack) {
         if (root == null) return;
         float density = activity.getResources().getDisplayMetrics().density;
-        styleChromeTree(root, accent, oledBlack, density, 0);
+        styleChromeTree(root, accent, oledBlack, density, 0, false);
     }
 
-    private static void styleChromeTree(View node, int accent, boolean oledBlack, float density, int depth) {
-        if (node == null || depth > 14 || node.getVisibility() != View.VISIBLE) return;
+    private static void styleChromeTree(View node, int accent, boolean oledBlack, float density, int depth, boolean inTabBar) {
+        if (node == null || depth > 18 || node.getVisibility() != View.VISIBLE) return;
         String resName = "";
         int id = node.getId();
         if (id != View.NO_ID && id > 0) {
@@ -241,29 +241,38 @@ public final class InstagramFeedAndUiApexEngine {
             } catch (Throwable ignored) {}
         }
         String low = resName != null ? resName.toLowerCase(Locale.ROOT) : "";
-        boolean isTabBar = low.equals("tab_bar") || low.contains("navigation_tab_bar") || low.equals("bottom_navigation_bar");
-        boolean isActionBar = low.equals("action_bar_container") || low.equals("action_bar");
-        boolean isComposer = low.contains("row_thread_composer") || low.contains("composer_container");
+        boolean isTabBar = low.equals("tab_bar")
+                || low.equals("tab_bar_container")
+                || low.contains("navigation_tab_bar")
+                || low.equals("bottom_navigation_bar")
+                || low.equals("main_tab_bar");
+        boolean isActionBar = low.equals("action_bar_container")
+                || low.equals("action_bar")
+                || low.equals("action_bar_wrapper");
+        boolean isComposer = low.contains("row_thread_composer")
+                || low.contains("composer_container")
+                || low.contains("direct_composer");
 
         if (isTabBar || isActionBar || isComposer) {
             GradientDrawable glass = new GradientDrawable();
             int baseBg = oledBlack ? 0xCC0D1018 : 0xD4181D29;
-            int blended = blendArgb(baseBg, accent, 0.14f);
+            int blended = blendArgb(baseBg, accent, 0.16f);
             glass.setColor(blended);
             glass.setCornerRadius((isComposer ? 24f : (isTabBar ? 22f : 14f)) * density);
-            glass.setStroke(Math.max(1, Math.round(density)), (accent & 0x00FFFFFF) | 0x55000000);
+            glass.setStroke(Math.max(1, Math.round(density)), (accent & 0x00FFFFFF) | 0x66000000);
             node.setBackground(glass);
             node.setElevation(6f * density);
-        } else if (node instanceof ImageView && node.isSelected() && low.contains("tab")) {
+        } else if (node instanceof ImageView && node.isSelected() && (inTabBar || low.contains("tab"))) {
             ((ImageView) node).setImageTintList(ColorStateList.valueOf(accent));
-        } else if (node instanceof TextView && node.isSelected() && low.contains("tab")) {
+        } else if (node instanceof TextView && node.isSelected() && (inTabBar || low.contains("tab"))) {
             ((TextView) node).setTextColor(accent);
         }
 
         if (node instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) node;
+            boolean nextInTabBar = inTabBar || isTabBar;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                styleChromeTree(vg.getChildAt(i), accent, oledBlack, density, depth + 1);
+                styleChromeTree(vg.getChildAt(i), accent, oledBlack, density, depth + 1, nextInTabBar);
             }
         }
     }

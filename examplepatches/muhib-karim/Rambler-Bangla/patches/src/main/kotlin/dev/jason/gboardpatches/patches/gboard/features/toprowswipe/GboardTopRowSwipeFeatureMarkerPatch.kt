@@ -9,6 +9,8 @@ internal val gboardTopRowSwipeFeatureMarkerPatch = resourcePatch(
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
+    dependsOn(gboardTopRowSwipeQuickJsAssetsPatch)
+
     finalize {
         applyFeatureMarker(TOP_ROW_SWIPE_FEATURE_MARKER_NAME)
     }

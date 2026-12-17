@@ -1,0 +1,11 @@
+{
+  "packageName": "com.waze",
+  "baselineVersion": "5.30.0.0",
+  "versionCode": 1030761,
+  "baseApkSha256": "3036155ecbab6c8c2aac938ad1ca50b6328b08a1f729f999c049fc822b7bca44",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

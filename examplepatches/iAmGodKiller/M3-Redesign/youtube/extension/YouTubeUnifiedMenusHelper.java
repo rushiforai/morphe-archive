@@ -266,10 +266,6 @@ public final class YouTubeUnifiedMenusHelper {
             return;
         }
         try {
-            if (YouTubeSleepTimerHelper.isAutomationActive()) {
-                return;
-            }
-
             // If we are running a single-item cold trigger (only after the user tapped a cold row),
             // track & cloak this temporary dialog and poll its rows so both Elements and native
             // RecyclerView/ListView menus (Gear -> More -> target) work reliably.
@@ -343,9 +339,6 @@ public final class YouTubeUnifiedMenusHelper {
             return;
         }
         try {
-            if (YouTubeSleepTimerHelper.isAutomationActive()) {
-                return;
-            }
             if (pendingColdAction != null) {
                 coldTempPopupRef = new WeakReference<>(popupWindow);
                 return;
@@ -405,9 +398,6 @@ public final class YouTubeUnifiedMenusHelper {
      */
     public static void onElementsTapHandlerCreated(@Nullable Object tapHandler) {
         if (!isActive() || tapHandler == null) {
-            return;
-        }
-        if (YouTubeSleepTimerHelper.isAutomationActive()) {
             return;
         }
         try {
@@ -1041,8 +1031,7 @@ public final class YouTubeUnifiedMenusHelper {
                     metrics,
                     resolveDrawable(context,
                             "yt_outline_experimental_sleep_timer_vd_theme_24",
-                            "yt_outline_moon_z_black_24",
-                            "morphe_yt_sleep_timer_button"),
+                            "yt_outline_moon_z_black_24"),
                     resolveString(context, "sleep_timer_content_title", "sleep_timer", "Sleep timer"),
                     sleepLabel,
                     true,

@@ -211,18 +211,23 @@ internal fun BytecodePatchContext.configSymbols(): ConfigSymbols {
  * The instance is checked first: on 5.28 the sync callbacks also fire before the singleton exists,
  * and the setter throws there. Each key is null-checked before use (a missing key ends the block);
  * that check was inverted until now (`if-nez`), so every helper returned before its first write.
+ *
+ * The value written is the one the runtime gate answers, not the one baked at patch time: the
+ * patch's value, or the choice made since in the panel or in Waze's own settings row. Writing the
+ * baked value put "Zoom automatique" back on at every sync after the user had turned it off.
  */
 internal fun nativeSyncBlock(entries: Map<String, Boolean>, symbols: ConfigSymbols): String = buildString {
     appendLine(symbols.loadInstance("v0"))
     appendLine("if-eqz v0, :native_done")
-    entries.forEach { (key, value) ->
+    entries.keys.forEach { key ->
         appendLine("sget-object v1, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/b;")
         appendLine("if-eqz v1, :native_done")
         appendLine("const-string v3, \"$key\"")
-        appendLine("invoke-static {v3}, $GATE->isOn(Ljava/lang/String;)Z")
-        appendLine("move-result v3")
+        appendLine("invoke-static {v3}, $GATE->nativeBool(Ljava/lang/String;)Ljava/lang/Boolean;")
+        appendLine("move-result-object v3")
         appendLine("if-eqz v3, :native_skip_$key")
-        appendLine("const/4 v2, ${if (value) 1 else 0}")
+        appendLine("invoke-virtual {v3}, Ljava/lang/Boolean;->booleanValue()Z")
+        appendLine("move-result v2")
         appendLine("invoke-virtual {v0, v1, v2}, Lcom/waze/ConfigManager;->${symbols.boolSetter}(Lcom/waze/config/b;Z)V")
         appendLine(":native_skip_$key")
     }
@@ -369,16 +374,15 @@ internal fun recordNativeBoolean(prefix: String, value: Boolean, vararg keys: St
 internal fun nativeLongSyncBlock(entries: Map<String, Long>, symbols: ConfigSymbols): String = buildString {
     appendLine(symbols.loadInstance("v0"))
     appendLine("if-eqz v0, :nlong_done")
-    entries.forEach { (key, value) ->
+    entries.keys.forEach { key ->
         appendLine("sget-object v1, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/c;")
         appendLine("if-eqz v1, :nlong_done")
         appendLine("const-string v4, \"$key\"")
-        appendLine("invoke-static {v4}, $GATE->isOn(Ljava/lang/String;)Z")
-        appendLine("move-result v4")
+        appendLine("invoke-static {v4}, $GATE->nativeLong(Ljava/lang/String;)Ljava/lang/Long;")
+        appendLine("move-result-object v4")
         appendLine("if-eqz v4, :nlong_skip_$key")
-        val load = if (value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) "const-wide/32 v2, $value"
-                   else "const-wide v2, ${value}L"
-        appendLine(load)
+        appendLine("invoke-virtual {v4}, Ljava/lang/Long;->longValue()J")
+        appendLine("move-result-wide v2")
         appendLine("invoke-virtual {v0, v1, v2, v3}, Lcom/waze/ConfigManager;->${symbols.longSetter}(Lcom/waze/config/c;J)V")
         appendLine(":nlong_skip_$key")
     }
@@ -399,17 +403,37 @@ internal fun recordNativeLong(prefix: String, vararg entries: Pair<String, Long>
 internal fun nativeStringSyncBlock(entries: Map<String, String>, symbols: ConfigSymbols): String = buildString {
     appendLine(symbols.loadInstance("v0"))
     appendLine("if-eqz v0, :nstr_done")
-    entries.forEach { (key, value) ->
+    entries.keys.forEach { key ->
         appendLine("sget-object v1, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/d;")
         appendLine("if-eqz v1, :nstr_done")
         appendLine("const-string v3, \"$key\"")
-        appendLine("invoke-static {v3}, $GATE->isOn(Ljava/lang/String;)Z")
-        appendLine("move-result v3")
-        appendLine("if-eqz v3, :nstr_skip_$key")
-        appendLine("const-string v2, \"${value.replace("\"", "\\\"")}\"")
+        appendLine("invoke-static {v3}, $GATE->nativeString(Ljava/lang/String;)Ljava/lang/String;")
+        appendLine("move-result-object v2")
+        appendLine("if-eqz v2, :nstr_skip_$key")
         appendLine("invoke-virtual {v0, v1, v2}, Lcom/waze/ConfigManager;->${symbols.stringSetter}(Lcom/waze/config/d;Ljava/lang/String;)V")
         appendLine(":nstr_skip_$key")
     }
     appendLine(":nstr_done")
     appendLine("return-void")
+}
+
+/**
+ * Block prepended to one of ConfigManager's setters: when the key written is one the build forces,
+ * the write is reported to the gate so the user's choice in Waze's own settings is kept instead of
+ * being overwritten by the forced value. [type] is "Bool", "Long" or "String"; [keys] are the forced
+ * keys of that setter's type. Only v0 is used, free at method entry. Short forward branches only.
+ */
+internal fun userWriteBlock(prefix: String, type: String, keys: Collection<String>): String = buildString {
+    val (field, args, sig) = when (type) {
+        "Bool" -> Triple("b", "{v0, p2}", "Z")
+        "Long" -> Triple("c", "{v0, p2, p3}", "J")
+        else -> Triple("d", "{v0, p2}", "Ljava/lang/String;")
+    }
+    keys.forEachIndexed { i, key ->
+        appendLine("sget-object v0, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/$field;")
+        appendLine("if-ne p1, v0, :${prefix}_w$i")
+        appendLine("const-string v0, \"$key\"")
+        appendLine("invoke-static $args, $GATE->userSet$type(Ljava/lang/String;$sig)V")
+        appendLine(":${prefix}_w$i")
+    }
 }

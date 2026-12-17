@@ -27,8 +27,8 @@ import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
 @Suppress("unused")
 val instagramFollowingFirstStartupTabPatch = bytecodePatch(
     name = "Instagram Following-First & Custom Startup Tab",
-    description = "Launches Instagram directly into the chronological Following feed or Direct Messages inbox instead of the algorithmic Home feed. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -57,8 +57,8 @@ val instagramKeywordBotCommentFilterPatch = bytecodePatch(
 @Suppress("unused")
 val instagramExactTimestampsHiddenLikesPatch = bytecodePatch(
     name = "Instagram Exact Timestamps & Hidden Likes Revealer",
-    description = "Formats exact post, Reel, and Story publication timestamps and surfaces hidden like counts cleanly on media cards. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -72,8 +72,8 @@ val instagramExactTimestampsHiddenLikesPatch = bytecodePatch(
 @Suppress("unused")
 val instagramPassiveFriendshipSnapshotPatch = bytecodePatch(
     name = "Instagram Passive Friendship & Unfollower Snapshot",
-    description = "Displays mutual-follow indicators and records passive on-device follower diffs with zero API scraping or checkpoint risk. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -147,8 +147,8 @@ val instagramLiquidGlassM3ThemePatch = bytecodePatch(
 @Suppress("unused")
 val instagramCloseFriendsGuardQuietAlertsPatch = bytecodePatch(
     name = "Instagram Close-Friends Post Guard & Smart Quiet Alerts",
-    description = "Confirms before publishing public Stories, masks sensitive notification text, enforces notification grouping, and schedules local DM reminders. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_SECURITY)

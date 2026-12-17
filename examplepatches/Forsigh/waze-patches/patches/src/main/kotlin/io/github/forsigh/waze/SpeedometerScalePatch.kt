@@ -100,7 +100,7 @@ private fun scaleBlock(dial: Float, sign: Float, cls: String) = buildString {
 @Suppress("unused")
 val speedometerScalePatch = bytecodePatch(
     name = "Speedometer & limit sign",
-    description = "Size of the speedometer and limit sign, and keeps them on screen.",
+    description = "Changes the size of the speedometer and limit sign, and keeps them visible.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)

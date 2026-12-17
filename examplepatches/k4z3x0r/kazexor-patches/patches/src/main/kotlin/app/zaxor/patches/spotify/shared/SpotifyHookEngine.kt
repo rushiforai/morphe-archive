@@ -445,6 +445,9 @@ private fun injectProtobufSectionFilter(
             add-int/lit8 v2, v2, -0x1
             goto :zx_loop
             :zx_ret_copy
+            invoke-interface {v1}, Ljava/util/List;->size()I
+            move-result v0
+            if-lez v0, :zx_ret_orig
             :zx_try_end
             .catchall {:zx_try_start .. :zx_try_end} :zx_ret_orig
             return-object v1

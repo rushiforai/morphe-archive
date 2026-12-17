@@ -573,12 +573,23 @@ final class RamblerAiBrandWaveformRenderer {
         private final RamblerWaveformPrimitives.BrandLinearCache linearCache = new RamblerWaveformPrimitives.BrandLinearCache();
         private final RamblerWaveformPrimitives.BeamLinearCache beamCache = new RamblerWaveformPrimitives.BeamLinearCache(0x55, 0xE8);
         private final RamblerWaveformPrimitives.VertLinearCache markGradCache = new RamblerWaveformPrimitives.VertLinearCache(2);
+        private RamblerFullAreaWaveformRenderer fullAreaRenderer;
 
         private float time, phase, envelope = 0.16f, slowEnvelope = 0.16f;
+
+        private RamblerFullAreaWaveformRenderer ensureFullArea() {
+            if (fullAreaRenderer == null) {
+                fullAreaRenderer = new RamblerFullAreaWaveformRenderer();
+            }
+            return fullAreaRenderer;
+        }
 
         void reset() {
             time = phase = 0.0f;
             envelope = slowEnvelope = 0.16f;
+            if (fullAreaRenderer != null) {
+                fullAreaRenderer.reset();
+            }
         }
 
         static int resolveIdleBrandAccentArgb(RamblerWaveformSettings.SettingsSnapshot snap, boolean isDark) {
@@ -644,6 +655,10 @@ final class RamblerAiBrandWaveformRenderer {
             String style = isProcessing ? snap.getProcessingStyle() : snap.getListeningStyle();
             if (!isProcessing && RamblerWaveformSettings.LISTENING_STOCK.equals(style)) {
                 return false;
+            }
+            if (RamblerWaveformSettings.isFullAreaStyle(style)) {
+                return ensureFullArea().drawToolbarSurface(canvas, pillContour, cornerRadiusPx, density,
+                        isDark, themeAccent, snap, voiceStage, dtSeconds, level01, reduceMotion);
             }
             resolvePaletteAndAdvance(snap, isDark, themeAccent, isProcessing, dtSeconds, level01, reduceMotion);
             int baseColor = HexDotScopeRenderer.packRgb(baseRgb[0], baseRgb[1], baseRgb[2]);
@@ -801,6 +816,10 @@ final class RamblerAiBrandWaveformRenderer {
                 return false;
             }
             String style = isProcessing ? snap.getProcessingStyle() : snap.getListeningStyle();
+            if (RamblerWaveformSettings.isFullAreaStyle(style)) {
+                return ensureFullArea().drawOrbCenterpiece(canvas, orbContour, density, isDark, themeAccent,
+                        snap, voiceStage, dtSeconds, level01, reduceMotion);
+            }
             if (!RamblerWaveformSettings.isBrandStyle(style)) {
                 return false;
             }

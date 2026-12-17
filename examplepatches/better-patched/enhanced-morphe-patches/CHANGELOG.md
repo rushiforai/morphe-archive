@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/better-patched/enhanced-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-17)
+
+### New Features
+
+* add Aurora Store 4.8.6 support, MicroG-RE picker, and Custom accent color patch ([de70cc1](https://github.com/better-patched/enhanced-morphe-patches/commit/de70cc12b2781cbb89d0659e2c241d33aa0bbd0a))
+
 ## [1.2.0](https://github.com/better-patched/enhanced-morphe-patches/compare/v1.1.1...v1.2.0) (2026-12-14)
 
 ### New Features

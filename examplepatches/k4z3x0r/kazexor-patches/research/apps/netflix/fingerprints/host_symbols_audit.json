@@ -1,0 +1,15 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.netflix.mediaclient",
+  "baselineVersion": "9.95.0 build 3 74836",
+  "baselineSha256": "d81a052df2e7451a1fb7d6bc59aa491cc4da72d48c4e43260bb522216ebbdcd2",
+  "totalPatchFiles": 66,
+  "matchedReferencedClasses": 10,
+  "totalReferencedClasses": 16,
+  "missingUniqueClasses": [
+    "com.netflix.cl.Logger",
+    "o.lfH",
+    "o.ovI",
+    "org.json.JSONObject"
+  ]
+}

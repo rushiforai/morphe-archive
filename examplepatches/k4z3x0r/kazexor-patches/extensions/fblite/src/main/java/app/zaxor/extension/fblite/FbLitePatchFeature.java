@@ -480,6 +480,12 @@ public enum FbLitePatchFeature {
             this.titleEn = titleEn;
             this.titleVi = titleVi;
         }
+
+        public String title(boolean vi) {
+            return app.zaxor.aurora.AuroraI18n.localize(
+                    vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                    titleEn, titleVi);
+        }
     }
 
     public final String id;
@@ -506,6 +512,18 @@ public enum FbLitePatchFeature {
         this.descEn = descEn;
         this.descVi = descVi;
         this.defaultEnabled = defaultEnabled;
+    }
+
+    public String title(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                titleEn, titleVi);
+    }
+
+    public String description(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                descEn, descVi);
     }
 
     public static FbLitePatchFeature fromId(String id) {

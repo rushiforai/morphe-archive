@@ -92,13 +92,25 @@ class HideAdsFixtureTest {
             }
             assertEquals("$where: Media's own methods that ask the injected check", 1, askers.size)
 
-            val insertClasses = insertClasses(build)
-            assertEquals("$where: subclasses of For You's data source with an insert at a position: ${insertClasses.map { it.type }}",
-                1, insertClasses.size)
-            val insertClass = insertClasses.single()
-            val insert = insertClass.methods.single { it.isInsertAt() }
+            // Since 459 the insert of one item at a position lives in the feed cache: no subclass of
+            // For You's data source adds at a position itself, and the handler's override of the
+            // insert hands the item and position on to the cache's one insert.
+            val ownInserts = FixtureDex.classesWhere(build, { true }) { it.isInsertAt() }.filter { it.superclass == FOR_YOU_LOCAL_SOURCE }
+            assertEquals("$where: subclasses of For You's data source with an insert at a position", emptyList<String>(), ownInserts.map { it.type })
+            val atPosition = cache.methods.filter { it.isInsertAt() }
+            assertEquals("$where: the feed cache's inserts at a position: ${atPosition.map { it.name }}", 1, atPosition.size)
+            val insert = atPosition.single()
+            val inserts = insertClasses(build)
+            val handler = inserts.single { it.type == FEED_CACHE_HANDLER }
+            val forwards = handler.methods.filter { override ->
+                override.returnType == insert.returnType &&
+                    override.parameterTypes.map { it.toString() } == insert.parameterTypes.map { it.toString() } &&
+                    override.instructions().count { it.calls(FEED_CACHE, insert.name) } == 1 &&
+                    override.instructions().none { it.addsAtPosition() }
+            }
+            assertEquals("$where: the handler's override that hands on to ${insert.name}", 1, forwards.size)
 
-            val context = PatchContexts.of(ExtensionDex.classes() + classes.values + insertClass + localSource(build) + item + enumsOf(build, item) + doneHolders(build, classes))
+            val context = PatchContexts.of(ExtensionDex.classes() + classes.values + inserts + localSource(build) + item + enumsOf(build, item) + doneHolders(build, classes))
             applyAds(context)
 
             val patched = context.mutableClassDefBy(FEED_CACHE).methods.single { it.sameSignatureAs(merge) }
@@ -125,7 +137,7 @@ class HideAdsFixtureTest {
             assertEquals("$where: the insert takes the feed item first", getter.definingClass, insert.parameterTypes[0].toString())
             // `this` and one register per parameter, none of them wide; the item is p1.
             val held = insert.implementation!!.registerCount - insert.parameterTypes.size
-            val asked = context.mutableClassDefBy(insertClass.type).methods.single { it.sameSignatureAs(insert) }.instructions()
+            val asked = context.mutableClassDefBy(FEED_CACHE).methods.single { it.sameSignatureAs(insert) }.instructions()
             val asks = asked.indices.filter { asked[it].calls(feedAds, "insertedAd") }
             assertEquals("$where: the insert asks once", 1, asks.size)
             val at = asks.single()
@@ -422,9 +434,13 @@ class HideAdsFixtureTest {
     private fun Instruction.addsAtPosition(): Boolean = ((this as? ReferenceInstruction)?.reference as? MethodReference)
         ?.let { it.name == "add" && it.parameterTypes.map { type -> type.toString() } == listOf("I", "Ljava/lang/Object;") } == true
 
-    /** The subclasses of For You's local data source with an insert at a position, read from the build. */
-    private fun insertClasses(build: File): List<ClassDef> = FixtureDex.classesWhere(build, { true }) { it.isInsertAt() }
-        .filter { it.superclass == FOR_YOU_LOCAL_SOURCE }
+    /**
+     * For You's handler over the feed cache and the interfaces For You's local data source implements,
+     * read from the build: since 459 one of those interfaces declares the insert, and the handler's
+     * override hands on to the feed cache's own.
+     */
+    private fun insertClasses(build: File): List<ClassDef> =
+        FixtureDex.classes(build, localSource(build).interfaces.toSet() + FEED_CACHE_HANDLER).values.toList()
 
     /** For You's local data source, which declares the insert. */
     private fun localSource(build: File): ClassDef =

@@ -415,6 +415,14 @@ public final class LocketFriendMuteStore {
         return feedMutedStartupJsonSnapshot;
     }
 
+    /** Single-local-register overload for Native 2.5.0 {@code WidgetPushService.onMessageReceived}. */
+    public static boolean shouldSuppressRemoteMessage(
+            Context context,
+            Map<String, String> data
+    ) {
+        return shouldSuppressRemoteMessage(context, data, null);
+    }
+
     /**
      * Hooked at index 0 of {@code NotificationHandler.onMessageReceived(RemoteMessage)} to drop
      * incoming FCM notifications sent by notification-muted friends while honoring

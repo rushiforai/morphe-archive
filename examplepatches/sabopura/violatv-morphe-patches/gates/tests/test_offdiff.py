@@ -150,5 +150,43 @@ class CaptureFolder(unittest.TestCase):
             self.assertEqual(offdiff.AVD_HOME / "TwitchLab37.avd" / "console_out", offdiff.capture_folder("emulator-5578"))
 
 
+class ShardedMeasure(unittest.TestCase):
+    def test_rounds_shard_across_serials_while_alternating_on_each_emulator_and_preserving_order(self):
+        import argparse
+        events = []
+
+        def fake_stage(serial, orig, pat, worker_out):
+            return ({"original": lambda: True, "patched": lambda: True}, lambda: None)
+
+        def fake_warmup(serial, label, prepare=None):
+            events.append(("warmup", serial, label, prepare() if prepare else None))
+
+        def fake_run_once(serial, out, label, index, prepare=None):
+            events.append(("run", serial, label, index, prepare() if prepare else None))
+            return alive(tls={f"r{index}-{label}.example"})
+
+        args = argparse.Namespace(serial="emulator-5578,emulator-5580", original="o.apk", patched="p.apk", runs=3)
+        prepares = {"original": None, "patched": lambda serial="emulator-5578", target_out=None: f"prep-{serial}"}
+        with tempfile.TemporaryDirectory() as out, \
+                mock.patch.object(offdiff, "adb", return_value=""), \
+                mock.patch.object(offdiff, "_stage_installers", side_effect=fake_stage), \
+                mock.patch.object(offdiff, "warmup_once", side_effect=fake_warmup), \
+                mock.patch.object(offdiff, "run_once", side_effect=fake_run_once):
+            runs = offdiff.measure(args, pathlib.Path(out), prepares)
+        self.assertEqual([{"r0-original.example"} | START, {"r1-original.example"} | START, {"r2-original.example"} | START],
+                         [r["tls"] for r in runs["original"]])
+        self.assertEqual([{"r0-patched.example"} | START, {"r1-patched.example"} | START, {"r2-patched.example"} | START],
+                         [r["tls"] for r in runs["patched"]])
+        # Every round i must run original and patched on the SAME emulator, with that emulator's bound prepare().
+        by_round = {i: [] for i in range(3)}
+        for ev in events:
+            if ev[0] == "run":
+                _, serial, label, index, prep = ev
+                by_round[index].append((serial, label, prep))
+        self.assertEqual([("emulator-5578", "original", None), ("emulator-5578", "patched", "prep-emulator-5578")], by_round[0])
+        self.assertEqual([("emulator-5580", "original", None), ("emulator-5580", "patched", "prep-emulator-5580")], by_round[1])
+        self.assertEqual([("emulator-5578", "original", None), ("emulator-5578", "patched", "prep-emulator-5578")], by_round[2])
+
+
 if __name__ == "__main__":
     unittest.main()

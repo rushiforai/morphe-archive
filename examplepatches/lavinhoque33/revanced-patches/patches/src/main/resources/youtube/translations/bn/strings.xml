@@ -1335,11 +1335,6 @@ OpenRouter.ai ওপেন করতে এখানে ট্যাপ কর�
     <string name="revanced_settings_search_recent_searches">সাম্প্রতিক অনুসন্ধানগুলি</string>
     <string name="revanced_settings_search_remove">অনুসন্ধান ইতিহাস থেকে সরাবেন</string>
     <string name="revanced_settings_search_remove_message">অনুসন্ধান ইতিহাস থেকে সরাবেন?</string>
-    <string name="revanced_settings_search_tips_summary">"• এটিতে নেভিগেট করতে একটি পাথে ট্যাপ করুন
-• এটিতে নেভিগেট করতে একটি সেটিং-এ লং-প্রেস করুন
-• অনুসন্ধানের প্রশ্ন ইতিহাসে সংরক্ষণ করতে এন্টার চাপুন
-• অনুসন্ধান কেসিং এবং বিরামচিহ্ন উপেক্ষা করে
-• অক্ষম শিশু সেটিংসের উপরে মূল সেটিংস দেখা যায়"</string>
     <string name="revanced_settings_search_tips_title">অনুসন্ধানের টিপস</string>
     <string name="revanced_share_copy_url_success">ক্লিপবোর্ডে URL অনুলিপি করা হয়েছে</string>
     <string name="revanced_share_copy_url_timestamp_success">টাইমস্ট্যাম্প সহ URL অনুলিপি করা হয়েছে</string>

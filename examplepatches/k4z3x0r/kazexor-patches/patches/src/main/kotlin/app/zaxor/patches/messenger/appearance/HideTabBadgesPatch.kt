@@ -44,7 +44,7 @@ private const val FB_BTN_CLASS =
 @Suppress("unused")
 val hideTabBadgesPatch = bytecodePatch(
     name = "Clear unread tab badge counters",
-    description = "Hides red unread dots and badge counters on bottom navigation tabs and the top Facebook button. [Toggle in Settings: Restart]",
+    description = "Hides badges on tabs, the Facebook button and the Vivo launcher icon. Keeps message notifications. [Toggle in Settings: Restart]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MESSENGER)
@@ -58,17 +58,29 @@ val hideTabBadgesPatch = bytecodePatch(
 
         // 1) TabContentInterfaceSpec.getBadgeController dispatcher
         var badgeTarget: Pair<String, String>? = null
+        val vivoTargets = mutableListOf<Pair<String, String>>()
         classDefForEach { cls ->
-            if (badgeTarget != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
             for (m in cls.methods) {
                 if (AccessFlags.STATIC.isSet(m.accessFlags) || m.implementation == null) continue
-                if (m.parameterTypes.map { it.toString() } != listOf("Ljava/lang/String;")) continue
+                if (m.parameterTypes.size == 2 && m.parameterTypes[0].toString() == FB_USER_SESSION &&
+                    m.parameterTypes[1].toString() == "I" && m.returnType == "Lcom/facebook/common/util/TriState;"
+                ) {
+                    val keys = m.stringConstants()
+                    if ("vivo_badging" in keys && "notificationNum" in keys &&
+                        "packageName" in keys && "className" in keys
+                    ) {
+                        vivoTargets.add(cls.type to m.hookId())
+                    }
+                }
+                if (badgeTarget != null || m.parameterTypes.size != 1 ||
+                    m.parameterTypes[0].toString() != "Ljava/lang/String;"
+                ) continue
                 val strs = m.stringConstants()
                 if ("messaging.navigation.home.tabs.tabcontent.TabContentInterfaceSpec" in strs &&
                     "getBadgeController" in strs
                 ) {
                     badgeTarget = cls.type to m.hookId()
-                    break
                 }
             }
         }
@@ -127,6 +139,21 @@ val hideTabBadgesPatch = bytecodePatch(
                     )
                     hooked++
                 }
+            }
+        }
+
+        // #246: Only filter the final Vivo broadcast. Never cancel notifications or rewrite inbox totals.
+        vivoTargets.singleOrNull()?.let { (clsType, methodId) ->
+            val m = mutableClassDefBy(clsType).methods.first { it.hookId() == methodId }
+            val count = m.parameterRegister(2)
+            if (count in 0..255) {
+                m.addInstructions(
+                    0,
+                    """
+                        invoke-static/range {v$count .. v$count}, $APPEARANCE_NAV_CLASS->filterVivoLauncherBadge(I)I
+                        move-result v$count
+                    """.trimIndent(),
+                )
             }
         }
 

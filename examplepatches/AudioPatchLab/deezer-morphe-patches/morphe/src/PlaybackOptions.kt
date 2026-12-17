@@ -14,8 +14,8 @@ internal val preRollAdsPatch = patch {
 
     execute {
         // The player passes the same continuation to both the ad callback and its no-ad path.
-        mutableClassDefBy("LIllllIllIIIIlll;").methods.single {
-            it.name == "llIIIIIIlIllI" && it.parameterTypes == listOf("Ljava/lang/Runnable;", "Z", "Z")
+        mutableClassDefBy("LlllllIIlIIIlIIl;").methods.single {
+            it.name == "IlIIlllIIIIlIIll" && it.parameterTypes == listOf("Ljava/lang/Runnable;", "Z", "Z")
         }.addInstructions(
             0,
             """
@@ -52,11 +52,11 @@ val lyricsPatch = patch(
     execute {
         restoreLegacyLyrics()
         // The legacy and Compose players have separate click handlers for the same feature.
-        mutableClassDefBy("LIIlIIlllIIlllllI;").methods.single {
+        mutableClassDefBy("LlIIIIIlllIlllIII;").methods.single {
             it.name == "onClick" && it.parameterTypes == listOf("Landroid/view/View;")
         }.openLyrics()
-        mutableClassDefBy("LIlIIlllIIlIIllIl;").methods.single {
-            it.name == "IllIIIllllllIIII" && it.parameterTypes == listOf("LIlIIlIIlIlIlllIl;", "LlllllllIlllIIl;")
+        mutableClassDefBy("LllIllIllIIllIIl;").methods.single {
+            it.name == "IlIIIIIllIIllIlI" && it.parameterTypes == listOf("LlIIIlIlIllllIlI;", "LIIIIIlIlIllIllIl;")
         }.openLyrics()
     }
 }

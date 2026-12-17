@@ -1,8 +1,10 @@
 package app.morphe.extension.mapsautomotive.patches;
 
+import android.location.Location;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Process;
+import android.os.SystemClock;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -26,6 +28,12 @@ import app.morphe.extension.shared.Utils;
  * post 0 once so that "moving" cannot stay on; then nothing until a read succeeds again. After 5 s of failed reads the
  * reads slow to one per 2 s. Posting runs on a thread of its own; a post that throws five times in a row stops the feed
  * until Maps restarts.
+ * <p>
+ * Without the BYD SDK on Android 11 (DiLink 5, the Sealion 7) the speed and gear come from the TS car adapter
+ * ({@link TsCarSpeed}), a source not checked in a car: it goes to Maps only while it matches the GPS speed
+ * ({@link SpeedGate}; once a second a new GPS fix is paired with the speed read nearest to its time), so the first 15 s
+ * or so above 20 km/h of each process post nothing, and a source that stops matching posts 0 once and then nothing until
+ * it matches again. Until it matches, its gear is read once a second, for the report only.
  */
 @SuppressWarnings("unused")
 public final class WheelSpeed {
@@ -37,6 +45,18 @@ public final class WheelSpeed {
     static final int MISSES_TO_SLOW = 25;
     static final long SLOW_PERIOD_MS = 2000;
     private static final int FAILED_POSTS_TO_STOP = 5;
+    static final int SOURCE_NONE = 0, SOURCE_BYD_SDK = 1, SOURCE_TS = 2;
+    /** The TS speed is checked against GPS every this many ticks (1 s), with a fix at most 1.5 s old. */
+    static final int GPS_CHECK_TICKS = 5;
+    static final long MAX_FIX_AGE_NANOS = 1_500_000_000L;
+    /** A GPS fix is paired with the TS speed read nearest to its time, at most this far from it. */
+    static final long MAX_READ_GAP_NANOS = 300_000_000L;
+    /** Under 20 km/h a fix counts only this accurate (m): a poor fix in a garage can read 10 to 30 km/h standing still. */
+    static final float MAX_SLOW_FIX_ACCURACY_M = 20;
+    /** The TS speed reads kept for that (3 s at 200 ms). */
+    private static final int READS_KEPT = 15;
+    /** The TS speed's check against GPS, kept for the process. */
+    static final SpeedGate gate = new SpeedGate();
 
     private static final Object lock = new Object();
     /** Maps' event bus while its location pipeline runs; null otherwise. Changed under lock. */
@@ -52,9 +72,18 @@ public final class WheelSpeed {
     static volatile long postedAtMs;
     private static volatile double maxKmh = -1;
     private static volatile long firstPostAt;
+    /** Where the speed comes from: SOURCE_BYD_SDK, SOURCE_TS, or SOURCE_NONE before a start that posts. */
+    private static volatile int source = SOURCE_NONE;
+    private static volatile TsCarSpeed ts;
     // The posting thread only.
     private static BydGear gear;
-    private static int missesInRow, postFailuresInRow;
+    private static int missesInRow, postFailuresInRow, gpsTicks;
+    private static long lastFixNanos;
+    private static final long[] readNanos = new long[READS_KEPT];
+    private static final double[] readKmh = new double[READS_KEPT];
+    private static int readsNext, readsFilled;
+    // GPS checks without a pair, for the report.
+    private static volatile int noFix, oldFix, futureFix, noRead, poorSlowFix;
 
     private WheelSpeed() {
     }
@@ -74,9 +103,17 @@ public final class WheelSpeed {
                 status = "not a BYD";
                 return;
             }
-            if (!BydBatteryPatch.readsBydSpeed()) {
-                status = "BYD battery not running with the BYD SDK";
-                return;
+            boolean bydSdk = BydBatteryPatch.readsBydSpeed();
+            boolean tsSource = !bydSdk && TsCarSpeed.available();
+            // Before the probe starts: it then leaves connecting the TS adapter to this (readsTs).
+            if (tsSource && !broken) source = SOURCE_TS;
+            if (!bydSdk) {
+                // Android 11 and newer only (DiLink 5): where else the car's speed can be read.
+                CarSpeedProbe.start();
+                if (!tsSource) {
+                    status = "BYD battery not running with the BYD SDK";
+                    return;
+                }
             }
             if (broken) return;
             synchronized (lock) {
@@ -87,14 +124,24 @@ public final class WheelSpeed {
                 }
                 bus = mapsBus;
                 starts++;
+                source = bydSdk ? SOURCE_BYD_SDK : SOURCE_TS;
                 handler.post(new Tick(++generation, mapsBus));
-                status = "running";
+                status = runningStatus();
             }
-            if (starts == 1) ReportLog.i(TAG, "Maps' location pipeline started: the car's speed goes to Maps every " + PERIOD_MS + " ms");
+            if (starts == 1) {
+                ReportLog.i(TAG, bydSdk ? "Maps' location pipeline started: the car's speed goes to Maps every " + PERIOD_MS + " ms"
+                        : "Maps' location pipeline started: the TS car adapter's speed goes to Maps every " + PERIOD_MS
+                        + " ms while it matches the GPS speed");
+            }
         } catch (Throwable error) {
             status = "start failed";
             ReportLog.w(TAG, "wheel speed not started", error);
         }
+    }
+
+    /** Whether this reads the car's speed from the TS adapter, and so connects it (CarSpeedProbe). */
+    static boolean readsTs() {
+        return source == SOURCE_TS && !broken;
     }
 
     /** Whether Maps' location pipeline runs with the car's speed (TunnelArrow). */
@@ -104,6 +151,26 @@ public final class WheelSpeed {
 
     /** Injection point: right before Maps' location pipeline deletes its inertial monitor (the pipeline's stop). */
     public static void stop() {
+        try {
+            stopWheelSpeed();
+        } finally {
+            // Apart, so neither can keep the wheel speed's stop from running.
+            try {
+                CarSpeedProbe.stop();
+            } catch (Throwable ignored) {
+            }
+            try {
+                MotionSensors.Drive.flush();
+            } catch (Throwable ignored) {
+            }
+            try {
+                MotionSensors.dropPending();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void stopWheelSpeed() {
         try {
             synchronized (lock) {
                 Object stopped = bus;
@@ -151,16 +218,33 @@ public final class WheelSpeed {
         }
     }
 
+    /** "running", or for the TS speed whether it matches GPS. */
+    private static String runningStatus() {
+        if (source != SOURCE_TS) return "running";
+        return gate.passed() ? "running (TS speed matches GPS)" : "checking the TS speed against GPS";
+    }
+
     // The posting thread.
     private static void tick(Object current) {
+        boolean fromTs = source == SOURCE_TS;
         double kmh;
         try {
-            kmh = BydBatteryPatch.speedKmh();
+            kmh = fromTs ? tsSpeedKmh() : BydBatteryPatch.speedKmh();
         } catch (Throwable error) {
             kmh = Double.NaN;
         }
-        if (!Double.isNaN(kmh) && kmh > 0) {
-            gearValue = readGear();
+        if (fromTs) {
+            try {
+                keepRead(kmh);
+                checkAgainstGps(current);
+            } catch (Throwable error) {
+                // Unchecked this second.
+            }
+        }
+        // Until the TS speed matches GPS nothing goes to Maps; its gear is read once a second, for the report only.
+        boolean holding = fromTs && !gate.passed();
+        if (!Double.isNaN(kmh) && kmh > 0 && (!holding || gpsTicks % GPS_CHECK_TICKS == 0)) {
+            gearValue = readGear(fromTs);
             if (gearValue == BydGear.UNKNOWN) {
                 unknownGears++;
                 kmh = Double.NaN;
@@ -178,8 +262,9 @@ public final class WheelSpeed {
             }
             return;
         }
-        if (missesInRow >= MISSES_TO_SLOW) status = "running";
+        if (missesInRow >= MISSES_TO_SLOW) status = runningStatus();
         missesInRow = 0;
+        if (holding) return;
         float speed = metersPerSecond(kmh, gearValue);
         if (send(current, speed)) {
             posts++;
@@ -226,7 +311,91 @@ public final class WheelSpeed {
     }
 
     // The posting thread.
-    private static int readGear() {
+    private static double tsSpeedKmh() {
+        TsCarSpeed reader = ts;
+        if (reader == null) {
+            if (!Utils.isContextSet()) return Double.NaN;
+            reader = new TsCarSpeed();
+            String readerStatus = reader.init(Utils.getContext());
+            ts = reader;
+            ReportLog.i(TAG, "TS car adapter for the car's speed: " + readerStatus);
+        }
+        return reader.speedKmh();
+    }
+
+    // The posting thread: a TS speed read (NaN: none) and its time, for the pairing with GPS.
+    private static void keepRead(double kmh) {
+        if (Double.isNaN(kmh)) return;
+        readNanos[readsNext] = SystemClock.elapsedRealtimeNanos();
+        readKmh[readsNext] = kmh;
+        readsNext = (readsNext + 1) % READS_KEPT;
+        if (readsFilled < READS_KEPT) readsFilled++;
+    }
+
+    /** The posting thread: the TS speed read nearest to a time, at most 300 ms from it; NaN without one. */
+    private static double readNear(long nanos) {
+        double kmh = Double.NaN;
+        long best = MAX_READ_GAP_NANOS;
+        for (int i = 0; i < readsFilled; i++) {
+            long gap = Math.abs(readNanos[i] - nanos);
+            if (gap <= best) {
+                best = gap;
+                kmh = readKmh[i];
+            }
+        }
+        return kmh;
+    }
+
+    /**
+     * The posting thread, every tick with the TS speed: once a second, a new GPS fix at most 1.5 s old goes to the check
+     * with the TS speed read nearest to its time. When the check drops after a pass, 0 is posted once.
+     */
+    private static void checkAgainstGps(Object current) {
+        if (++gpsTicks % GPS_CHECK_TICKS != 0) return;
+        Location fix = BydAltitude.lastGpsFix(Utils.getContext());
+        if (fix == null || !fix.hasSpeed()) {
+            noFix++;
+            return;
+        }
+        long fixNanos = fix.getElapsedRealtimeNanos();
+        if (fixNanos == lastFixNanos) return;
+        lastFixNanos = fixNanos;
+        long age = SystemClock.elapsedRealtimeNanos() - fixNanos;
+        if (age < 0) {
+            futureFix++;
+            return;
+        }
+        if (age > MAX_FIX_AGE_NANOS) {
+            oldFix++;
+            return;
+        }
+        double gpsKmh = fix.getSpeed() * 3.6;
+        if (gpsKmh < SpeedGate.MIN_GPS_KMH && !(fix.hasAccuracy() && fix.getAccuracy() <= MAX_SLOW_FIX_ACCURACY_M)) {
+            poorSlowFix++;
+            return;
+        }
+        double kmh = readNear(fixNanos);
+        if (Double.isNaN(kmh)) {
+            noRead++;
+            return;
+        }
+        int change = gate.pair(kmh, gpsKmh);
+        if (change == SpeedGate.UNCHANGED) return;
+        status = runningStatus();
+        if (change == SpeedGate.PASSED) {
+            ReportLog.i(TAG, "TS car speed matches the GPS speed (" + gate.lastChange() + "): it goes to Maps every " + PERIOD_MS + " ms");
+        } else {
+            ReportLog.i(TAG, "TS car speed no longer matches the GPS speed (" + gate.lastChange() + "): Maps gets none until it does");
+            if (lastPosted != 0 && !Float.isNaN(lastPosted)) postZero(current, "the TS speed stopped matching GPS");
+        }
+    }
+
+    // The posting thread.
+    private static int readGear(boolean fromTs) {
+        if (fromTs) {
+            TsCarSpeed reader = ts;
+            return reader != null ? reader.gear() : BydGear.UNKNOWN;
+        }
         try {
             if (gear == null) {
                 gear = new BydGear();
@@ -240,6 +409,7 @@ public final class WheelSpeed {
     }
 
     static JSONObject report() throws JSONException {
+        TsCarSpeed reader = ts;
         long first = firstPostAt;
         float last = lastPosted;
         double max = maxKmh;
@@ -256,6 +426,14 @@ public final class WheelSpeed {
                 .put("last_mps", Float.isNaN(last) ? JSONObject.NULL : Math.round(last * 100) / 100.0)
                 .put("max_kmh", max < 0 ? JSONObject.NULL : max)
                 .put("gear", BydGear.name(gearValue))
-                .put("first_post_at", first != 0 ? ReportBuilder.formatUtc(first) : JSONObject.NULL);
+                .put("first_post_at", first != 0 ? ReportBuilder.formatUtc(first) : JSONObject.NULL)
+                .put("source", source == SOURCE_TS ? "ts_adapter" : source == SOURCE_BYD_SDK ? "byd_sdk" : JSONObject.NULL)
+                .put("ts", reader != null ? reader.report() : JSONObject.NULL)
+                .put("gps_check", source == SOURCE_TS ? gate.report()
+                        .put("no_fix", noFix)
+                        .put("old_fix", oldFix)
+                        .put("future_fix", futureFix)
+                        .put("no_read", noRead)
+                        .put("poor_slow_fix", poorSlowFix) : JSONObject.NULL);
     }
 }

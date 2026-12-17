@@ -181,8 +181,10 @@ val calistreeDartHexPatch = rawResourcePatch(
                 0x17aca48 to ("00801c8b" to "13000014"), // hasProAccess: branch to LeaveFrame
                 0x19dc758 to ("403f40f9" to "c0c20091"), // PlanLimit.hasReachedPlanLimit → false
                 0x19dc75c to ("008052f9" to "1b000014"), // hasReachedPlanLimit: branch to LeaveFrame
-                0x1d85aec to ("410080d2" to "c0c20091"), // CustomExerciseFlowIsBlocked → false
-                0x1d85af0 to ("f2571e94" to "12000014"), // CustomExerciseFlowIsBlocked: branch to LeaveFrame
+                0x1d85d08 to ("210080d2" to "c0c20091"), // CustomExercisesNotifier.isBlocked → false
+                0x1d85d0c to ("6b571e94" to "10000014"), // isBlocked: branch to LeaveFrame
+                0x1d85e60 to ("210080d2" to "c0c20091"), // CustomFlowsNotifier.isBlocked → false
+                0x1d85e64 to ("15571e94" to "10000014"), // isBlocked: branch to LeaveFrame
             ),
             // 6.1.6 is the same engine as 6.1.5 (Flutter 3.47.9 / Dart 3.13.7, unified snapshot) but a
             // fresh build: same gate functions, recompiled to new offsets. Derived from a blutter dump.
@@ -193,8 +195,10 @@ val calistreeDartHexPatch = rawResourcePatch(
                 0x179ba84 to ("00801c8b" to "13000014"), // hasProAccess: branch to LeaveFrame
                 0x19e0a4c to ("403f40f9" to "c0c20091"), // PlanLimit.hasReachedPlanLimit → false
                 0x19e0a50 to ("008052f9" to "1b000014"), // hasReachedPlanLimit: branch to LeaveFrame
-                0x1d78f80 to ("410080d2" to "c0c20091"), // CustomExerciseFlowIsBlocked → false
-                0x1d78f84 to ("b1881e94" to "12000014"), // CustomExerciseFlowIsBlocked: branch to LeaveFrame
+                0x1d7919c to ("210080d2" to "c0c20091"), // CustomExercisesNotifier.isBlocked → false
+                0x1d791a0 to ("2a881e94" to "10000014"), // isBlocked: branch to LeaveFrame
+                0x1d792f4 to ("210080d2" to "c0c20091"), // CustomFlowsNotifier.isBlocked → false
+                0x1d792f8 to ("d4871e94" to "10000014"), // isBlocked: branch to LeaveFrame
             ),
             // 6.1.7: same engine (Flutter 3.47.9 / Dart 3.13.7) but a larger build (libapp.so grew),
             // gates relocated. hasReachedPlanLimit gained one instruction; offsets re-derived from a
@@ -206,8 +210,14 @@ val calistreeDartHexPatch = rawResourcePatch(
                 0x1863180 to ("00801c8b" to "13000014"), // hasProAccess: branch to LeaveFrame
                 0x1a40204 to ("403f40f9" to "c0c20091"), // PlanLimit.hasReachedPlanLimit → false
                 0x1a40208 to ("009052f9" to "1b000014"), // hasReachedPlanLimit: branch to LeaveFrame
-                0x1e14404 to ("410080d2" to "c0c20091"), // CustomExerciseFlowIsBlocked → false
-                0x1e14408 to ("5a201e94" to "12000014"), // CustomExerciseFlowIsBlocked: branch to LeaveFrame
+                // Exercise crown + "add to routine" gate: both flow through CustomExerciseFlowIsBlocked,
+                // which reads these two notifiers. Force the notifiers false so the constructor computes
+                // field_b=false (not blocked). (Older tables forced the constructor itself, which left
+                // the result field uninitialized and still showed the crown.)
+                0x1e14620 to ("210080d2" to "c0c20091"), // CustomExercisesNotifier.isBlocked → false
+                0x1e14624 to ("d31f1e94" to "10000014"), // isBlocked: branch to LeaveFrame
+                0x1e14778 to ("210080d2" to "c0c20091"), // CustomFlowsNotifier.isBlocked → false
+                0x1e1477c to ("7d1f1e94" to "10000014"), // isBlocked: branch to LeaveFrame
             ),
         )
 

@@ -1,5 +1,6 @@
 package app.bin0culars.patches.reddit.layout.feedcards
 
+import app.bin0culars.patches.reddit.layout.autoscroll.MainActivityResumeFingerprint
 import app.bin0culars.patches.reddit.layout.glassnav.fillBridge
 import app.bin0culars.patches.reddit.layout.glassnav.toSmali
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.APPEARANCE
@@ -9,6 +10,7 @@ import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
 import app.bin0culars.patches.reddit.shared.PatchCategory
+import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -38,7 +40,12 @@ val feedCardsPatch = patch(
         hookDivider()
         hookBridges()
         hookStackBridges()
+        hookStackBlurBridges()
         hookFeedSpacing()
+        MainActivityResumeFingerprint.method.addInstructions(
+            0,
+            "invoke-static { p0 }, $EXTENSION_CLASS->onActivityResumed(Landroid/app/Activity;)V",
+        )
     }
 }
 
@@ -107,10 +114,41 @@ private fun addStackedCardsSettings() {
             restartRequired = true,
         ),
     )
+    addBinocularsModsSetting(
+        BinocularsModsSetting(
+            key = "feed_cards_stack_dim",
+            section = APPEARANCE,
+            parentKey = "feed_cards_stacked",
+            title = "Stack dimming",
+            summary = "How much cards in the stack fade into the background. 0 turns it off.",
+            aiHint = "Fade or dim the upcoming post cards in the stacked-cards deck so the post in view stands out",
+            slider = BinocularsModsSlider(min = 0, max = 80, step = 5, unit = "%", default = 40),
+            restartRequired = true,
+        ),
+    )
+    addBinocularsModsSetting(
+        BinocularsModsSetting(
+            key = "feed_cards_stack_blur",
+            section = APPEARANCE,
+            parentKey = "feed_cards_stacked",
+            title = "Stack blur",
+            summary = "How much cards in the stack are blurred. 0 turns it off. Needs Android 12 or newer.",
+            aiHint = "Blur the upcoming post cards in the stacked-cards deck so the post in view stands out",
+            slider = BinocularsModsSlider(min = 0, max = 8, step = 1, unit = "dp", default = 0),
+            restartRequired = true,
+        ),
+    )
 }
 
 private fun hookPostUnit() {
-    val match = FeedPostUnitFingerprint.match()
+    val matches = FeedPostUnitFingerprint.matchAll()
+    if (matches.isEmpty()) {
+        throw PatchException("FeedPostUnitFingerprint did not match any methods.")
+    }
+    matches.forEach(::hookPostUnitMatch)
+}
+
+private fun hookPostUnitMatch(match: Match) {
     val method = match.method
     val bgMatch = match.instructionMatches[1]
     val wtjMatch = match.instructionMatches[2]

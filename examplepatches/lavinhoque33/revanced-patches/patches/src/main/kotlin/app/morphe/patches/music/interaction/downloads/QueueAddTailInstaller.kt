@@ -7,15 +7,19 @@
 package app.morphe.patches.music.interaction.downloads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.music.interaction.jam.registerAt
 import app.morphe.util.Utils.printInfo
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -23,11 +27,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val TAIL = "Lapp/morphe/extension/music/patches/downloads/QueueAddTail;"
+private const val BOUNDARY = "Lapp/morphe/extension/music/patches/downloads/StreamShuffleBoundary;"
 private const val TAIL_MODEL = $$"Lapp/morphe/extension/music/patches/downloads/QueueAddTail$Model;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val LIST = "Ljava/util/List;"
@@ -79,6 +85,7 @@ internal fun BytecodePatchContext.installQueueAddTail() {
 
         stage = "Up Next page append in ${abi.reply}"
         val page = resolvePageAppend(abi, mutableClassDefBy(abi.reply), model, lane)
+        val routeRadio = prepareAutomaticRadioLane(page, model, lane)
 
         stage = "bridge and hook emission"
         addModelBridges(model, lane)
@@ -88,6 +95,7 @@ internal fun BytecodePatchContext.installQueueAddTail() {
         entry.addInstruction(0, "invoke-static {p0}, $TAIL->shuffleBegin($OBJECT)V")
         page.method.addInstruction(page.append + 1, "invoke-static {v${page.model}, v${page.lane}, v${page.index}, " +
             "v${page.rows}}, $TAIL->pageAppended(${OBJECT}II$OBJECT)V")
+        routeRadio?.invoke()
         page.method.addInstruction(page.save,
             "invoke-static {v${page.model}, v${page.arm}}, $TAIL->pageArm($OBJECT$OBJECT)V")
         printInfo("QueueAddTail: 1 page append ${page.method} at ${page.append}, 1 Shuffle reply $entry, " +
@@ -194,6 +202,89 @@ private fun BytecodePatchContext.resolvePageAppend(
 
     return PageSite(method, save, append, modelRegister, requireNotNull(saveCall.registerAt(2)),
         registers[0], registers[1], registers[2])
+}
+
+/**
+ * NEXT_RADIO with a null captured callback is the automatic threshold request. The explicit request has a
+ * nonnull completion callback, and the other null-callback request uses the separate PREVIOUS arm.
+ */
+private fun BytecodePatchContext.prepareAutomaticRadioLane(
+    page: PageSite, model: MutableClass, lane: LaneAbi,
+): (() -> Unit)? = try {
+    val steps = page.method.steps()
+    val update = checkNotNull(steps[page.save].call())
+    val armClass = classDefBy(update.parameterTypes[1].toString())
+    val enumInit = armClass.methods.single { it.name == "<clinit>" }.steps()
+    val radioName = enumInit.indices.single { enumInit[it].text() == "NEXT_RADIO" }
+    val radio = checkNotNull(enumInit.drop(radioName + 1).first { it.opcode == Opcode.SPUT_OBJECT }
+        .getReference<FieldReference>())
+    check(radio.definingClass == armClass.type && radio.type == armClass.type)
+
+    val size = (page.save + 1 until page.append).last { steps[it].isCallTo(lane.size, lane.size.definingClass) }
+    check(size + 2 == page.append &&
+        (steps[size] as ReferenceInstruction).registerAt(1) == page.lane &&
+        steps[size + 1].opcode == Opcode.MOVE_RESULT &&
+        (steps[size + 1] as OneRegisterInstruction).registerA == page.index)
+    val flagRead = page.save + 3
+    val flag = steps[flagRead] as TwoRegisterInstruction
+    check(steps[page.save + 1].opcode == Opcode.IGET_OBJECT &&
+        (steps[page.save + 1] as OneRegisterInstruction).registerA == page.rows &&
+        steps[page.save + 2].call()?.toString() == "$LIST->size()I" &&
+        flag.opcode == Opcode.IGET_BOOLEAN && flag.registerB == page.model &&
+        flag.registerA !in setOf(page.model, page.arm, page.lane, page.rows))
+    val whenSecondary = steps[flagRead + 1] as BuilderOffsetInstruction
+    val secondary = whenSecondary.target.location.index
+    check(whenSecondary.opcode == Opcode.IF_NEZ &&
+        (whenSecondary as OneRegisterInstruction).registerA == flag.registerA &&
+        secondary in (flagRead + 2)..size) { "unrecognized secondary continuation lane edge" }
+
+    val completion = (page.append + 1 until steps.size - 2).first { index ->
+        val field = steps[index].getReference<FieldReference>()
+        if (steps[index].opcode != Opcode.IGET_OBJECT || field?.definingClass != page.method.definingClass) {
+            false
+        } else {
+            val load = steps[index] as TwoRegisterInstruction
+            val callback = steps[index + 2] as? ReferenceInstruction
+            steps[index + 1].opcode == Opcode.IF_EQZ &&
+                (steps[index + 1] as OneRegisterInstruction).registerA == load.registerA &&
+                callback?.opcode == Opcode.INVOKE_INTERFACE && callback.registerAt(0) == load.registerA &&
+                callback.getReference<MethodReference>()?.parameterTypes == listOf(OBJECT)
+        }
+    }
+    val readCallback = steps[completion] as TwoRegisterInstruction
+    val callback = checkNotNull(steps[completion].getReference<FieldReference>())
+    val source = readCallback.registerB
+    val scratch = flag.registerA
+    check(source < 16 && source !in setOf(scratch, page.model, page.arm, page.rows, page.lane) &&
+        steps.subList(page.save + 1, flagRead).none { it.opcode.setsRegister() &&
+            (it as? OneRegisterInstruction)?.registerA in setOf(source, scratch) })
+    check(model.type == update.definingClass)
+
+    val install: () -> Unit = {
+        // The payload and size read still run. Only the stock lane decision sees our additional condition.
+        page.method.addInstructionsWithLabels(flagRead, """
+            if-nez v$scratch, :secondary
+        """, ExternalLabel("secondary", page.method.getInstruction(secondary)))
+        page.method.addInstructionsWithLabels(page.save + 1, """
+            sget-object v$scratch, $radio
+            if-ne v${page.arm}, v$scratch, :stock
+            iget-object v$scratch, v$source, $callback
+            if-nez v$scratch, :stock
+            invoke-static {v${page.model}}, $BOUNDARY->keepAutomaticRadioInSecondaryLane($OBJECT)Z
+            move-result v$scratch
+            goto :ready
+            :stock
+            const/4 v$scratch, 0x0
+            :ready
+            nop
+        """)
+        printInfo("Downloads: native automatic NEXT_RADIO secondary lane ${page.method}")
+    }
+    install
+} catch (failure: Exception) {
+    printWarn("Downloads: automatic NEXT_RADIO lane not hooked on Music ${packageMetadata.versionName}: " +
+        failure.message)
+    null
 }
 
 private fun BytecodePatchContext.isContinuationArm(type: String): Boolean {

@@ -462,6 +462,7 @@ public final class SpotifyAudiophileApexSuite {
 
     private static String csvCell(String raw) {
         String s = raw == null ? "" : raw.trim().replace("\"", "\"\"");
+        if (!s.isEmpty() && "=+-@".indexOf(s.charAt(0)) >= 0) s = "'" + s;
         return "\"" + s + "\"";
     }
 

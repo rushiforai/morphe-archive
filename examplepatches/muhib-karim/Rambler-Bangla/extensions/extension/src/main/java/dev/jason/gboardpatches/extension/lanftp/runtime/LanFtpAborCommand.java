@@ -1,15 +1,7 @@
 package dev.jason.gboardpatches.extension.lanftp.runtime;
 
-import java.io.IOException;
-
-import org.apache.ftpserver.command.AbstractCommand;
-import org.apache.ftpserver.ftplet.FtpException;
-import org.apache.ftpserver.ftplet.FtpRequest;
-import org.apache.ftpserver.impl.FtpIoSession;
-import org.apache.ftpserver.impl.FtpServerContext;
-
 /** ABOR actively closes the data socket and waits for descriptor cleanup before 226. */
-final class LanFtpAborCommand extends AbstractCommand {
+final class LanFtpAborCommand implements LanFtpCommand {
     private static final long CANCEL_TIMEOUT_MILLIS = 5_000L;
     private final LanFtpTransferCoordinator transfers;
 
@@ -18,8 +10,7 @@ final class LanFtpAborCommand extends AbstractCommand {
     }
 
     @Override
-    public void execute(FtpIoSession session, FtpServerContext context, FtpRequest request)
-            throws IOException, FtpException {
+    public void execute(LanFtpSession session, String argument) {
         boolean completed = transfers.cancelAndAwait(session, CANCEL_TIMEOUT_MILLIS);
         LanFtpDataCommandSupport.reply(
                 session,

@@ -359,6 +359,28 @@ public class SpecFixturesTest {
         m.put("outBpm", p.outBpm);
         m.put("inBpm", p.inBpm);
         m.put("curves", curvesJson(p.curves));
+        // Auto's tools (versions.md "Auto's tools" rule 9)
+        if (p.preset != null) m.put("preset", p.preset);
+        if (p.loopSec > 0) m.put("loopSec", p.loopSec);
+        if (p.cuesIn != null) {
+            List<Object> cs = new ArrayList<>();
+            for (double[] c : p.cuesIn) {
+                List<Object> one = new ArrayList<>();
+                for (double v : c) one.add(v);
+                cs.add(one);
+            }
+            m.put("cuesIn", cs);
+        }
+        if (p.tools != null) {
+            Map<String, Object> t = new LinkedHashMap<>();
+            t.put("moves", new ArrayList<Object>(p.tools.moves));
+            t.put("why", new ArrayList<Object>(p.tools.why));
+            if (p.tools.lanes != null) t.put("lanes", p.tools.lanes);
+            if (p.tools.fx != null) t.put("fx", p.tools.fx);
+            if (p.tools.looping != null) t.put("looping", p.tools.looping);
+            if (p.tools.cue) t.put("cue", true);
+            m.put("tools", t);
+        }
         return m;
     }
 
@@ -385,6 +407,13 @@ public class SpecFixturesTest {
         m.put("durationSec", c.durationSec);
         m.put("out", deckJson(c.out));
         m.put("in", deckJson(c.in));
+        if (c.fxTime != null) {
+            Map<String, Object> f = new LinkedHashMap<>();
+            f.put("echoSec", c.fxTime[0]);
+            f.put("delaySec", c.fxTime[1]);
+            m.put("fxTime", f);
+        }
+        if (c.loopBeats > 0) m.put("loopBeats", (double) c.loopBeats);
         return m;
     }
 

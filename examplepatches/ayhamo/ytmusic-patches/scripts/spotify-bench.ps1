@@ -38,7 +38,10 @@ foreach ($id in $ids) {
     $src = Get-ChildItem (Join-Path $Bench "audio") -Filter "$id.*" -ErrorAction SilentlyContinue |
         Where-Object { $_.Extension -notin ".part", ".ytdl", ".json" } | Select-Object -First 1
     if (-not $src) { $noAudio++; continue }
-    & ffmpeg -v error -nostdin -y -i $src.FullName -vn -ac 2 -c:a pcm_s16le $out
+    # (a native command's stderr is fatal under Stop in PowerShell 5.1: one bad file ended the loop)
+    $ErrorActionPreference = "Continue"
+    & ffmpeg -v error -nostdin -y -i $src.FullName -vn -ac 2 -c:a pcm_s16le $out 2>&1 | Out-Host
+    $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) { Remove-Item $out -ErrorAction SilentlyContinue; Write-Warning "$id : ffmpeg failed"; continue }
     $decoded++
 }
@@ -53,6 +56,7 @@ if ($LASTEXITCODE -ne 0 -or -not $env:GITHUB_TOKEN) {
     if ($hadToken) { $env:GITHUB_TOKEN = $oldToken } else { Remove-Item Env:GITHUB_TOKEN -ErrorAction SilentlyContinue }
     throw "gh auth token failed: log in with gh auth login (read:packages scope)"
 }
+$ErrorActionPreference = "Continue"
 try {
 docker run --rm -e GITHUB_ACTOR=ayhamo -e GITHUB_TOKEN `
     -e AUTOMIX_NATIVES=/natives -e SPOTIFY_BENCH=/bench -e BENCH_WAV=/wav -e SPOTIFY_EXPORTS=/exports `
@@ -64,6 +68,7 @@ docker run --rm -e GITHUB_ACTOR=ayhamo -e GITHUB_TOKEN `
     sh -c "sh ./gradlew :extensions:extension:testDebugUnitTest --tests '*SpotifyBenchTest' --no-daemon --console=plain -i > /tmp/bench.log 2>&1; c=`$?; grep -E 'spotify bench|: [0-9.]+ s, |left out|failed|FAILED|SKIPPED|Exception' /tmp/bench.log; exit `$c"
 $code = $LASTEXITCODE
 } finally {
+    $ErrorActionPreference = "Stop"
     if ($hadToken) { $env:GITHUB_TOKEN = $oldToken } else { Remove-Item Env:GITHUB_TOKEN -ErrorAction SilentlyContinue }
 }
 if (-not $KeepWav) { Remove-Item -Recurse -Force $wav }

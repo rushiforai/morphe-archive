@@ -41,6 +41,7 @@ import android.widget.Toast;
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 
+import app.zaxor.aurora.AuroraBackExitGuard;
 import app.zaxor.aurora.AuroraExclusiveSettingsEntry;
 
 public final class FbLiteRuntime {
@@ -57,6 +58,8 @@ public final class FbLiteRuntime {
     private static volatile long lastBackPressMs = 0L;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final WeakHashMap<Activity, android.view.ViewTreeObserver.OnGlobalLayoutListener> SETTINGS_WATCHERS = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, android.view.ViewTreeObserver.OnScrollChangedListener> SCROLL_DECLUTTER_WATCHERS = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, android.view.ViewTreeObserver.OnGlobalLayoutListener> LAYOUT_DECLUTTER_WATCHERS = new WeakHashMap<>();
 
     private FbLiteRuntime() {}
 
@@ -88,6 +91,11 @@ public final class FbLiteRuntime {
                 FbLiteApexVaultAndGuardEngine.applyForceSdrAntiHdr(activity);
                 applyFontScaleIfEnabled(activity);
                 if (!(activity instanceof FbLiteSettingsActivity)) {
+                    AuroraBackExitGuard.sync(
+                            activity,
+                            FbLiteHooks::shouldInterceptBackPress,
+                            "Facebook Lite"
+                    );
                     FbLiteApexVaultAndGuardEngine.registerFlipSensor(activity);
                     syncFloatingPill(activity);
                     syncExclusiveSettingsEntry(activity);
@@ -100,12 +108,14 @@ public final class FbLiteRuntime {
                     );
                     attachBedtimeVeil(activity);
                     scheduleDeclutterPass(activity);
+                    installLiveDeclutterWatchers(activity);
                     FbLiteReelsAndFontEngine.checkDoomscrollFocusGuard(activity);
                 }
             }
 
             @Override
             public void onActivityPaused(Activity activity) {
+                removeLiveDeclutterWatchers(activity);
                 FbLiteApexVaultAndGuardEngine.unregisterFlipSensor();
                 resumedActivities = Math.max(0, resumedActivities - 1);
             }
@@ -124,7 +134,9 @@ public final class FbLiteRuntime {
             public void onActivitySaveInstanceState(Activity activity, Bundle outState) {}
 
             @Override
-            public void onActivityDestroyed(Activity activity) {}
+            public void onActivityDestroyed(Activity activity) {
+                removeLiveDeclutterWatchers(activity);
+            }
         });
     }
 
@@ -196,11 +208,8 @@ public final class FbLiteRuntime {
         } else {
             w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
-        if (FbLiteSettings.isFeatureActive(FbLitePatchFeature.RECENTS_PRIVACY_VEIL)) {
-            w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        } else {
-            w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        }
+        app.zaxor.aurora.AuroraWindowPrivacy.privacy(w,
+                FbLiteSettings.isFeatureActive(FbLitePatchFeature.RECENTS_PRIVACY_VEIL));
         if (FbLiteSettings.isFeatureActive(FbLitePatchFeature.OLED_BLACK)) {
             try {
                 w.getDecorView().setBackgroundColor(Color.BLACK);
@@ -425,6 +434,66 @@ public final class FbLiteRuntime {
                 FbLiteReelsAndFontEngine.syncVideoAndReelsControls(act);
             }
         }, 450L);
+    }
+
+    /**
+     * Watches Feed scrolls & Reels view updates (debounced 240ms) so newly rendered Sponsored
+     * cards and Reels ads are hidden immediately as the user scrolls inside MainActivity.
+     */
+    private static void installLiveDeclutterWatchers(final Activity activity) {
+        if (activity == null || activity.getWindow() == null) return;
+        final View decor = activity.getWindow().getDecorView();
+        if (decor == null) return;
+        synchronized (SCROLL_DECLUTTER_WATCHERS) {
+            if (SCROLL_DECLUTTER_WATCHERS.containsKey(activity)) return;
+            final long[] lastRunMs = new long[] { 0L };
+            final WeakReference<Activity> actRef = new WeakReference<>(activity);
+            final Runnable trigger = () -> {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastRunMs[0] < 240L) return;
+                lastRunMs[0] = now;
+                Activity act = actRef.get();
+                if (act == null || act.isFinishing() || act.isDestroyed()) return;
+                try {
+                    FbLiteSurfaceEngine.runDeclutterPass(act);
+                    FbLiteApexVaultAndGuardEngine.hideStoriesAndReelsShelves(act);
+                } catch (Throwable ignored) {
+                }
+            };
+            android.view.ViewTreeObserver.OnScrollChangedListener scrollListener = trigger::run;
+            android.view.ViewTreeObserver.OnGlobalLayoutListener layoutListener = trigger::run;
+            try {
+                android.view.ViewTreeObserver vto = decor.getViewTreeObserver();
+                if (vto != null && vto.isAlive()) {
+                    vto.addOnScrollChangedListener(scrollListener);
+                    vto.addOnGlobalLayoutListener(layoutListener);
+                    SCROLL_DECLUTTER_WATCHERS.put(activity, scrollListener);
+                    LAYOUT_DECLUTTER_WATCHERS.put(activity, layoutListener);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void removeLiveDeclutterWatchers(final Activity activity) {
+        if (activity == null) return;
+        android.view.ViewTreeObserver.OnScrollChangedListener scrollListener;
+        android.view.ViewTreeObserver.OnGlobalLayoutListener layoutListener;
+        synchronized (SCROLL_DECLUTTER_WATCHERS) {
+            scrollListener = SCROLL_DECLUTTER_WATCHERS.remove(activity);
+            layoutListener = LAYOUT_DECLUTTER_WATCHERS.remove(activity);
+        }
+        if (scrollListener == null && layoutListener == null) return;
+        try {
+            Window w = activity.getWindow();
+            View decor = w != null ? w.getDecorView() : null;
+            android.view.ViewTreeObserver vto = decor != null ? decor.getViewTreeObserver() : null;
+            if (vto != null && vto.isAlive()) {
+                if (scrollListener != null) vto.removeOnScrollChangedListener(scrollListener);
+                if (layoutListener != null) vto.removeOnGlobalLayoutListener(layoutListener);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static final class Api30Helper {

@@ -154,4 +154,14 @@ public class LocketPhotoProcessorTest {
         assertTrue(LocketPatchFeature.LIVE_FOCUS_PEAKING.title.toLowerCase().contains("green"));
         assertFalse(LocketI18n.featureSubtitle(LocketPatchFeature.LIVE_FOCUS_PEAKING).isEmpty());
     }
+
+    @Test
+    public void locketNew03SkipsDoubleRegradeOnlyWhenAlreadyCappedAndWithinBudget() {
+        assertTrue(LocketPhotoProcessor.shouldSkipDraftRegrade(1920, 1920, 620 * 1024L, 1920, true));
+        assertFalse(LocketPhotoProcessor.shouldSkipDraftRegrade(3072, 3072, 620 * 1024L, 1920, true));
+        assertFalse(LocketPhotoProcessor.shouldSkipDraftRegrade(1920, 1920, 1627 * 1024L, 1920, true));
+        assertFalse(LocketPhotoProcessor.shouldSkipDraftRegrade(1920, 1920, 620 * 1024L, 1920, false));
+        assertFalse(LocketPhotoProcessor.ensureSafeUploadPayloadFile(null, null));
+        assertFalse(LocketPhotoProcessor.ensureSafeUploadPayloadFile(null, "/nonexistent/path/image.jpg"));
+    }
 }

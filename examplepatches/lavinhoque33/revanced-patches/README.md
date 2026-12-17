@@ -77,11 +77,13 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Bypass URL redirects` | Adds an option to bypass URL redirects and open the original URL directly. | 21.49.128 ~ 20.05.46 |
 | `Bypass image region restrictions` | Adds an option to use a different host for static images, so that images blocked in some countries can be received. | 21.49.128 ~ 20.05.46 |
 | `Captions` | Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, and show captions in stable blocks. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer. | 21.49.128 ~ 20.05.46 |
+| `Casting` | Adds options to keep the Cast session connected when selecting a different video or, on YouTube 21.28 and newer, when closing the player. Casting without ads requires YouTube 21.23 or newer. | 21.49.128 ~ 20.05.46 |
 | `Change form factor` | Adds an option to change the UI appearance to a phone, tablet, or automotive device. | 21.49.128 ~ 20.05.46 |
 | `Change player flyout menu toggles` | Adds an option to use text toggles instead of switch toggles within the additional settings menu. | 21.49.128 ~ 20.05.46 |
 | `Change share sheet` | Adds an option to change the in-app share sheet to the system share sheet. | 21.49.128 ~ 20.05.46 |
 | `Change start page` | Adds an option to set which page the app opens in instead of the homepage. | 21.49.128 ~ 20.05.46 |
 | `Channel search` | Adds an option to search inside the channel that is currently open instead of searching all of YouTube. | 21.49.128 ~ 20.05.46 |
+| `Classic channel header` | Adds an option to show subscribers and videos below the channel handle, with a smaller, bold channel name. | 21.49.128 |
 | `Continue watching on startup` | Adds an option to reopen the last watched video, paused, in the miniplayer when the app starts. | 21.49.128 ~ 20.05.46 |
 | `Copy text` | Adds options to copy the video title and comments, and to select text of video descriptions and posts, by tapping and holding them. | 21.49.128 ~ 20.05.46 |
 | `Custom DPI` | Forces a higher display density for this app only, so the whole UI scales up without changing system density. | 21.49.128 ~ 20.05.46 |
@@ -115,6 +117,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Gemini` | Adds options to use Gemini for video summaries, transcription, and settings search. | 21.49.128 ~ 20.05.46 |
 | `Ghost mode` | Adds session and per-video controls to suppress supported YouTube watch-history signals. | 21.49.128 ~ 20.05.46 |
 | `Glass menus` | Adds an optional frosted glass effect to menus on Android 12 and newer when the device supports window blur. | 21.49.128 ~ 20.05.46 |
+| `Glass thumbnail badges` | Adds an option to draw the badges on the thumbnails of feed videos as frosted glass. | 21.49.128 ~ 20.05.46 |
 | `GmsCore support` | Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services. | 21.49.128 ~ 20.05.46 |
 | `Hide Shorts dimming` | Adds settings to hide the stock Shorts dimming, adjust the overlay opacity, hide the status bar in Shorts, and fill the empty areas around wide Shorts with an ambient glow. | 21.49.128 ~ 20.05.46 |
 | `Hide accessibility controls dialog` | Removes, at compile time, accessibility controls dialog 'Turn on accessibility controls for the video player?'. | 21.49.128 ~ 20.05.46 |
@@ -162,9 +165,10 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Search comments` | Adds a button to the comments to show only the loaded comments that contain the searched words. | 21.49.128 ~ 20.05.46 |
 | `Seekbar components` | Adds options to hide or change components related to the seekbar. | 21.49.128 ~ 20.05.46 |
 | `Set transcript cookies` | Adds an option to set Cookies in YouTube Transcript API requests. | 21.49.128 ~ 20.05.46 |
+| `Settings assistant` | Adds optional on-device AI to settings search using Gemini Nano or a downloadable model. | 21.49.128 ~ 20.05.46 |
 | `Settings for YouTube` | Applies mandatory patches to implement ReVanced Extended settings into the application. | 21.49.128 ~ 20.05.46 |
 | `Settings menu filter` | Adds an option to hide items on the standard YouTube settings screen by their visible name. | 21.49.128 ~ 20.05.46 |
-| `Settings sections` | Organizes RVX settings into sections, with dedicated screens and a search bar. Exclude to keep the classic layout. | 21.49.128 ~ 20.05.46 |
+| `Settings sections` | Organizes RVX settings into sections with dedicated screens. Exclude to keep the classic layout. | 21.49.128 ~ 20.05.46 |
 | `Shorts components` | Adds options to hide or change components related to YouTube Shorts. | 21.49.128 ~ 20.05.46 |
 | `Shorts icon style` | Adds an option to change the style of the Shorts action button icons. | 21.49.128 ~ 20.05.46 |
 | `Skip live Shorts` | Adds an option to automatically skip live streams that appear in the Shorts feed. | 21.49.128 ~ 20.05.46 |
@@ -200,6 +204,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `A–B repeat` | Adds optional Now Playing controls to repeat a section of a track. | 9.50.51 ~ 8.12.54 |
 | `Bitrate default value` | Sets the audio quality to 'Always High' when you first install the app. | 9.50.51 ~ 8.12.54 |
 | `Bypass image region restrictions` | Adds an option to use a different host for static images, so that images blocked in some countries can be received. | 9.50.51 ~ 8.12.54 |
+| `Casting` | Adds an option to cast without ads to Google Cast devices and stream to Sonos or other UPnP speakers. | 9.50.51 ~ 8.12.54 |
 | `Certificate spoof` | Enables YouTube Music to work with Android Auto by spoofing the YouTube Music certificate. | 9.50.51 ~ 8.12.54 |
 | `Change share sheet` | Adds an option to change the in-app share sheet to the system share sheet. | 9.50.51 ~ 8.12.54 |
 | `Change start page` | Adds an option to set which page the app opens in instead of the homepage. | 9.50.51 ~ 8.12.54 |
@@ -245,9 +250,10 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Return YouTube Username` | Adds an option to replace YouTube handles with usernames in comments using YouTube Data API v3. | 9.50.51 ~ 8.12.54 |
 | `Sanitize sharing links` | Adds an option to sanitize sharing links by removing tracking query parameters. | 9.50.51 ~ 8.12.54 |
 | `Scrobbling` | Adds options to add played tracks to Last.fm and ListenBrainz. | 9.50.51 ~ 8.12.54 |
+| `Settings assistant` | Adds optional on-device AI to settings search using Gemini Nano or a downloadable model. | 9.50.51 ~ 8.12.54 |
 | `Settings for YouTube Music` | Applies mandatory patches to implement ReVanced Extended settings into the application. | 9.50.51 ~ 8.12.54 |
 | `Settings menu filter` | Adds an option to hide items on the standard YouTube Music settings screen by their visible name. | 9.50.51 ~ 8.12.54 |
-| `Settings sections` | Organizes RVX settings into sections, with dedicated screens and a search bar. Exclude to keep the classic layout. | 9.50.51 ~ 8.12.54 |
+| `Settings sections` | Organizes RVX settings into sections with dedicated screens. Exclude to keep the classic layout. | 9.50.51 ~ 8.12.54 |
 | `Settings shortcut` | Adds an optional toolbar settings button. Tap for YouTube Music settings; hold for RVX settings. | 9.50.51 ~ 8.12.54 |
 | `Skip silence` | Adds an option to automatically skip silent pauses in audio playback. | 9.50.51 ~ 8.12.54 |
 | `Smart Shuffle` | Long press playlist-header Shuffle to mix suggested songs into shuffled playlist playback. Suggestions can be kept or dismissed from the queue. | 9.50.51 ~ 8.12.54 |

@@ -1,59 +1,61 @@
-"""Draws the light in front of the BYD Destroyer 05's headlights (headlights.png): needs Python with Pillow.
+"""Draws the light in front of the BYD Destroyer 05's headlights (headlights.png): needs Python with Pillow and numpy.
 
-Every point of a lamp's front edge shines forward; the light starts a little ahead of the car. Run it after changing
-the car's BODY or HEADLIGHTS in Destroyer05.kt. A picture, as Android 10 can't blur a drawing."""
-from math import *
-import pathlib, random, re
+Every point of a lamp's driving light strip shines forward: a bright core that reaches far, and a wide, weak spill. Run
+it after changing the car's BODY or DRIVING_LIGHT in Destroyer05.kt. A picture, as Android 10 can't blur a drawing."""
+import pathlib, re
+import numpy as np
 from PIL import Image, ImageDraw
 
 MAIN = pathlib.Path(__file__).parent / "app/src/main"
-BODY = re.search(r'val BODY = path\("(.*?)"', (MAIN / "java/app/mapsvoice/cards/Destroyer05.kt").read_text(encoding="utf-8")).group(1)
-Y0,H,K=-54,90,4                      # drawing units, pixels per unit (140 x 90 units)
-P=[(111,27),(108.5,17),(101,10),(91,5.6)]   # just inside the lamp's front edge
-N=32; R=78; S=radians(15); EM=[]
-for k in range(N):
-    t=k/(N-1); b=((1-t)**3,3*(1-t)**2*t,3*(1-t)*t*t,t**3)
-    EM.append((sum(c*p[0] for c,p in zip(b,P)),sum(c*p[1] for c,p in zip(b,P)),radians(9*(1-t)-3)))
-# the light starts a little ahead of the car: distance from the body's outline
-def flat(d):
-    t=re.findall(r"[MCLHVZ]|-?\d*\.?\d+",d); o=[];i=0;cur=(0,0);c=None
-    while i<len(t):
-        if t[i].isalpha(): c=t[i]; i+=1
-        if c=="Z": continue
-        if c=="H": cur=(float(t[i]),cur[1]); i+=1; o.append(cur); continue
-        if c=="V": cur=(cur[0],float(t[i])); i+=1; o.append(cur); continue
-        n=3 if c=="C" else 1; q=[(float(t[i+2*m]),float(t[i+2*m+1])) for m in range(n)]; i+=2*n
-        if n==1: cur=q[0]; o.append(cur); continue
-        for m in range(1,25):
-            u=m/24; a=((1-u)**3,3*(1-u)**2*u,3*(1-u)*u*u,u**3); o.append(tuple(sum(a[z]*([cur]+q)[z][h] for z in range(4)) for h in (0,1)))
-        cur=q[2]
-    return o
-OUT=[p for p in flat(BODY) if p[0]>=68 and p[1]<75]; GAP=4
-def away(x,y):
-    b=1e9
-    for (x1,y1),(x2,y2) in zip(OUT,OUT[1:]):
-        dx=x2-x1; dy=y2-y1; l=dx*dx+dy*dy
-        u=0 if l==0 else max(0,min(1,((x-x1)*dx+(y-y1)*dy)/l)); b=min(b,hypot(x-x1-u*dx,y-y1-u*dy))
-    return b
-INB=Image.new("L",(140*K,H*K)); ImageDraw.Draw(INB).polygon([(p[0]*K,(p[1]-Y0)*K) for p in flat(BODY)],fill=255); INB=INB.load()
-random.seed(1)
-im=Image.new("RGBA",(140*K,H*K)); px=im.load()
-for j in range(H*K):
-    y=Y0+(j+.5)/K; u=min(1,(y-Y0)/34); edge=u*u*(3-2*u)
-    for i in range(70*K):
-        x=70+(i+.5)/K; I=0
-        for ex,ey,tl in EM:
-            dx=x-ex; dy=ey-y; r=hypot(dx,dy)
-            if r>=R: continue
-            a=atan2(dx,dy)-tl
-            if abs(a)>1: continue
-            I+=exp(-(a/S)**2)*(1-r/R)**1.5/(r+6)*min(1,r/1.2)
-        A=(1-exp(-105*I/N))*edge
-        if A<.004: continue
-        if INB[70*K+i,j]: continue
-        A*=max(0,min(1,(away(x,y)-GAP)/1.6))
-        if A<.004: continue
-        for q in (70*K+i,70*K-1-i):
-            al=int(max(0,min(255,A*225+random.random())))
-            px[q,j]=(255,int(196+26*A),int(52+68*A),al)
-im.save(MAIN / "res/drawable-nodpi/headlights.png", optimize=True)
+KT = (MAIN / "java/app/mapsvoice/cards/Destroyer05.kt").read_text(encoding="utf-8")
+W, TOP, H, K = 140, 54, 90, 4       # drawing units (the picture starts TOP above the car), pixels per unit
+
+
+def outline(data):
+    """The points of a path made of M, C, L and Z."""
+    points, command, cur, t, i = [], None, (0, 0), re.findall(r"[MCLZ]|-?\d*\.?\d+", data), 0
+    while i < len(t):
+        if t[i].isalpha():
+            command = t[i]; i += 1
+            continue
+        n = 3 if command == "C" else 1
+        q = [cur] + [(float(t[i + 2 * m]), float(t[i + 2 * m + 1])) for m in range(n)]
+        i += 2 * n
+        for u in (np.arange(1, 25) / 24 if n == 3 else [1]):
+            b = [(1 - u) ** 3, 3 * (1 - u) ** 2 * u, 3 * (1 - u) * u * u, u ** 3] if n == 3 else [0, 1]
+            points.append(tuple(sum(w * p[a] for w, p in zip(b, q)) for a in (0, 1)))
+        cur = q[-1]
+    return points
+
+
+def shape(name):
+    return outline(re.search(rf'val {name} = path\("(.*?)"', KT).group(1))
+
+
+y, x = np.mgrid[0:H * K, 0:W * K]
+x, y = (x + .5) / K, (y + .5) / K - TOP
+core, spill = np.zeros_like(x), np.zeros_like(x)
+strip = shape("DRIVING_LIGHT")[2:]   # without the curl at its outer end
+for px, py in strip:
+    out = np.radians(-3 - 11 * (46 - px) / 18)       # the outer end shines a little outwards
+    dx, dy = x - px, py - y
+    r = np.hypot(dx, dy) + 1e-6
+    a = np.arctan2(dx, dy) - out
+    core += np.exp(-(a / .27) ** 2) * np.clip(1 - r / 66, 0, 1) ** 1.1 / (r + 9)
+    spill += np.exp(-(a / .62) ** 2) * np.clip(1 - r / 44, 0, 1) ** 2 / (r + 7)
+light = 1 - np.exp(-(72 * core + 26 * spill) / len(strip))
+light = 1 - (1 - light) * (1 - light[:, ::-1])        # the right lamp
+u = np.clip((y + TOP) / 26, 0, 1)
+light *= u * u * (3 - 2 * u)                          # gone before the picture's top
+
+# Not on the car itself.
+big = Image.new("L", (W * K * 2, H * K * 2), 255)
+ImageDraw.Draw(big).polygon([(px * K * 2, (py + TOP) * K * 2) for px, py in shape("BODY")], fill=0)
+light *= np.asarray(big.resize((W * K, H * K), Image.LANCZOS)) / 255
+
+near = light[..., None]                               # whiter where it is stronger
+rgb = np.array([255, 243, 206]) * (1 - near) + np.array([255, 253, 244]) * near
+noise = np.random.default_rng(1).random(light.shape)  # against bands
+alpha = np.clip(light * 250 + noise * (light > .004), 0, 255)
+Image.fromarray(np.dstack([rgb, alpha]).astype(np.uint8), "RGBA").save(
+    MAIN / "res/drawable-nodpi/headlights.png", optimize=True)

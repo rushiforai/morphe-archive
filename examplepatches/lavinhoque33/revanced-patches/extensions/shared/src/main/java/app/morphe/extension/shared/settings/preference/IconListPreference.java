@@ -2,6 +2,7 @@
  * Copyright (C) 2026 anddea
  * https://github.com/anddea/revanced-patches
  *
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-12-03.
@@ -266,14 +267,14 @@ public class IconListPreference extends CustomDialogListPreference {
         }
 
         Context context = getContext();
-        CharSequence[] rawEntries = getEntriesForDialog();
+        CharSequence[] rawEntries = getEntries();
         CharSequence[] rawEntryValues = getEntryValues();
         if (rawEntries == null || rawEntryValues == null || rawEntries.length != rawEntryValues.length) {
             super.showDialog(state);
             return;
         }
 
-        CharSequence[] entries = withoutHiddenEntries(rawEntries);
+        CharSequence[] entries = withoutHiddenEntries(getEntriesForDialog());
         CharSequence[] entryValues = withoutHiddenEntries(rawEntryValues);
 
         ListView listView = new ListView(context);
@@ -307,13 +308,12 @@ public class IconListPreference extends CustomDialogListPreference {
                 null,
                 null,
                 null,
-                this::clearHighlightedEntriesForDialog,
+                () -> {},
                 null,
                 null,
                 true);
 
         Dialog dialog = dialogPair.first;
-        dialog.setOnDismissListener(ignored -> clearHighlightedEntriesForDialog());
 
         LinearLayout mainLayout = dialogPair.second;
         mainLayout.addView(listView, mainLayout.getChildCount() - 1,
@@ -333,7 +333,6 @@ public class IconListPreference extends CustomDialogListPreference {
                 adapter.setSelectedValue(selected);
                 adapter.notifyDataSetChanged();
             }
-            clearHighlightedEntriesForDialog();
             dialog.dismiss();
         });
 

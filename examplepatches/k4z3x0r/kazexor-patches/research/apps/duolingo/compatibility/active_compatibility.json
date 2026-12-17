@@ -1,0 +1,47 @@
+{
+  "packageName": "com.duolingo",
+  "versionName": "6.108.3",
+  "versionCode": 2514,
+  "sha256": "2bffd094fdbcfaa8e0f1878190dd237b2d2c9d581384f3d80956b7a3513e2e2f",
+  "totalPatchFiles": 3,
+  "totalReferencedClasses": 8,
+  "matchedReferencedClasses": 8,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/duolingo/DuolingoPatches.kt",
+      "patchNames": [
+        "Duolingo Command Hub & Declutter Suite",
+        "Duolingo Privacy, Telemetry & Ad Shield",
+        "Duolingo Media, Browser & Power Tools",
+        "Duolingo OLED Display & Hardware Studio",
+        "Duolingo Side-by-Side Clone Package",
+        "Duolingo Custom App Label & Update Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/duolingo/shared/DuolingoConstants.kt",
+      "patchNames": [
+        "Duolingo"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/duolingo/shared/DuolingoHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 7,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

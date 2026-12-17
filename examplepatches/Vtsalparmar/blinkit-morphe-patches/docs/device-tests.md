@@ -54,3 +54,15 @@ Use test accounts and synthetic addresses. Keep screenshots and logs free of per
 3. Collapse and expand live tracking with a moving rider. Check a route change, a stationary route, paused recentering and a return from the background.
 4. While a sync is running, switch accounts or sign out with the calendar, details or chart dialog open. Prior amounts, selections and dialogs must disappear immediately. An old response must never repopulate the new account.
 5. Compare automatic refresh against **Sync now** on multi-page history. Check inserted orders, changed amounts, cancellations, partial scans, and a cache older than 24 hours. Profile scroll smoothness and idle CPU against the first candidate.
+
+## Blinkit and Blinkit Lit 0.0.8 candidate (18.45.1)
+
+Both targets are ARM64 build 280180451. The user reported that the initial migrated Lit candidate worked on-device, with the Manager's experimental warning and automatic selection remaining as issues. Run 49870348030 verified the subsequent stable-target candidate: 32 patch metadata entries (16 per package), all enabled by default, exact compatibility, and all 16 Lit patches applied without explicit selection flags or failures.
+
+The audit follow-up checks the exact Lit APK's class definitions and critical runtime reflection contracts, independently executes the shared policy tests against the Lit runtime, corrects stale bundle and Settings version labels, and tests fallback selection for obsolete launcher aliases. Candidate artifacts are uploaded only after the exact Lit APK patching check succeeds. The regular Blinkit functional source remains unchanged; only its two displayed version markers change.
+
+The audited candidate requires a final device smoke test, especially Manager selection, current and removed seasonal icon preferences, maps, cart value, and Insights. Regular Blinkit APK patching and cross-device behavior are not independently re-tested by this workflow. Saved Manager selections may override bundle defaults. Public release metadata stays unchanged until publication is approved.
+
+### Stable 0.0.8 approval
+
+The user reported that all device tests passed and explicitly approved stable publication. Publish the exact audited MPP from run 49877431204, commit `da007d0da477cd586bc8b1ca8106aadf0b26fece`, SHA-256 `f8ccccdb56fe780d25903dcc97594a01862171710ad5babae484efdd67ac0f18`. All 36 CI steps passed. The exact Lit APK was patched with all 16 defaults and zero failures. No runtime source changes after device approval; independent regular Blinkit APK re-patching is not part of this CI run.

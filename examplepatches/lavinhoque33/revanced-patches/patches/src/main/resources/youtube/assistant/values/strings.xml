@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright 2026 Morphe.
+    https://github.com/MorpheApp/morphe-patches/pull/5927
+    Licensed under the GNU General Public License v3.0.
+    Modified by lavin33, 2026-12-04
+    See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+-->
+<resources>
+    <string name="morphe_settings_assistant_hint">e.g. hide Shorts or skip sponsored segments</string>
+    <string name="morphe_settings_assistant_offtopic_note"
+        >I only find YouTube settings. Try “hide Shorts” or “skip sponsored segments”.</string>
+</resources>

@@ -7,13 +7,18 @@
  * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/soundcloud/src/main/java/app/zaxor/extension/soundcloud/SoundCloudRuntime.java
+// Java / Android API 26+ / Lifecycle runtime, Clipboard Sanitizer, Headphone Guard, AuroraBackExitGuard & Settings Entry
 
 package app.zaxor.extension.soundcloud;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
@@ -25,6 +30,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -46,6 +52,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import app.zaxor.aurora.AuroraBackExitGuard;
 import app.zaxor.aurora.AuroraExclusiveSettingsEntry;
 
 public final class SoundCloudRuntime {
@@ -56,13 +63,18 @@ public final class SoundCloudRuntime {
     private static final String TAG_DIMMER = "zaxor_sc_bedtime_dimmer";
     private static final String TAG_PANIC = "zaxor_sc_panic_veil";
 
-    private static final List<String> DECLUTTER_MARKERS = Arrays.asList("go+", "upgrade", "sponsored", "advertisement", "try soundcloud");
+    private static final List<String> DECLUTTER_MARKERS = Arrays.asList(
+            "go+", "upgrade", "sponsored", "advertisement", "try soundcloud"
+    );
 
     private static volatile boolean initialized = false;
     private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
     private static volatile long lastBackPressMs = 0L;
     private static volatile SensorEventListener flipListener;
     private static volatile long faceDownSinceMs = 0L;
+    private static volatile String lastCleanedClipboard = "";
+    private static volatile boolean clipboardListenerInstalled = false;
+    private static volatile boolean noisyReceiverInstalled = false;
 
     private SoundCloudRuntime() {}
 
@@ -71,6 +83,8 @@ public final class SoundCloudRuntime {
         initialized = true;
         SoundCloudSettings.init(app);
         installShortcut(app);
+        installClipboardSanitizerListener(app);
+        installHeadphoneDisconnectReceiver(app);
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
@@ -90,6 +104,7 @@ public final class SoundCloudRuntime {
                 applyPolicies(activity);
                 SoundCloudAppLock.onActivityResumed(activity);
                 registerFlipGuard(activity);
+                sanitizePrimaryClipboardNow(activity);
                 String cls = activity.getClass().getName();
                 if (cls.contains("Settings") && !cls.contains("SoundCloudSettingsActivity")) {
                     attachExclusiveSettingsEntry(activity);
@@ -132,11 +147,10 @@ public final class SoundCloudRuntime {
         Window window = activity.getWindow();
         if (window == null) return;
         try {
-            if (SoundCloudSettings.isActive(SoundCloudPatchFeature.RECENTS_PRIVACY_VEIL) || SoundCloudAppLock.isLocked()) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            }
+            AuroraBackExitGuard.sync(activity, SoundCloudHooks::shouldInterceptBackPress, "SoundCloud");
+
+            app.zaxor.aurora.AuroraWindowPrivacy.privacy(window, SoundCloudSettings.isActive(SoundCloudPatchFeature.RECENTS_PRIVACY_VEIL));
+            app.zaxor.aurora.AuroraWindowPrivacy.lock(window, SoundCloudAppLock.isLocked());
             if (SoundCloudSettings.isActive(SoundCloudPatchFeature.KEEP_SCREEN_AWAKE)) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             } else {
@@ -144,7 +158,9 @@ public final class SoundCloudRuntime {
             }
             boolean isDark = (activity.getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            if (SoundCloudSettings.isActive(SoundCloudPatchFeature.OLED_BLACK) && isDark) {
+            if ((SoundCloudSettings.isActive(SoundCloudPatchFeature.OLED_BLACK)
+                    || SoundCloudSettings.isActive(SoundCloudPatchFeature.COMPACT_OLED_MINIPLAYER)
+                    || SoundCloudSettings.isActive(SoundCloudPatchFeature.LOW_BRIGHTNESS_OLED_PLAYER)) && isDark) {
                 window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
                 window.setStatusBarColor(Color.BLACK);
                 window.setNavigationBarColor(Color.BLACK);
@@ -152,15 +168,100 @@ public final class SoundCloudRuntime {
             if (SoundCloudSettings.isActive(SoundCloudPatchFeature.REFRESH_120HZ)) {
                 requestHighestRefreshRate(activity, window);
             }
+            if (SoundCloudSettings.isActive(SoundCloudPatchFeature.AUDIO_VOLUME_CEILING)
+                    || SoundCloudSettings.isActive(SoundCloudPatchFeature.BLUETOOTH_CAR_VOLUME_GUARD)) {
+                enforceAudioVolumeCeiling(activity);
+            }
+            SoundCloudAudioStudio.syncPlaybackSpeedAndPitch();
+            SoundCloudAudioStudio.syncAudioEffects();
             syncBedtimeDimmer(activity);
             syncFloatingPill(activity);
+            SoundCloudVisualStudio.syncOverlays(activity);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void installClipboardSanitizerListener(final Context appCtx) {
+        if (clipboardListenerInstalled || appCtx == null) return;
+        try {
+            final ClipboardManager cm = (ClipboardManager) appCtx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null) return;
+            clipboardListenerInstalled = true;
+            cm.addPrimaryClipChangedListener(() -> sanitizePrimaryClipboardNow(appCtx));
+        } catch (Throwable ignored) {}
+    }
+
+    private static void sanitizePrimaryClipboardNow(Context ctx) {
+        if (ctx == null) return;
+        if (!SoundCloudSettings.isActive(SoundCloudPatchFeature.LINK_SANITIZER)
+                && !SoundCloudSettings.isActive(SoundCloudPatchFeature.CLEAN_TRACK_SHARE_URL)) {
+            return;
+        }
+        try {
+            ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) return;
+            ClipData clip = cm.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return;
+            CharSequence cs = clip.getItemAt(0).getText();
+            if (cs == null) return;
+            String raw = cs.toString();
+            if (raw.isEmpty() || raw.equals(lastCleanedClipboard) || !raw.contains("soundcloud.com")) {
+                return;
+            }
+            String clean = SoundCloudLinkSanitizer.sanitizeUrlsInText(raw);
+            if (SoundCloudSettings.isIncludeTimestampOnShare() && clean.startsWith("http")) {
+                long posMs = SoundCloudAudioStudio.getCurrentPositionMs();
+                if (posMs >= 1000L) {
+                    clean = SoundCloudLinkSanitizer.appendPlaybackTimestampFragment(clean, posMs);
+                }
+            }
+            if (!raw.equals(clean)) {
+                lastCleanedClipboard = clean;
+                cm.setPrimaryClip(ClipData.newPlainText("SoundCloud Clean Link", clean));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void installHeadphoneDisconnectReceiver(Context appCtx) {
+        if (noisyReceiverInstalled || appCtx == null) return;
+        try {
+            noisyReceiverInstalled = true;
+            BroadcastReceiver noisyReceiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (intent == null || !AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
+                        return;
+                    }
+                    if (SoundCloudSettings.isActive(SoundCloudPatchFeature.HEADPHONE_DISCONNECT_GUARD)) {
+                        SoundCloudAudioStudio.pauseActivePlayer();
+                        enforceAudioVolumeCeiling(context);
+                    }
+                }
+            };
+            IntentFilter noisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+            if (Build.VERSION.SDK_INT >= 33) {
+                appCtx.registerReceiver(noisyReceiver, noisyFilter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                appCtx.registerReceiver(noisyReceiver, noisyFilter);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void enforceAudioVolumeCeiling(Context ctx) {
+        try {
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int cap = Math.max(1, (max * SoundCloudSettings.getVolumeCeilingPercent()) / 100);
+            if (am.getStreamVolume(AudioManager.STREAM_MUSIC) > cap) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, cap, 0);
+            }
         } catch (Throwable ignored) {}
     }
 
     private static void requestHighestRefreshRate(Activity activity, Window window) {
         try {
             Display display = Build.VERSION.SDK_INT >= 30
-                    ? activity.getDisplay()
+                    ? Api30DisplayHelper.getDisplay(activity)
                     : activity.getWindowManager().getDefaultDisplay();
             if (display == null) return;
             Display.Mode best = null;
@@ -175,12 +276,22 @@ public final class SoundCloudRuntime {
         } catch (Throwable ignored) {}
     }
 
+    private static final class Api30DisplayHelper {
+        private Api30DisplayHelper() {}
+
+        static Display getDisplay(Activity activity) {
+            return activity.getDisplay();
+        }
+    }
+
     private static void syncBedtimeDimmer(Activity activity) {
         View decor = activity.getWindow() != null ? activity.getWindow().getDecorView() : null;
         if (!(decor instanceof ViewGroup)) return;
         ViewGroup root = (ViewGroup) decor;
         View existing = root.findViewWithTag(TAG_DIMMER);
-        if (!SoundCloudSettings.isActive(SoundCloudPatchFeature.BEDTIME_DIMMER)) {
+        boolean wantDimmer = SoundCloudSettings.isActive(SoundCloudPatchFeature.BEDTIME_DIMMER)
+                || SoundCloudSettings.isActive(SoundCloudPatchFeature.LOW_BRIGHTNESS_OLED_PLAYER);
+        if (!wantDimmer) {
             if (existing != null) root.removeView(existing);
             return;
         }
@@ -255,13 +366,23 @@ public final class SoundCloudRuntime {
     }
 
     private static void scheduleDeclutter(final Activity activity) {
-        if (!(SoundCloudSettings.isActive(SoundCloudPatchFeature.AD_INTERSTITIAL_BLOCKER)) || activity.getWindow() == null) return;
+        boolean anyDeclutter = SoundCloudSettings.isActive(SoundCloudPatchFeature.AD_INTERSTITIAL_BLOCKER)
+                || SoundCloudSettings.isActive(SoundCloudPatchFeature.GO_UPSELL_BLOCKER)
+                || SoundCloudSettings.isActive(SoundCloudPatchFeature.HIDE_FAN_SUPPORT_PROMOS)
+                || SoundCloudSettings.isActive(SoundCloudPatchFeature.HIDE_MERCH_TICKET_LINKS)
+                || SoundCloudSettings.isActive(SoundCloudPatchFeature.HIDE_WHO_TO_FOLLOW_HOME);
+        if (!anyDeclutter || activity.getWindow() == null) return;
         View decor = activity.getWindow().getDecorView();
         decor.postDelayed(() -> scanAndHideCards(decor), 900L);
     }
 
     private static void scanAndHideCards(View v) {
         if (v == null || v.getVisibility() != View.VISIBLE) return;
+        String cls = v.getClass().getName();
+        if (SoundCloudHooks.shouldHideUpsellBanner() && cls.contains("SmallUpsellBanner")) {
+            v.setVisibility(View.GONE);
+            return;
+        }
         if (v instanceof TextView) {
             CharSequence cs = ((TextView) v).getText();
             if (cs != null && shouldFilterText(cs.toString())) {

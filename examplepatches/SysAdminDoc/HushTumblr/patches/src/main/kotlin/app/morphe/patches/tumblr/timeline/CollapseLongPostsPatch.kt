@@ -49,14 +49,14 @@ internal const val HUSH_BLOCK_ROW = "$EXTENSION_PACKAGE/timeline/HushBlockRow;"
 private const val LIST = "Ljava/util/List;"
 private const val IMMUTABLE_LIST = "Lcom/google/common/collect/ImmutableList;"
 
-// Tumblr 47.5.0.107's names: the class that lists a post's rows for the timeline, the post as it
+// Tumblr 47.6.0.109's names: the class that lists a post's rows for the timeline, the post as it
 // holds it, one row of blocks, and the screen's timeline, whose n() is Tumblr's own test for
 // whether this screen draws an author's Read more cut (true in the feeds, false on a post opened
 // by itself).
-internal const val POST_COMPOSER = "Livf;"
-internal const val COMPOSED_POST = "Lmm2;"
-internal const val BLOCK_ROW = "Lwj2;"
-internal const val TIMELINE_SCREEN = "Lo9m;"
+internal const val POST_COMPOSER = "Ldxf;"
+internal const val COMPOSED_POST = "Lum2;"
+internal const val BLOCK_ROW = "Lek2;"
+internal const val TIMELINE_SCREEN = "Lgcm;"
 
 private const val TIMELINE_FIELD = "m"
 private const val READ_MORE_FIELD = "d"
@@ -79,7 +79,7 @@ internal class PostSite(
 internal class CollapseLongPostsPlan(val post: PostSite)
 
 /**
- * Tumblr lists the rows it draws for a post in the timeline (`ivf.h` in 47.5.0.107). When the
+ * Tumblr lists the rows it draws for a post in the timeline (`dxf.h` in 47.6.0.109). When the
  * author cut a post with a Read more, it appends only the post's own rows above the cut and then
  * its own Read more row, whose tap opens the post by itself. For a post the author didn't cut, the
  * hook goes in front of the call that appends every one of the post's own rows. It hands them to
@@ -198,7 +198,7 @@ internal fun BytecodePatchContext.resolveCollapseLongPosts(): CollapseLongPostsP
         "Tumblr's timeline no longer answers whether it draws a Read more cut",
     )
     val post = resolvePostSite(composer.methods.filter {
-        it.name == "h" && it.hasShape(listOf("Ljeg;", "I"), LIST) && !it.isStatic()
+        it.name == "h" && it.hasShape(listOf("Ljgg;", "I"), LIST) && !it.isStatic()
     }.only(PATCH, "the post row composer"))
     return CollapseLongPostsPlan(post)
 }

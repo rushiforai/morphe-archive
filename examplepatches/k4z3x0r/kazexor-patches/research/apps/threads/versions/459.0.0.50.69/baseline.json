@@ -1,0 +1,50 @@
+{
+  "classification": "Active Baseline",
+  "slug": "threads",
+  "appName": "Threads",
+  "packageName": "com.instagram.barcelona",
+  "versionName": "459.0.0.50.69",
+  "versionCode": 512908289,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "d1c09211960cda3289c0e36597488d7ae806893d6651c4e2a37ff3984b260046",
+  "splitCount": 2,
+  "totalDexCount": 20,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+      "dn": "L=Menlo Park, ST=California, OU=Meta Mobile, O=Meta Platforms Inc., C=US, CN=Meta Platforms Inc.",
+      "sha256": "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500",
+      "sha1": "59653c332117357486c8c86b12ec340f879a885b"
+    },
+    {
+      "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+      "dn": "C=US, ST=California, L=Menlo Park, O=Meta Platforms Inc., OU=Meta Mobile, CN=Meta Platforms Inc.",
+      "sha256": "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+      "sha1": "0e9ddf68ed8a0ba71983a8ab96fb6ef722fd1f71"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 154748,
+    "methods": 559461,
+    "fields": 516925,
+    "strings": 22492,
+    "resources": 18507,
+    "xrefs": 114,
+    "native_libs": 87,
+    "entry_points": 252,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.864,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

@@ -25,6 +25,7 @@ EXPECTED_EXTENSION_CLASSES = (
     "InstagramHideNavigationButtonsPatch",
     "InstagramLimitFeedToFollowedProfiles",
     "InstagramOverrideMobileConfigBooleanFlagPatch",
+    "InstagramReelsFlirtyComments",
     "MereframeDiagHook",
     "MereframeIntegrityHook",
     "PhotosDcimFolderPatch",

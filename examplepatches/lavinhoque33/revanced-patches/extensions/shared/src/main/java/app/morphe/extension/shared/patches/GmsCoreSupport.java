@@ -6,6 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.shared.patches;
@@ -24,7 +25,11 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
+import android.media.MediaRoute2Info;
 import android.net.Uri;
+import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Pair;
@@ -34,9 +39,11 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.List;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 
 import app.morphe.extension.shared.ui.AlertDialogButtons;
 import app.morphe.extension.shared.ui.CustomDialog;
@@ -48,6 +55,9 @@ import app.morphe.extension.shared.utils.Utils;
 public class GmsCoreSupport {
     private static final String PACKAGE_NAME_YOUTUBE = "com.google.android.youtube";
     private static final String PACKAGE_NAME_YOUTUBE_MUSIC = "com.google.android.apps.youtube.music";
+    // Build at runtime so the GmsCore patch does not rewrite the Play services package to GmsCore.
+    private static final String PLAY_SERVICES_PACKAGE = String.join(".", "com", "google", "android", "gms");
+    private static final String PLAY_SERVICES_ROUTE_ID_PREFIX = PLAY_SERVICES_PACKAGE + "/";
 
     private static final String GMS_CORE_PACKAGE_NAME
             = getGmsCoreVendorGroupId() + ".android.gms";
@@ -87,6 +97,43 @@ public class GmsCoreSupport {
             }
         }
         return false;
+    }
+
+    /** Injection point. Some GmsCore variants do not provide the native Cast controller service. */
+    public static boolean hasCastControllerService(Context context) {
+        Intent intent = new Intent(GMS_CORE_PACKAGE_NAME + ".cast.service.BIND_CAST_DEVICE_CONTROLLER_SERVICE")
+                .setPackage(GMS_CORE_PACKAGE_NAME);
+        return context.getPackageManager().resolveService(intent, 0) != null;
+    }
+
+    /**
+     * Injection point. AndroidX can discover the same Cast receiver through both packages.
+     * Treat the Play services provider as absent so AndroidX does not bind to it alongside GmsCore.
+     */
+    @Nullable
+    public static ServiceInfo getRouteProviderService(ResolveInfo provider) {
+        ServiceInfo service = provider.serviceInfo;
+        return service != null && PLAY_SERVICES_PACKAGE.equals(service.packageName) ? null : service;
+    }
+
+    /**
+     * Injection point. Framework MediaRouter2 can publish Play services routes independently of AndroidX.
+     */
+    @RequiresApi(Build.VERSION_CODES.R)
+    public static List<MediaRoute2Info> filterPlayServicesRoutes(List<MediaRoute2Info> routes) {
+        List<MediaRoute2Info> filtered = null;
+        for (int index = 0; index < routes.size(); index++) {
+            MediaRoute2Info route = routes.get(index);
+            if (route != null && route.getId().startsWith(PLAY_SERVICES_ROUTE_ID_PREFIX)) {
+                if (filtered == null) {
+                    filtered = new ArrayList<>(routes.size() - 1);
+                    filtered.addAll(routes.subList(0, index));
+                }
+            } else if (filtered != null) {
+                filtered.add(route);
+            }
+        }
+        return filtered == null ? routes : filtered;
     }
 
     private static void open(Activity mActivity, String queryOrLink) {

@@ -2,6 +2,53 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [40.22.0] - 2026-12-17
+
+### Fixed & Improved — Strict 1:1 SwiftKey Shift/Caps Lock Parity & Complete Opt-In SwiftKey Mode
+- **Fixed SwiftKey Shift / Caps Lock Lock-Unlock & Cursor Desync (`RamblerAtMentionStripRuntime`, `RamblerSwiftKeyStripCase`, `GboardSwiftKeyRuntime`, `RamblerSharedPatches.kt`):**
+  - Resolved Gboard 18.5.4's `Keyboard.hasState(J)Z` (`eA`) alongside `getStates()J` (`en`) and `changeState(JZ)V` (`ev`), updated `KEYBOARD_SHIFT_CLEAR_MASK` to `0x60000000063L` (clearing `autoCap` `0x20000000000L` and `CAPS_LOCK` `0x60000000000L`), and stopped forcing `0x3L` (`SHIFT_LOCK`) onto standard QWERTY layouts — eliminating the infinite Caps Lock unlock ping-pong loop so 1 tap unlocks cleanly.
+  - Handled `DOUBLE_TAP` / `LONG_PRESS` (`KEYCODE_CAPS_LOCK`), `KEYCODE_GBOARD_LOCK_SHIFT` / `KEYCODE_GBOARD_UNLOCK_SHIFT`, Auto-Cap (`0x20000000000L`), and post-chord orphan `PRESS` filtering so single Shift taps never skip into Caps Lock and 1 tap cancels Auto-Cap to lowercase cleanly.
+  - Validated `activeStripSnapshot.contextKey` and `armedStripCaseContextKey` on cursor moves (`onSelectionUpdated` / `refreshNativeStrip`), live touching-word bounds before commits, hyphenated non-recasable tokens (`e-mail`), cold-start candidate snapshotting before first keypress, and eliminated duplicate Shift renders per tap.
+  - **1:1 SwiftKey Spacebar Commit Parity:** Pressing Spacebar while Shift strip-case is active commits the highlighted re-cased center suggestion cleanly (`CASE_TITLE` drops Shift to lowercase `0L`; `CASE_UPPER` keeps `CAPS_LOCK` active until Shift is tapped).
+- **Complete Opt-In SwiftKey Features (Individual Toggles, OFF by Default under `Patches → Keyboard → SwiftKey Mode`):**
+  - **Quick prediction insert on Spacebar:** Opt-in toggle (`DEFAULT = false`) inserting the bold center suggestion or next-word prediction on Spacebar (fail-closed in password, URL, email, and filter fields).
+  - **Backspace undoes last suggestion:** Opt-in toggle (`DEFAULT = false`) restoring the original pre-commit word/trigger on single Backspace right after a strip-case commit, quick-predict Spacebar insert, or shortcut expansion.
+  - **Auto-capitalize standalone `"I"`:** Opt-in toggle (`DEFAULT = false`) capitalizing lowercase `i` and contractions (`i'm`, `i'll`, `i've`, `i'd`, curly apostrophes) on Spacebar or punctuation.
+  - **Expand text shortcuts on Spacebar & per-shortcut removal:** Opt-in Spacebar auto-expansion for exact typed shortcut triggers (`DEFAULT = false`) plus a **Remove a text shortcut** command in Settings and backup/restore round-trip support (`RamblerBackupManager`).
+  - **Typing Stats & Fault Isolation Fixes:** Counted stock Gboard suggestion taps, fixed `addSat` `Integer.MAX_VALUE` saturation, flushed stats on keyboard hide, and isolated SwiftKey soft-key exceptions from disabling Shift+Backspace Forward Delete (`GboardShiftDeleteRuntime`).
+
+## [40.21.0] - 2026-12-16
+
+### Fixed & Improved — 1:1 SwiftKey Suggestion-Strip Shift Cycling (Opt-In) & Flagship Language Models On by Default
+- **1:1 SwiftKey Suggestion-Strip Capitalization Cycling (Opt-In, OFF by default):** Hooked Gboard's `IImeDelegate.appendTextCandidates` (`Lpbd.a`) in `RamblerSharedPatches.kt` and replaced in-place candidate list guessing with an immutable `GboardStripSnapshot` + `Candidate.Builder.copyFrom` (`Lowr.b`) clone engine (`RamblerSwiftKeyStripRecase`). Under **Patches → Keyboard → SwiftKey Mode → SwiftKey-style Shift on the suggestion strip**, tapping Shift preserves all 3 Gboard suggestions (`[ Left | *Center* | Right ]`), slot widths, and bold center styling while cycling `lower → Sentence case → ALL CAPS → lower` (plus next-word predictions after spaces, curly apostrophes `how’s`, synced keyboard Shift/Caps Lock icons via `Lpky.en`/`Lpky.ev`, and Caps Lock persistence after tapping an `ALL CAPS` chip), leaving emoji, numbers, and Bangla untouched.
+- **Flagship Pixel & S25 Language Model Presets Enabled by Default (`GboardLanguageModelCatalog` + `GboardLanguageModelSettings`):** Because package rename prevents Play Services Phenotype server flag delivery, `Dictionaries & Predictions` now defaults ON (`DEFAULT_ENABLED = true`, badge `On`) using the reviewed flagship presets (`Delight` Pixel `2026102122`, `NWP` S25 Ultra `20240611` with TFLite NWP engine, `Key Correction` S25 Ultra `2024052201` with TFLite triggering, `Grammar` Pixel `2026101600`, `SAFT`, and `Lang-id`), while remaining toggleable back to `APK default` at any time.
+
+## [40.20.0] - 2026-12-16
+
+### Changed — 100% Visual Voice Animations Studio & Crisp High-DPI Renderers
+- **100% Visual Animation Picker (`RamblerVisualStyleGridView` + `RamblerWaveformDialogs`):** Replaced the long scrolling text-card list in the animation picker with dark live-animated rounded-square galleries across all **3 studio tiers** (**Full-Area Studio (15)**, **AI Themes (5)**, and **Classic & Stock (9 Listening / 7 Processing)**), paired with a pinned **72dp** live preview bar, active title + 2-line description, and zero per-frame allocations (`235` Python tests + Robolectric bitmap & hit-test coverage).
+- **Streamlined Studio Controls (`RamblerEnhancementsActivity`):** Consolidated the Listening/Processing style and color controls into a compact 2×2 interactive combo studio with live circular color swatches and a pinned Listening/Processing stage pill toggle above a **76dp** preview strip, preserving every style combination, custom/auto palette, Full-area glow toggle, Glow & motion tuning, and Floating Toolbar/Orb sync.
+- **UI Rename ("Hex" → "Voice animations" / "Dot Scope"):** Renamed all user-facing tab, summary, tuning, and Gboard settings labels/badges (**Voice animations**, **Voice Animations**, **Dot Scope**, **Dot Wave**, **Dot Classic**, **Studio Pearl/Blue**, **Glow & motion tuning**) while preserving internal preference keys, hidden search keywords, and MIT/GPL legal attributions.
+- **High-DPI 3D Sphere & Plasma Polish (`RamblerFullAreaWaveformRenderer`):** Fixed density double-scaling inside 3D dotted sphere thumbnails (`sphere_fibonacci` `112` pts, `sphere_meridian` `120` pts, `sphere_swarm` `120` pts, `sphere_gyro` delicate dotted orbital ellipses), upgraded compact Plasma tiles with multi-layer volumetric nebula glow clouds, and stripped `BRAND_*` color tinting from neutral studio tile galleries (`gridPreviewColorSpec`).
+
+## [40.19.0] - 2026-12-16
+
+### Added — Full-Area Dictation Animations & Live 3×5 Visual Studio
+- **15 New Full-Area Dictation Animations (`RamblerFullAreaWaveformRenderer` — `56` total visualizer styles: `29` Listening + `27` Processing):**
+  - **LED Pixel Matrix Grid (5 styles):** *Matrix Wave* (`matrix_wave`), *Matrix Corner Rise* (`matrix_corner`), *Matrix Frame Chase* (`matrix_frame`), *Matrix Diamond Pulse* (`matrix_diamond`), and *Matrix Starfield* (`matrix_sparkle`) rendering an edge-to-edge glowing rounded-tile LED grid across the entire dictation area.
+  - **Luminous Plasma / Nebula Fields (5 styles):** *Plasma Filament* (`plasma_filament`), *Plasma Ripples* (`plasma_ripples`), *Plasma Halo* (`plasma_halo`), *Plasma Vortex* (`plasma_vortex`), and *Plasma Flare Burst* (`plasma_flare`) with multi-cloud volumetric blue-violet plasma washes, electric caustics, and starbursts spanning the full bar.
+  - **3D Dotted Particle Spheres & Orbits (5 styles):** *3D Dot Globe* (`sphere_fibonacci`), *3D Morph Cloud* (`sphere_morph`), *3D Meridian Sphere* (`sphere_meridian`), *3D Particle Swarm* (`sphere_swarm`), and *3D Orbital Gyro* (`sphere_gyro`) with depth-sorted 3D perspective projections and panoramic orbital starfield wings.
+- **Full-Area Enhancement Across All Classic & AI Styles:** Expanded edge-to-edge canvas bounds in `RamblerWaveformRuntime` (`0` margin for Full-Area Studio styles, softened edge insets when Full-Area Glow is on) and added a zero-allocation `GaussianCloudCache` full-bar ambient glow bed behind classic visualizers inside `RamblerWaveformEngine`, keeping all existing 26 animations intact.
+- **Live 3×5 Visual Picker & Unified Toolbar/Orb/Border Integration:** Added `RamblerFullAreaStyleGridView` inside **Rambler Enhancements → Waveform animation (Hex)**, **Floating Voice Toolbar & Orb**, and **RamblerWaveformDialogs**, wired matching perimeter borders into `RamblerBorderWaveformRenderer` (including cached `SweepGradient` for Plasma borders) and live Floating Toolbar / Circular Orb centerpieces via `OrbBrandAnimator`.
+
+## [40.18.0] - 2026-12-16
+
+### Performance & Binary Diet (Zero Feature Removals)
+- **75.2% lighter extension DEX (`17.25 MB` → `4.27 MB`):** Excluded unused `kotlin-stdlib` from pure-Java extensions (`gboard-patches`, `rambler-enhancements`, `gboard-calculator`), moved `libgboardpatches_quickjs.so` into `assets/gboardpatches/libgboardpatches_quickjs.so.gz`, moved the 13-locale settings string catalog into `assets/gboard-settings-text/*.bin.gz`, and moved all 9 Bangla ML/dictionary payloads into Zopfli `.bin.gz` assets (`assets/rambler_ml/*.bin.gz`). Reduced `patches-40.18.0.mpp` by **24.7%** and patched Gboard DEX size by **28.8%** (`-10.61 MB` uncompressed).
+- **Zero-copy `mmap` ML cache & faster NLP hot paths:** Added Direct-Boot CE-only (`UserManager.isUserUnlocked()` + non-DE guard) unpack-once `MappedByteBuffer` binary index caches under `noBackupFilesDir/rambler_ml_cache/`, cutting cold full NLP load **3.95x** (`1,042 ms` → `264 ms`), lexicon load **11.0x** (`564 ms` → `51 ms`), LM load **16.1x** (`242 ms` → `15 ms`), and V40 real-ASR p95 latency **2.2x** (`3.12 ms` → `1.42 ms`, mean `0.786 ms`).
+- **Zero-dependency pure-Java LAN FTP:** Replaced Apache FTPServer, Apache MINA, and SLF4J (`728` classes) with a lean passive RFC 959/2428/3659 FTP runtime preserving all LAN bind, wildcard rejection, rate-limit, read-only, root-jail symlink containment, and immediate teardown safeguards.
+- **Single-pass DEX resolver & runtime/UI slimming:** Cached per-context `DexScanIndex` in `RamblerDynamicResolver.kt` with live `MutableClass`/`MutableMethod` re-scans, consolidated reflection handle caching across runtime bridges, and removed `-4,895` net lines of repetitive boilerplate across settings/orb/resolver files.
+
 ## [40.17.0] - 2026-12-16
 
 ### Added

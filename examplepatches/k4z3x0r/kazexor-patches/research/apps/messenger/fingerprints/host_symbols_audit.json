@@ -1,0 +1,23 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.facebook.orca",
+  "baselineVersion": "590.0.0.61.199",
+  "baselineSha256": "332b80b0de078f2cf3b500568a32f72cfccfd027da6b457ca31320debaa7ad1e",
+  "totalPatchFiles": 120,
+  "matchedReferencedClasses": 103,
+  "totalReferencedClasses": 115,
+  "missingUniqueClasses": [
+    "OADER_PKG.AlarmBasedUploadService",
+    "OADER_PKG.Analytics2UploadService",
+    "OADER_PKG.HighPriUploadRetryReceiver",
+    "OADER_PKG.LollipopUploadService",
+    "OGGER_PKG.GooglePlayUploadService",
+    "OGGER_PKG.service.LollipopUploadSafeService",
+    "X.28X",
+    "X.6YH",
+    "X.9LB",
+    "X.A2m",
+    "X.xxx",
+    "org.json.JSONObject"
+  ]
+}

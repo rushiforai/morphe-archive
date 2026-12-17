@@ -43,14 +43,14 @@ public final class RedditSettingsDialog {
         String[] changelog = vi
                 ? new String[]{
                         "Giao diện Aurora v6.0 Glassmorphism với công tắc trực tiếp & lọc isApplied tuyệt đối",
-                        "Bộ 17 bản vá Clean-Room cho Reddit 2026.49.0",
-                        "Nền đen thuần OLED, 120Hz, Khóa sinh trắc học & Úp máy che màn hình",
+                        "Bộ 18 bản vá Clean-Room cho Reddit 2026.50.0",
+                        "Cây bình luận cầu vồng, Tự cuộn rảnh tay, Phím âm lượng, Dịch & Vault bình luận đã xóa",
                         "100% không cần Root, hỗ trợ cài song song Reddit X0R"
                 }
                 : new String[]{
                         "Aurora v6.0 Glassmorphism Control Hub with live toggles & strict isApplied gating",
-                        "17 Clean-Room modular patches for Reddit 2026.49.0",
-                        "OLED Pure Black, Bedtime Dimmer, 120Hz, Biometric App Lock & Flip-to-Hide Panic Shield",
+                        "18 Clean-Room modular patches for Reddit 2026.50.0",
+                        "Rainbow Comment Threads, Auto-Scroll, Volume Stepper, Inline Translator & Deleted Vault",
                         "100% non-root architecture with Side-by-Side Clone coexistence"
                 };
         return new AuroraTokens.BrandSpec(
@@ -131,6 +131,27 @@ public final class RedditSettingsDialog {
                     RedditRuntime.syncFloatingPill(activity);
                 }));
 
+        if (RedditSettings.isApplied(RedditPatchFeature.SPOILER_KEYWORD_SHIELD)
+                || RedditSettings.isApplied(RedditPatchFeature.PROMOTED_FILTER)
+                || RedditSettings.isApplied(RedditPatchFeature.CLEAN_SHARE_URL_SANITIZER)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    vi ? "🛡️ Mở Bộ lọc Từ khóa, Subreddit & Liên kết Chia sẻ"
+                            : "🛡️ Open Feed Keyword, Subreddit & Share Studio",
+                    0,
+                    v -> RedditFeedFilterStudio.show(activity)));
+        }
+
+        if (RedditSettings.isApplied(RedditPatchFeature.FEED_AUTO_SCROLL)
+                || RedditSettings.isApplied(RedditPatchFeature.CUSTOMIZE_BOTTOM_NAV)
+                || RedditSettings.isApplied(RedditPatchFeature.NETWORK_PROXY_AND_QUIC)
+                || RedditSettings.isApplied(RedditPatchFeature.FINER_TEXT_AND_FONT)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    vi ? "⚡ Mở Studio Điều Hướng, Cỡ Chữ & Proxy"
+                            : "⚡ Open Power, Navigation & Proxy Studio",
+                    0,
+                    v -> RedditPowerToolsEngine.showPowerStudio(activity)));
+        }
+
         content.addView(AuroraComponents.makeButton(activity, p,
                 vi ? "🧪 Mở Menu Ẩn Reddit Debug & Experiments" : "🧪 Open Hidden Reddit Debug & Experiments",
                 1, v -> {
@@ -159,6 +180,11 @@ public final class RedditSettingsDialog {
                         f.title(vi), f.description(vi),
                         RedditSettings.getFeatureEnabled(f),
                         (sw, checked) -> {
+                            if (checked && f == RedditPatchFeature.BIOMETRIC_APP_LOCK
+                                    && !app.zaxor.aurora.AuroraDeviceAuth.canEnable(activity, vi)) {
+                                sw.setChecked(false);
+                                return;
+                            }
                             RedditSettings.setFeatureEnabled(f, checked);
                             RedditRuntime.applyPolicies(activity);
                             Toast.makeText(activity,

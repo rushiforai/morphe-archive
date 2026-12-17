@@ -21,6 +21,14 @@ import static org.junit.Assert.assertTrue;
 
 public class SpotifySuiteEngineTest {
 
+    @Test public void studyCardsAreSeparatedFromPrivateNotesAndQuotedForCsv() {
+        SpotifyVaultAndPins.addNote("private", "00:11", "", "not a flashcard");
+        assertFalse(SpotifyVaultAndPins.addStudyCard("", "missing", ""));
+        assertTrue(SpotifyVaultAndPins.addStudyCard("hello, there", "xin chào", "=1+2"));
+        assertEquals("\"hello, there\",\"xin chào\",\"'=1+2\"\n", SpotifyVaultAndPins.studyCardsCsv());
+        assertFalse(SpotifyVaultAndPins.studyCardsCsv().contains("private"));
+    }
+
     @Before
     public void setUp() {
         SpotifySettings.resetForTests();
@@ -269,5 +277,22 @@ public class SpotifySuiteEngineTest {
             SpotifySettings.setFeatureToggledOn(SpotifyPatchFeature.CUSTOM_ACCENT_THEME_STUDIO, false);
         }
         assertEquals(0xFF1DB954, SpotifyProAudioSuite.remapSpotifyAccentColor(0xFF1DB954));
+    }
+
+    @Test
+    public void signatureTrustDiagnosticSummaryAndStagedReceiverWorkInSafeMode() {
+        SpotifySettings.markApplied(SpotifyPatchFeature.SPOOF_APK_SIGNATURE.id);
+        SpotifySettings.setMasterPaused(true);
+        try {
+            SpotifySignatureTrust.stageReceiverObject(null);
+            SpotifySignatureTrust.spoofSignersStaged(null);
+            String diag = SpotifySignatureTrust.formatDiagnosticSummary();
+            assertTrue(diag.contains("sig_pkg="));
+            assertTrue(diag.contains("sig_info="));
+            assertTrue(diag.contains("sig_cert="));
+            assertTrue(diag.contains("sig_inst="));
+        } finally {
+            SpotifySettings.setMasterPaused(false);
+        }
     }
 }

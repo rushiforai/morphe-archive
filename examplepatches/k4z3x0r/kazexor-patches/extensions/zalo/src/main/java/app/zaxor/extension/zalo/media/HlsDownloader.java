@@ -155,8 +155,10 @@ final class HlsDownloader {
                     try {
                         sequence = Long.parseLong(line.substring("#EXT-X-MEDIA-SEQUENCE:".length()).trim());
                     } catch (NumberFormatException failure) {
-                        ZaxorLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "HLS media sequence not a number, starting at 0", failure);
-                        sequence = 0;
+                        throw new IOException("Invalid HLS sequence", failure);
+                    }
+                    if (sequence < 0 || sequence > Long.MAX_VALUE - playlist.length()) {
+                        throw new IOException("HLS sequence outside supported range");
                     }
                 } else if (line.startsWith("#EXT-X-KEY:")) {
                     String attrs = line.substring("#EXT-X-KEY:".length());

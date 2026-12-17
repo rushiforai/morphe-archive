@@ -20,7 +20,7 @@ const val VERSION_NAME_OVERRIDE_KEY = "pref_override_build_version_name"
  * the support pinning on a version bump. scripts/check-upstream-version.mjs reads this
  * constant alongside the literal AppTarget versions.
  */
-const val SUPPORTED_APP_VERSION = "1.93.10"
+const val SUPPORTED_APP_VERSION = "1.94.08"
 
 object Constants {
     val COMPATIBILITY_YOUTUBE_VR = Compatibility(
@@ -81,17 +81,20 @@ object Constants {
             // inside the parens would hide the target from it.
             // ---------------------------------------------------------------------------------
             // Kept: newest verified target -- fingerprints re-derived against this APK and
-            // verified on the headset 2026-12-14 (launch, playing, "ad slots: ... none", the
-            // on-device seekbar dump naming the 1.93.10 id set; name map in FINGERPRINTS.md).
+            // verified on the headset 2026-12-16 (launch, playing, "ad slots: ... none", zero
+            // skip-ad countdown lines, the on-device seekbar dump naming the 1.94.08 id set;
+            // name map in FINGERPRINTS.md). Its Application.onCreate carries only two
+            // registers, which is why the SponsorBlock defaults bake through extension fields
+            // now (see FINGERPRINTS.md).
             AppTarget(
-                version = "1.93.10",
+                version = "1.94.08",
                 description = "Verified: every fingerprint was re-derived against this build " +
                     "and playback was verified on a headset.",
             ),
-            // Kept: previous verified target; headsets that have not taken the 1.93.10
-            // store update are still served 1.92.11, and dropping it strands them.
+            // Kept: previous verified target; headsets that have not taken the 1.94.08
+            // store update are still served 1.93.10, and dropping it strands them.
             AppTarget(
-                version = "1.92.11",
+                version = "1.93.10",
                 description = "Verified: every fingerprint was re-derived against this build " +
                     "and playback was verified on a headset.",
             ),

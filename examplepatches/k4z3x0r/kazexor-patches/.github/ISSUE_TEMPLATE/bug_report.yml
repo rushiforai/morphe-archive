@@ -11,10 +11,10 @@ body:
         > **🔍 Kiểm tra trước / Search First:** Tìm lỗi đã có tại [**Open & Closed Issues**](https://github.com/k4z3x0r/kazexor-patches/issues?q=is%3Aissue) để tránh trùng lặp.
         > **🛡️ Lỗ hổng bảo mật / Security Issue?** **Không** đăng công khai — gửi qua [**Private Security Advisories**](https://github.com/k4z3x0r/kazexor-patches/security/advisories/new).
 
-        **🚀 Mẹo gửi Log sạch để sửa nhanh gấp 10× / Fastest Fix with Auto-Redacted Logs:**
+        **Cách gửi nhật ký an toàn**
         1. Mở **Aurora X0R → Trung tâm Hỗ trợ (`Support Center`)** → đảm bảo ghi Log đang **BẬT**, sau đó tái hiện lỗi 1 lần.
-        2. Bấm **Xuất `.ZIP`** (`Downloads/KazeXorLogs/`) hoặc **Chép Log** (Zalo: `Download/Zaxor/zaxor-log-*.txt`) — `AuroraRedactor` tự động che sạch mật khẩu, cookie, token & SĐT.
-        3. Dán log vào ô bên dưới hoặc kéo-thả tệp `.ZIP` / `.txt` trực tiếp vào khung này.
+        2. Chép vài dòng quanh thời điểm xảy ra lỗi. Bộ lọc tự động có thể bỏ sót thông tin riêng tư.
+        3. Xóa mã truy cập, cookie, số điện thoại, nội dung trò chuyện và đường dẫn riêng. Không tải cả tệp nén lên báo lỗi công khai.
 
   - type: dropdown
     id: app
@@ -25,7 +25,6 @@ body:
         # catalog:start
         - "1.1.1.1 WARP (com.cloudflare.onedotonedotonedotone)"
         - "Booking (com.booking)"
-        - "CapCut (com.lemon.lvoverseas)"
         - "Duolingo (com.duolingo)"
         - "Facebook (com.facebook.katana)"
         - "Facebook Lite (com.facebook.lite)"
@@ -119,9 +118,9 @@ body:
     attributes:
       label: "🪵 Log lỗi đã che bí mật / Redacted Error Logs (Aurora Diagnostics)"
       description: |
-        Dán nội dung từ **Trung tâm Hỗ trợ → Chép Log** hoặc kéo-thả tệp `.ZIP` (`Downloads/KazeXorLogs/`).
+        Chỉ dán đoạn ngắn đã kiểm tra thủ công. Báo lỗ hổng qua https://github.com/k4z3x0r/kazexor-patches/security/advisories/new
         **Tuyệt đối không** dán cookie, Bearer token, mật khẩu hay SĐT.
-      placeholder: "Dán log đã che bí mật vào đây hoặc kéo-thả tệp .ZIP / zaxor-log-*.txt..."
+      placeholder: "Đoạn nhật ký tối thiểu đã loại thông tin cá nhân"
       render: shell
 
   - type: textarea

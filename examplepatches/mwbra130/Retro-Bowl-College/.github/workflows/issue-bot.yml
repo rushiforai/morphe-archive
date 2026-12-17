@@ -1,5 +1,12 @@
 name: Issue assistant
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'Reconcile all open issues' || 'Issue assistant' }}
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/scripts/issue_bot.py'
+      - '.github/workflows/issue-bot.yml'
   issues:
     types: [opened, edited, reopened, closed]
   issue_comment:

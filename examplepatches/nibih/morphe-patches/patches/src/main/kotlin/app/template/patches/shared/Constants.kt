@@ -30,4 +30,20 @@ object Constants {
             )
         )
     )
+
+    val MOVINGLIFE_COMPATIBILITY = Compatibility(
+        name = "MovingLife",
+        packageName = "com.moving.movinglife",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x1C7898,
+        targets = listOf(
+            AppTarget(
+                version = null,
+                isExperimental = true
+            ),
+            AppTarget(
+                version = "5.13.1"
+            )
+        )
+    )
 }

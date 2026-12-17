@@ -98,6 +98,7 @@ rất quý.
 
 ## Ghi công
 
+- [KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches) — Custom Captions Studio, Custom Home Screen Widget, Monthly Rewind 24/7, No-Crop photo fit, và nghiên cứu patch Locket (GPL-3.0).
 - [RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches) — nguồn của nhiều bản fix rất thú vị!
 - [RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches) — các patch W3Schools.
 

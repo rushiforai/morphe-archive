@@ -72,8 +72,8 @@ val instagramHideDmMediaSeenReceiptsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramLocalOnlineActivityLedgerPatch = bytecodePatch(
     name = "Instagram Local Online Activity Ledger",
-    description = "Records passive local online presence observations on-device without extra network calls. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
@@ -87,8 +87,8 @@ val instagramLocalOnlineActivityLedgerPatch = bytecodePatch(
 @Suppress("unused")
 val instagramShowContactLastActivePatch = bytecodePatch(
     name = "Instagram Show Contact Last Active Time",
-    description = "Displays locally recorded last-active timestamps for DM contacts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
@@ -246,8 +246,8 @@ val instagramSuppressBuildExpiredNagPatch = bytecodePatch(
 @Suppress("unused")
 val instagramSuppressSnoozeWarningPatch = bytecodePatch(
     name = "Instagram Suppress Snooze Warning Banner",
-    description = "Removes snooze and nag warning banners across Instagram. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_SECURITY)
@@ -293,8 +293,8 @@ val instagramSuppressBgWakeupSyncsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramSkipContactsLocationPromptsPatch = bytecodePatch(
     name = "Instagram Skip Contacts & Location Prompts",
-    description = "Automatically suppresses recurring contacts and location permission nags. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
@@ -308,8 +308,8 @@ val instagramSkipContactsLocationPromptsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramSkipAdDataReminderPatch = bytecodePatch(
     name = "Instagram Skip Ad Data Consent Reminder",
-    description = "Suppresses ad-data personalization reminder dialogs. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
@@ -323,8 +323,8 @@ val instagramSkipAdDataReminderPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideCommunityStandardsBannerPatch = bytecodePatch(
     name = "Instagram Hide Community Standards Banner",
-    description = "Hides repetitive Community Standards reminder banners above comments. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
@@ -354,8 +354,8 @@ val instagramHideAppRatingPromptPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideNotificationPromptsPatch = bytecodePatch(
     name = "Instagram Hide Push Notification Prompts",
-    description = "Hides recurring turn-on-notifications prompts inside the feed and inbox. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
@@ -401,8 +401,8 @@ val instagramBlockIncomingVoipCallsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramBlockVanishModeSwipePatch = bytecodePatch(
     name = "Instagram Block Vanish Mode Swipe-Up",
-    description = "Prevents accidentally triggering disappearing messages when swiping up in DMs. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_SECURITY)
@@ -416,8 +416,8 @@ val instagramBlockVanishModeSwipePatch = bytecodePatch(
 @Suppress("unused")
 val instagramDmPhishingLinkGuardPatch = bytecodePatch(
     name = "Instagram DM Phishing Link Warning Guard",
-    description = "Inspects DM URLs for shorteners, punycode, IP-literals, and lookalike phishing domains. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_SECURITY)
@@ -431,8 +431,8 @@ val instagramDmPhishingLinkGuardPatch = bytecodePatch(
 @Suppress("unused")
 val instagramMaskNotificationPreviewPatch = bytecodePatch(
     name = "Instagram Mask Notification Preview Text",
-    description = "Masks sender names and message snippets on lock-screen notifications. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_SECURITY)
@@ -446,8 +446,8 @@ val instagramMaskNotificationPreviewPatch = bytecodePatch(
 @Suppress("unused")
 val instagramSmartQuietNotificationHoursPatch = bytecodePatch(
     name = "Instagram Smart Quiet Notification Hours",
-    description = "Silences non-urgent Instagram notifications during user-selected quiet hours. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_SECURITY)
@@ -461,8 +461,8 @@ val instagramSmartQuietNotificationHoursPatch = bytecodePatch(
 @Suppress("unused")
 val instagramForceGroupedNotificationsPatch = bytecodePatch(
     name = "Instagram Force Grouped Android Notifications",
-    description = "Groups Instagram alerts cleanly into a single expandable Android notification channel. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_SECURITY)

@@ -27,12 +27,14 @@ pluginManagement {
     }
 }
 
-// software.morphe:morphe-patches-gradle-plugin 2.3.0 brings kotlin-gradle-plugin 2.4.21 (and AGP
+// software.morphe:morphe-patches-gradle-plugin 2.3.1 brings kotlin-gradle-plugin 2.4.21 (and AGP
 // 9.5.3) as runtimeElements dependencies, outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp, the
 // Kotlin build cache's deserialisation flaw, fixed in 2.4.20), so this classpath no longer
 // forces a Kotlin version. 1.3.4 brought 2.4.10, inside it, and was forced to 2.4.20 here.
 // :patches:buildDependencyReport's build-dependencies.json says which version actually
 // resolved; gradle/verification-metadata.xml also keeps older versions' entries.
+// 2.3.1 (2026-12-14) keeps 2.3.0's dependencies and only lets its task actions run under the
+// configuration cache.
 //
 // The same classpath brings Bouncy Castle 1.80.2, by way of the patcher's 1.77 pin, the plugin's
 // own bcprov 1.77 request (its bundle signer, which this build never hands a key: see buildAndroid
@@ -54,7 +56,7 @@ buildscript {
                 useVersion("1.87")
             }
             // Guava up to 33.7.1 has CVE-2026-102554 and up to 33.7.2 CVE-2026-118042. The Morphe
-            // plugin 2.3.0 asks for 33.8.0-jre itself and its patcher for 33.5.0;
+            // plugin 2.3.1 asks for 33.8.0-jre itself and its patcher for 33.5.0;
             // gradle/libs.versions.toml pins the same fixed release for the other graphs. Move both
             // together.
             if (requested.group == "com.google.guava" && requested.name == "guava") {
@@ -91,7 +93,7 @@ val allowMavenLocal = providers.gradleProperty("allowMavenLocal")
     .getOrElse(false)
 
 plugins {
-    id("software.morphe.patches") version "2.3.0"
+    id("software.morphe.patches") version "2.3.1"
 }
 
 settings {

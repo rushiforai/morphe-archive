@@ -25,7 +25,6 @@ from typing import Dict, List, Tuple
 
 REQUIRED_APPS: Dict[str, Tuple[str, ...]] = {
     "booking": ("extensions/booking/src/main/java/app/zaxor/extension/booking/BookingSettingsDialog.java",),
-    "capcut": ("extensions/capcut/src/main/java/app/zaxor/extension/capcut/CapCutSettingsDialog.java",),
     "duolingo": ("extensions/duolingo/src/main/java/app/zaxor/extension/duolingo/DuolingoSettingsDialog.java",),
     "facebook": ("extensions/facebook/src/main/java/app/zaxor/extension/facebook/FacebookSettingsDialog.java",),
     "fblite": ("extensions/fblite/src/main/java/app/zaxor/extension/fblite/FbLiteSettingsDialog.java",),

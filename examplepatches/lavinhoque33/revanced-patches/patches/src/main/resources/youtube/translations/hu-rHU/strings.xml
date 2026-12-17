@@ -852,20 +852,9 @@ Korlátozások:
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Ez a beállítás késleltetést kényszerít ki a lejátszó felhasználói felületének betöltése előtt
 
 Ez akkor hasznos, ha valamit tesztelni kell a MainThread-en"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Ha bekapcsolja ezt a beállítást, letiltja a beállítások gombot a Te lapon
-
-Ebben az esetben kérjük használja a következő utat a beállításokhoz való hozzáféréshez:
-Te lap → Csatorna megtekintése → Menü → Beállítások"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">A széles keresősáv le van tiltva a Te lapon</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"A széles keresősáv engedélyezve van a Te lapon
-
-A beállítások eléréséhez használja a következő utat:
-Te lap → Csatorna megtekintése → Menü → Beállítások"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"A széles keresősáv engedélyezve van a Te lapon"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Széles kereső sáv engedélyezése a Te lapon</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"A beállítás engedélyezése letiltja a Beállítások gombot a Te lapon
-
-Ebben az esetben előfordulhat, hogy a következő elérési utat kell használnia a beállítások eléréséhez:
-Ön fül → Csatorna megtekintése → Menü → Beállítások"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">A széles keresősáv le van tiltva</string>
     <string name="revanced_enable_wide_search_bar_summary_on">A széles keresősáv engedélyezve van</string>
     <string name="revanced_enable_wide_search_bar_title">Széles keresősáv engedélyezése</string>
@@ -2412,11 +2401,6 @@ A következő esetekben esetleg nem működik:
     <string name="revanced_settings_search_recent_searches">Legutóbbi keresések</string>
     <string name="revanced_settings_search_remove">Eltávolítás a keresési előzményekből</string>
     <string name="revanced_settings_search_remove_message">Eltávolítja a keresési előzményekből?</string>
-    <string name="revanced_settings_search_tips_summary">"• Érintse meg az útvonalat az oda navigáláshoz
-• Hosszan nyomja meg a beállítást az oda navigáláshoz
-• Nyomja meg az Entert a keresési lekérdezés előzményekbe mentéséhez
-• A keresés figyelmen kívül hagyja a kis- és nagybetűket, valamint az írásjeleket
-• A szülőbeállítások a letiltott gyermekbeállítások felett jelennek meg"</string>
     <string name="revanced_settings_search_tips_title">Keresési tippek</string>
     <string name="revanced_settings_search_title">%s keresése</string>
     <string name="revanced_share_copy_timestamp_success">Az időbélyeg a vágólapra másolva (%s)</string>

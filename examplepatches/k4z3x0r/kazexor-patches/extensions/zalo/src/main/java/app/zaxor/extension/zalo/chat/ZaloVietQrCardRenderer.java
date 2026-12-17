@@ -548,18 +548,25 @@ public final class ZaloVietQrCardRenderer {
 
         btnDefault.setOnClickListener(v -> {
             AuroraMotion.hapticTick(v, palette);
-            saveDefaultAccount(activity, spec.bankName, spec.accountNumber);
-            btnDefault.setText(vi ? "\u2713 \u0110\u00e3 l\u01b0u STK m\u1eb7c \u0111\u1ecbnh" : "\u2713 Saved as Default");
-            Toast.makeText(activity,
-                vi ? ("\u0110\u00e3 l\u01b0u " + spec.bankName + " (" + spec.accountNumber + ") l\u00e0m STK m\u1eb7c \u0111\u1ecbnh!")
-                   : ("Saved " + spec.bankName + " as default account!"), Toast.LENGTH_SHORT).show();
+            btnDefault.setEnabled(false);
+            new Thread(() -> {
+                boolean saved = saveDefaultAccount(activity.getApplicationContext(), spec.bankName, spec.accountNumber);
+                activity.runOnUiThread(() -> {
+                    if (activity.isDestroyed() || activity.isFinishing() || !dialog.isShowing()) return;
+                    btnDefault.setEnabled(true);
+                    if (saved) btnDefault.setText(vi ? "✓ Đã lưu STK mặc định" : "✓ Saved as Default");
+                    Toast.makeText(activity, saved
+                        ? (vi ? "Đã lưu tài khoản mặc định." : "Default account saved.")
+                        : (vi ? "Không thể lưu tài khoản an toàn." : "Could not save account securely."),
+                        Toast.LENGTH_SHORT).show();
+                });
+            }, "VietQR-save").start();
         });
 
         btnCopyAcct.setOnClickListener(v -> {
             AuroraMotion.hapticTick(v, palette);
             copySensitive(activity, "STK", spec.accountNumber);
-            Toast.makeText(activity,
-                vi ? ("\u0110\u00e3 ch\u00e9p STK: " + spec.accountNumber) : ("Copied: " + spec.accountNumber),
+            Toast.makeText(activity, vi ? "Đã chép số tài khoản." : "Account number copied.",
                 Toast.LENGTH_SHORT).show();
         });
 
@@ -570,32 +577,39 @@ public final class ZaloVietQrCardRenderer {
     }
 
     /** Persists the user's own default VietQR bank & account locally (strictly excluded from exports). */
-    public static void saveDefaultAccount(Context ctx, String bankName, String accountNumber) {
-        if (ctx == null || bankName == null || accountNumber == null) return;
-        ZaxorPrefs.of(ctx).edit()
-            .putString(ZaxorPrefs.VIETQR_DEFAULT_BANK, bankName.trim())
-            .putString(ZaxorPrefs.VIETQR_DEFAULT_ACCOUNT, accountNumber.replaceAll("[^0-9A-Za-z]", ""))
-            .apply();
+    private static final app.zaxor.aurora.AuroraSealedValues DEFAULTS =
+        new app.zaxor.aurora.AuroraSealedValues("app.zaxor.zalo.vietqr.v1");
+
+    public static boolean saveDefaultAccount(Context ctx, String bankName, String accountNumber) {
+        if (ctx == null || bankName == null || accountNumber == null) return false;
+        String account = accountNumber.replaceAll("[^0-9A-Za-z]", "");
+        if (bankName.trim().isEmpty() || account.isEmpty()) return false;
+        try {
+            String bank = DEFAULTS.encode(ZaxorPrefs.VIETQR_DEFAULT_BANK, bankName.trim());
+            String number = DEFAULTS.encode(ZaxorPrefs.VIETQR_DEFAULT_ACCOUNT, account);
+            return ZaxorPrefs.of(ctx).edit().putString(ZaxorPrefs.VIETQR_DEFAULT_BANK, bank)
+                .putString(ZaxorPrefs.VIETQR_DEFAULT_ACCOUNT, number).commit();
+        } catch (java.security.GeneralSecurityException | RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    private static String savedDefault(Context ctx, String key) {
+        if (ctx == null) return "";
+        try {
+            String value = DEFAULTS.decode(key, ZaxorPrefs.of(ctx).getString(key, ""));
+            return value != null ? value.trim() : "";
+        } catch (java.security.GeneralSecurityException | RuntimeException unavailable) {
+            return "";
+        }
     }
 
     public static String savedDefaultBank(Context ctx) {
-        if (ctx == null) return "";
-        try {
-            String s = ZaxorPrefs.of(ctx).getString(ZaxorPrefs.VIETQR_DEFAULT_BANK, "");
-            return s != null ? s.trim() : "";
-        } catch (Throwable ignored) {
-            return "";
-        }
+        return savedDefault(ctx, ZaxorPrefs.VIETQR_DEFAULT_BANK);
     }
 
     public static String savedDefaultAccount(Context ctx) {
-        if (ctx == null) return "";
-        try {
-            String s = ZaxorPrefs.of(ctx).getString(ZaxorPrefs.VIETQR_DEFAULT_ACCOUNT, "");
-            return s != null ? s.trim() : "";
-        } catch (Throwable ignored) {
-            return "";
-        }
+        return savedDefault(ctx, ZaxorPrefs.VIETQR_DEFAULT_ACCOUNT);
     }
 
     public static boolean isSavedDefaultAccount(Context ctx, String bankName, String acct) {

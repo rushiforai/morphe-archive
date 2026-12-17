@@ -989,11 +989,6 @@ ID video yang Anda tonton dikirim ke API Return YouTube Dislike, dan suka dan ti
     <string name="revanced_settings_search_recent_searches">Pencarian terbaru</string>
     <string name="revanced_settings_search_remove">Hapus dari riwayat pencarian</string>
     <string name="revanced_settings_search_remove_message">Hapus dari riwayat pencarian?</string>
-    <string name="revanced_settings_search_tips_summary">"• Ketuk jalur untuk berpindah ke lokasi tersebut
-• Tekan lama setelan untuk berpindah ke lokasinya
-• Tekan Enter untuk menyimpan kueri pencarian ke riwayat
-• Pencarian mengabaikan huruf besar/kecil dan tanda baca
-• Setelan induk muncul di atas setelan turunan yang nonaktif"</string>
     <string name="revanced_settings_search_tips_title">Tips Pencarian</string>
     <string name="revanced_settings_search_title">Cari %s</string>
     <string name="revanced_settings_show_slider_summaries_summary">Menampilkan atau menyembunyikan ringkasan di bawah pengaturan slider</string>

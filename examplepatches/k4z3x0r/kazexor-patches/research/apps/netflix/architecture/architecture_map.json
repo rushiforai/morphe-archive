@@ -1,0 +1,125 @@
+{
+  "slug": "netflix",
+  "appName": "Netflix",
+  "packageName": "com.netflix.mediaclient",
+  "versionName": "9.95.0 build 3 74836",
+  "versionCode": 74836,
+  "sha256": "d81a052df2e7451a1fb7d6bc59aa491cc4da72d48c4e43260bb522216ebbdcd2",
+  "applicationClass": "o.ApplicationC17538htV",
+  "launchableActivity": "com.netflix.mediaclient.ui.launch.UIWebViewActivity",
+  "obfuscationRatio": 0.9495,
+  "topPackages": [
+    {
+      "package": "o",
+      "classCount": 48789
+    },
+    {
+      "package": "com.google.mediapipe",
+      "classCount": 1055
+    },
+    {
+      "package": "com.google.protobuf",
+      "classCount": 736
+    },
+    {
+      "package": "com.netflix.mediaclient",
+      "classCount": 718
+    },
+    {
+      "package": "o.C18766ibZ",
+      "classCount": 420
+    },
+    {
+      "package": "o.C19338igb",
+      "classCount": 420
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 355
+    },
+    {
+      "package": "io.reactivex.internal",
+      "classCount": 314
+    },
+    {
+      "package": "o.C19784ije",
+      "classCount": 299
+    },
+    {
+      "package": "o.C19927ijf",
+      "classCount": 298
+    },
+    {
+      "package": "o.C18608iaR",
+      "classCount": 201
+    },
+    {
+      "package": "o.C19125ieR",
+      "classCount": 201
+    },
+    {
+      "package": "o.C20605irQ",
+      "classCount": 193
+    },
+    {
+      "package": "o.C20512irL",
+      "classCount": 192
+    },
+    {
+      "package": "o.C21157itM",
+      "classCount": 187
+    },
+    {
+      "package": "o.C21242itO",
+      "classCount": 186
+    },
+    {
+      "package": "o.C20992itD",
+      "classCount": 180
+    },
+    {
+      "package": "o.C21072itF",
+      "classCount": 179
+    },
+    {
+      "package": "com.google.common",
+      "classCount": 166
+    },
+    {
+      "package": "o.C21590iwr",
+      "classCount": 157
+    },
+    {
+      "package": "o.C21512iwq",
+      "classCount": 156
+    },
+    {
+      "package": "o.C20903isq",
+      "classCount": 153
+    },
+    {
+      "package": "o.C20828isp",
+      "classCount": 152
+    },
+    {
+      "package": "org.chromium.net",
+      "classCount": 148
+    },
+    {
+      "package": "o.AbstractC34208oyw",
+      "classCount": 78
+    }
+  ],
+  "counts": {
+    "classes": 79263,
+    "methods": 327402,
+    "fields": 221128,
+    "strings": 5492,
+    "resources": 14200,
+    "xrefs": 116,
+    "native_libs": 12,
+    "entry_points": 142,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "HIGH"
+}

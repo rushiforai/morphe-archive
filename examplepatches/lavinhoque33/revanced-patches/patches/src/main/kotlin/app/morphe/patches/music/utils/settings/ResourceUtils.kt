@@ -90,6 +90,8 @@ internal object ResourceUtils {
         useSettingsSections = false
     }
 
+    fun getContext() = context
+
     private const val RVX_SETTINGS_KEY = "revanced_settings"
     private const val REVANCED_SETTINGS_INTENT = "revanced_settings_intent"
 

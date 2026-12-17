@@ -1,0 +1,47 @@
+{
+  "packageName": "com.facebook.katana",
+  "versionName": "590.1.0.55.111",
+  "versionCode": 708024990,
+  "sha256": "18739b87227485ff304bd488e54cbacd430625995182cd61ae444560c143b208",
+  "totalPatchFiles": 3,
+  "totalReferencedClasses": 5,
+  "matchedReferencedClasses": 5,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/facebook/FacebookPatches.kt",
+      "patchNames": [
+        "Facebook Command Hub & Declutter Suite",
+        "Facebook Privacy, Telemetry & Ad Shield",
+        "Facebook Media, Browser & Power Tools",
+        "Facebook OLED Display & Hardware Studio",
+        "Facebook Side-by-Side Clone Package",
+        "Facebook Custom App Label & Update Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/facebook/shared/FacebookConstants.kt",
+      "patchNames": [
+        "Facebook"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 4,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/facebook/shared/FacebookHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

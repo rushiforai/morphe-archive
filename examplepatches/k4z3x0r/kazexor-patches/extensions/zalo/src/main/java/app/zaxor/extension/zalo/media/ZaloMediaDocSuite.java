@@ -235,7 +235,8 @@ public final class ZaloMediaDocSuite {
             (sp.getBoolean(ZaxorPrefs.CHAT_MEDIA_ZIP_ARCHIVE, false) ? "[B\u1eacT] " : "[T\u1eaeT] ")
                 + (vi ? "\u0110\u00f3ng g\u00f3i media & t\u00e0i li\u1ec7u h\u1ed9i tho\u1ea1i th\u00e0nh 1 file .ZIP" : "1-Tap Chat Media ZIP Archive")
         };
-        new AlertDialog.Builder(activity)
+        new AlertDialog.Builder(activity, app.zaxor.extension.zalo.ui.ZaloUi.dialogTheme(
+                app.zaxor.extension.zalo.ui.ZaloUi.auroraPalette(activity, darkMode).dark))
             .setTitle(vi ? "Media, Scan Gi\u1ea5y T\u1edd & Tho\u1ea1i Ri\u00eang T\u01b0" : "Media, Document Scan & Voice Suite")
             .setItems(items, (dlg, which) -> {
                 String[] keys = {

@@ -25,16 +25,53 @@ public class Warp1111ExtensionTest {
     }
 
     @Test
-    public void floatingPillDefaultsOffAndUnappliedFeaturesStayInactive() {
+    public void floatingPillDefaultsOffAndSection22CleanFeaturesGateStrictly() {
         assertFalse(Warp1111Settings.isFloatingPillEnabled());
         assertFalse(Warp1111Settings.isApplied(Warp1111PatchFeature.TELEMETRY_SHIELD));
         assertFalse(Warp1111Settings.isActive(Warp1111PatchFeature.TELEMETRY_SHIELD));
         Warp1111Settings.markApplied(Warp1111PatchFeature.TELEMETRY_SHIELD.id);
         assertTrue(Warp1111Settings.isApplied(Warp1111PatchFeature.TELEMETRY_SHIELD));
         assertTrue(Warp1111Settings.isActive(Warp1111PatchFeature.TELEMETRY_SHIELD));
-        assertFalse(Warp1111Hooks.shouldBypassSslPinning());
-        assertFalse(Warp1111Hooks.shouldUseUnlimitedUi());
-        assertEquals(18, Warp1111PatchFeature.values().length);
+
+        assertFalse(Warp1111Hooks.shouldInterceptBackPress());
+        Warp1111Settings.markApplied(Warp1111PatchFeature.DOUBLE_BACK_EXIT.id);
+        assertFalse("DOUBLE_BACK_EXIT in-app switch must default OFF", Warp1111Hooks.shouldInterceptBackPress());
+        assertFalse("DISCONNECT_CONFIRM_GUARD in-app switch must default OFF",
+                Warp1111PatchFeature.DISCONNECT_CONFIRM_GUARD.defaultEnabled);
+        assertEquals(19, Warp1111PatchFeature.values().length);
+
+        for (Warp1111PatchFeature f : Warp1111PatchFeature.values()) {
+            assertFalse("Section 22: UNLIMITED_UI_PREVIEW must remain removed",
+                    f.name().contains("UNLIMITED") || f.id.contains("unlimited"));
+            assertFalse("Section 22: SSL_PINNING_BYPASS must remain removed",
+                    f.name().contains("SSL_PINNING") || f.id.contains("ssl_pinning"));
+        }
+    }
+
+    @Test
+    public void traceStudioParsesCloudflareEdgePayloadAndRedactsIps() {
+        String sample = "fl=712f44\nh=1.1.1.1\nip=203.0.113.42\nts=1734291100.12\nvisit_scheme=https\n"
+                + "colo=SGN\nsliver=none\nhttp=http/2\nloc=VN\ntls=TLSv1.3\nsni=encrypted\nwarp=on\ngateway=off\n";
+        Warp1111TraceStudio.TraceSnapshot snap =
+                Warp1111TraceStudio.parseTracePayload(sample, 18L, "TLS_AES_128_GCM_SHA256");
+        assertTrue(snap.ok);
+        assertEquals(18L, snap.rttMs);
+        assertEquals("SGN", snap.colo);
+        assertEquals("SGN · Ho Chi Minh City, VN", snap.coloCity);
+        assertEquals("on", snap.warpMode);
+        assertEquals("TLSv1.3", snap.tlsVersion);
+        assertEquals("encrypted", snap.sniState);
+        assertEquals("http/2", snap.httpProtocol);
+        assertEquals("IPv4", snap.ipFamily);
+        assertEquals("203.0.113.xxx", Warp1111TraceStudio.redactIp(snap.ipAddress));
+        assertEquals("2606:4700:****", Warp1111TraceStudio.redactIp("2606:4700:4700::1111"));
+
+        String report = Warp1111TraceStudio.formatSnapshotReport(snap, false, true);
+        assertTrue(report.contains("WARP TUNNEL ON"));
+        assertTrue(report.contains("18 ms"));
+        assertTrue(report.contains("Ho Chi Minh City, VN"));
+        assertTrue(report.contains("203.0.113.xxx"));
+        assertFalse(report.contains("203.0.113.42"));
     }
 
     @Test

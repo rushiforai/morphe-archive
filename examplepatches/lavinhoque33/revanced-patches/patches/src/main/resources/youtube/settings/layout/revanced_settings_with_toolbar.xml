@@ -26,30 +26,7 @@
                     app:navigationIcon="@drawable/revanced_settings_toolbar_arrow_left"
                     app:title="@string/revanced_settings_title" />
 
-            <!-- Container for SearchView -->
-            <FrameLayout
-                    android:id="@+id/revanced_search_view_container"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_gravity="center_vertical"
-                    android:visibility="gone">
-
-                <android.widget.SearchView
-                        android:id="@+id/revanced_search_view"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="56dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_marginTop="6dp"
-                        android:layout_marginBottom="6dp"
-                        android:layout_gravity="center_vertical"
-                        android:iconifiedByDefault="false"
-                        android:searchIcon="@null"
-                        android:queryBackground="@null"
-                        android:theme="@style/revanced_searchbar_cursor"
-                        android:padding="2dp" />
-
-            </FrameLayout>
+            <include layout="@layout/revanced_settings_search_bar" />
 
         </FrameLayout>
 

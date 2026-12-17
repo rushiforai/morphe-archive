@@ -164,8 +164,8 @@ val locketOneHandedShutterShiftPatch = patch(
 @Suppress("unused")
 val locketVipQuickReactMacrosPatch = patch(
     name = "VIP Close-Friends Quick-React Macros",
-    description = "Assigns custom favorite emoji reaction combos per VIP friend for instant one-tap responses in History.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
@@ -178,8 +178,8 @@ val locketVipQuickReactMacrosPatch = patch(
 @Suppress("unused")
 val locketCloseFriendsFeedFilterPatch = patch(
     name = "Close-Friends Inner Circle Feed Filter",
-    description = "Adds a one-tap Inner Circle filter chip to browse moments exclusively from your starred VIP friends.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
@@ -192,8 +192,8 @@ val locketCloseFriendsFeedFilterPatch = patch(
 @Suppress("unused")
 val locketBirthdayCountdownRibbonPatch = patch(
     name = "Friend Birthday Countdown Ribbon",
-    description = "Displays a subtle countdown ribbon ahead of close friends' birthdays so you never miss sending a birthday Locket.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
@@ -206,8 +206,8 @@ val locketBirthdayCountdownRibbonPatch = patch(
 @Suppress("unused")
 val locketFriendNicknameAliasesPatch = patch(
     name = "Custom Friend Nickname Alias Display",
-    description = "Lets you assign private local nicknames to friends across History, chat headers, and Home Widgets.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
@@ -220,8 +220,8 @@ val locketFriendNicknameAliasesPatch = patch(
 @Suppress("unused")
 val locketCaptionBilingualTranslatorPatch = patch(
     name = "Bilingual Caption Instant Translator",
-    description = "Adds a quick translate action on foreign-language moment captions right from the History detail bar.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_PRIVACY)
@@ -262,8 +262,8 @@ val locketDailyPhotoPromptSparkPatch = patch(
 @Suppress("unused")
 val locketSocialStoryCrossSharePatch = patch(
     name = "One-Tap Social Story Cross-Share",
-    description = "Exports clean border-matched 9:16 cards directly to Instagram Stories, TikTok, or Messenger without watermarks.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA_MEDIA)
@@ -444,8 +444,8 @@ val locketPocketShutterTouchLockPatch = patch(
 @Suppress("unused")
 val locketPinFavoriteMomentsTopPatch = patch(
     name = "Pin Favorite Moments to Top of History",
-    description = "Keeps up to 12 starred favorite moments pinned at the top of your Aurora Memories Vault for instant access.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
@@ -458,8 +458,8 @@ val locketPinFavoriteMomentsTopPatch = patch(
 @Suppress("unused")
 val locketHistoryInstantDateJumperPatch = patch(
     name = "History Calendar Instant Date Jumper",
-    description = "Jumps straight to any month or year in your Memories Calendar without endlessly scrolling backwards.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
@@ -472,8 +472,8 @@ val locketHistoryInstantDateJumperPatch = patch(
 @Suppress("unused")
 val locketPerFriendFolderOrganizerPatch = patch(
     name = "Per-Friend Gallery Folder & EXIF Organizer",
-    description = "Saves downloaded Locket photos into clean Pictures/Locket/<FriendName> subfolders with caption EXIF notes.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)
@@ -486,8 +486,8 @@ val locketPerFriendFolderOrganizerPatch = patch(
 @Suppress("unused")
 val locketMonthlyArchiveExporterPatch = patch(
     name = "Monthly Moment Archive Bundle Exporter",
-    description = "Packages an entire month of Locket memories into a single neatly named offline archive bundle.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_SYSTEM_TOOLS)

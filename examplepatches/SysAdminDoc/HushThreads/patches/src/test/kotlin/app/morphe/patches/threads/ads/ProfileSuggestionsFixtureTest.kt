@@ -77,16 +77,15 @@ internal object ProfileSuggestionsFixture {
 class ProfileSuggestionsFixtureTest {
     /** The carousel's read, its check and the check's landing, then the view model's check, by version code. */
     private val buildOffsets = mapOf(
-        "512814857" to intArrayOf(630, 631, 670, 132),
-        "512814858" to intArrayOf(632, 633, 672, 132),
-        "512814859" to intArrayOf(632, 633, 672, 132),
-        "512814862" to intArrayOf(632, 633, 672, 132),
-        "512814863" to intArrayOf(632, 633, 672, 132),
-        "512814873" to intArrayOf(630, 631, 670, 132),
-        "512814875" to intArrayOf(630, 631, 670, 132),
-        "512814882" to intArrayOf(630, 631, 670, 132),
-        "512814883" to intArrayOf(632, 633, 672, 132),
-        "512814884" to intArrayOf(632, 633, 672, 132),
+        "512908288" to intArrayOf(631, 632, 671, 315),
+        "512908289" to intArrayOf(631, 632, 671, 315),
+        "512908290" to intArrayOf(631, 632, 671, 315),
+        "512908291" to intArrayOf(631, 632, 671, 315),
+        "512908293" to intArrayOf(631, 632, 671, 315),
+        "512908313" to intArrayOf(631, 632, 671, 315),
+        "512908314" to intArrayOf(631, 632, 671, 315),
+        "512908315" to intArrayOf(631, 632, 671, 315),
+        "512908316" to intArrayOf(631, 632, 671, 315),
     )
 
     @Test
@@ -117,7 +116,7 @@ class ProfileSuggestionsFixtureTest {
                 targets.calls.map { it.note.orEmpty().substringAfterLast('(').removeSuffix(")") }.sorted(),
             )
 
-            // Read off each 458 build apart from the patch: the profile screen reads the profile's
+            // Read off each 459 build apart from the patch: the profile screen reads the profile's
             // carousel list at the read below, the only read of that field outside its own class,
             // checks it just after, and builds the carousel from the landing below.
             val carousel = targets.carousel
@@ -135,7 +134,7 @@ class ProfileSuggestionsFixtureTest {
             assertEquals(where, offsets[2], landing)
             assertTrue(where, screenStock[landing + 2].isNewInstanceOf(targets.screen.method.definingClass))
 
-            // The view model checks for Threads' suggestions at 132 on every 458 build, makes the row
+            // The view model checks for Threads' suggestions at 315 on every 459 build, makes the row
             // from the next instruction on, and goes 13 past the check without them. The check
             // compares the suggestions' state with a constant: the state, and the hook's register,
             // are dead there, and only the constant is read again.

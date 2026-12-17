@@ -33,7 +33,7 @@ Target: **Facebook Messenger (`com.facebook.orca`)** — Live-verified `85/85` a
 | 11 | **Custom home header** | ON | Replaces the Messenger wordmark at the top of the chat list with your own custom title and optional centering. [Toggle in Settings: Live] |
 | 12 | **Enable chat heads & split screen** | ON | Unlocks Chat Heads and Android 11+ Native Bubbles (with Bubble keyboard inset fix) and enables full Android multi-window split-screen support in AndroidManifest. [Toggle in Settings: Restart] |
 | 13 | **Hide Stories tab** | ON | Removes the Stories tab from Messenger's bottom navigation bar. [Toggle in Settings: Restart] |
-| 14 | **Hide tab badges** | ON | Hides red unread dots and badge counters on bottom navigation tabs and the top Facebook button. [Toggle in Settings: Restart] |
+| 14 | **Hide tab badges** | ON | Hides badges on tabs, the Facebook button and the Vivo launcher icon. Keeps message notifications. [Toggle in Settings: Restart] |
 | 15 | **Hide tab bar while scrolling** | Opt-In | Enables Messenger's native scroll-away behavior so the bottom navigation bar smoothly hides as you scroll down your chat list (0 hardcoded MobileConfig IDs). [Toggle in Settings: Restart] |
 | 16 | **Hide tab labels** | ON | Removes text labels beneath bottom navigation icons while keeping accessibility descriptions intact. [Toggle in Settings: Restart] |
 | 17 | **Material You dynamic theme** | Opt-In | Re-tints Messenger's dark surfaces and Mig DarkColorScheme with your Android 12+ Material You Monet wallpaper palette (graceful tinted palette on API 26-30) with zero hot-path overhead. [Toggle in Settings: Live] |

@@ -1,0 +1,51 @@
+// Copyright 2026 Morphe.
+// See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+// Modified by lavin33, 2026-12-04
+
+syntax = "proto3";
+
+package app.morphe.extension.shared.cast;
+
+option optimize_for = LITE_RUNTIME;
+option java_package = "app.morphe.extension.shared.cast";
+option java_outer_classname = "CastChannel";
+
+// Message of the Cast v2 protocol, sent over TLS on port 8009 after a 4 byte big endian length.
+// Field numbers follow cast_channel.proto of Chromium. All fields use explicit presence,
+// because the receiver expects them even when they hold the default value.
+message CastMessage {
+    optional int32 protocolVersion = 1; // 0 = CASTV2_1_0.
+    optional string sourceId = 2;
+    optional string destinationId = 3;
+    optional string namespace = 4;
+    optional int32 payloadType = 5; // 0 = STRING, 1 = BINARY.
+    optional string payloadUtf8 = 6;
+    optional bytes payloadBinary = 7;
+}
+
+// Device authentication fields follow Open Screen's cast_channel.proto. Use integers for the
+// algorithms so unrecognized wire values cannot become the protocol's legacy defaults.
+message AuthChallenge {
+    optional bytes senderNonce = 2;
+    optional int32 hashAlgorithm = 3;
+}
+
+message AuthResponse {
+    optional bytes signature = 1;
+    optional bytes clientAuthCertificate = 2;
+    repeated bytes intermediateCertificate = 3;
+    optional int32 signatureAlgorithm = 4;
+    optional bytes senderNonce = 5;
+    optional int32 hashAlgorithm = 6;
+    optional bytes crl = 7;
+}
+
+message AuthError {
+    optional int32 errorType = 1;
+}
+
+message DeviceAuthMessage {
+    AuthChallenge challenge = 1;
+    AuthResponse response = 2;
+    AuthError error = 3;
+}

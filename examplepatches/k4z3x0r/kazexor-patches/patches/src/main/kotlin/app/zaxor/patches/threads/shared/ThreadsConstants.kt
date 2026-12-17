@@ -35,12 +35,11 @@ internal object ThreadsConstants {
     val COMPATIBILITY = Compatibility(
         name = "Threads",
         packageName = PACKAGE_NAME,
-        description = "Threads with KazeXor 15-patch clean-room Aurora suite: External Browser Redirect, Tracking Link Sanitizer, Sponsored & Meta AI Declutter, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
+        description = "Threads with KazeXor 19-patch clean-room Aurora suite: Ad-ID Removal, Re-Signed Integrity & Notification Fix, Anti-Screenshot Detection, Incognito Search, SIM Spoofer, Video Autoplay/Looping Control, Max Image Quality, Floating Tab Bar, Hold to Repost, Trust User CA, and Aurora v6.0 Control Hub.",
         appIconColor = 0x101010,
         signatures = setOf(CERT_1, CERT_2, CERT_3),
         targets = listOf(
             AppTarget(version = "459.0.0.50.69", minSdk = 28),
-            AppTarget(version = "458.0.0.54.164", minSdk = 28),
         ),
     )
 }
@@ -85,4 +84,31 @@ internal object ThreadsFeatureId {
     const val HIDE_IG_CROSSPOST_PROMPT = "th_hide_ig_crosspost_prompt"
     const val DISABLE_TAB_RETAP_REFRESH = "th_disable_tab_retap_refresh"
     const val CLEAN_PROFILE_BIO_LINKS = "th_clean_profile_bio_links"
+    const val DISABLE_PRECISE_LOCATION = "th_disable_precise_location"
+    const val INCOGNITO_CLIPBOARD = "th_incognito_clipboard"
+    const val EXIF_METADATA_SCRUBBER = "th_exif_metadata_scrubber"
+    const val ZERO_AD_ID = "th_zero_ad_id"
+    const val RESIGNED_INTEGRITY_GUARD = "th_resigned_integrity_guard"
+    const val DISABLE_SCREENSHOT_DETECTION = "th_disable_screenshot_detection"
+    const val INCOGNITO_SEARCH_HISTORY = "th_incognito_search_history"
+    const val SPOOF_SIM_REGION = "th_spoof_sim_region"
+    const val BLOCK_BG_FEED_REFRESH = "th_block_bg_feed_refresh"
+    const val DISABLE_VIDEO_AUTOPLAY = "th_disable_video_autoplay"
+    const val DISABLE_VIDEO_LOOPING = "th_disable_video_looping"
+    const val MAX_IMAGE_QUALITY = "th_max_image_quality"
+    const val HOLD_TO_REPOST = "th_hold_to_repost"
+    const val HIDE_POST_BUTTONS = "th_hide_post_buttons"
+    const val FILTER_COMMENTS = "th_filter_comments"
+    const val HIDE_GHOST_POST_BUBBLES = "th_hide_ghost_post_bubbles"
+    const val HIDE_INTEREST_PROMPTS = "th_hide_interest_prompts"
+    const val HIDE_NOTIFICATION_PROMPTS = "th_hide_notification_prompts"
+    const val HIDE_CREATE_GROUP_BTN = "th_hide_create_group_btn"
+    const val HIDE_INSTAGRAM_BTN = "th_hide_instagram_btn"
+    const val FLOATING_TAB_BAR = "th_floating_tab_bar"
+    const val FULL_SIZE_PROFILE_PICS = "th_full_size_profile_pics"
+    const val REMOVE_SHARE_TARGETS = "th_remove_share_targets"
+    const val TRUST_USER_CERTS = "th_trust_user_certs"
+    const val CUSTOM_TYPOGRAPHY = "th_custom_typography"
+    const val CUSTOM_LAUNCHER_ICON = "th_custom_launcher_icon"
+    const val DISABLE_SWIPE_TO_SEARCH = "th_disable_swipe_to_search"
 }

@@ -139,13 +139,13 @@ class SwitchedReturnFixturesTest {
                         add(before(UpdateBootFinishedTaskFingerprint.method, UPDATE_CHECKS_SWITCH))
                         add(before(PitayaPluginLookupFingerprint.method, AI_PROFILING_SWITCH))
                         add(before(PitayaRealProviderFingerprint.method, AI_PROFILING_SWITCH))
-                        // 48.2.3 never starts Pitaya Lite, so it has two Pitaya doors.
+                        // 48.2.4 never starts Pitaya Lite, so it has two Pitaya doors.
                         PitayaLiteStartFingerprint.methodOrNull?.let { add(before(it, AI_PROFILING_SWITCH)) }
                         add(before(resolveVoiceCommentPublishGate(), VOICE_COMMENTS_SWITCH, true))
                         add(before(PasskeyDeviceSupportFingerprint.method, PASSKEY_SIGN_IN_SWITCH, false))
                         add(before(translateButton.enabledRead, COMMENT_TRANSLATE_BUTTON_SWITCH, true))
                         add(before(translateButton.styleAnswer, COMMENT_TRANSLATE_BUTTON_SWITCH, true))
-                        // 48.2.3 inlines the consumption gate behind the publish one (ThoughtsGates.kt).
+                        // 48.2.4 inlines the consumption gate behind the publish one (ThoughtsGates.kt).
                         add(before(thoughts.publish, THOUGHTS_SWITCH, true))
                         thoughts.consumption?.let { add(before(it, THOUGHTS_SWITCH, true)) }
                     }

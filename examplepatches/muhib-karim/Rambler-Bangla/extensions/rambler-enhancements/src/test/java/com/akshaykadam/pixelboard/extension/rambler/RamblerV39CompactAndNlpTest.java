@@ -1,12 +1,19 @@
 package com.akshaykadam.pixelboard.extension.rambler;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.MappedByteBuffer;
+import java.nio.file.Files;
 import java.util.Collections;
 
 /**
@@ -191,5 +198,120 @@ public final class RamblerV39CompactAndNlpTest {
                 beforeLast.contains("।"));
         assertEquals("Continuous long-line punctuation must be idempotent",
                 pCont, GboardRamblerPunctuation.punctuate(pCont, GboardRamblerPunctuation.MODE_SMART));
+    }
+
+    @Test
+    public void binaryCacheAtomicRoundTripAndCorruptFallback() throws Exception {
+        File tmpDir = Files.createTempDirectory("rambler_codec_test").toFile();
+        try {
+            File staleDir = new File(new File(tmpDir, "rambler_ml_cache"), "old_v0");
+            assertTrue(staleDir.mkdirs());
+            assertTrue(new File(staleDir, "stale.bin").createNewFile());
+
+            GboardRamblerPayloadCodec.testCacheDirOverride = tmpDir;
+            File cacheDir = GboardRamblerPayloadCodec.resolveUnlockedCacheDir();
+            assertNotNull("Expected unlocked override cache directory", cacheDir);
+            assertTrue(cacheDir.isDirectory());
+            assertEquals("test", cacheDir.getName());
+            assertEquals("rambler_ml_cache", cacheDir.getParentFile().getName());
+            assertFalse("Stale sibling version dir should be pruned", staleDir.exists());
+
+            final int magic = 0x52425431;
+            final int version = 1;
+            final int schemaHash = 42;
+            final byte[] expectedBytes = new byte[] {1, 2, 3, -4, 5, 127};
+            final int[] expectedInts = new int[] {10, -20, 300000, Integer.MAX_VALUE};
+            final char[] expectedChars = new char[] {'ক', 'ল', 'ম', 'Z'};
+            final long[] expectedLongs = new long[] {0L, 1234567890123L, -9876543210L};
+
+            boolean wrote = GboardRamblerPayloadCodec.writeBinaryCacheAtomic(
+                    cacheDir, "test_idx.bin", magic, version, schemaHash,
+                    (ch, buf) -> {
+                        GboardRamblerPayloadCodec.writeAlignedByteArray(ch, buf, expectedBytes);
+                        GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, expectedInts);
+                        GboardRamblerPayloadCodec.writeAlignedCharArray(ch, buf, expectedChars);
+                        GboardRamblerPayloadCodec.writeAlignedLongArray(ch, buf, expectedLongs);
+                    });
+            assertTrue("Atomic binary cache write should succeed", wrote);
+
+            File cacheFile = new File(cacheDir, "test_idx.bin");
+            MappedByteBuffer mbb = GboardRamblerPayloadCodec.mapCacheFileReadOnly(
+                    cacheFile, magic, version, schemaHash);
+            assertNotNull(mbb);
+            assertArrayEquals(expectedBytes, GboardRamblerPayloadCodec.readAlignedByteArray(mbb, 64));
+            assertArrayEquals(expectedInts, GboardRamblerPayloadCodec.readAlignedIntArray(mbb, 64));
+            assertArrayEquals(expectedChars, GboardRamblerPayloadCodec.readAlignedCharArray(mbb, 64));
+            assertArrayEquals(expectedLongs, GboardRamblerPayloadCodec.readAlignedLongArray(mbb, 64));
+
+            // Wrong magic / schema hash must fail closed with IOException
+            for (int[] badHeader : new int[][] {
+                    {magic ^ 1, version, schemaHash},
+                    {magic, version, schemaHash + 1},
+            }) {
+                try {
+                    GboardRamblerPayloadCodec.mapCacheFileReadOnly(
+                            cacheFile, badHeader[0], badHeader[1], badHeader[2]);
+                    fail("Expected IOException for mismatched cache header");
+                } catch (IOException expected) {
+                    // Expected
+                }
+            }
+
+            // Flipped footer byte must fail footer integrity check
+            File flippedFooter = new File(cacheDir, "bad_footer.bin");
+            Files.copy(cacheFile.toPath(), flippedFooter.toPath());
+            try (RandomAccessFile raf = new RandomAccessFile(flippedFooter, "rw")) {
+                long pos = raf.length() - 1;
+                raf.seek(pos);
+                int b = raf.read();
+                raf.seek(pos);
+                raf.write(b ^ 0x01);
+            }
+            try {
+                GboardRamblerPayloadCodec.mapCacheFileReadOnly(flippedFooter, magic, version, schemaHash);
+                fail("Expected IOException for corrupted footer");
+            } catch (IOException expected) {
+                // Expected
+            }
+
+            // Truncated cache file must fail size/header check
+            File truncated = new File(cacheDir, "truncated.bin");
+            byte[] fullBytes = Files.readAllBytes(cacheFile.toPath());
+            Files.write(truncated.toPath(), java.util.Arrays.copyOf(fullBytes, 16));
+            try {
+                GboardRamblerPayloadCodec.mapCacheFileReadOnly(truncated, magic, version, schemaHash);
+                fail("Expected IOException for truncated cache file");
+            } catch (IOException expected) {
+                // Expected
+            }
+
+            // Path traversal filenames must be rejected fail-closed
+            assertFalse(GboardRamblerPayloadCodec.writeBinaryCacheAtomic(
+                    cacheDir, "../escape.bin", magic, version, schemaHash, (ch, buf) -> {}));
+            assertFalse(GboardRamblerPayloadCodec.writeBinaryCacheAtomic(
+                    cacheDir, "sub/file.bin", magic, version, schemaHash, (ch, buf) -> {}));
+            for (String badAsset : new String[] {"../escape.bin", "sub/file.bin"}) {
+                try {
+                    GboardRamblerPayloadCodec.openAssetStream(badAsset).close();
+                    fail("Expected IOException for path traversal asset name: " + badAsset);
+                } catch (IOException expected) {
+                    // Expected
+                }
+            }
+        } finally {
+            GboardRamblerPayloadCodec.testCacheDirOverride = null;
+            deleteTestTree(tmpDir);
+        }
+    }
+
+    private static void deleteTestTree(File target) {
+        if (target == null || !target.exists()) return;
+        File[] children = target.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteTestTree(child);
+            }
+        }
+        target.delete();
     }
 }

@@ -19,6 +19,7 @@ import app.morphe.patches.threads.download.modelField
 import app.morphe.patches.threads.download.postModel
 import app.morphe.patches.threads.download.userModel
 import app.morphe.patches.threads.feed.reaching
+import app.morphe.patches.threads.feed.writes
 import app.morphe.patches.threads.misc.extension.enableStatus
 import app.morphe.patches.threads.misc.extension.freeLocalsAt
 import app.morphe.patches.threads.misc.extension.invokeStaticAt
@@ -463,29 +464,71 @@ private fun BytecodePatchContext.rememberAtCast(
             isParameterAliasBefore(cast - 1, load.registerB, owner) && load.registerA == (body[cast] as OneRegisterInstruction).registerA &&
             flow.normal.indices.none { from -> (from != cast - 1 && cast in flow.normal[from]) || cast in flow.exceptional[from] }
     }
-    val posts = reads.map { read ->
+    // 459's Share to Instagram reads the link a few instructions before it casts its post. There the
+    // hook waits for the cast and takes the post the cast just made, when the run from the read gets
+    // there straight with the link still in its register.
+    val castAfter = reads.filter { read -> casts.none { flow.dominates(it, read) } }.associateWith { read ->
+        castAfterRead(flow, body, casts, read)
+            ?: throw PatchException("$PATCH: $where reads the link at $read without one cast of its own post field on every path there")
+    }
+    val early = reads - castAfter.keys
+    val posts = early.map { read ->
         casts.singleOrNull { flow.dominates(it, read) }
             ?: throw PatchException("$PATCH: $where reads the link at $read without one cast of its own post field on every path there")
     }.distinct()
-    val self = posts.map { (body[it - 1] as TwoRegisterInstruction).registerB }.distinct().singleOrNull()
-        ?: throw PatchException("$PATCH: $where loads its post through more than one coroutine alias")
-    for (at in posts.map { it + 1 }) {
-        if (!isParameterAliasBefore(at, self, owner)) {
-            throw PatchException("$PATCH: $where writes over its coroutine alias in v$self before instruction $at")
-        }
-    }
-    val registers = posts.map { (body[it] as OneRegisterInstruction).registerA }
     val edits: Edits = mutableListOf()
-    // After the cast, and not at the next instruction's label: only the cast's own post goes in.
-    for ((cast, post) in posts.zip(registers)) {
-        val remember = invokeStaticAt(PATCH, cast + 1, REMEMBER_POST, listOf(self, post))
-        edits += cast + 1 to { addInstructions(cast + 1, remember) }
+    if (early.isNotEmpty()) {
+        val self = posts.map { (body[it - 1] as TwoRegisterInstruction).registerB }.distinct().singleOrNull()
+            ?: throw PatchException("$PATCH: $where loads its post through more than one coroutine alias")
+        for (at in posts.map { it + 1 }) {
+            if (!isParameterAliasBefore(at, self, owner)) {
+                throw PatchException("$PATCH: $where writes over its coroutine alias in v$self before instruction $at")
+            }
+        }
+        val registers = posts.map { (body[it] as OneRegisterInstruction).registerA }
+        // After the cast, and not at the next instruction's label: only the cast's own post goes in.
+        for ((cast, post) in posts.zip(registers)) {
+            val remember = invokeStaticAt(PATCH, cast + 1, REMEMBER_POST, listOf(self, post))
+            edits += cast + 1 to { addInstructions(cast + 1, remember) }
+        }
+        // The read finds the post through this, which requireThisIntact keeps to every read. 452 reuses
+        // the alias for an instance-of between the cast and the read.
+        recallAfter(postReads, this, edits, where, body, early, owner)
     }
-    // The read finds the post through this, which requireThisIntact keeps to every read. 452 reuses
-    // the alias for an instance-of between the cast and the read.
-    recallAfter(postReads, this, edits, where, body, reads, owner)
+    for ((read, cast) in castAfter) {
+        val value = (body[read + 1] as OneRegisterInstruction).registerA
+        val post = (body[cast] as OneRegisterInstruction).registerA
+        val free = freeLocalsAt(PATCH, cast + 1, 2 + (if (value > 15) 1 else 0) + (if (post > 15) 1 else 0))
+        val (postCode, name) = free
+        val link = if (value > 15) free[2] else value
+        val media = if (post > 15) free.last() else post
+        val copy = if (media != post) listOf("move-object/from16 v$media, v$post") else emptyList()
+        val hook = (copy + postLinkHook(postReads, link, media, postCode, name)).joinToString("\n")
+        // At the cast's own index, not its label: a branch to the instruction after it came some
+        // other way, with no link from this read.
+        edits += cast + 1 to { addInstructionsWithLabels(cast + 1, throughLowLink(value, link, hook)) }
+    }
     edits.applyLastFirst()
     reads.size
+}
+
+/**
+ * The cast of the coroutine's own post in [casts] that the run from the link read at [read] gets
+ * to straight, with the link still in its register, or null. Straight: each instruction leads only
+ * to the next, nothing else leads into the next, and nothing on the way can throw to a handler, so
+ * the link leaves the run only through the cast.
+ */
+private fun castAfterRead(flow: ControlFlow, body: List<Instruction>, casts: List<Int>, read: Int): Int? {
+    val link = (body[read + 1] as OneRegisterInstruction).registerA
+    val into = IntArray(body.size)
+    flow.normal.forEach { targets -> targets.forEach { into[it]++ } }
+    flow.exceptional.forEach { targets -> targets.forEach { into[it]++ } }
+    for (at in read + 1 until body.size - 1) {
+        if (flow.normal[at] != listOf(at + 1) || flow.exceptional[at].isNotEmpty() || into[at + 1] != 1) return null
+        if (at + 1 in casts) return at + 1
+        if (body[at + 1].writes(link)) return null
+    }
+    return null
 }
 
 /**

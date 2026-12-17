@@ -6,6 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
@@ -26,14 +27,20 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.net.Uri;
+import android.os.Bundle;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.util.TypedValue;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.ListAdapter;
+import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toolbar;
+
+import androidx.annotation.Nullable;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -45,6 +52,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
@@ -55,21 +63,258 @@ import app.morphe.extension.shared.patches.BaseAppRefreshRatePatch;
 import app.morphe.extension.shared.settings.BaseHostActivity;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.shared.settings.search.BaseSearchViewController;
+import app.morphe.extension.shared.settings.search.SettingsSearchNavigation;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.PackageUtils;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
 @SuppressWarnings({"deprecation", "NewApi"})
-public class ToolbarPreferenceFragment extends AbstractPreferenceFragment {
+public class ToolbarPreferenceFragment extends AbstractPreferenceFragment
+        implements BaseSearchViewController.BasePreferenceFragment {
     protected final int READ_REQUEST_CODE = 42;
     protected final int WRITE_REQUEST_CODE = 43;
     private static final int READ_TEXT_REQUEST_CODE = 44;
     private static final int WRITE_TEXT_REQUEST_CODE = 45;
+    private static final String OPEN_PAGE_KEYS = "rvx.settings.open-page-keys";
+    private static final String OPEN_PAGE_POSITIONS = "rvx.settings.open-page-positions";
+    private static final String OPEN_SEARCH_QUERY = "rvx.settings.open-search-query";
 
     private String pendingTextToExport;
     private Consumer<Boolean> pendingTextExportResult;
     private Consumer<String> pendingTextImportResult;
+
+    private BaseSearchViewController rootSearchController;
+    @Nullable
+    private BaseSearchViewController activeSearchController;
+    private List<PreferenceScreen> lastPagePath = List.of();
+
+    public void attachSettingsSearch(Activity activity, Toolbar toolbar) {
+        rootSearchController = createSearchController(activity, toolbar, List.of(), null, null);
+    }
+
+    @Nullable
+    protected BaseSearchViewController createSearchController(Activity activity, Toolbar toolbar,
+                                                               List<PreferenceScreen> pagePath,
+                                                               @Nullable Dialog dialog,
+                                                               @Nullable BaseSearchViewController rootController) {
+        return null;
+    }
+
+    @Override
+    public PreferenceScreen getPreferenceScreenForSearch() {
+        return getPreferenceScreen();
+    }
+
+    @Override
+    public void onActivityCreated(Bundle savedInstanceState) {
+        super.onActivityCreated(savedInstanceState);
+        PreferenceScreen root = getPreferenceScreen();
+        if (root == null) return;
+
+        Integer targetSdk = PackageUtils.getTargetSDKVersion(getContext().getPackageName());
+        boolean edgeToEdge = isSDKAbove(35) && targetSdk != null && targetSdk >= 35;
+        setPreferenceGroupToolbars(root, List.of(), edgeToEdge);
+        if (rootSearchController != null && savedInstanceState != null) {
+            restoreOpenSettingsPage(savedInstanceState);
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (rootSearchController == null) return;
+
+        PreferenceScreen parent = getPreferenceScreen();
+        ArrayList<String> keys = new ArrayList<>();
+        ArrayList<Integer> anonymousPositions = new ArrayList<>();
+        for (PreferenceScreen page : lastPagePath) {
+            Dialog dialog = page.getDialog();
+            if (dialog == null || !dialog.isShowing()) break;
+
+            String key = page.getKey();
+            keys.add(key);
+            anonymousPositions.add(key == null
+                    ? SettingsSearchNavigation.findPosition(parent.getRootAdapter(), page) : -1);
+            parent = page;
+        }
+        state.putStringArrayList(OPEN_PAGE_KEYS, keys);
+        state.putIntegerArrayList(OPEN_PAGE_POSITIONS, anonymousPositions);
+        if (activeSearchController != null) {
+            state.putString(OPEN_SEARCH_QUERY, activeSearchController.getQuery());
+        }
+    }
+
+    private void restoreOpenSettingsPage(Bundle state) {
+        ArrayList<String> keys = state.getStringArrayList(OPEN_PAGE_KEYS);
+        ArrayList<Integer> positions = state.getIntegerArrayList(OPEN_PAGE_POSITIONS);
+        if (keys == null || positions == null) return;
+
+        List<PreferenceScreen> targetPath = new ArrayList<>(keys.size());
+        PreferenceScreen parent = getPreferenceScreen();
+        for (int index = 0; index < keys.size(); index++) {
+            PreferenceScreen page = findSavedScreen(parent.getRootAdapter(), keys.get(index), positions.get(index));
+            if (page == null) break;
+            targetPath.add(page);
+            parent = page;
+        }
+
+        // PreferenceFragment restores keyed dialogs by itself. Reopen the suffix if Android
+        // skipped a keyless screen, so descendants are visible in their original stacking order.
+        int restoredDepth = 0;
+        for (PreferenceScreen page : targetPath) {
+            Dialog dialog = page.getDialog();
+            if (dialog == null || !dialog.isShowing()) break;
+            restoredDepth++;
+        }
+        if (restoredDepth < targetPath.size()) {
+            // Dialog.onDismiss clears PreferenceScreen's cached dialog asynchronously.
+            // Open the new stack after any stale descendant dismissals have been delivered.
+            for (int index = targetPath.size() - 1; index >= restoredDepth; index--) {
+                Dialog dialog = targetPath.get(index).getDialog();
+                if (dialog != null && dialog.isShowing()) dialog.dismiss();
+            }
+            List<PreferenceScreen> restoredPath = targetPath.subList(0, restoredDepth);
+            View view = getView();
+            view.post(() -> {
+                if (view == getView() && openSearchResultPage(restoredPath, targetPath)) {
+                    restoreSearchQuery(state, targetPath);
+                }
+            });
+        } else if (state.containsKey(OPEN_SEARCH_QUERY)) {
+            // The root index is built onStart, after Android restores the preference tree.
+            View view = getView();
+            view.post(() -> {
+                if (view == getView()) restoreSearchQuery(state, targetPath);
+            });
+        }
+    }
+
+    private void restoreSearchQuery(Bundle state, List<PreferenceScreen> pagePath) {
+        String query = state.getString(OPEN_SEARCH_QUERY);
+        if (query == null) return;
+
+        BaseSearchViewController controller = rootSearchController;
+        if (!pagePath.isEmpty()) {
+            Dialog dialog = pagePath.get(pagePath.size() - 1).getDialog();
+            if (dialog == null || !dialog.isShowing()) return;
+            controller = BaseSearchViewController.getDialogSearchController(dialog);
+        }
+        if (controller != null) controller.restoreSearch(query);
+    }
+
+    @Nullable
+    private static PreferenceScreen findSavedScreen(ListAdapter adapter, @Nullable String key, int position) {
+        if (key == null) {
+            return position >= 0 && position < adapter.getCount()
+                    && adapter.getItem(position) instanceof PreferenceScreen screen
+                    && screen.getKey() == null ? screen : null;
+        }
+
+        for (int index = 0, count = adapter.getCount(); index < count; index++) {
+            if (adapter.getItem(index) instanceof PreferenceScreen screen && key.equals(screen.getKey())) {
+                return screen;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        onSearchPreferenceVisibilityChanged();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (activeSearchController != null) activeSearchController.closeSearch();
+        super.onDestroyView();
+    }
+
+    public boolean handleSettingsSearchBack() {
+        return activeSearchController != null && activeSearchController.handleBackPress();
+    }
+
+    public void setActiveSettingsSearch(BaseSearchViewController controller) {
+        if (activeSearchController != null) activeSearchController.closeSearch();
+        activeSearchController = controller;
+    }
+
+    public void clearActiveSettingsSearch(BaseSearchViewController controller) {
+        if (activeSearchController == controller) activeSearchController = null;
+    }
+
+    public void refreshActiveSettingsSearch() {
+        if (activeSearchController != null) activeSearchController.refreshSearchResults();
+    }
+
+    protected void onSearchPreferenceVisibilityChanged() {
+        if (rootSearchController == null) return;
+
+        rootSearchController.initializeSearchData();
+        if (activeSearchController != null) activeSearchController.onSearchDataChanged();
+    }
+
+    /** Invokes an existing shortcut action through the real owner, even when its page is not displayed. */
+    public boolean activateSearchShortcut(List<PreferenceScreen> currentPath, String key) {
+        PreferenceScreen root = getPreferenceScreen();
+        if (root == null) return false;
+
+        Preference preference = root.findPreference(key);
+        if (preference == null || !preference.isEnabled()) return false;
+
+        if (preference instanceof PreferenceScreen screen) {
+            List<PreferenceScreen> targetPath = new ArrayList<>();
+            for (Preference ancestor = screen; ancestor != root; ancestor = ancestor.getParent()) {
+                if (ancestor instanceof PreferenceScreen page) targetPath.add(0, page);
+            }
+            return openSearchResultPage(currentPath, targetPath);
+        }
+
+        PreferenceGroup parent = preference.getParent();
+        while (!(parent instanceof PreferenceScreen)) parent = parent.getParent();
+
+        return SettingsSearchNavigation.performPreferenceClick((PreferenceScreen) parent, preference);
+    }
+
+    /** Preserve the open stack through the common ancestor, then open each new level normally. */
+    public boolean openSearchResultPage(List<PreferenceScreen> currentPath, List<PreferenceScreen> targetPath) {
+        int sharedDepth = SettingsSearchNavigation.commonPageDepth(currentPath, targetPath);
+        for (int index = currentPath.size() - 1; index >= sharedDepth; index--) {
+            Dialog dialog = currentPath.get(index).getDialog();
+            if (dialog != null) dialog.dismiss();
+        }
+
+        for (int index = sharedDepth; index < targetPath.size(); index++) {
+            ListView listView;
+            if (index == 0) {
+                View fragmentView = getView();
+                listView = fragmentView == null ? null : fragmentView.findViewById(android.R.id.list);
+            } else {
+                Dialog parentDialog = targetPath.get(index - 1).getDialog();
+                listView = parentDialog == null ? null : parentDialog.findViewById(android.R.id.list);
+            }
+
+            if (!openChildScreen(listView, targetPath.get(index))) return false;
+        }
+        return true;
+    }
+
+    private static boolean openChildScreen(@Nullable ListView listView, PreferenceScreen childScreen) {
+        if (listView == null || !childScreen.isEnabled() || !childScreen.isSelectable()) return false;
+
+        ListAdapter adapter = listView.getAdapter();
+        if (adapter == null) return false;
+
+        int position = SettingsSearchNavigation.findPosition(adapter, childScreen);
+        if (position < 0) return false;
+
+        // The framework accepts an off-screen item here; its PreferenceScreen listener uses the adapter.
+        listView.performItemClick(null, position, adapter.getItemId(position));
+        Dialog dialog = childScreen.getDialog();
+        return dialog != null && dialog.isShowing();
+    }
 
     /** Opens SAF for a preference's own text export. */
     public void exportTextActivity(String fileName, String text, Consumer<Boolean> onResult) {
@@ -150,91 +395,75 @@ public class ToolbarPreferenceFragment extends AbstractPreferenceFragment {
         onResult.accept(text);
     }
 
-    /**
-     * Sets toolbar for all nested preference screens.
-     */
-    protected void setPreferenceScreenToolbar(PreferenceScreen parentScreen) {
-        Integer targetSDKVersion = PackageUtils.getTargetSDKVersion(getContext().getPackageName());
-        boolean isEdgeToEdgeSupported = isSDKAbove(35) && targetSDKVersion != null && targetSDKVersion >= 35;
-        setPreferenceGroupToolbars(parentScreen, isEdgeToEdgeSupported);
-    }
-
-    private void setPreferenceGroupToolbars(PreferenceGroup group, boolean isEdgeToEdgeSupported) {
-        for (int i = 0, count = group.getPreferenceCount(); i < count; i++) {
-            Preference childPreference = group.getPreference(i);
-            if (childPreference instanceof RvxSectionPreferenceCategory section) {
-                setPreferenceGroupToolbars(section, isEdgeToEdgeSupported);
-            } else if (childPreference instanceof PreferenceScreen screen) {
-                setPreferenceGroupToolbars(screen, isEdgeToEdgeSupported);
-
-                childPreference.setOnPreferenceClickListener(
-                        childScreen -> {
-                            Dialog preferenceScreenDialog = screen.getDialog();
-                            ViewGroup rootView = (ViewGroup) preferenceScreenDialog
-                                    .findViewById(android.R.id.content)
-                                    .getParent();
-
-                            // Allow package-specific background customization.
-                            BaseThemeUtils.customizeDialogBackground(rootView);
-
-                            // Fix the system navigation bar color for submenus.
-                            BaseThemeUtils.setNavigationBarColor(preferenceScreenDialog.getWindow());
-
-                            // Set the refresh rate for submenus.
-                            BaseAppRefreshRatePatch.setWindowRefreshRate(
-                                    childScreen.getContext(),
-                                    preferenceScreenDialog.getWindow()
-                            );
-
-                            // Fix edge-to-edge screen with Android 15 and YT 19.44+
-                            // https://developer.android.com/develop/ui/views/layout/edge-to-edge#system-bars-insets
-                            if (isEdgeToEdgeSupported) {
-                                rootView.setOnApplyWindowInsetsListener((v, insets) -> {
-                                    Insets statusInsets = insets.getInsets(WindowInsets.Type.statusBars());
-                                    Insets navInsets = insets.getInsets(WindowInsets.Type.navigationBars());
-                                    Insets cutoutInsets = insets.getInsets(WindowInsets.Type.displayCutout());
-
-                                    // Apply padding for display cutout in landscape,
-                                    // and in portrait if the status bar is hidden.
-                                    int leftPadding = cutoutInsets.left;
-                                    int rightPadding = cutoutInsets.right;
-                                    int topPadding = Math.max(statusInsets.top, cutoutInsets.top);
-                                    int bottomPadding = navInsets.bottom;
-
-                                    v.setPadding(leftPadding, topPadding, rightPadding, bottomPadding);
-                                    return insets;
-                                });
-                            }
-
-                            Toolbar toolbar = new Toolbar(childScreen.getContext());
-                            // The title can have a new setting dot, which is not shown here.
-                            toolbar.setTitle(childScreen.getTitle().toString());
-                            toolbar.setNavigationIcon(BaseThemeUtils.getBackButtonDrawable());
-                            toolbar.setNavigationContentDescription(str("revanced_settings_navigate_up"));
-                            toolbar.setNavigationOnClickListener(view -> preferenceScreenDialog.dismiss());
-
-                            final int margin = Utils.dipToPixels(16);
-                            toolbar.setTitleMargin(margin, 0, margin, 0);
-
-                            TextView toolbarTextView = Utils.getChildView(toolbar,
-                                    true, TextView.class::isInstance);
-                            if (toolbarTextView != null) {
-                                toolbarTextView.setTextColor(BaseThemeUtils.getAppForegroundColor());
-                                toolbarTextView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-                            }
-
-                            // Allow package-specific toolbar customization.
-                            customizeToolbar(toolbar);
-
-                            // Allow package-specific post-toolbar setup.
-                            onPostToolbarSetup(toolbar, preferenceScreenDialog);
-
-                            rootView.addView(toolbar, 0);
-                            return false;
-                        }
-                );
+    private void setPreferenceGroupToolbars(PreferenceGroup group, List<PreferenceScreen> parentPath,
+                                            boolean edgeToEdge) {
+        for (int index = 0, count = group.getPreferenceCount(); index < count; index++) {
+            Preference preference = group.getPreference(index);
+            if (preference instanceof PreferenceScreen screen) {
+                List<PreferenceScreen> childPath = new ArrayList<>(parentPath.size() + 1);
+                childPath.addAll(parentPath);
+                childPath.add(screen);
+                List<PreferenceScreen> pagePath = List.copyOf(childPath);
+                screen.setOnPreferenceClickListener(child -> {
+                    decorateSubPage(screen, pagePath, edgeToEdge);
+                    return false;
+                });
+                // Android restores PreferenceScreen dialogs without firing the click listener.
+                decorateSubPage(screen, pagePath, edgeToEdge);
+                setPreferenceGroupToolbars(screen, pagePath, edgeToEdge);
+            } else if (preference instanceof PreferenceGroup childGroup) {
+                setPreferenceGroupToolbars(childGroup, parentPath, edgeToEdge);
             }
         }
+    }
+
+    private void decorateSubPage(PreferenceScreen screen, List<PreferenceScreen> pagePath, boolean edgeToEdge) {
+        Dialog dialog = screen.getDialog();
+        if (dialog == null || !dialog.isShowing()) return;
+
+        // With history turned off, an empty search leaves the underlying preference list usable.
+        if (activeSearchController != null) activeSearchController.closeSearch();
+
+        lastPagePath = pagePath;
+        attachPreferenceLongClickListener(dialog);
+        ViewGroup rootView = (ViewGroup) dialog.findViewById(android.R.id.content).getParent();
+        BaseThemeUtils.customizeDialogBackground(rootView);
+        BaseThemeUtils.setNavigationBarColor(dialog.getWindow());
+        BaseAppRefreshRatePatch.setWindowRefreshRate(screen.getContext(), dialog.getWindow());
+        if (edgeToEdge) applySubPageInsets(rootView);
+
+        Toolbar toolbar = new Toolbar(screen.getContext());
+        toolbar.setTitle(NewIndicatorSpan.removeFrom(screen.getTitle()));
+        toolbar.setNavigationIcon(BaseThemeUtils.getBackButtonDrawable());
+        toolbar.setNavigationContentDescription(str("revanced_settings_navigate_up"));
+        toolbar.setNavigationOnClickListener(view -> dialog.dismiss());
+
+        final int margin = Utils.dipToPixels(16);
+        toolbar.setTitleMargin(margin, 0, margin, 0);
+        TextView toolbarTitle = Utils.getChildView(toolbar, true, TextView.class::isInstance);
+        if (toolbarTitle != null) {
+            toolbarTitle.setTextColor(BaseThemeUtils.getAppForegroundColor());
+            toolbarTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        }
+
+        customizeToolbar(toolbar);
+        onPostToolbarSetup(toolbar, dialog);
+        if (rootSearchController == null) {
+            rootView.addView(toolbar, 0);
+        } else {
+            rootView.addView(BaseSearchViewController.wrapToolbarWithSearchBar(toolbar), 0);
+            createSearchController(getActivity(), toolbar, pagePath, dialog, rootSearchController);
+        }
+    }
+
+    private static void applySubPageInsets(ViewGroup rootView) {
+        rootView.setOnApplyWindowInsetsListener((view, insets) -> {
+            Insets status = insets.getInsets(WindowInsets.Type.statusBars());
+            Insets navigation = insets.getInsets(WindowInsets.Type.navigationBars());
+            Insets cutout = insets.getInsets(WindowInsets.Type.displayCutout());
+            view.setPadding(cutout.left, Math.max(status.top, cutout.top), cutout.right, navigation.bottom);
+            return insets;
+        });
     }
 
     /**

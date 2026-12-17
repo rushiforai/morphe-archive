@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.cloudflare.onedotonedotonedotone",
+  "baselineVersion": "6.38.12",
+  "baselineSha256": "605a432c2bfb0d351920bd007ee4d97b4f72c386ddc0a4890dc6834ab87c3f92",
+  "totalPatchFiles": 3,
+  "matchedReferencedClasses": 6,
+  "totalReferencedClasses": 6,
+  "missingUniqueClasses": []
+}

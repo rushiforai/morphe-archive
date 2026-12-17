@@ -1,7 +1,186 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260">
-  <rect width="1200" height="260" rx="16" fill="#1e2327"/>
-  <rect x="0" y="0" width="12" height="260" fill="#4f8cff"/>
-  <text x="600" y="125" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="68" font-weight="600" fill="#ffffff">VK Zen</text>
-  <text x="600" y="180" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" fill="#9fb3c8">Патчи Morphe для ВКонтакте</text>
-  <text x="600" y="232" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" fill="#6b7d8f">PerfLite</text>
+  <defs>
+    <style>
+      .snow { fill: #ffffff; }
+      .wire { stroke: #3a424a; }
+      .title { fill: #ffffff; }
+      .subtitle { fill: #9fb3c8; }
+      .author { fill: #6b7d8f; }
+
+      @media (prefers-color-scheme: light) {
+        .snow { fill: #94a3b8; }
+        .wire { stroke: #9ca3af; }
+        .title { fill: #1f2328; }
+        .subtitle { fill: #59636e; }
+        .author { fill: #6e7781; }
+      }
+    </style>
+    <clipPath id="cardClip">
+      <rect width="1200" height="260" rx="16"/>
+    </clipPath>
+    <radialGradient id="glowRed" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff4d4d" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#ff4d4d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffd166" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#ffd166" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGreen" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#06d6a0" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#06d6a0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBlue" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4cc9f0" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#4cc9f0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Falling snow (subtle, layered speeds & sizes) -->
+    <g class="snow">
+      <circle cx="80" cy="-10" r="2.2" opacity="0.55">
+        <animate attributeName="cy" from="-10" to="275" dur="7.5s" repeatCount="indefinite"/>
+        <animate attributeName="cx" values="80;92;80" dur="4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="155" cy="-10" r="3.2" opacity="0.7">
+        <animate attributeName="cy" from="-10" to="275" dur="6s" begin="-2s" repeatCount="indefinite"/>
+        <animate attributeName="cx" values="155;143;155" dur="3.5s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="240" cy="-10" r="1.8" opacity="0.45">
+        <animate attributeName="cy" from="-10" to="275" dur="8.5s" begin="-4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="330" cy="-10" r="2.8" opacity="0.65">
+        <animate attributeName="cy" from="-10" to="275" dur="6.8s" begin="-1s" repeatCount="indefinite"/>
+        <animate attributeName="cx" values="330;344;330" dur="4.2s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="420" cy="-10" r="2.0" opacity="0.4">
+        <animate attributeName="cy" from="-10" to="275" dur="9s" begin="-5s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="510" cy="-10" r="3.4" opacity="0.6">
+        <animate attributeName="cy" from="-10" to="275" dur="5.8s" begin="-3s" repeatCount="indefinite"/>
+        <animate attributeName="cx" values="510;498;510" dur="3.8s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="600" cy="-10" r="2.1" opacity="0.45">
+        <animate attributeName="cy" from="-10" to="275" dur="7.8s" begin="-6s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="695" cy="-10" r="2.9" opacity="0.65">
+        <animate attributeName="cy" from="-10" to="275" dur="6.4s" begin="-2.5s" repeatCount="indefinite"/>
+        <animate attributeName="cx" values="695;708;695" dur="4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="790" cy="-10" r="1.9" opacity="0.4">
+        <animate attributeName="cy" from="-10" to="275" dur="8.2s" begin="-1.5s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="885" cy="-10" r="3.1" opacity="0.7">
+        <animate attributeName="cy" from="-10" to="275" dur="6.1s" begin="-4.5s" repeatCount="indefinite"/>
+        <animate attributeName="cx" values="885;873;885" dur="3.6s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="975" cy="-10" r="2.4" opacity="0.5">
+        <animate attributeName="cy" from="-10" to="275" dur="7.2s" begin="-3.2s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="1065" cy="-10" r="3.3" opacity="0.65">
+        <animate attributeName="cy" from="-10" to="275" dur="5.9s" begin="-0.8s" repeatCount="indefinite"/>
+        <animate attributeName="cx" values="1065;1077;1065" dur="4.1s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="1145" cy="-10" r="2.2" opacity="0.55">
+        <animate attributeName="cy" from="-10" to="275" dur="7.6s" begin="-5.2s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- Garland wire along the top -->
+    <path d="M 0 6 Q 105 26 210 8 Q 310 28 410 8 Q 510 28 610 8 Q 710 28 810 8 Q 910 28 1010 8 Q 1105 26 1200 8"
+          fill="none" class="wire" stroke-width="2"/>
+
+    <!-- Twinkling garland bulbs -->
+    <g>
+      <circle cx="65" cy="18" r="14" fill="url(#glowRed)">
+        <animate attributeName="opacity" values="1;0.25;1" dur="2.2s" begin="0s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="65" cy="18" r="4.5" fill="#ff4d4d">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" begin="0s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="160" cy="16" r="14" fill="url(#glowGold)">
+        <animate attributeName="opacity" values="0.25;1;0.25" dur="2.2s" begin="0.4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="160" cy="16" r="4.5" fill="#ffd166">
+        <animate attributeName="opacity" values="0.35;1;0.35" dur="2.2s" begin="0.4s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="260" cy="18" r="14" fill="url(#glowGreen)">
+        <animate attributeName="opacity" values="1;0.25;1" dur="2.2s" begin="0.8s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="260" cy="18" r="4.5" fill="#06d6a0">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" begin="0.8s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="360" cy="17" r="14" fill="url(#glowBlue)">
+        <animate attributeName="opacity" values="0.25;1;0.25" dur="2.2s" begin="1.2s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="360" cy="17" r="4.5" fill="#4cc9f0">
+        <animate attributeName="opacity" values="0.35;1;0.35" dur="2.2s" begin="1.2s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="460" cy="18" r="14" fill="url(#glowRed)">
+        <animate attributeName="opacity" values="1;0.25;1" dur="2.2s" begin="0.2s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="460" cy="18" r="4.5" fill="#ff4d4d">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" begin="0.2s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="560" cy="17" r="14" fill="url(#glowGold)">
+        <animate attributeName="opacity" values="0.25;1;0.25" dur="2.2s" begin="0.6s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="560" cy="17" r="4.5" fill="#ffd166">
+        <animate attributeName="opacity" values="0.35;1;0.35" dur="2.2s" begin="0.6s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="660" cy="18" r="14" fill="url(#glowGreen)">
+        <animate attributeName="opacity" values="1;0.25;1" dur="2.2s" begin="1.0s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="660" cy="18" r="4.5" fill="#06d6a0">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" begin="1.0s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="760" cy="17" r="14" fill="url(#glowBlue)">
+        <animate attributeName="opacity" values="0.25;1;0.25" dur="2.2s" begin="1.4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="760" cy="17" r="4.5" fill="#4cc9f0">
+        <animate attributeName="opacity" values="0.35;1;0.35" dur="2.2s" begin="1.4s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="860" cy="18" r="14" fill="url(#glowRed)">
+        <animate attributeName="opacity" values="1;0.25;1" dur="2.2s" begin="0.3s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="860" cy="18" r="4.5" fill="#ff4d4d">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" begin="0.3s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="960" cy="17" r="14" fill="url(#glowGold)">
+        <animate attributeName="opacity" values="0.25;1;0.25" dur="2.2s" begin="0.7s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="960" cy="17" r="4.5" fill="#ffd166">
+        <animate attributeName="opacity" values="0.35;1;0.35" dur="2.2s" begin="0.7s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="1060" cy="18" r="14" fill="url(#glowGreen)">
+        <animate attributeName="opacity" values="1;0.25;1" dur="2.2s" begin="1.1s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="1060" cy="18" r="4.5" fill="#06d6a0">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" begin="1.1s" repeatCount="indefinite"/>
+      </circle>
+
+      <circle cx="1150" cy="16" r="14" fill="url(#glowBlue)">
+        <animate attributeName="opacity" values="0.25;1;0.25" dur="2.2s" begin="1.5s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="1150" cy="16" r="4.5" fill="#4cc9f0">
+        <animate attributeName="opacity" values="0.35;1;0.35" dur="2.2s" begin="1.5s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- Text -->
+    <text x="600" y="125" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="68" font-weight="600" class="title">VK Zen</text>
+    <text x="600" y="180" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" class="subtitle">Патчи Morphe для ВКонтакте</text>
+    <text x="600" y="232" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" class="author">PerfLite</text>
+  </g>
 </svg>

@@ -24,7 +24,7 @@ import org.w3c.dom.Element
 @Suppress("unused")
 val launchScreenPatch = resourcePatch(
     name = "Launch screen background colour",
-    description = "Colour behind the Waze logo while the app starts. #00000000 makes it transparent.",
+    description = "Changes the background colour behind the Waze logo while it starts.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)

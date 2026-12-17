@@ -2,6 +2,7 @@ package io.github.forsigh.waze
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
@@ -29,9 +30,9 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
  * persists any boolean config - during startup and after a config sync - and it is a method no other
  * row touches. The write is idempotent, so repeated calls cost nothing.
  *
- * Honest caveat: whether the engine honours a value written after it first read the scale cannot be
- * checked off-device (the native library carries no config names, only ids), so this row may do
- * nothing on some units. That is why it is Experimental and off by default.
+ * Android Auto: the row also scales the density the car reports for its surface, which is what the
+ * map engine sizes the projected car map from (checked on the head unit: 2.0x shows the map at twice
+ * the scale on a fresh connection). Both follow the row's switch. Still Experimental, off by default.
  */
 private val ConfigValuesInitFingerprint = Fingerprint(
     definingClass = "Lcom/waze/config/ConfigValues;",
@@ -45,6 +46,18 @@ private val ConfigBooleanSetterFingerprint = Fingerprint(
     name = "setConfigValueBool",
     parameters = listOf("Lcom/waze/config/b;", "Z"),
     returnType = "V",
+)
+
+/**
+ * Android Auto: the static helper of the car surface holder that reads `SurfaceContainer.getDpi()`.
+ * Every density the map engine gets for the car screen comes through it (surface available, re-added
+ * callbacks), so scaling its result zooms the car map. 5.29.0.0: `com.waze.car_lib.j.a.i.m`.
+ */
+private val CarSurfaceDpiFingerprint = Fingerprint(
+    isStatic = true,
+    returnType = "I",
+    parameters = listOf("Landroidx/car/app/SurfaceContainer;"),
+    filters = listOf(methodCall(definingClass = "Landroidx/car/app/SurfaceContainer;", name = "getDpi")),
 )
 
 private const val SCALE_FIELD = "CONFIG_VALUE_AAOS_MAP_SCALE_FACTOR_TIMES_TEN"
@@ -115,6 +128,27 @@ val carMapZoomPatch = bytecodePatch(
         // the scale was never set (and the old helper had no readiness guard). recordNativeLong lands
         // on every config-sync callback and checks ConfigManager's singleton before writing.
         recordNativeLong("cmz", SCALE_FIELD to tenths)
+
+        // Android Auto: the engine sizes the car map from the density the car reports for its
+        // surface, so that density is scaled by the same factor, behind the same switch.
+        val dpi = CarSurfaceDpiFingerprint.methodOrNull
+        if (dpi == null) {
+            println("carMapZoomPatch: WARNING car surface density helper not found - Android Auto keeps its stock scale")
+        } else {
+            val code = dpi.implementation!!.instructions.toList()
+            val last = code.indexOfLast { it.opcode == Opcode.RETURN }
+            if (last < 0) throw PatchException("carMapZoomPatch: car surface density helper has no int return")
+            val register = (code[last] as
+                com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+            dpi.addInstructions(
+                last,
+                """
+                    invoke-static {v$register}, Lio/github/forsigh/waze/extension/audioapps/settings/CarMapZoom;->dpi(I)I
+                    move-result v$register
+                """.trimIndent(),
+            )
+            println("carMapZoomPatch: Android Auto surface density scaled in ${dpi.definingClass}->${dpi.name}")
+        }
 
         println(
             "carMapZoomPatch: $SCALE_FIELD (id 0x${id.toString(16)}) set to ${scale}x " +

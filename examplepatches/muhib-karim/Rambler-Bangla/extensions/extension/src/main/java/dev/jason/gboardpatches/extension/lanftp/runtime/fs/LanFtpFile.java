@@ -7,8 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import org.apache.ftpserver.ftplet.FtpFile;
-
 import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpPath;
 
 public final class LanFtpFile implements FtpFile {

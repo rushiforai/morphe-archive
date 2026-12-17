@@ -74,6 +74,9 @@ class ExtensionBridgeVerificationTest {
     }
 
     private val expectedMpeModules = setOf(
+        "booking.mpe",
+        "duolingo.mpe",
+        "facebook.mpe",
         "fblite.mpe",
         "instagram.mpe",
         "locket.mpe",
@@ -81,7 +84,13 @@ class ExtensionBridgeVerificationTest {
         "messenger.mpe",
         "netflix.mpe",
         "photos.mpe",
+        "reddit.mpe",
+        "soundcloud.mpe",
         "spotify.mpe",
+        "threads.mpe",
+        "tinder.mpe",
+        "warp1111.mpe",
+        "waze.mpe",
         "zalo.mpe",
     )
 
@@ -282,7 +291,7 @@ class ExtensionBridgeVerificationTest {
                 val k = m.groupValues[1]
                 val v = m.groupValues[2]
                 localMap[k] = v
-                if (kf.nameWithoutExtension in sharedConstStems) {
+                if (kf.nameWithoutExtension.endsWith("Constants") || kf.nameWithoutExtension in sharedConstStems) {
                     appMap[k] = v
                     appMap["${kf.nameWithoutExtension}.$k"] = v
                 }

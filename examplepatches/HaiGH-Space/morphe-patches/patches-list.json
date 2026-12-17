@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "patches": [
     {
       "name": "Ad & Tracker Removal",
@@ -362,6 +362,31 @@
           ]
         },
         {
+          "packageName": "com.chesspatterns.app",
+          "name": "Chess Patterns",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#B68D69",
+          "signatures": [
+            "2d919871bbfce35b597704aeefd91ce5a7a6f0568f8a027a6f81544fd85da515"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 30,
+                "ARMEABI_V7A": 30,
+                "X86_64": 30,
+                "X86": 30
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
           "packageName": "cn.wps.moffice_eng",
           "name": "WPS Office",
           "description": null,
@@ -514,6 +539,54 @@
                 "ARMEABI_V7A": 9,
                 "X86_64": 9,
                 "X86": 9
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.chilllive.chillwallpaperproject",
+          "name": "Chill Wallpaper",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.7.6",
+              "versionCodes": {
+                "ARM64_V8A": 10200710,
+                "ARMEABI_V7A": 10200710,
+                "X86_64": 10200710,
+                "X86": 10200710
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.chesspatterns.app",
+          "name": "Chess Patterns",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#B68D69",
+          "signatures": [
+            "2d919871bbfce35b597704aeefd91ce5a7a6f0568f8a027a6f81544fd85da515"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 30,
+                "ARMEABI_V7A": 30,
+                "X86_64": 30,
+                "X86": 30
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1011,6 +1084,40 @@
     },
     {
       "name": "Unlock Pro",
+      "description": "Unlocks Chess Patterns Pro features by injecting active subscription data into RevenueCat CustomerInfoFactory and removing PairIP protection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chesspatterns.app",
+          "name": "Chess Patterns",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#B68D69",
+          "signatures": [
+            "2d919871bbfce35b597704aeefd91ce5a7a6f0568f8a027a6f81544fd85da515"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 30,
+                "ARMEABI_V7A": 30,
+                "X86_64": 30,
+                "X86": 30
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
       "description": "Unlocks Niagara Launcher Pro features and premium options by forcing JWT session Pro claims to active.",
       "default": true,
       "category": null,
@@ -1127,6 +1234,38 @@
                 "ARMEABI_V7A": 5294,
                 "X86_64": 5294,
                 "X86": 5294
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Ultimate Chill Pass Permanent",
+      "description": "Permanently unlocks the Ultimate Chill Pass, lifetime subscription, and all premium wallpaper packs in Chill Wallpaper.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chilllive.chillwallpaperproject",
+          "name": "Chill Wallpaper",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.7.6",
+              "versionCodes": {
+                "ARM64_V8A": 10200710,
+                "ARMEABI_V7A": 10200710,
+                "X86_64": 10200710,
+                "X86": 10200710
               },
               "isExperimental": false,
               "minSdk": null,

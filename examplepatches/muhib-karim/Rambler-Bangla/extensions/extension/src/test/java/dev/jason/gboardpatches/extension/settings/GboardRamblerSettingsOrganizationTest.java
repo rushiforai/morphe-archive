@@ -294,7 +294,7 @@ public final class GboardRamblerSettingsOrganizationTest {
         GboardWaveformAnimationSettingsFeature feature =
                 new GboardWaveformAnimationSettingsFeature(app);
         Assert.assertTrue(feature.isAvailable(app));
-        Assert.assertEquals("Hex Dot", feature.getEntryBadge(app));
+        Assert.assertEquals("Dot Scope", feature.getEntryBadge(app));
 
         SharedPreferences waveformPrefs =
                 GboardRamblerKeyboardPrefs.waveformPreferencesOrNull(app);

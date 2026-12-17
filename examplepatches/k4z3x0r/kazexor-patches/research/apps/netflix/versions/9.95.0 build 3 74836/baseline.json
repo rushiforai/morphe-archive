@@ -1,0 +1,50 @@
+{
+  "classification": "Active Baseline",
+  "slug": "netflix",
+  "appName": "Netflix",
+  "packageName": "com.netflix.mediaclient",
+  "versionName": "9.95.0 build 3 74836",
+  "versionCode": 74836,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "d81a052df2e7451a1fb7d6bc59aa491cc4da72d48c4e43260bb522216ebbdcd2",
+  "splitCount": 3,
+  "totalDexCount": 6,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+      "dn": "CN=Client Security Integrations, OU=Netflix, O=Netflix, L=Los Gatos, ST=CA, C=US",
+      "sha256": "86e17577ebe94bd64ff61590651863fb5a2d125f405fcbbf76ba0fe483a31d91",
+      "sha1": "6f305ca7e2ee2b7a1ff28354b5f169bbbc878860"
+    },
+    {
+      "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+      "dn": "CN=PPD Builder, OU=PPD, O=\"Netflix, Inc.\", L=Los Gatos, ST=California, C=US",
+      "sha256": "363863596ea99241eb71b1a985553aa604de3ea3c5f0c546742390e682164e6b",
+      "sha1": "d7268d869be7d87cb797e8f7449bf2451ed8019b"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 79263,
+    "methods": 327402,
+    "fields": 221128,
+    "strings": 5492,
+    "resources": 14200,
+    "xrefs": 116,
+    "native_libs": 12,
+    "entry_points": 142,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.9495,
+  "compatibilityRisk": "HIGH",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

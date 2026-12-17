@@ -9,10 +9,16 @@
 package app.zaxor.extension.maps;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.widget.Toast;
+import java.net.URLDecoder;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Pure-Java Coordinate & External Navigation Handoff Toolkit:
@@ -25,6 +31,15 @@ public final class MapsCoordToolkit {
     private static final int OLC_BASE = 20;
     private static final long MAX_OLC_LAT_VAL = 1_439_999L; // 180 * 8000 - 1
     private static final long MAX_OLC_LNG_VAL = 2_879_999L; // 360 * 8000 - 1
+
+    private static final Pattern PIN_3D4D_PATTERN = Pattern.compile(
+            "!3d(-?\\d{1,2}(?:\\.\\d+)?)!4d(-?\\d{1,3}(?:\\.\\d+)?)");
+    private static final Pattern AT_COORD_PATTERN = Pattern.compile(
+            "@(-?\\d{1,2}(?:\\.\\d+)?),(-?\\d{1,3}(?:\\.\\d+)?)");
+    private static final Pattern QUERY_COORD_PATTERN = Pattern.compile(
+            "(?:[?&](?:q|ll|query|center|daddr)=|geo:)(-?\\d{1,2}(?:\\.\\d+)?)(?:,|%2[cC])(-?\\d{1,3}(?:\\.\\d+)?)");
+    private static final Pattern PLACE_PATH_PATTERN = Pattern.compile(
+            "/maps/place/([^/?#]+)");
 
     private MapsCoordToolkit() {}
 
@@ -93,6 +108,96 @@ public final class MapsCoordToolkit {
     public static String buildGeoUri(double lat, double lng) {
         if (!isValidCoord(lat, lng)) return "";
         return String.format(Locale.US, "geo:%.6f,%.6f?q=%.6f,%.6f", lat, lng, lat, lng);
+    }
+
+    public static String buildLabeledGeoUri(double lat, double lng, String optionalLabel) {
+        if (!isValidCoord(lat, lng)) return "";
+        String base = buildGeoUri(lat, lng);
+        if (optionalLabel == null) return base;
+        String clean = optionalLabel.replace('(', '[').replace(')', ']').trim();
+        if (clean.isEmpty()) return base;
+        return base + "(" + clean + ")";
+    }
+
+    /**
+     * Extracts exact WGS-84 coordinates from a Google Maps URL or text payload, preferring
+     * exact pin coordinates (`!3dlat!4dlng`) over viewport center (`@lat,lng`).
+     */
+    public static double[] extractCoordinatesFromMapsUrl(String textOrUrl) {
+        if (textOrUrl == null || textOrUrl.trim().isEmpty()) return null;
+        Pattern[] patterns = new Pattern[]{PIN_3D4D_PATTERN, QUERY_COORD_PATTERN, AT_COORD_PATTERN};
+        for (Pattern p : patterns) {
+            Matcher m = p.matcher(textOrUrl);
+            if (m.find()) {
+                try {
+                    double lat = Double.parseDouble(m.group(1));
+                    double lng = Double.parseDouble(m.group(2));
+                    if (isValidCoord(lat, lng)) {
+                        return new double[]{lat, lng};
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Converts a Google Maps share URL or text into a standard RFC 5870 `geo:lat,lng?q=lat,lng(Place)` URI.
+     */
+    public static String convertMapsTextToGeoUri(String textOrUrl) {
+        double[] coords = extractCoordinatesFromMapsUrl(textOrUrl);
+        if (coords == null) return "";
+        String placeLabel = null;
+        Matcher pm = PLACE_PATH_PATTERN.matcher(textOrUrl);
+        if (pm.find()) {
+            String rawSeg = pm.group(1);
+            if (rawSeg != null && !rawSeg.isEmpty()) {
+                try {
+                    placeLabel = URLDecoder.decode(rawSeg.replace('+', ' '), "UTF-8");
+                } catch (Throwable ignored) {
+                    placeLabel = rawSeg.replace('+', ' ');
+                }
+            }
+        }
+        return buildLabeledGeoUri(coords[0], coords[1], placeLabel);
+    }
+
+    /**
+     * Reads any Google Maps link or coordinate string from the Android clipboard and converts it
+     * in-place into a universal `geo:` URI compatible with OsmAnd, Organic Maps, and Waze.
+     */
+    public static boolean copyClipboardAsGeoUri(Context ctx) {
+        if (ctx == null) return false;
+        try {
+            ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) {
+                Toast.makeText(ctx,
+                        MapsI18n.t(ctx, "Bộ nhớ tạm đang trống", "Clipboard is empty"),
+                        Toast.LENGTH_SHORT).show();
+                return false;
+            }
+            ClipData clip = cm.getPrimaryClip();
+            CharSequence rawCs = (clip != null && clip.getItemCount() > 0) ? clip.getItemAt(0).getText() : null;
+            String raw = rawCs != null ? rawCs.toString() : "";
+            String geo = convertMapsTextToGeoUri(raw);
+            if (geo.isEmpty()) {
+                Toast.makeText(ctx,
+                        MapsI18n.t(ctx, "Không tìm thấy tọa độ Maps trong bộ nhớ tạm", "No Maps coordinates found in clipboard"),
+                        Toast.LENGTH_SHORT).show();
+                return false;
+            }
+            double[] c = extractCoordinatesFromMapsUrl(raw);
+            String plus = c != null ? encodePlusCode(c[0], c[1]) : "";
+            cm.setPrimaryClip(ClipData.newPlainText("Geo URI", geo));
+            ZaxorMapsPrefs.recordHit("coord.clipboard_geo");
+            Toast.makeText(ctx,
+                    MapsI18n.t(ctx, "Đã chuyển sang chuẩn mở: ", "Converted clipboard to ")
+                            + geo + (plus.isEmpty() ? "" : (" · " + plus)),
+                    Toast.LENGTH_LONG).show();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public static String buildOsmUrl(double lat, double lng) {

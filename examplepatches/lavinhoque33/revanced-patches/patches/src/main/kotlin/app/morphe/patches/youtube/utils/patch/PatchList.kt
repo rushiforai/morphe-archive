@@ -1,10 +1,17 @@
 package app.morphe.patches.youtube.utils.patch
 
+import app.morphe.patches.shared.misc.assistant.SETTINGS_ASSISTANT_DESCRIPTION
+import app.morphe.patches.shared.misc.assistant.SETTINGS_ASSISTANT_TITLE
+
 internal enum class PatchList(
     val title: String,
     val summary: String,
     var included: Boolean? = false
 ) {
+    SETTINGS_ASSISTANT(
+        SETTINGS_ASSISTANT_TITLE,
+        SETTINGS_ASSISTANT_DESCRIPTION
+    ),
     PATCHES_UPDATE_NOTICE(
         "Patches update notice",
         "Notifies about newer fork patches and opens Manager to re-patch. Does not download APKs."
@@ -33,6 +40,12 @@ internal enum class PatchList(
     CAPTIONS(
         "Captions",
         "Adds stable caption blocks, caption size, and synchronized bilingual captions."
+    ),
+    CASTING(
+        "Casting",
+        "Adds options to keep the Cast session connected when selecting a different video " +
+                "or, on YouTube 21.28 and newer, when closing the player. " +
+                "Casting without ads requires YouTube 21.23 or newer."
     ),
     CHANGE_FORM_FACTOR(
         "Change form factor",

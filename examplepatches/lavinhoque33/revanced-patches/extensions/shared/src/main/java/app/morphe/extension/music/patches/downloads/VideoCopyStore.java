@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
  * Modified by lavinhoque33, 2026-11-10
@@ -154,6 +155,13 @@ final class VideoCopyStore {
     @Nullable
     static String songOf(String videoId) {
         return Storage.files.songOf(videoId);
+    }
+
+    /** The already indexed counterpart, without scheduling a load or taking the file store monitor. */
+    @Nullable
+    static String songIfLoaded(String videoId) {
+        VideoCopyFiles files = index;
+        return files == null ? null : files.songOf(videoId);
     }
 
     /** A saved row's artwork counterpart, without starting or waiting for a library-wide scan. Worker only. */

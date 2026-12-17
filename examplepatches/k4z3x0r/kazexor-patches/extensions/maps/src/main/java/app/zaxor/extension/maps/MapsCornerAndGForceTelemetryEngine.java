@@ -417,9 +417,11 @@ public final class MapsCornerAndGForceTelemetryEngine {
     private static String formatStatsText(boolean vi) {
         String s60 = SPRINT.zeroTo60Sec > 0f ? String.format(Locale.US, "%.2fs", SPRINT.zeroTo60Sec) : "--";
         String s100 = SPRINT.zeroTo100Sec > 0f ? String.format(Locale.US, "%.2fs", SPRINT.zeroTo100Sec) : "--";
+        boolean imp = ZaxorMapsPrefs.HUD_IMPERIAL;
+        String sprintPair = imp ? "0–37 mph: %s · 0–62 mph: %s" : "0–60 km/h: %s · 0–100 km/h: %s";
         return String.format(Locale.US,
-                vi ? "Lực G hiện tại: %.2fg (Đỉnh: %.2fg)\nGóc nghiêng: %.1f° (Trái %.1f° / Phải %.1f°)\nĐiểm lái êm (Eco): %d/100 (Phanh/Vào cua gắt: %d)\nSprint GPS: 0–60 km/h: %s · 0–100 km/h: %s"
-                        : "Live G-Force: %.2fg (Peak: %.2fg)\nLean Angle: %.1f° (L %.1f° / R %.1f°)\nSmoothness Eco-Score: %d/100 (Harsh events: %d)\nGPS Sprint: 0–60 km/h: %s · 0–100 km/h: %s",
+                vi ? ("Lực G hiện tại: %.2fg (Đỉnh: %.2fg)\nGóc nghiêng: %.1f° (Trái %.1f° / Phải %.1f°)\nĐiểm lái êm (Eco): %d/100 (Phanh/Vào cua gắt: %d)\nSprint GPS: " + sprintPair)
+                        : ("Live G-Force: %.2fg (Peak: %.2fg)\nLean Angle: %.1f° (L %.1f° / R %.1f°)\nSmoothness Eco-Score: %d/100 (Harsh events: %d)\nGPS Sprint: " + sprintPair),
                 currentTotalG, peakTotalG,
                 currentLeanDeg, Math.abs(peakLeftLeanDeg), Math.abs(peakRightLeanDeg),
                 Math.round(smoothnessScore), harshEventCount, s60, s100);

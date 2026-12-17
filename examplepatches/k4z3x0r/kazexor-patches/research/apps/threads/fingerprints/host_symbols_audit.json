@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.instagram.barcelona",
+  "baselineVersion": "459.0.0.50.69",
+  "baselineSha256": "d1c09211960cda3289c0e36597488d7ae806893d6651c4e2a37ff3984b260046",
+  "totalPatchFiles": 3,
+  "matchedReferencedClasses": 4,
+  "totalReferencedClasses": 4,
+  "missingUniqueClasses": []
+}

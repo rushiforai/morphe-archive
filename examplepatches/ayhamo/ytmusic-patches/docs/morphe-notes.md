@@ -402,9 +402,9 @@ All from `patcher/4_apis.md` unless noted.
 
 ## 8. Release / signing workflow (template)
 
-**This repo differs from the template** (as of v0.2.0): Gradle plugin `app.morphe.patches` 2.1.2,
-`morphe-patcher` 2.5.0 (`bundle/gradle/libs.versions.toml`), Morphe Desktop 2.3.0 in the toolbox image
-(`docker/Dockerfile`). No semantic-release, no `dev` branch: everything goes on `main`, and releases
+**This repo differs from the template** (Morphe 2.6.0, §9 item 21): Gradle plugin `software.morphe.patches`
+2.3.1 (`bundle/settings.gradle.kts`), `morphe-patcher` 2.9.0 (`bundle/gradle/libs.versions.toml`), Morphe
+Desktop 2.7.0 in the toolbox image (`docker/Dockerfile`). No semantic-release, no `dev` branch: everything goes on `main`, and releases
 are cut by hand with the root `.github/workflows/release.yml` (`workflow_dispatch` with a version and
 notes), which runs the tests and the spec check, builds with `./gradlew buildAndroid`, publishes the
 `.mpp` and commits `patches-bundle.json`. `patches-list.json` is not generated. The notes below are
@@ -480,7 +480,7 @@ the template's flow, kept for reference.
     only (p0 is the response in both), so both versions hook.
 20. **Morphe 2.4.0 has its own Apple Music animated artwork** (`AppleMusicCatalog.findMotionArtwork`).
     We call its catalog lookup by reflection (`MorpheApple`) and leave its overlay patch out
-    (`scripts/patch.ps1` passes `-d "Apple Music animated artwork"`; Manager users turn it off), so the
+    (`scripts/patch.ps1` passed `-d "Apple Music animated artwork"`, `-d "Animated artwork"` since item 21; Manager users turn it off), so the
     two overlays don't draw on top of each other.
 21. **Morphe 2.6.0 renamed the artwork patch and moved its catalog** (checked 2026-12-15): the patch
     is now "Animated artwork" (Apple, Spotify Canvas, Yandex Music, a full-screen player, glass action

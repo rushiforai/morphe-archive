@@ -79,7 +79,15 @@ public final class MapsCompassRadar {
     }
 
     public static String formatDistance(double meters) {
-        if (!Double.isFinite(meters) || meters < 0.0) return "0 m";
+        return formatDistance(meters, ZaxorMapsPrefs.HUD_IMPERIAL);
+    }
+
+    public static String formatDistance(double meters, boolean imperial) {
+        if (!Double.isFinite(meters) || meters < 0.0) return imperial ? "0 ft" : "0 m";
+        if (imperial) {
+            if (meters < 160.9344) return Math.round(meters * 3.28084) + " ft";
+            return String.format(Locale.US, "%.2f mi", meters / 1609.344);
+        }
         if (meters < 1000.0) return Math.round(meters) + " m";
         return String.format(Locale.US, "%.2f km", meters / 1000.0);
     }

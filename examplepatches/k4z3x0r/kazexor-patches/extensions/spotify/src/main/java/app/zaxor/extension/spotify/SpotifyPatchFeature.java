@@ -1051,6 +1051,12 @@ public enum SpotifyPatchFeature {
             "Sao chép toàn bộ lời bài hát 1 chạm và xuất tệp .lrc có mốc thời gian vào Documents/SpotifyX0R.",
             "1-tap full lyrics copy and timed .lrc file export into Documents/SpotifyX0R."
     ),
+    PODCAST_SPONSORS(
+            "podcast_sponsors", "sp_podcast_sponsors", false, Section.PLAYBACK_AUDIO, false,
+            "Bỏ qua đoạn tài trợ podcast", "Podcast Sponsor Chapters",
+            "Tự tua khi mã tập và thời lượng khớp. Gửi 4 ký tự đầu mã băm SHA-256 của tập tới SponsorBlock. Máy chủ thấy IP.",
+            "Skip sponsor sections when episode ID and duration match. Sends a 4-character SHA-256 prefix to SponsorBlock, which can see your IP."
+    ),
     CUSTOM_SPEED_STUDIO(
             "custom_speed_studio",
             "sp_custom_speed_studio",
@@ -1080,6 +1086,12 @@ public enum SpotifyPatchFeature {
         Section(String titleVi, String titleEn) {
             this.titleVi = titleVi;
             this.titleEn = titleEn;
+        }
+
+        public String title(boolean vi) {
+            return app.zaxor.aurora.AuroraI18n.localize(
+                    vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                    titleEn, titleVi);
         }
     }
 
@@ -1113,6 +1125,18 @@ public enum SpotifyPatchFeature {
         this.titleEn = titleEn;
         this.descVi = descVi;
         this.descEn = descEn;
+    }
+
+    public String title(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                titleEn, titleVi);
+    }
+
+    public String description(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                descEn, descVi);
     }
 
     public static SpotifyPatchFeature byId(String id) {

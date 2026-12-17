@@ -299,19 +299,55 @@ def versions_line(targets):
     return "**Supported versions:** " + " ".join(f"`{escape(label)}`" for label in labels)
 
 
-def index_row(index, app_name, package_name, count, labels):
+def load_baseline_status(root_dir):
+    """Load optional SSOT baseline status map keyed by packageName."""
+    ssot_path = root_dir / "docs" / "compatibility" / "app-baseline.json"
+    if not ssot_path.is_file():
+        return {}
+    try:
+        doc = json.loads(ssot_path.read_text(encoding="utf-8"))
+        out = {}
+        for app in doc.get("apps") or []:
+            pkg = app.get("packageName")
+            if pkg:
+                ver_info = app.get("verification") or {}
+                out[pkg] = {
+                    "deviceTested": bool(ver_info.get("deviceTested", False)),
+                    "status": ver_info.get("status", "TARGET_BASELINE"),
+                }
+        return out
+    except Exception:
+        return {}
+
+
+def status_badge_text(package_name, baseline_map, vi=False):
+    """Distinguish target baseline from device-verified compatibility honestly."""
+    info = baseline_map.get(package_name)
+    if not info:
+        return "`Mục tiêu`" if vi else "`Target`"
+    if info.get("deviceTested"):
+        return "`Đã kiểm thử`" if vi else "`Verified`"
+    if info.get("status") == "REA_BASELINE_VERIFIED":
+        return "`Mục tiêu · REA`" if vi else "`Target · REA`"
+    return "`Mục tiêu`" if vi else "`Target`"
+
+
+def index_row(index, app_name, package_name, count, labels, status_label):
     """One row of the compact README index table."""
     app_cell = f"[**{markdown_cell(app_name)}**](PATCHES.md#{app_anchor(app_name, package_name)})"
     icon = app_icon(package_name, 24, inline=True)
     if icon:
         app_cell = f"{icon} {app_cell}"
-    version_cell = ", ".join(f"`{escape(label)}`" for label in labels) if labels else "—"
+    # Keep only the primary non-experimental target version in the README table.
+    stable_labels = [lbl for lbl in labels if not lbl.startswith("experimental ")]
+    primary = stable_labels[:1] or labels[:1]
+    version_cell = ", ".join(f"`{escape(label)}`" for label in primary) if primary else "—"
     package_cell = (
         f"[`{escape(package_name, quote=False)}`]({play_store_link(package_name)})"
         if package_name
         else "—"
     )
-    return f"| {index} | {app_cell} | {count} | {version_cell} | {package_cell} |"
+    return f"| {index} | {app_cell} | {count} | {version_cell} | {status_label} | {package_cell} |"
 
 
 def build_readme_section_vi():
@@ -320,10 +356,10 @@ def build_readme_section_vi():
         f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;&middot;&nbsp;&nbsp;"
         f"**{total} bản vá** trên **{len(sorted_packages)} ứng dụng**"
-        f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Xem chi tiết](PATCHES.md)",
+        f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Danh mục đầy đủ](PATCHES.md)",
         "",
-        "| # | Ứng dụng | Số bản vá | Phiên bản | Tên gói |",
-        "|---|---|---|---|---|",
+        "| # | Ứng dụng | Bản vá | Phiên bản mục tiêu | Trạng thái | Tên gói |",
+        "|---:|---|---:|---|---|---|",
     ]
 
     for index, entry in enumerate(sorted_packages, start=1):
@@ -335,11 +371,12 @@ def build_readme_section_vi():
                 entry["package"],
                 len(patches),
                 version_labels(entry["targets"]),
+                status_badge_text(entry["package"], baseline_status, vi=True),
             )
         )
 
     if universal:
-        lines.append(index_row(len(sorted_packages) + 1, "Universal", "", len(universal), []))
+        lines.append(index_row(len(sorted_packages) + 1, "Universal", "", len(universal), [], "`Chung`"))
 
     return "\n".join(lines)
 
@@ -350,10 +387,10 @@ def build_readme_section():
         f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;&middot;&nbsp;&nbsp;"
         f"{totals_label()}"
-        f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)",
+        f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full catalog](PATCHES.md)",
         "",
-        "| # | App | Patches | Version | Package |",
-        "|---|---|---|---|---|",
+        "| # | App | Patches | Target Version | Status | Package |",
+        "|---:|---|---:|---|---|---|",
     ]
 
     for index, entry in enumerate(sorted_packages, start=1):
@@ -365,11 +402,12 @@ def build_readme_section():
                 entry["package"],
                 len(patches),
                 version_labels(entry["targets"]),
+                status_badge_text(entry["package"], baseline_status, vi=False),
             )
         )
 
     if universal:
-        lines.append(index_row(len(sorted_packages) + 1, "Universal", "", len(universal), []))
+        lines.append(index_row(len(sorted_packages) + 1, "Universal", "", len(universal), [], "`Universal`"))
 
     return "\n".join(lines)
 
@@ -438,6 +476,7 @@ total = len(data["patches"])
 if not total or len({p["name"] for p in data["patches"]}) != total:
     sys.exit("The catalog must contain patches with unique names")
 sorted_packages = sorted(by_pkg.values(), key=lambda entry: entry["name"].lower())
+baseline_status = load_baseline_status(readme_path.parent)
 
 readme = readme_path.read_text(encoding="utf-8")
 

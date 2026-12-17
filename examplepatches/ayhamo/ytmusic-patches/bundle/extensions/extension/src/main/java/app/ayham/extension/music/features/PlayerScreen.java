@@ -786,16 +786,16 @@ final class PlayerScreen {
         return false;
     }
 
-    // ---- YT's page on a phone on its side (9.30.53 names, looked up once) ----
+    // ---- YT's page on a phone on its side (9.35.54 names, looked up once) ----
     //
-    // WatchWhileLayout.bF is its page strategy (R() picks it by the window: rya for a phone on its
+    // WatchWhileLayout.bE is its page strategy (R() picks it by the window: jfq for a phone on its
     // side, rxz / ryc upright, ryf / ryg on a tablet), bu its page state (an njo), aL the Up next
     // sheet's BottomSheetBehavior. Only read here: the strategy and the state stay YT's.
 
     private static boolean wwlResolved, wwlMissing;
     private static java.lang.reflect.Field wwlStrategy, wwlState, wwlSheet;
     private static Class<?> ryaClass;
-    /** njo's FULLSCREEN, the only full page state of rya. */
+    /** njo's FULLSCREEN, the only full page state of jfq. */
     private static Object stFullScreen;
     /** njo's MINIMIZED and DISMISSED: the page down at the mini player, or gone. */
     private static Object stMinimized, stDismissed;
@@ -812,12 +812,12 @@ final class PlayerScreen {
         wwlResolved = true;
         try {
             Class<?> w = wwl.getClass();
-            wwlStrategy = w.getField("bF");
+            wwlStrategy = w.getField("bE");
             wwlState = w.getField("bu");
-            wwlSheet = w.getField("aL");
+            wwlSheet = w.getField("aJ");
             Class<?> njo = wwlState.getType();
-            ryaClass = Class.forName("rya", false, w.getClassLoader());
-            // by its enum name; by 9.30.53's field name if it has none
+            ryaClass = Class.forName("jfq", false, w.getClassLoader());
+            // by its enum name; by 9.35.54's field name if it has none
             for (java.lang.reflect.Field f : njo.getFields()) {
                 if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != njo) continue;
                 Object st = f.get(null);
@@ -859,10 +859,10 @@ final class PlayerScreen {
     }
 
     /**
-     * The Up next sheet on a phone on its side, with YT's landscape strategy (rya) and FULLSCREEN
+     * The Up next sheet on a phone on its side, with YT's landscape strategy (jfq) and FULLSCREEN
      * kept: no upright page of YT's is ever laid out. The sheet is moved by its own behaviour (aL);
      * only YT's sheet callback (rzf) is held back while it is away from rest, since on a phone it
-     * answers an expanded sheet with MAXIMIZED_PLAYER_ADDITIONAL_VIEW, which rya doesn't have, and
+     * answers an expanded sheet with MAXIMIZED_PLAYER_ADDITIONAL_VIEW, which jfq doesn't have, and
      * so with FULLSCREEN and the sheet pushed down again. Back, a tap on the handle or a drag down
      * brings it to rest, and the callback is given back there ([sheetOnSideTick]).
      */
@@ -1260,7 +1260,7 @@ final class PlayerScreen {
         for (Class<?> c = behavior.getClass(); c != null; c = c.getSuperclass()) {
             try {
                 if (sheetSetState == null) {
-                    java.lang.reflect.Method m = c.getDeclaredMethod("s", int.class);
+                    java.lang.reflect.Method m = c.getDeclaredMethod("X", int.class);
                     m.setAccessible(true);
                     sheetSetState = m;
                 }
@@ -1555,12 +1555,12 @@ final class PlayerScreen {
         if (pageResolved) return pageSetState != null && pageStateField != null;
         pageResolved = true;
         try {
-            pageBehaviorField = wwl.getClass().getField("aK");
-            pageViewField = wwl.getClass().getField("av");
+            pageBehaviorField = wwl.getClass().getField("aI");
+            pageViewField = wwl.getClass().getField("at");
             for (Class<?> c = pageBehaviorField.getType(); c != null; c = c.getSuperclass()) {
                 if (pageSetState == null) {
                     try {
-                        java.lang.reflect.Method m = c.getDeclaredMethod("s", int.class);
+                        java.lang.reflect.Method m = c.getDeclaredMethod("X", int.class);
                         m.setAccessible(true);
                         pageSetState = m;
                     } catch (NoSuchMethodException next) {
@@ -2226,6 +2226,7 @@ final class PlayerScreen {
         sheetBackWas = null;
         sheetBack = null;
         openingAt = 0;
+        miniBgOn = null;   // (a view of the activity going: audit B5-2)
         dropBackCallback();
     }
 
@@ -2350,6 +2351,11 @@ final class PlayerScreen {
         timesBar = null;
         timePaints = null;
         ytTimeColors.clear();
+        // (views of the activity going, held statically: audit B5-2)
+        strip = null;
+        stripHome = null;
+        stripParams = null;
+        navClipped = null;
         letGoLand();
     }
 
@@ -3301,6 +3307,7 @@ final class PlayerScreen {
     static android.media.session.MediaController session(Activity a) {
         android.media.session.MediaController c = controller;
         if (c != null && c.getPlaybackState() != null) return c;
+        if (a == null) return null;   // (audit B5-6)
         long now = SystemClock.uptimeMillis();
         if (c == null && now - sessionLookedAt < 1000) return null;
         sessionLookedAt = now;
@@ -3374,6 +3381,7 @@ final class PlayerScreen {
      * event (always, on any click), which a delegate wrapped around YT's own one hears and passes on.
      */
     private static void watchPlayButton(Activity a) {
+        if (a == null) return;   // (audit B5-6)
         View known = watchedButton == null ? null : watchedButton.get();
         long now = SystemClock.uptimeMillis();
         if ((known != null && known.isAttachedToWindow()) || now - buttonLookedAt < 1000) return;

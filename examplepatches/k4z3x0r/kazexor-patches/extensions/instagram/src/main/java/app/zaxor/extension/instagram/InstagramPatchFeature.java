@@ -263,6 +263,151 @@ public enum InstagramPatchFeature {
     HIDE_DM_INBOX_SEARCH_BAR("ig_hide_dm_inbox_search_bar", "Ads & Feed", "Hide DM Inbox Search Bar", "Hide DM Inbox Search Bar", false),
     CUSTOM_LAUNCHER_ICON("ig_custom_launcher_icon", "Setup", "Custom Launcher Icon", "Đổi Logo ứng dụng (PNG / 13 biểu tượng sẵn)", false);
 
+    /** Chỉ đăng ký công tắc khi đã có mã xử lý. Giữ nguyên tùy chọn cũ khi nâng cấp. */
+    boolean hasRuntimeControl() {
+        switch (this) {
+            case AUTOSCROLL_HOME_FEED:
+            case AUTOSCROLL_PHOTO_CAROUSELS:
+            case AUTOSCROLL_REELS_FEED:
+            case AUTO_EXPAND_LONG_CAPTIONS:
+            case BACKGROUND_AUDIO_LIVE_PIP:
+            case BACK_CLOSES_COMMENT_MEDIA:
+            case BLOCK_VANISH_MODE_SWIPE:
+            case BOOST_DM_VOICE_SPEED:
+            case CAPTION_HASHTAG_VAULT:
+            case CAROUSEL_ARROWS_QUICK_SAVE:
+            case CENTER_CHAT_HEADER_NAMES:
+            case CHAT_BUBBLES_COMPOSER_UI:
+            case CLOSE_FRIENDS_GUARD_QUIET_ALERTS:
+            case COMMENT_SEARCH_EXPAND_QUIET:
+            case COMPACT_ACTIVE_NOW_STRIP:
+            case CONFIRM_PULL_TO_REFRESH:
+            case CONTROL_MINI_REEL_COMMENTS:
+            case COPY_LINKS_FROM_CHAT_BUTTONS:
+            case COPY_REELS_CLOSED_CAPTIONS:
+            case COPY_TRANSLATE_STUDIO:
+            case CUSTOM_FONT_APPLE_EMOJI:
+            case CUSTOM_FONT_SCALE:
+            case DISABLE_FEED_VIDEO_AUTOPLAY:
+            case DISABLE_TAB_SWIPING:
+            case DISABLE_VIDEO_LOOPING:
+            case DISPLAY_PROFILE_AS_LIST:
+            case DM_CONTACT_CRM_NOTES:
+            case DM_MESSAGE_BOOKMARK_VAULT:
+            case DM_PHISHING_LINK_GUARD:
+            case DM_SCROLL_ANCHOR_GALLERY:
+            case DM_VOICE_AND_MEDIA_SAVER:
+            case EXACT_TIMESTAMPS_HIDDEN_LIKES:
+            case EXPORT_SAVED_POSTS_MD:
+            case EXTERNAL_DOWNLOADER_HANDOFF:
+            case EXTRACT_REELS_AUDIO_M4A:
+            case FEED_VIDEO_SCRUB_SEEKBAR:
+            case FILTER_REELS_CAPTION_KEYWORDS:
+            case FILTER_SPAM_BOT_COMMENTS:
+            case FOLLOWING_FIRST_STARTUP_TAB:
+            case FORCE_GROUPED_NOTIFICATIONS:
+            case FULLSCREEN_AVATAR_VIEWER:
+            case HARDWARE_AV1_DECODE:
+            case HIDE_ACTIVITY_BUBBLES:
+            case HIDE_AI_LABELED_REELS:
+            case HIDE_ALREADY_WATCHED_REELS:
+            case HIDE_COMMENT_GIFS_EMOJI_ROW:
+            case HIDE_COMMUNITY_STANDARDS_BANNER:
+            case HIDE_EXPLORE_MEDIA_GRID:
+            case HIDE_HIDDEN_DM_REQUESTS:
+            case HIDE_HOME_FEED_POSTS:
+            case HIDE_LIVES_IN_REELS:
+            case HIDE_LOW_VIEW_REELS:
+            case HIDE_MADE_WITH_EDITS_BADGE:
+            case HIDE_NEW_MSG_SUGGESTIONS:
+            case HIDE_NOTIFICATION_PROMPTS:
+            case HIDE_PAID_PARTNERSHIP_REELS:
+            case HIDE_POST_AUDIO_ICON:
+            case HIDE_POST_CAPTIONS_OVERLAY:
+            case HIDE_POST_COMMENTS_SECTION:
+            case HIDE_PROFILE_BANNERS_TABS:
+            case HIDE_REELS_2X_POPUP:
+            case HIDE_SHARESHEET_GROUP_BTN:
+            case HIDE_SUBTITLE_UNDER_NAMES:
+            case HIGHEST_RES_PHOTO_LOADER:
+            case HIGH_RES_UPLOAD_BOOST:
+            case HOLD_2X_FEED_VIDEO_SPEED:
+            case INBOX_LOCK_HIDDEN_THREADS:
+            case INLINE_COMMENT_SEARCH:
+            case INSTANTS_GALLERY_SAVER_UPLOADER:
+            case JUMP_PROFILE_GRID_TO_DATE:
+            case KEEP_HDR_PHOTO_UPLOADS:
+            case KEEP_HDR_VIDEO_UPLOADS:
+            case KEEP_HOME_SCROLL_POSITION:
+            case KEYBOARD_GIFS_PRIMARY_GENERAL:
+            case LAUNCH_ON_DM_INBOX:
+            case LAUNCH_ON_FOLLOWING_FEED:
+            case LOCAL_DM_REMINDERS_SCHEDULER:
+            case LOCAL_ONLINE_ACTIVITY_LEDGER:
+            case LOCAL_VOICE_CALL_RECORDER:
+            case LONG_PRESS_CHAT_PREVIEWER:
+            case LONG_PRESS_MEDIA_ZOOM:
+            case MARK_VIEW_ONCE_BADGES:
+            case MASK_NOTIFICATION_PREVIEW:
+            case MINDFUL_CONSCIOUS_GATE:
+            case OFFLINE_GRID_PLANNER_3X3:
+            case OPEN_COMMENTS_NO_KEYBOARD:
+            case OPEN_COMMENT_GIFS_FULL:
+            case OPEN_REEL_LINKS_DIRECTLY:
+            case PASSIVE_FRIENDSHIP_SNAPSHOT:
+            case PRESERVE_EXIF_ON_DOWNLOAD:
+            case PRESERVE_POST_CAPTIONS:
+            case PREVENT_COMMENT_TAP_REPLY:
+            case PROFILE_MENU_SWIPE_NAV:
+            case PROFILE_REELS_SORT_DATE_JUMP:
+            case QUICK_ARCHIVE_ACTIVE_STORY:
+            case REELS_AMBIENT_GLOW_BLUR:
+            case REELS_AUDIO_CAPTION_EXTRACTOR:
+            case REELS_MINIPLAYER_RESUME_SLEEP:
+            case REELS_SEEK_FEED_2X_HOLD:
+            case REMEMBER_REEL_SPEED:
+            case RESUME_LONG_VIDEO_POS:
+            case RESUME_REELS_AFTER_SCROLL:
+            case REVEAL_HIDDEN_LIKE_COUNTS:
+            case REVEAL_HIDDEN_STORY_MENTIONS:
+            case SEARCH_MAP_RECENTS_ACTIVITY:
+            case SHOW_CONTACT_LAST_ACTIVE:
+            case SHOW_EXACT_POST_TIME:
+            case SHOW_EXACT_REEL_TIME:
+            case SHOW_EXACT_STORY_TIME:
+            case SHOW_MUTUAL_FOLLOW_BADGE:
+            case SHOW_WATCH_AGAIN_FEED:
+            case SKIP_AD_DATA_REMINDER:
+            case SKIP_CONTACTS_LOCATION_PROMPTS:
+            case SKIP_SAVE_COLLECTIONS_PICKER:
+            case SLEEP_SCREEN_WHEN_PAUSED:
+            case SMART_QUIET_NOTIFICATION_HOURS:
+            case SPLIT_NOTES_TRAY_ROWS:
+            case START_FEED_VIDEOS_SOUND:
+            case START_REELS_WITH_SOUND:
+            case START_STORIES_WITH_SOUND:
+            case START_WITH_SOUND_AUTOSCROLL:
+            case STORY_BAR_RING_LAYOUT_STUDIO:
+            case STORY_LIKE_ACTIVITY_HISTORY:
+            case STORY_LOOP_MENTIONS_LEDGER:
+            case STORY_PLAYBACK_SEEKBAR:
+            case STORY_PLAYBACK_SPEED_CTRL:
+            case STORY_VIEWER_CHANGE_ALERTS:
+            case SUPPRESS_SNOOZE_WARNING:
+            case SWIPE_LEFT_OPEN_PROFILE:
+            case SWIPE_SAVED_REELS_FEED:
+            case TABLET_LAYOUT_PERSISTENT_BARS:
+            case TAP_FEED_VIDEO_TO_PAUSE:
+            case UNLIMITED_LOCAL_DM_PINNING:
+            case UPLOAD_EXIF_STRIPPER_HDR:
+            case VIEW_SENT_FOLLOW_REQUESTS:
+            case ZOOM_COMMENT_PHOTOS_FULL:
+                return false;
+            default:
+                return true;
+        }
+    }
+
     public final String id;
     public final String category;
     public final String titleEn;
@@ -277,11 +422,18 @@ public enum InstagramPatchFeature {
         this.defaultEnabled = defaultEnabled;
     }
 
+    public String title(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                titleEn, titleVi);
+    }
+
+    private static final java.util.Map<String, InstagramPatchFeature> BY_ID = new java.util.HashMap<>();
+    static {
+        for (InstagramPatchFeature feature : values()) BY_ID.put(feature.id, feature);
+    }
+
     public static InstagramPatchFeature byId(String id) {
-        if (id == null) return null;
-        for (InstagramPatchFeature f : values()) {
-            if (f.id.equals(id)) return f;
-        }
-        return null;
+        return BY_ID.get(id);
     }
 }

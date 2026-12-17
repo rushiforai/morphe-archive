@@ -11,8 +11,11 @@
 package app.zaxor.patches.warp1111.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.zaxor.patches.shared.injectSafeFeatureMarker
+import app.zaxor.patches.shared.injectSafePostSuperOnCreateInterceptor
+import app.zaxor.patches.shared.injectSafeVoidGuardAtEntry
+import app.zaxor.patches.shared.isParamIntactBefore
 import app.zaxor.patches.warp1111.shared.Warp1111Constants.APP_CLASS
 import app.zaxor.patches.warp1111.shared.Warp1111Constants.HOOKS_CLASS
 import com.android.tools.smali.dexlib2.Opcode
@@ -34,21 +37,7 @@ internal fun BytecodePatchContext.ensureWarp1111AppCreateHook() {
 }
 
 internal fun BytecodePatchContext.markWarp1111FeatureApplied(featureId: String) {
-    val appCls = mutableClassDefByOrNull(APP_CLASS) ?: return
-    val onCreate = appCls.methods.firstOrNull {
-        it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "V" && it.implementation != null
-    } ?: appCls.methods.firstOrNull {
-        it.name == "attachBaseContext" && it.returnType == "V" && it.implementation != null
-    } ?: return
-    val insns = onCreate.implementation!!.instructions
-    val returnIdx = insns.indexOfLast { it.opcode == Opcode.RETURN_VOID }.takeIf { it >= 0 } ?: 0
-    onCreate.addInstructions(
-        returnIdx,
-        """
-            const-string v0, "$featureId"
-            invoke-static {v0}, $HOOKS_CLASS->markFeatureApplied(Ljava/lang/String;)V
-        """.trimIndent(),
-    )
+    injectSafeFeatureMarker(APP_CLASS, HOOKS_CLASS, "markFeatureApplied", featureId)
 }
 
 internal fun BytecodePatchContext.ensureWarp1111SplashHook() {
@@ -67,70 +56,65 @@ internal fun BytecodePatchContext.ensureWarp1111SplashHook() {
     )
 }
 
+internal fun BytecodePatchContext.ensureWarp1111UpsellDeclutterHook() {
+    val upsellActivities = listOf(
+        "Lcom/cloudflare/app/presentation/settings/WarpUnlimitedInterstitialActivity;",
+        "Lcom/cloudflare/app/presentation/warp/invite/WarpInviteActivity;",
+    )
+    for ((idx, clsName) in upsellActivities.withIndex()) {
+        val cls = mutableClassDefByOrNull(clsName) ?: continue
+        val onCreate = cls.methods.firstOrNull {
+            it.name == "onCreate" && it.returnType == "V" &&
+                it.parameterTypes.size == 1 && it.parameterTypes[0].toString() == "Landroid/os/Bundle;" &&
+                it.implementation != null
+        } ?: continue
+        onCreate.injectSafePostSuperOnCreateInterceptor(
+            HOOKS_CLASS,
+            "interceptUpsellActivity",
+            "zaxor_wp_allow_upsell_$idx",
+            "onUpsellActivityCreated",
+        )
+    }
+}
+
+internal fun BytecodePatchContext.ensureWarp1111MainControlGuardHook() {
+    val cls = mutableClassDefByOrNull("Lcom/cloudflare/app/presentation/main/maincontrol/MainControlFragment;") ?: return
+    val onViewCreated = cls.methods.firstOrNull {
+        it.name == "onViewCreated" && it.returnType == "V" &&
+            it.parameterTypes.size == 2 &&
+            it.parameterTypes[0].toString() == "Landroid/view/View;" &&
+            it.parameterTypes[1].toString() == "Landroid/os/Bundle;" &&
+            it.implementation != null
+    } ?: return
+    val insns = onViewCreated.implementation!!.instructions
+    if (insns.any { it.toString().contains("Warp1111Hooks;->onMainControlViewCreated") }) return
+    val retIdx = insns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+    val targetIdx = if (retIdx >= 0 && onViewCreated.isParamIntactBefore(1, retIdx)) retIdx else 0
+    onViewCreated.addInstructions(
+        targetIdx,
+        """
+            invoke-static/range {p1 .. p1}, $HOOKS_CLASS->onMainControlViewCreated(Landroid/view/View;)V
+        """.trimIndent(),
+    )
+}
+
 internal fun BytecodePatchContext.ensureWarp1111TelemetryHook() {
-    val faCls = mutableClassDefByOrNull("Lcom/google/firebase/analytics/FirebaseAnalytics;")
-    faCls?.methods?.forEach { m ->
-        if (m.name == "setCurrentScreen" && m.returnType == "V" && m.implementation != null) {
-            if (m.implementation!!.instructions.none { it.toString().contains("Warp1111Hooks;->shouldSuppressTelemetry") }) {
-                m.addInstructionsWithLabels(
-                    0,
-                    """
-                        invoke-static {}, $HOOKS_CLASS->shouldSuppressTelemetry()Z
-                        move-result v0
-                        if-eqz v0, :zaxor_wp_allow_fa
-                        return-void
-                        :zaxor_wp_allow_fa
-                        nop
-                    """.trimIndent(),
+    val targets = listOf(
+        "Lcom/google/firebase/analytics/FirebaseAnalytics;" to setOf("logEvent", "setCurrentScreen", "setUserProperty"),
+        "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;" to setOf("recordException", "log"),
+    )
+    var hookIndex = 0
+    for ((clsName, methodNames) in targets) {
+        val cls = mutableClassDefByOrNull(clsName) ?: continue
+        for (m in cls.methods) {
+            if (m.name in methodNames && m.returnType == "V" && m.implementation != null) {
+                hookIndex++
+                m.injectSafeVoidGuardAtEntry(
+                    HOOKS_CLASS,
+                    "shouldSuppressTelemetry",
+                    "zaxor_wp_allow_tel_$hookIndex",
                 )
             }
-        }
-    }
-}
-
-internal fun BytecodePatchContext.ensureWarp1111SslPinningHook() {
-    val pinnerCls = mutableClassDefByOrNull("Lokhttp3/CertificatePinner;") ?: return
-    for (m in pinnerCls.methods) {
-        if ((m.name == "check" || m.name == "check\$okhttp") &&
-            m.returnType == "V" &&
-            m.implementation != null
-        ) {
-            if (m.implementation!!.instructions.any { it.toString().contains("Warp1111Hooks;->shouldBypassSslPinning") }) continue
-            m.addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static {}, $HOOKS_CLASS->shouldBypassSslPinning()Z
-                    move-result v0
-                    if-eqz v0, :zaxor_wp_allow_pin
-                    return-void
-                    :zaxor_wp_allow_pin
-                    nop
-                """.trimIndent(),
-            )
-        }
-    }
-}
-
-internal fun BytecodePatchContext.ensureWarp1111UnlimitedUiHook() {
-    val accCls = mutableClassDefByOrNull("Lcom/cloudflare/app/data/warpapi/AccountData;") ?: return
-    for (m in accCls.methods) {
-        if ((m.name == "<init>" || m.name == "copy") &&
-            m.parameterTypes.size >= 2 &&
-            m.parameterTypes[1].toString() == "Lcom/cloudflare/app/data/warpapi/WarpPlusState;" &&
-            m.implementation != null
-        ) {
-            if (m.implementation!!.instructions.any { it.toString().contains("Warp1111Hooks;->shouldUseUnlimitedUi") }) continue
-            m.addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static {}, $HOOKS_CLASS->shouldUseUnlimitedUi()Z
-                    move-result v0
-                    if-eqz v0, :zaxor_wp_keep_state
-                    sget-object p2, Lcom/cloudflare/app/data/warpapi/WarpPlusState;->UNLIMITED:Lcom/cloudflare/app/data/warpapi/WarpPlusState;
-                    :zaxor_wp_keep_state
-                    nop
-                """.trimIndent(),
-            )
         }
     }
 }

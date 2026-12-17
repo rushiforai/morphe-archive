@@ -190,6 +190,8 @@ public final class AnalyseQueue {
         } finally {
             dl.shutdownNow();
             h.release(null);
+            // Automix turned off while the last song was analysed: stopped, not "Queue analysed" (rule 7)
+            if (s.why == null && !s.stop && !h.enabled()) s.why = "Automix is off";
             s.stopped = s.stop || s.why != null;
             s.running = false;
             s.note = "";

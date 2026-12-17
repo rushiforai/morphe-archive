@@ -43,6 +43,7 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Checkable;
 import android.widget.EditText;
@@ -195,8 +196,14 @@ final class MobileCameraOverlay {
         syncUiNow();
     }
 
+    static boolean anyTrapFeatureActive() {
+        return MobileSpeedCameras.ON
+                || (Shapes.speedCamerasPatched() && (SpeedCameras.ON || SpeedCameras.MAP || SpeedCameras.FLOCK || SpeedCameras.FLOCK_MAP || SpeedCameras.FLOCK_ALERT))
+                || (Shapes.wazeAlertsPatched() && (WazeAlerts.ON || WazeAlerts.MAP || WazeAlerts.CHIME));
+    }
+
     static void onSettingsOrStateChanged() {
-        if (MobileSpeedCameras.ON) {
+        if (anyTrapFeatureActive()) {
             ensureTicker();
         } else {
             MAIN.post(new SyncRunnable());
@@ -528,7 +535,7 @@ final class MobileCameraOverlay {
     }
 
     private static void syncMainMapViews() {
-        if (!MobileSpeedCameras.ON) {
+        if (!anyTrapFeatureActive()) {
             spotlightOpen = false;
             detachMainMapViews();
             return;
@@ -548,6 +555,27 @@ final class MobileCameraOverlay {
             return;
         }
 
+        boolean inRoutePreview = Steer.sessionOpen() || SavedOnMap.isRouteDrawn();
+        // Refresh live pull-up bottom sheet & top Directions header candidates once per tick so FAB, pins,
+        // and spotlight clip smoothly behind any Explore / Search / Saved / Place / Directions sheet at full FPS.
+        refreshSheetCoverCandidates(decor);
+        int sheetTopScreenY = computeLiveSheetTopScreenY(decor);
+        liveSheetTopScreenY = sheetTopScreenY;
+        int topChromeBotScreenY = computeLiveTopChromeBottomScreenY(decor);
+        liveTopChromeBottomScreenY = topChromeBotScreenY;
+        int sheetTopY = sheetTopScreenY >= 0 ? Math.max(0, sheetTopScreenY - SHEET_WIN_LOC[1]) : -1;
+        int topChromeBotY = topChromeBotScreenY >= 0 ? Math.max(0, topChromeBotScreenY - SHEET_WIN_LOC[1]) : -1;
+
+        float dMain = a.getResources().getDisplayMetrics().density;
+        boolean sheetRaised = sheetTopY >= 0 && sheetTopY < decor.getHeight() - Math.round(120f * dMain);
+        syncPublicTransportUiState(a, decor, inRoutePreview, sheetRaised);
+
+        if (!MobileSpeedCameras.ON) {
+            spotlightOpen = false;
+            detachMainMapViews();
+            return;
+        }
+
         // Hide all overlays only when typing into an input field (Search / Origin / Destination) or during Offline Area Picker
         boolean suppressAll = (decor.findFocus() instanceof EditText)
                 || decor.findViewWithTag(PickerOverlay.TAG) != null
@@ -563,25 +591,10 @@ final class MobileCameraOverlay {
             return;
         }
 
-        boolean inRoutePreview = Steer.sessionOpen() || SavedOnMap.isRouteDrawn();
         if (inRoutePreview) {
             SavedOnMap.refreshIfEmptyInNav();
         }
 
-        // Refresh live pull-up bottom sheet & top Directions header candidates once per tick so FAB, pins,
-        // and spotlight clip smoothly behind any Explore / Search / Saved / Place / Directions sheet at full FPS.
-        refreshSheetCoverCandidates(decor);
-        int sheetTopScreenY = computeLiveSheetTopScreenY(decor);
-        liveSheetTopScreenY = sheetTopScreenY;
-        int topChromeBotScreenY = computeLiveTopChromeBottomScreenY(decor);
-        liveTopChromeBottomScreenY = topChromeBotScreenY;
-        int sheetTopY = sheetTopScreenY >= 0 ? Math.max(0, sheetTopScreenY - SHEET_WIN_LOC[1]) : -1;
-        int topChromeBotY = topChromeBotScreenY >= 0 ? Math.max(0, topChromeBotScreenY - SHEET_WIN_LOC[1]) : -1;
-
-        // Only scan Place Sheet TextViews when a bottom sheet is actually raised above the peek zone (not in Directions)
-        float dMain = a.getResources().getDisplayMetrics().density;
-        boolean sheetRaised = sheetTopY >= 0 && sheetTopY < decor.getHeight() - Math.round(120f * dMain);
-        syncPublicTransportUiState(a, decor, inRoutePreview, sheetRaised);
         boolean transitSuppressed = Steer.isPublicTransportSuppressed();
         if (!inRoutePreview && sheetRaised) {
             patchPlaceSheetCoordinateViews(decor);
@@ -796,13 +809,13 @@ final class MobileCameraOverlay {
         syncDebugHudView(decor, covered);
     }
 
-    private static final int[] TRANSIT_SCAN = new int[8];
+    private static final int[] TRANSIT_SCAN = new int[10];
     private static final int[] TRANSIT_VIEW_LOC = new int[2];
     private static final int[] TRANSIT_DECOR_LOC = new int[2];
 
     /**
-     * Detects Directions travel-mode tab switches (cached Driving <-> Public Transport tabs) and
-     * the Map Details "Public transport / ÖPNV" layer toggle in zero-allocation DFS.
+     * Detects Directions travel-mode tab switches (Driving / Two-wheeler / Walk / Bike <-> Public Transport)
+     * and the Map Details "Public transport / ÖPNV" layer toggle in low-overhead DFS.
      */
     private static void syncPublicTransportUiState(Activity a, ViewGroup decor, boolean inRoutePreview, boolean sheetRaised) {
         if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return;
@@ -811,62 +824,73 @@ final class MobileCameraOverlay {
         TRANSIT_SCAN[2] = 0;  // driving tabs explicitly selected
         TRANSIT_SCAN[3] = 0;  // public transport tabs explicitly selected
         TRANSIT_SCAN[4] = 0;  // Map Details header seen (only when bottom sheet raised)
-        TRANSIT_SCAN[5] = 0;  // sibling map layer (Traffic/Satellite/Bicycling) seen
+        TRANSIT_SCAN[5] = 0;  // sibling map layers (Traffic/Satellite/Bicycling/Terrain) count
         TRANSIT_SCAN[6] = -1; // Map Details Public transport layer state: 1=on, 0=off, -1=not found
-        TRANSIT_SCAN[7] = 0;  // sibling map layers selected (sanity guard)
+        TRANSIT_SCAN[7] = 0;  // sibling map layers selected
+        TRANSIT_SCAN[8] = 0;  // other non-transit tabs (walk/bike/rideshare) seen in top mode bar
+        TRANSIT_SCAN[9] = 0;  // other non-transit tabs explicitly selected
         try {
             decor.getLocationOnScreen(TRANSIT_DECOR_LOC);
-            int maxTopTabY = TRANSIT_DECOR_LOC[1] + Math.round(decor.getHeight() * 0.36f);
+            int maxTopTabY = TRANSIT_DECOR_LOC[1] + Math.round(decor.getHeight() * 0.40f);
             scanTransitViews(decor, maxTopTabY, sheetRaised, 0);
         } catch (Throwable ignored) {}
 
-        // Mode bar is present whenever we see the Transit tab in the top Directions bar alongside a Driving tab
-        // (or when Directions session is active and the Transit tab is visible in the top bar).
-        boolean hasModeBar = (TRANSIT_SCAN[0] > 0 && TRANSIT_SCAN[1] > 0)
+        boolean hasModeBar = (TRANSIT_SCAN[1] > 0 && (TRANSIT_SCAN[0] > 0 || TRANSIT_SCAN[8] > 0))
                 || (inRoutePreview && TRANSIT_SCAN[1] > 0);
         int uiModeHint = -1;
         if (hasModeBar) {
-            if (TRANSIT_SCAN[3] > 0 && TRANSIT_SCAN[2] == 0) {
-                // Public transport tab is explicitly selected AND Driving tab is NOT selected
+            if (TRANSIT_SCAN[3] > 0 && TRANSIT_SCAN[2] == 0 && TRANSIT_SCAN[9] == 0) {
                 uiModeHint = 1;
-            } else if (TRANSIT_SCAN[3] == 0) {
-                // Public transport tab is visible in the top Directions bar and NOT selected -> definitely not Transit
+            } else if ((TRANSIT_SCAN[2] > 0 || TRANSIT_SCAN[9] > 0) && TRANSIT_SCAN[3] == 0) {
+                // Only clear Transit mode when Driving (or Walk/Bike/Rideshare) is CONFIRMED selected,
+                // never blindly on TRANSIT_SCAN[3] == 0 when no tab reported selection.
                 uiModeHint = 0;
             }
         }
-        int mapDetailsTransit = (sheetRaised && TRANSIT_SCAN[4] > 0 && TRANSIT_SCAN[5] > 0)
+        int mapDetailsTransit = (sheetRaised && TRANSIT_SCAN[6] >= 0
+                && ((TRANSIT_SCAN[4] > 0 && TRANSIT_SCAN[5] >= 1) || TRANSIT_SCAN[5] >= 2))
                 ? TRANSIT_SCAN[6] : -1;
         Steer.syncTransitUiState(a, inRoutePreview || hasModeBar, uiModeHint, mapDetailsTransit);
     }
 
     private static void scanTransitViews(View v, int maxTopTabY, boolean sheetRaised, int depth) {
-        if (v == null || depth > 20 || v.getVisibility() != View.VISIBLE) return;
+        if (v == null || depth > 24 || v.getVisibility() != View.VISIBLE) return;
         if (v == fabView || v == navRoadMarkersView || v == spotlightView
                 || v == navAlertView || v == navRailView || v == redFlashView || v == debugHudView) {
             return;
         }
+        if (v instanceof EditText) {
+            return;
+        }
         CharSequence cd = v.getContentDescription();
         CharSequence tx = (v instanceof TextView) ? ((TextView) v).getText() : null;
-        String descLow = (cd != null && cd.length() > 0 && cd.length() <= 72)
+        String descLow = (cd != null && cd.length() > 0 && cd.length() <= 180)
                 ? cd.toString().trim().toLowerCase(Locale.ROOT) : null;
-        String textLow = (tx != null && tx.length() > 0 && tx.length() <= 48)
+        String textLow = (tx != null && tx.length() > 0 && tx.length() <= 96)
                 ? tx.toString().trim().toLowerCase(Locale.ROOT) : null;
 
         if (descLow != null || textLow != null) {
             v.getLocationOnScreen(TRANSIT_VIEW_LOC);
             int vy = TRANSIT_VIEW_LOC[1];
-            if (vy <= maxTopTabY && v.getHeight() > 0 && v.getHeight() < 260) {
-                boolean isTransitTab = isPublicTransportLabel(descLow) || isPublicTransportLabel(textLow);
+            if (vy <= maxTopTabY && v.getHeight() > 0 && v.getHeight() < 300) {
+                boolean isTransitTab = isPublicTransportTabLabel(descLow) || isPublicTransportTabLabel(textLow);
                 boolean isDrivingTab = !isTransitTab && (isDrivingTabLabel(descLow) || isDrivingTabLabel(textLow));
+                boolean isOtherTab = !isTransitTab && !isDrivingTab
+                        && (isOtherModeTabLabel(descLow) || isOtherModeTabLabel(textLow));
                 if (isTransitTab) {
                     TRANSIT_SCAN[1]++;
-                    if (isTabStrictlySelected(v, descLow)) {
+                    if (isTabStrictlySelected(v, descLow, textLow)) {
                         TRANSIT_SCAN[3]++;
                     }
                 } else if (isDrivingTab) {
                     TRANSIT_SCAN[0]++;
-                    if (isTabStrictlySelected(v, descLow)) {
+                    if (isTabStrictlySelected(v, descLow, textLow)) {
                         TRANSIT_SCAN[2]++;
+                    }
+                } else if (isOtherTab) {
+                    TRANSIT_SCAN[8]++;
+                    if (isTabStrictlySelected(v, descLow, textLow)) {
+                        TRANSIT_SCAN[9]++;
                     }
                 }
             }
@@ -874,12 +898,12 @@ final class MobileCameraOverlay {
                 if (isMapDetailsHeader(descLow) || isMapDetailsHeader(textLow)) {
                     TRANSIT_SCAN[4] = 1;
                 } else if (isSiblingMapLayerLabel(descLow) || isSiblingMapLayerLabel(textLow)) {
-                    TRANSIT_SCAN[5] = 1;
-                    if (isLayerTileSelected(v, descLow)) {
+                    TRANSIT_SCAN[5]++;
+                    if (isLayerTileSelected(v, descLow, textLow)) {
                         TRANSIT_SCAN[7]++;
                     }
-                } else if (isPublicTransportLabel(descLow) || isPublicTransportLabel(textLow)) {
-                    boolean on = isLayerTileSelected(v, descLow);
+                } else if (isPublicTransportLayerLabel(descLow) || isPublicTransportLayerLabel(textLow)) {
+                    boolean on = isLayerTileSelected(v, descLow, textLow);
                     if (on) {
                         TRANSIT_SCAN[6] = 1;
                     } else if (TRANSIT_SCAN[6] < 0) {
@@ -898,73 +922,125 @@ final class MobileCameraOverlay {
         }
     }
 
-    /**
-     * Strict selection check for Directions travel-mode tabs: NEVER checks parent isActivated()
-     * (which is often true on whole toolbars/tab bars and previously caused Transit to overwrite Driving).
-     */
-    private static boolean isTabStrictlySelected(View v, String descLow) {
+    private static boolean isSingleViewSelected(View v, boolean allowActivated) {
+        if (v == null) return false;
         if (v.isSelected()) return true;
+        if (allowActivated && v.isActivated()) return true;
         if (v instanceof Checkable && ((Checkable) v).isChecked()) return true;
-        ViewParent p = v.getParent();
-        if (p instanceof View) {
-            View pv = (View) p;
-            // Only inspect immediate single-tab wrapper (small child count, never the whole tab bar container)
-            if (pv instanceof ViewGroup && ((ViewGroup) pv).getChildCount() <= 4) {
-                if (pv.isSelected()) return true;
-                if (pv instanceof Checkable && ((Checkable) pv).isChecked()) return true;
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                CharSequence sd = v.getStateDescription();
+                if (sd != null && sd.length() > 0
+                        && hasExplicitSelectedWord(sd.toString().trim().toLowerCase(Locale.ROOT))) {
+                    return true;
+                }
+            } catch (Throwable ignored) {}
+        }
+        AccessibilityNodeInfo ni = null;
+        try {
+            ni = v.createAccessibilityNodeInfo();
+            if (ni != null) {
+                if (ni.isSelected() || ni.isChecked()) return true;
+                if (Build.VERSION.SDK_INT >= 30) {
+                    CharSequence nsd = ni.getStateDescription();
+                    if (nsd != null && nsd.length() > 0
+                            && hasExplicitSelectedWord(nsd.toString().trim().toLowerCase(Locale.ROOT))) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (ni != null) {
+                try { ni.recycle(); } catch (Throwable ignored) {}
             }
         }
-        return hasExplicitSelectedWord(descLow);
+        return false;
+    }
+
+    private static boolean hasSelectedSmallChild(ViewGroup vg, int depth) {
+        if (vg == null || depth > 2) return false;
+        int n = vg.getChildCount();
+        if (n <= 0 || n > 4) return false;
+        for (int i = 0; i < n; i++) {
+            View ch = vg.getChildAt(i);
+            if (ch == null || ch.getVisibility() != View.VISIBLE) continue;
+            if (isSingleViewSelected(ch, true)) return true;
+            if (ch instanceof ViewGroup && hasSelectedSmallChild((ViewGroup) ch, depth + 1)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Strict selection check for Directions travel-mode tabs: checks View, AccessibilityNodeInfo,
+     * API 30+ stateDescription, small single-tab ancestors (<= 4 children, up to 2 levels so whole
+     * tab-strip bars with 5+ items are never inspected), small direct children, and text tokens.
+     */
+    private static boolean isTabStrictlySelected(View v, String descLow, String textLow) {
+        if (isSingleViewSelected(v, true)) return true;
+        if (v instanceof ViewGroup && hasSelectedSmallChild((ViewGroup) v, 1)) return true;
+        ViewParent p = v.getParent();
+        for (int up = 0; up < 2 && (p instanceof ViewGroup); up++) {
+            ViewGroup pv = (ViewGroup) p;
+            // Only inspect compact single-tab wrappers (never the multi-tab strip container)
+            if (pv.getChildCount() > 4) break;
+            if (isSingleViewSelected(pv, true)) return true;
+            p = pv.getParent();
+        }
+        return hasExplicitSelectedWord(descLow) || hasExplicitSelectedWord(textLow);
     }
 
     /**
      * Strict selection check for Map Details layer tiles (Public transport / ÖPNV).
      */
-    private static boolean isLayerTileSelected(View v, String descLow) {
-        if (v.isSelected()) return true;
-        if (v instanceof Checkable && ((Checkable) v).isChecked()) return true;
+    private static boolean isLayerTileSelected(View v, String descLow, String textLow) {
+        if (isSingleViewSelected(v, true)) return true;
+        if (v instanceof ViewGroup && hasSelectedSmallChild((ViewGroup) v, 1)) return true;
         ViewParent p = v.getParent();
-        if (p instanceof View) {
-            View pv = (View) p;
-            if (pv.isSelected()) return true;
-            if (pv instanceof Checkable && ((Checkable) pv).isChecked()) return true;
-            if (pv instanceof ViewGroup) {
-                ViewGroup pvg = (ViewGroup) pv;
-                int cn = pvg.getChildCount();
-                if (cn <= 4) {
-                    for (int i = 0; i < cn; i++) {
-                        View sib = pvg.getChildAt(i);
-                        if (sib == null || sib == v) continue;
-                        if (sib.isSelected()) return true;
-                        if (sib instanceof Checkable && ((Checkable) sib).isChecked()) return true;
-                    }
-                }
+        for (int up = 0; up < 2 && (p instanceof ViewGroup); up++) {
+            ViewGroup pv = (ViewGroup) p;
+            int cn = pv.getChildCount();
+            if (cn > 5) break;
+            if (isSingleViewSelected(pv, true)) return true;
+            for (int i = 0; i < cn; i++) {
+                View sib = pv.getChildAt(i);
+                if (sib == null || sib == v || sib.getVisibility() != View.VISIBLE) continue;
+                if (isSingleViewSelected(sib, true)) return true;
+                if (sib instanceof ViewGroup && hasSelectedSmallChild((ViewGroup) sib, 1)) return true;
             }
+            p = pv.getParent();
         }
-        return hasExplicitSelectedWord(descLow);
+        return hasExplicitSelectedWord(descLow) || hasExplicitSelectedWord(textLow);
     }
 
-    private static boolean hasExplicitSelectedWord(String descLow) {
-        if (descLow == null) return false;
-        return descLow.contains("selected")
-                || descLow.contains("ausgewählt")
-                || descLow.contains("aktiviert")
-                || descLow.contains("sélectionné")
-                || descLow.contains("seleccionado")
-                || descLow.contains("selezionato")
-                || descLow.contains("geselecteerd")
-                || descLow.contains("wybrano")
-                || descLow.contains("checked");
+    private static boolean hasExplicitSelectedWord(String s) {
+        if (s == null || s.isEmpty()) return false;
+        return s.contains("selected")
+                || s.contains("ausgewählt")
+                || s.contains("aktiviert")
+                || s.contains("sélectionné")
+                || s.contains("seleccionado")
+                || s.contains("selezionato")
+                || s.contains("geselecteerd")
+                || s.contains("wybrano")
+                || s.contains("checked")
+                || s.equals("on")
+                || s.equals("ein")
+                || s.equals("aktiv");
     }
 
     private static boolean isPublicTransportLabel(String s) {
         if (s == null || s.isEmpty()) return false;
         return s.contains("transit")
                 || s.contains("public transport")
+                || s.contains("public transit")
+                || s.contains("mass transit")
                 || s.contains("öpnv")
                 || s.contains("öffentliche")
                 || s.contains("öffentl.")
                 || s.contains("nahverkehr")
+                || s.contains("bus & bahn")
+                || s.contains("bus and rail")
                 || s.contains("transports en commun")
                 || s.contains("transporte público")
                 || s.contains("trasporto pubblico")
@@ -979,6 +1055,20 @@ final class MobileCameraOverlay {
                 || s.contains("電車")
                 || s.contains("乗換")
                 || s.contains("대중교통");
+    }
+
+    private static boolean isPublicTransportTabLabel(String s) {
+        if (!isPublicTransportLabel(s)) return false;
+        // Avoid matching street addresses or place names typed into route header fields
+        if (s.contains("street") || s.contains("avenue") || s.contains("road") || s.contains("straße")
+                || s.contains("strasse") || s.contains("str.") || s.contains("hotel") || s.contains("plaza")) {
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isPublicTransportLayerLabel(String s) {
+        return isPublicTransportLabel(s);
     }
 
     private static boolean isDrivingTabLabel(String s) {
@@ -1012,6 +1102,37 @@ final class MobileCameraOverlay {
                 || s.contains("macchina")
                 || s.contains("rijden")
                 || s.contains("samochód");
+    }
+
+    private static boolean isOtherModeTabLabel(String s) {
+        if (s == null || s.isEmpty()) return false;
+        return s.contains("walking")
+                || s.equals("walk")
+                || s.startsWith("walk ")
+                || s.startsWith("walk,")
+                || s.startsWith("walk:")
+                || s.contains("by foot")
+                || s.contains("on foot")
+                || s.contains("zu fuß")
+                || s.contains("zu fuss")
+                || s.contains("fußweg")
+                || s.contains("bicycling")
+                || s.contains("cycling")
+                || s.contains("bicycle")
+                || s.equals("bike")
+                || s.startsWith("bike ")
+                || s.startsWith("bike,")
+                || s.contains("radfahren")
+                || s.contains("fahrrad")
+                || s.contains("mit dem rad")
+                || s.contains("rideshare")
+                || s.contains("ride service")
+                || s.contains("fahrdienst")
+                || s.contains("à pied")
+                || s.contains("vélo")
+                || s.contains("camminare")
+                || s.contains("fietsen")
+                || s.contains("lopen");
     }
 
     private static boolean isMapDetailsHeader(String s) {
@@ -2925,7 +3046,7 @@ final class MobileCameraOverlay {
             }
             syncUiNow();
             boolean screenOn = MobileSpeedCameras.isScreenInteractiveNow();
-            boolean active = MobileSpeedCameras.ON
+            boolean active = anyTrapFeatureActive()
                     && (inMinMode
                         || (screenOn && (resolveMapsActivity() != null || MobileSpeedCameras.isNavOrDebugActive() || MobileSpeedCameras.isAppForeground())));
             if (!active) {

@@ -1,0 +1,44 @@
+{
+  "classification": "Active Baseline",
+  "slug": "booking",
+  "appName": "Booking",
+  "packageName": "com.booking",
+  "versionName": "71.8",
+  "versionCode": 32253,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
+  "splitCount": 2,
+  "totalDexCount": 17,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "O=Booking",
+      "sha256": "6ac8c8a9e6f36e14e52a0a0515a36b7066e720a1b0c8a1b059e0781750a87199",
+      "sha1": "9c9fbe258a146be83a4a0f1cb64be96a13790324"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 177580,
+    "methods": 683921,
+    "fields": 876504,
+    "strings": 23955,
+    "resources": 34533,
+    "xrefs": 120,
+    "native_libs": 12,
+    "entry_points": 383,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.0225,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

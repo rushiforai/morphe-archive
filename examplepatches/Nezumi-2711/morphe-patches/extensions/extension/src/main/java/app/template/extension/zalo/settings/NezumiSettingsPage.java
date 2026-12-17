@@ -124,6 +124,7 @@ public final class NezumiSettingsPage {
 
     static final long FEATURE_AUTO_SKIN_FILTER = 1L << 30;
     static final long FEATURE_CAMERA_CAPTURE = 1L << 32;
+    static final long FEATURE_FEED_ZALO_VIDEO = 1L << 33;
     /** Modern UI (the last bit of an int; the feature mask is a long). */
     static final long FEATURE_MODERN_UI = 1L << 31;
     /** Everything shown on the "Customize appearance" sub-page. */
@@ -311,10 +312,16 @@ public final class NezumiSettingsPage {
             appearanceRow.setOnClickListener(view -> openAppearance[0].open(null));
             list.addView(appearanceRow);
         }
-        if ((features & FEATURE_FEED_ADS) != 0) {
+        if ((features & (FEATURE_FEED_ADS | FEATURE_FEED_ZALO_VIDEO)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Bảng tin" : "Feed", darkMode);
+        }
+        if ((features & FEATURE_FEED_ADS) != 0) {
             SearchIndex.toggleRow(list, context, SearchIndex.of("feed_ads"), "new_feed", prefs.getBoolean(NezumiPrefs.HIDE_FEED_ADS, false), darkMode,
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_FEED_ADS, checked).apply());
+        }
+        if ((features & FEATURE_FEED_ZALO_VIDEO) != 0) {
+            SearchIndex.toggleRow(list, context, SearchIndex.of("feed_zalo_video"), "video_ads", prefs.getBoolean(NezumiPrefs.HIDE_ZALO_VIDEO_IN_FEED, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_ZALO_VIDEO_IN_FEED, checked).apply());
         }
         if ((features & FEATURE_VIDEO_ADS) != 0) {
             ZaloUi.addGroup(list, context, "Zalo Video", darkMode);

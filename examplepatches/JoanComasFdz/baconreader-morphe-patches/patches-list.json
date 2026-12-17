@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "patches": [
     {
       "name": "Account colors",
@@ -994,7 +994,7 @@
     },
     {
       "name": "Improve post media loading",
-      "description": "Shows a progress bar, the downloaded size and, by a setting, a still preview while post media and gallery images load, uses small previews for the thumbnails of galleries, shows a message instead of a broken page when a RedGIFs video was deleted, shows the details of why media failed to load, and adds options for which link post pages run JavaScript.",
+      "description": "Shows a progress bar, the downloaded size and, by a setting, a still preview while post media and gallery images load, uses small previews for the thumbnails of galleries, shows a message instead of a broken page when a RedGIFs video was deleted, plays Reddit videos by their DASH playlist, which Reddit's newer videos have instead of an HLS one, shows the details of why media failed to load, and adds options for which link post pages run JavaScript.",
       "default": true,
       "category": null,
       "compatiblePackages": [

@@ -1,0 +1,11 @@
+{
+  "packageName": "com.google.android.apps.maps",
+  "baselineVersion": "26.49.00.1032234246",
+  "versionCode": 1068916962,
+  "baseApkSha256": "6a1d9904b7bf92ba5007d04549bf65198bd19a16a937389d8a2de5d51f734527",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

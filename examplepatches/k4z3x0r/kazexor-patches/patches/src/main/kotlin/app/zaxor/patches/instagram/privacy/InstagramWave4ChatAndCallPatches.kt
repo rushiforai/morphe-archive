@@ -39,8 +39,8 @@ val instagramChatOnlyMinimalistPatch = bytecodePatch(
 @Suppress("unused")
 val instagramLongPressChatPreviewerPatch = bytecodePatch(
     name = "Instagram Long-Press Chat Previewer",
-    description = "Previews Direct Message thread snippets locally without entering the room or firing outbound seen receipts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PRIVACY)
@@ -54,8 +54,8 @@ val instagramLongPressChatPreviewerPatch = bytecodePatch(
 @Suppress("unused")
 val instagramLocalVoiceCallRecorderPatch = bytecodePatch(
     name = "Instagram Local Voice Call Recorder",
-    description = "Adds an on-device scoped-storage call audio recorder bridge saving cleanly into Recordings/InstagramX0R with an explicit active indicator. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -69,8 +69,8 @@ val instagramLocalVoiceCallRecorderPatch = bytecodePatch(
 @Suppress("unused")
 val instagramKeyboardGifsPrimaryGeneralPatch = bytecodePatch(
     name = "Instagram Keyboard GIFs & Primary-General Inbox",
-    description = "Enables system keyboard GIF insertion in DM composers and unlocks Primary/General inbox tab separation for personal accounts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -84,8 +84,8 @@ val instagramKeyboardGifsPrimaryGeneralPatch = bytecodePatch(
 @Suppress("unused")
 val instagramDmScrollAnchorGalleryPatch = bytecodePatch(
     name = "Instagram DM Scroll Anchor & Media Swipe Gallery",
-    description = "Preserves DM scroll position across tab switches, adds local chat history search/export tools, and enables swipe-through galleries for shared chat media. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -99,8 +99,8 @@ val instagramDmScrollAnchorGalleryPatch = bytecodePatch(
 @Suppress("unused")
 val instagramChatBubblesComposerUiPatch = bytecodePatch(
     name = "Instagram Chat Bubbles & Composer Customizer",
-    description = "Customizes DM chat bubbles, centered thread titles, compact Active Now strip, composer plus/action buttons, one-time badges, and chat link copying. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)

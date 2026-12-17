@@ -37,6 +37,7 @@ public final class AuroraI18n {
     public static final String LANG_TR = "tr";
 
     private static volatile String activeLanguageMode = LANG_AUTO;
+    private static volatile boolean dualLanguageSubtitleEnabled = false;
 
     private AuroraI18n() { }
 
@@ -442,15 +443,79 @@ public final class AuroraI18n {
     }
 
     /**
-     * Convenience selector for legacy bilingual {@code (en, vi)} call sites:
+     * Convenience selector for legacy bilingual {@code (en, vi)} call sites across all apps:
      * returns {@code vi} in Vietnamese, translates {@code en} via {@link AuroraTrDictionary} in
-     * Turkish, and returns {@code en} in other locales.
+     * Turkish, translates {@code en} via {@link AuroraMultiLangDictionary} across 60+ additional
+     * living languages (including Traditional Chinese {@code zh-TW}/{@code zh-HK}, Simplified Chinese
+     * {@code zh-CN}, Japanese, Korean, Arabic, Spanish, German, French, Russian, Indonesian, Thai,
+     * Hindi, etc.), and returns {@code en} in English.
      */
     public static String selectEnViOrTr(String mode, String en, String vi) {
         String eff = resolveEffective(mode);
-        if (LANG_VI.equals(eff)) return vi != null ? vi : en;
-        if (LANG_TR.equals(eff)) return translateEnToTr(en);
-        return en;
+        if (LANG_VI.equals(eff)) {
+            return formatDualLanguageIfEnabled(eff, vi != null ? vi : en, en);
+        }
+        if (LANG_TR.equals(eff)) {
+            return formatDualLanguageIfEnabled(eff, translateEnToTr(en), en);
+        }
+        if (LANG_EN.equals(eff) || eff.startsWith("en-")) {
+            return en;
+        }
+        String translated = AuroraMultiLangDictionary.translate(eff, en);
+        return formatDualLanguageIfEnabled(eff, translated, en);
+    }
+
+    /** Localizes a feature title or description using the active Aurora language (63+ full-feature languages). */
+    public static String localize(String en, String vi) {
+        return selectEnViOrTr(activeLanguageMode, en, vi);
+    }
+
+    /** Localizes a feature title or description using an explicit language mode (63+ full-feature languages). */
+    public static String localize(String mode, String en, String vi) {
+        return selectEnViOrTr(mode, en, vi);
+    }
+
+    /** Returns true when Dual-Language Subtitle Mode (Localized · English) is active. */
+    public static boolean isDualLanguageEnabled() {
+        return dualLanguageSubtitleEnabled;
+    }
+
+    /** Enables or disables Dual-Language Subtitle Mode for technical power users. */
+    public static void setDualLanguageEnabled(boolean enabled) {
+        dualLanguageSubtitleEnabled = enabled;
+    }
+
+    /** Formats a localized string alongside its original English key when both differ. */
+    public static String formatDualLanguage(String mode, String localized, String en) {
+        if (localized == null || localized.isEmpty()) return en != null ? en : "";
+        if (en == null || en.isEmpty() || localized.equalsIgnoreCase(en)) return localized;
+        return localized + " \u00b7 " + bidiIsolate(en, isRtl(mode));
+    }
+
+    private static String formatDualLanguageIfEnabled(String eff, String localized, String en) {
+        if (!dualLanguageSubtitleEnabled) return localized;
+        return formatDualLanguage(eff, localized, en);
+    }
+
+    /**
+     * Cross-language fuzzy search matcher: allows users in ANY UI language to search by native
+     * script, English technical name, Vietnamese label, or feature ID simultaneously.
+     */
+    public static boolean matchesCrossLanguage(
+            String query, String localized, String en, String vi, String featureId) {
+        String q = foldForSearch(query);
+        if (q.isEmpty()) return true;
+        String fLoc = foldForSearch(localized);
+        String fEn = foldForSearch(en);
+        String fVi = foldForSearch(vi);
+        String fId = foldForSearch(featureId);
+        String[] tokens = q.split("\\s+");
+        for (String tok : tokens) {
+            if (tok.isEmpty()) continue;
+            boolean hit = fLoc.contains(tok) || fEn.contains(tok) || fVi.contains(tok) || fId.contains(tok);
+            if (!hit) return false;
+        }
+        return true;
     }
 
     /** Translates an English UI label, heading, or patch description into natural Turkish. */
@@ -812,5 +877,6 @@ public final class AuroraI18n {
     /** Resets volatile active language state for pure-JVM unit tests. */
     public static void clearForTests() {
         activeLanguageMode = LANG_AUTO;
+        dualLanguageSubtitleEnabled = false;
     }
 }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "patches": [
     {
       "name": "Aapam Extended Settings",
@@ -369,62 +369,6 @@
       "options": []
     },
     {
-      "name": "Disable CleverTap",
-      "description": "Prevents the CleverTap analytics SDK from initializing, stopping behavioral tracking and advertising-id (GAID) collection.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.graymatrix.did",
-          "name": "ZEE5 Android TV",
-          "description": "ZEE5: Movies, TV Shows, Series (Android TV)",
-          "apkFileType": "APKM_REQUIRED",
-          "appIconColor": "#1C1C28",
-          "signatures": [
-            "17df0bbfa43f2a1d057c0a0c96e11b9c20c595f43873388b2719eb0a7e23e0cb"
-          ],
-          "targets": [
-            {
-              "version": "5.83.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable Firebase analytics",
-      "description": "Prevents Firebase Analytics from initializing, stopping event and user-property reporting to Google.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.graymatrix.did",
-          "name": "ZEE5 Android TV",
-          "description": "ZEE5: Movies, TV Shows, Series (Android TV)",
-          "apkFileType": "APKM_REQUIRED",
-          "appIconColor": "#1C1C28",
-          "signatures": [
-            "17df0bbfa43f2a1d057c0a0c96e11b9c20c595f43873388b2719eb0a7e23e0cb"
-          ],
-          "targets": [
-            {
-              "version": "5.83.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Disable Spying & Security Checks",
       "description": "Removes other app querying & root checks, for NFC support check the our readme file.",
       "default": false,
@@ -537,6 +481,13 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
+            },
+            {
+              "version": "5.92.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -545,7 +496,7 @@
     },
     {
       "name": "Disable analytics",
-      "description": "Disables all third-party analytics (CleverTap, Firebase, Mixpanel, videoanalytics) by short-circuiting the central analytics dispatch method. No tracking data is sent.",
+      "description": "Disables third-party analytics (CleverTap, Firebase, Mixpanel, and videoanalytics) by short-circuiting central event dispatch and preventing CleverTap and Firebase Analytics SDKs from initializing. No tracking data or advertising ID (GAID) is sent.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -561,6 +512,13 @@
           "targets": [
             {
               "version": "5.83.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
+              "version": "5.92.4",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -732,6 +690,34 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Next Episode timing",
+      "description": "Delays the Up Next / Next Episode overlay so it only appears during the last 10 seconds of an episode, preventing bad end-credit markers or UP_NEXT_TIMER_MILLI values from showing the button early, stealing remote focus, and auto-skipping episodes.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5 Android TV",
+          "description": "ZEE5: Movies, TV Shows, Series (Android TV)",
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#1C1C28",
+          "signatures": [
+            "17df0bbfa43f2a1d057c0a0c96e11b9c20c595f43873388b2719eb0a7e23e0cb"
+          ],
+          "targets": [
+            {
+              "version": "5.92.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]

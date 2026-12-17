@@ -707,8 +707,8 @@ public final class PhotosSettingsDialog extends Dialog {
                         PhotosSettings.getNasMode().toUpperCase(java.util.Locale.US) + " \u2022 LAN", "indigo", "PIXEL_CLOUD", "0"},
                 {"x0r_screenshot_expiry", PhotosI18n.t("Screenshot Auto-Expiry", "Dọn Chụp Màn Hình Cũ"),
                         ">" + PhotosSettings.getScreenshotExpiryDays() + PhotosI18n.t("d \u2022 Safe Trash", " ngày \u2022 Thùng rác"), "amber", "TOOLS", "0"},
-                {"x0r_export_offload", PhotosI18n.t("Aurora Queue & Safe Offload", "Hàng Đợi Xuất & Dọn Máy"),
-                        PhotosI18n.t("Resumable \u2022 Cloud Verified", "Tạm dừng \u2022 Đối chiếu Cloud"), "emerald", "PIXEL_CLOUD", "0"},
+                {"x0r_export_offload", PhotosI18n.t("Export Queue & Backup Check", "Hàng đợi xuất và kiểm tra sao lưu"),
+                        PhotosI18n.t("Retry exports \u2022 Compare indexes", "Thử lại \u2022 Đối chiếu chỉ mục"), "emerald", "PIXEL_CLOUD", "0"},
                 {"x0r_ai_guardian", PhotosI18n.t("Aurora AI Model Guardian", "Giám Sát Model AI / MDD"),
                         PhotosI18n.t("On-Device MDD & Exynos", "Mở khóa tải model cục bộ"), "violet", "PIXEL_CLOUD", "0"},
                 {"x0r_dock_typo", PhotosI18n.t("Aurora Dock & Story Font", "Thanh Nổi & Font Stories"),
@@ -1011,7 +1011,7 @@ public final class PhotosSettingsDialog extends Dialog {
             boolean headerAdded = false;
             for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
                 if (f.section != sec) continue;
-                if (!PhotosSettings.isApplied(f)) continue;
+                if (!PhotosSettings.isApplied(f) || f == PhotosPatchFeature.IMMICH_WEBDAV_NAS_BRIDGE) continue;
                 boolean toggled = PhotosSettings.isFeatureToggledOn(f);
                 if ("ACTIVE".equals(activeFilter) && !toggled) continue;
                 if ("INACTIVE".equals(activeFilter) && toggled) continue;

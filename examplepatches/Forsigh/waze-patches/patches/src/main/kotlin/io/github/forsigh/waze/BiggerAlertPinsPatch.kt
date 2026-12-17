@@ -276,7 +276,7 @@ private val biggerPinsResourcePatch: Patch = resourcePatch {
 @Suppress("unused")
 val biggerAlertPinsPatch: Patch = bytecodePatch(
     name = "Bigger alert pins",
-    description = "Grows the alert pins on the map, phone and car screen alike, and the Speed cameras map icons with them.",
+    description = "Makes alert pins bigger on the phone, car and map.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)

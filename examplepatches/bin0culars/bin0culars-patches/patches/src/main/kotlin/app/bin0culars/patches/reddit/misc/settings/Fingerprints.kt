@@ -7,7 +7,6 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
-import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 
 internal object StartUrlActivityFingerprint : Fingerprint(
@@ -22,7 +21,6 @@ internal object StartUrlActivityFingerprint : Fingerprint(
     ),
     filters = listOf(
         methodCall(smali = "Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;"),
-        string("android.intent.action.VIEW"),
         methodCall(
             parameters = listOf(
                 "Landroid/app/Activity;",

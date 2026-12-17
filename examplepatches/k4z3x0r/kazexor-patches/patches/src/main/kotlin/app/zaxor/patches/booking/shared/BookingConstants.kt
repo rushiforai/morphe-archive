@@ -34,7 +34,7 @@ internal object BookingConstants {
     val COMPATIBILITY = Compatibility(
         name = "Booking",
         packageName = PACKAGE_NAME,
-        description = "Booking.com with KazeXor 14-patch clean-room Aurora suite: Travel Promo Declutter, Tracking Link Sanitizer, Anti-Phishing Shield, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
+        description = "Booking.com with KazeXor 19-patch clean-room Aurora suite: All-Inclusive & Per-Night Rate Engine, Deal Audit & Price Watch, Chronological Reviews, Persistent Sort, Stays-Only Focus, Deep Model Ad/Urgency/Insurance Filter, External Browser & System Theme Sync, Permission Sanitizers, MicroG Bridge, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
         appIconColor = 0x003580,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(
@@ -82,4 +82,27 @@ internal object BookingFeatureId {
     const val HIDE_SECRET_DEALS_FOOTER = "bk_hide_secret_deals_footer"
     const val HIDE_RECENTLY_VIEWED_TRAIL = "bk_hide_recently_viewed"
     const val CHECKIN_DATE_CLARITY_FOCUS = "bk_checkin_date_clarity"
+    const val INCOGNITO_CLIPBOARD = "bk_incognito_clipboard"
+    const val TRAVEL_PRICE_TAXI_STUDIO = "bk_travel_price_taxi_studio"
+    const val ALL_INCLUSIVE_PRICE_DISPLAY = "bk_all_inclusive_price"
+    const val PER_NIGHT_PRICE_DISPLAY = "bk_per_night_price"
+    const val CROSSED_OUT_PRICE_AUDIT = "bk_crossed_out_audit"
+    const val MULTI_SITE_PRICE_COMPARE = "bk_multi_site_compare"
+    const val LOCAL_PRICE_WATCH = "bk_local_price_watch"
+    const val HOTEL_DIRECT_CONTACT = "bk_hotel_direct_contact"
+    const val NEWEST_REVIEWS_FIRST = "bk_newest_reviews_first"
+    const val RECENT_RATING_INSPECTOR = "bk_recent_rating_inspector"
+    const val REVIEW_TRUST_AUDIT = "bk_review_trust_audit"
+    const val REMEMBER_RESULT_SORT = "bk_remember_result_sort"
+    const val STAYS_ONLY_MODE = "bk_stays_only_mode"
+    const val HIDE_INSURANCE_OFFERS = "bk_hide_insurance_offers"
+    const val LABEL_PREFERRED_PROPERTIES = "bk_label_preferred_props"
+    const val DISABLE_STARTUP_PROMOTIONS = "bk_disable_startup_promos"
+    const val UPDATE_PROMPT_SILENCER = "bk_update_prompt_silencer"
+    const val OPEN_LINKS_EXTERNAL_BROWSER = "bk_open_links_browser"
+    const val FOLLOW_SYSTEM_THEME = "bk_follow_system_theme"
+    const val UNRESTRICTED_SCREENSHOTS = "bk_unrestricted_screenshots"
+    const val REMOVE_MICROPHONE_ACCESS = "bk_remove_mic_permission"
+    const val REMOVE_UNNEEDED_PERMISSIONS = "bk_remove_unneeded_perms"
+    const val MICROG_GMSCORE_BRIDGE = "bk_microg_gmscore_bridge"
 }

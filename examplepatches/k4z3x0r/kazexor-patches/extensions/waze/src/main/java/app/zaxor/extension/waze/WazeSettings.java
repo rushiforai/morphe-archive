@@ -25,10 +25,13 @@ public final class WazeSettings {
     public static final String KEY_SAFE_MODE = "wz_safe_mode";
     public static final String KEY_FLOATING_PILL = "wz_floating_pill";
     public static final String KEY_DIMMER_ALPHA = "wz_dimmer_alpha";
+    public static final String KEY_AUDIO_PARTNER_PKG = "wz_audio_partner_pkg";
+    public static final String KEY_MAP_SKIN_MODE = "wz_map_skin_mode";
 
     private static volatile Context appContext;
     private static volatile SharedPreferences prefs;
     private static final Set<String> APPLIED_PATCHES = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentHashMap<String, Boolean> TEST_BOOL_PREFS = new ConcurrentHashMap<>();
 
     private WazeSettings() {}
 
@@ -82,14 +85,21 @@ public final class WazeSettings {
     public static boolean getFeatureEnabled(WazePatchFeature feature) {
         if (feature == null) return false;
         SharedPreferences p = prefs;
-        if (p == null) return feature.defaultEnabled;
+        if (p == null) {
+            Boolean v = TEST_BOOL_PREFS.get(feature.prefKey);
+            return v != null ? v : feature.defaultEnabled;
+        }
         return p.getBoolean(feature.prefKey, feature.defaultEnabled);
     }
 
     public static void setFeatureEnabled(WazePatchFeature feature, boolean enabled) {
         if (feature == null) return;
         SharedPreferences p = prefs;
-        if (p != null) p.edit().putBoolean(feature.prefKey, enabled).apply();
+        if (p != null) {
+            p.edit().putBoolean(feature.prefKey, enabled).apply();
+        } else {
+            TEST_BOOL_PREFS.put(feature.prefKey, enabled);
+        }
     }
 
     public static boolean isActive(WazePatchFeature feature) {
@@ -107,8 +117,38 @@ public final class WazeSettings {
         return p != null ? Math.max(10, Math.min(75, p.getInt(KEY_DIMMER_ALPHA, 30))) : 30;
     }
 
+    public static String getCustomAudioPartnerPackage() {
+        SharedPreferences p = prefs;
+        return p != null ? p.getString(KEY_AUDIO_PARTNER_PKG, "com.google.android.apps.youtube.music")
+                : "com.google.android.apps.youtube.music";
+    }
+
+    public static void setCustomAudioPartnerPackage(String pkg) {
+        SharedPreferences p = prefs;
+        if (p != null && pkg != null && !pkg.trim().isEmpty()) {
+            p.edit().putString(KEY_AUDIO_PARTNER_PKG, pkg.trim()).apply();
+        }
+    }
+
+    public static String getMapSkinOverride() {
+        SharedPreferences p = prefs;
+        return p != null ? p.getString(KEY_MAP_SKIN_MODE, "night") : "night";
+    }
+
+    public static void setMapSkinOverride(String skin) {
+        SharedPreferences p = prefs;
+        if (p != null && skin != null && !skin.trim().isEmpty()) {
+            p.edit().putString(KEY_MAP_SKIN_MODE, skin.trim()).apply();
+        }
+    }
+
+    public static Context getAppContext() {
+        return appContext;
+    }
+
     static void clearTestState() {
         APPLIED_PATCHES.clear();
+        TEST_BOOL_PREFS.clear();
         prefs = null;
         appContext = null;
     }

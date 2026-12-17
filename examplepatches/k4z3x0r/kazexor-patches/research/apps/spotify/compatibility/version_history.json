@@ -1,0 +1,7 @@
+{
+  "packageName": "com.spotify.music",
+  "activeBaseline": "9.2.8.2987",
+  "historicalVersions": [],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/spotify/shared/SpotifyConstants.kt",
+  "livePatchCount": 49
+}

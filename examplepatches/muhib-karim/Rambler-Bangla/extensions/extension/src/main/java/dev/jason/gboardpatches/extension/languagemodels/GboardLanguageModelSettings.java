@@ -10,6 +10,7 @@ import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelCatal
 
 public final class GboardLanguageModelSettings {
     public static final String ENABLED = "pref_language_models_enabled";
+    public static final boolean DEFAULT_ENABLED = true;
     public static final String OBSERVATION_ENABLED = "pref_language_models_observation_enabled";
     public static final String OBSERVATION_SESSION = "pref_language_models_observation_session";
     private GboardLanguageModelSettings() {}
@@ -62,15 +63,16 @@ public final class GboardLanguageModelSettings {
             else return null;
         }
         if (enabled != null && !(enabled instanceof Boolean)) return null;
+        boolean enabledValue = enabled == null ? DEFAULT_ENABLED : Boolean.TRUE.equals(enabled);
         Map<Family, String> choices = new EnumMap<>(Family.class);
         for (Family family : Family.values()) {
             Object choice = values.get(family.preferenceKey());
-            if (choice == null) choice = GboardLanguageModelCatalog.APK;
+            if (choice == null) choice = GboardLanguageModelCatalog.defaultChoice(family);
             if (!(choice instanceof String text)
                     || !GboardLanguageModelCatalog.choices(family).contains(text)) return null;
             choices.put(family, text);
         }
-        return new Snapshot(Boolean.TRUE.equals(enabled), choices);
+        return new Snapshot(enabledValue, choices);
     }
 
     public static boolean write(Context context, Family family, String choice, Boolean enabled) {
@@ -98,7 +100,7 @@ public final class GboardLanguageModelSettings {
             StringBuilder value = new StringBuilder(Boolean.toString(enabled));
             for (Family family : Family.values()) value.append('|').append(family.id).append('=').append(choice(family));
             // Invalidate observations produced when disabled meant following remote configuration.
-            return value.append("|policy=apk-default-v3").toString();
+            return value.append("|policy=flagship-default-v4").toString();
         }
     }
 }

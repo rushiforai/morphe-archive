@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T11:18:42",
-  "description": "## [1.17.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.16.0...v1.17.0) (2026-12-16)\n\n### ✨ New Features\n\n* **Locket:** fix 0.5x ultrawide, add iOS filters & WebP frames, align HUD & smooth 120fps scroll ([d8d8aa7](https://github.com/anhtuan1402/aqua-patches/commit/d8d8aa79035bb4827ffb28cb8e658a6756e78f9e))",
-  "download_url": "https://github.com/anhtuan1402/aqua-patches/releases/download/v1.17.0/patches-1.17.0.mpp",
+  "created_at": "2026-12-16T12:09:07",
+  "description": "## [1.18.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.17.0...v1.18.0) (2026-12-16)\n\n### ✨ New Features\n\n* **Locket:** add Locket.vn frames & live features, clean settings, fix filter scroll & edge tab ([6e8f7e3](https://github.com/anhtuan1402/aqua-patches/commit/6e8f7e3b91e32abacdef45eeccaf9380d499fab9))",
+  "download_url": "https://github.com/anhtuan1402/aqua-patches/releases/download/v1.18.0/patches-1.18.0.mpp",
   "signature_download_url": "",
-  "version": "1.17.0"
+  "version": "1.18.0"
 }

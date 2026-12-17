@@ -174,7 +174,7 @@ public final class LocketI18n {
             return AuroraI18n.translateEnToTr(section.header);
         }
         if (!isVietnamese()) {
-            return section.header;
+            return AuroraI18n.localize(resolvedModeForLocket(), section.header, null);
         }
         switch (section) {
             case GOLD_APPEARANCE:
@@ -203,7 +203,7 @@ public final class LocketI18n {
             }
         }
         if (!isVietnamese()) {
-            return mode.label;
+            return AuroraI18n.localize(resolvedModeForLocket(), mode.label, null);
         }
         switch (mode) {
             case LIVE:
@@ -225,7 +225,7 @@ public final class LocketI18n {
             return AuroraI18n.translateEnToTr(mode.label);
         }
         if (!isVietnamese()) {
-            return mode.label;
+            return AuroraI18n.localize(resolvedModeForLocket(), mode.label, null);
         }
         switch (mode) {
             case OFF:
@@ -247,7 +247,7 @@ public final class LocketI18n {
             return AuroraI18n.translateEnToTr(mode.description);
         }
         if (!isVietnamese()) {
-            return mode.description;
+            return AuroraI18n.localize(resolvedModeForLocket(), mode.description, null);
         }
         switch (mode) {
             case OFF:
@@ -269,7 +269,7 @@ public final class LocketI18n {
             return AuroraI18n.translateEnToTr(feature.title);
         }
         if (!isVietnamese()) {
-            return feature.title;
+            return AuroraI18n.localize(resolvedModeForLocket(), feature.title, null);
         }
         switch (feature) {
             case BACKGROUND_BLUR:
@@ -618,6 +618,22 @@ public final class LocketI18n {
                 return "Xuất Gói Lưu Trữ Ký Ức Trọn Tháng (Archive)";
             case SMART_STORAGE_AUTO_CLEANER:
                 return "Tự Dọn Rác Cache Locket Thông Minh (Giữ Nick)";
+            case MULTI_WINDOW_SUPPORT:
+                return "Chia Đôi Màn Hình & Cửa Sổ Tự Do (Multi-Window)";
+            case MOTION_PHOTO_VIDEO_EXTRACTOR:
+                return "Tách & Đăng Ảnh Động (Motion Photo) Thành Video";
+            case CAMERA_ROLL_VIDEO_UPLOAD:
+                return "Đăng Video Từ Thư Viện Ảnh Lên Locket";
+            case SETTINGS_PRIVACY_MASKER:
+                return "Ẩn Che Email & SĐT Trong Cài Đặt (Chống Lộ PII)";
+            case CAMERA_FILM_STYLES:
+                return "Bộ Phong Cách Màu Phim Camera (6 Styles)";
+            case STREAK_COUNTER_SPOOFER:
+                return "Tùy Biến Số Đếm Chuỗi Lửa (Streak Spoofer)";
+            case MOMENT_TIME_SPOOFER:
+                return "Chỉnh Giờ Đóng Dấu Khoảnh Khắc (Time Spoofer)";
+            case COVER_SCREEN_COMPACT_LAYOUT:
+                return "Bố Cục Camera Gọn Cho Màn Phụ Máy Gập";
             default:
                 return feature.title;
         }
@@ -631,7 +647,7 @@ public final class LocketI18n {
             return AuroraI18n.translateEnToTr(feature.subtitle);
         }
         if (!isVietnamese()) {
-            return feature.subtitle;
+            return AuroraI18n.localize(resolvedModeForLocket(), feature.subtitle, null);
         }
         switch (feature) {
             case BACKGROUND_BLUR:
@@ -980,6 +996,22 @@ public final class LocketI18n {
                 return "Đóng gói toàn bộ ảnh và video Locket trong một tháng thành 1 file lưu trữ gọn gàng ngoại tuyến";
             case SMART_STORAGE_AUTO_CLEANER:
                 return "Tự động dọn ảnh đệm rác cũ quá 7 ngày giúp nhẹ bộ nhớ máy mà giữ an toàn 100% tài khoản và Kho Lưu Trữ";
+            case MULTI_WINDOW_SUPPORT:
+                return "Cho phép chạy Locket ở chế độ chia đôi màn hình, cửa sổ nổi và màn hình gập mượt mà trên Android";
+            case MOTION_PHOTO_VIDEO_EXTRACTOR:
+                return "Tự động phát hiện Motion Photo khi chọn ảnh thư viện, tách luồng MP4 bên trong để đăng thành video Locket";
+            case CAMERA_ROLL_VIDEO_UPLOAD:
+                return "Mở rộng bộ chọn thư viện cho phép chọn video MP4 tới 60 giây và chuẩn bị sẵn để đăng lên Locket";
+            case SETTINGS_PRIVACY_MASKER:
+                return "Tự động che mờ email và số điện thoại cá nhân trong Cài Đặt và nhật ký để chụp ảnh màn hình không lộ thông tin";
+            case CAMERA_FILM_STYLES:
+                return "Mở khóa Camera Theme gốc của Locket và thêm 6 bộ màu phim tinh chỉnh sẵn (Classic, 90s, CineStill, Pastel, Noir, Sunset)";
+            case STREAK_COUNTER_SPOOFER:
+                return "Ghi đè cấu hình chuỗi cục bộ và huy hiệu số đếm chuỗi bằng con số tùy chỉnh theo ý thích của bạn";
+            case MOMENT_TIME_SPOOFER:
+                return "Cho phép ghim giờ HH:mm cố định hoặc dịch lệch múi giờ trên dấu ngày tháng retro và huy hiệu thời gian";
+            case COVER_SCREEN_COMPACT_LAYOUT:
+                return "Tự động thu gọn khoảng cách khung ngắm và nút chụp cho màn hình phụ điện thoại gập, máy nhỏ hoặc chia đôi màn hình";
             default:
                 return feature.subtitle;
         }
@@ -993,7 +1025,7 @@ public final class LocketI18n {
             return AuroraI18n.translateEnToTr(option.title);
         }
         if (!isVietnamese()) {
-            return option.title;
+            return AuroraI18n.localize(resolvedModeForLocket(), option.title, null);
         }
         switch (option) {
             case HQ_IMAGE_SIZE_PX:
@@ -1339,7 +1371,7 @@ public final class LocketI18n {
             return AuroraI18n.translateEnToTr(option.subtitle);
         }
         if (!isVietnamese()) {
-            return option.subtitle;
+            return AuroraI18n.localize(resolvedModeForLocket(), option.subtitle, null);
         }
         switch (option) {
             case HQ_IMAGE_SIZE_PX:
@@ -1685,7 +1717,7 @@ public final class LocketI18n {
             return AuroraI18n.translateEnToTr(preset.label);
         }
         if (!isVietnamese() || option == null) {
-            return preset.label;
+            return AuroraI18n.localize(resolvedModeForLocket(), preset.label, null);
         }
         String v = preset.value;
         switch (option) {

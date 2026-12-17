@@ -1,6 +1,6 @@
 # Genius
 
-Patches for **Genius** (`com.genius.android`), version `8.2.3.5414`, as an APK from APKMirror.
+Patches for **Genius** (`com.genius.android`), version `8.3.0.5506`, as an APK from APKMirror.
 
 ## Patches
 

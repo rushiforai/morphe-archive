@@ -140,8 +140,30 @@ public final class RamblerMuseStatsBridge {
     }
 
     public static LinkedHashSet<String> parseWordList(String rawText) {
-        if (rawText == null || rawText.isEmpty()) return new LinkedHashSet<>();
-        return sanitizeWords(Arrays.asList(rawText.split("[\\r\\n,;]+")));
+        LinkedHashSet<String> words = new LinkedHashSet<>();
+        if (rawText == null || rawText.isEmpty()) return words;
+        Set<String> seen = new HashSet<>();
+        int n = rawText.length(), i = 0;
+        while (i < n) {
+            while (i < n) {
+                char c = rawText.charAt(i);
+                if (c != '\r' && c != '\n' && c != ',' && c != ';') break;
+                i++;
+            }
+            if (i >= n) break;
+            int start = i;
+            while (i < n) {
+                char c = rawText.charAt(i);
+                if (c == '\r' || c == '\n' || c == ',' || c == ';') break;
+                i++;
+            }
+            String normalized = normalizeWord(rawText.substring(start, i));
+            if (!normalized.isEmpty() && normalized.length() <= MAX_WORD_LENGTH
+                    && seen.add(normalized.toLowerCase(Locale.ROOT))) {
+                words.add(normalized);
+            }
+        }
+        return words;
     }
 
     public static LinkedHashSet<String> sanitizeWords(Collection<String> rawWords) {
@@ -182,8 +204,40 @@ public final class RamblerMuseStatsBridge {
         out.write(utf8, 0, utf8.length);
     }
 
+    private static boolean isAsciiWhitespace(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == 0x0B;
+    }
+
     private static String normalizeWord(String raw) {
-        return raw == null ? "" : raw.trim().replaceAll("\\s+", " ");
+        if (raw == null || raw.isEmpty()) return "";
+        int s = 0, e = raw.length();
+        while (s < e && raw.charAt(s) <= ' ') s++;
+        while (e > s && raw.charAt(e - 1) <= ' ') e--;
+        if (s >= e) return "";
+        boolean needsCollapse = false;
+        boolean prevWs = false;
+        for (int i = s; i < e; i++) {
+            char c = raw.charAt(i);
+            if (isAsciiWhitespace(c)) {
+                if (c != ' ' || prevWs) { needsCollapse = true; break; }
+                prevWs = true;
+            } else {
+                prevWs = false;
+            }
+        }
+        if (!needsCollapse) return (s == 0 && e == raw.length()) ? raw : raw.substring(s, e);
+        StringBuilder sb = new StringBuilder(e - s);
+        prevWs = false;
+        for (int i = s; i < e; i++) {
+            char c = raw.charAt(i);
+            if (isAsciiWhitespace(c)) {
+                if (!prevWs) { sb.append(' '); prevWs = true; }
+            } else {
+                sb.append(c);
+                prevWs = false;
+            }
+        }
+        return sb.toString();
     }
 
     private static Class<?> loadClass(ClassLoader loader, String name) throws ClassNotFoundException {
@@ -266,8 +320,28 @@ public final class RamblerMuseStatsBridge {
     }
 
     private static final class DynamicReflectiveBackend implements Backend {
-        private volatile Handles cachedHandles;
-        private volatile PrefHandles cachedPrefHandles;
+        private static final class HandlesEntry {
+            final ClassLoader loader;
+            final Handles handles;
+
+            HandlesEntry(ClassLoader loader, Handles handles) {
+                this.loader = loader;
+                this.handles = handles;
+            }
+        }
+
+        private static final class PrefHandlesEntry {
+            final ClassLoader loader;
+            final PrefHandles handles;
+
+            PrefHandlesEntry(ClassLoader loader, PrefHandles handles) {
+                this.loader = loader;
+                this.handles = handles;
+            }
+        }
+
+        private volatile HandlesEntry cachedHandlesEntry;
+        private volatile PrefHandlesEntry cachedPrefHandlesEntry;
 
         private static ClassLoader resolveLoader(Context context) {
             ClassLoader loader = context.getClassLoader();
@@ -275,20 +349,28 @@ public final class RamblerMuseStatsBridge {
         }
 
         private Handles handles(Context context) {
-            Handles existing = cachedHandles;
-            if (existing != null) return existing;
-            try { return cachedHandles = new Handles(resolveLoader(context)); }
-            catch (Throwable error) {
+            ClassLoader loader = resolveLoader(context);
+            HandlesEntry existing = cachedHandlesEntry;
+            if (existing != null && existing.loader == loader) return existing.handles;
+            try {
+                Handles resolved = new Handles(loader);
+                cachedHandlesEntry = new HandlesEntry(loader, resolved);
+                return resolved;
+            } catch (Throwable error) {
                 Log.w(TAG, "MUSE_STATS handles unavailable", error);
                 return null;
             }
         }
 
         private PrefHandles prefHandles(Context context) {
-            PrefHandles existing = cachedPrefHandles;
-            if (existing != null) return existing;
-            try { return cachedPrefHandles = new PrefHandles(resolveLoader(context)); }
-            catch (Throwable error) {
+            ClassLoader loader = resolveLoader(context);
+            PrefHandlesEntry existing = cachedPrefHandlesEntry;
+            if (existing != null && existing.loader == loader) return existing.handles;
+            try {
+                PrefHandles resolved = new PrefHandles(loader);
+                cachedPrefHandlesEntry = new PrefHandlesEntry(loader, resolved);
+                return resolved;
+            } catch (Throwable error) {
                 Log.w(TAG, "Gboard Preferences handles unavailable", error);
                 return null;
             }

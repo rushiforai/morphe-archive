@@ -46,6 +46,7 @@ final class OnScreen {
                 if (PlayerEvents.applied(Features.PLAYBACK_CHANNEL_MEMORY)) ChannelMemory.volume(player, shown.getContext());
                 if (PlayerEvents.applied(Features.PLAYBACK_STREAM_RHYTHM)) StreamRhythm.tick(player, shown);
                 if (PlayerEvents.applied(Features.PLAYBACK_IGNORE_CUTOUT)) Fill.sync(shown);
+                if (PlayerEvents.applied(Features.PLAYBACK_LIVE_CAPTIONS)) LiveCaptions.attached(shown, theatre);
                 if (!ticking) {
                     ticking = true;
                     main().postDelayed(OnScreen::tick, TICK_MILLIS);
@@ -64,6 +65,7 @@ final class OnScreen {
             if (PlayerEvents.applied(Features.PLAYBACK_EVEN_SOUND)) EvenSound.left();
             if (PlayerEvents.applied(Features.PLAYBACK_IGNORE_CUTOUT)) Fill.left();
             if (PlayerEvents.applied(Features.PLAYBACK_GESTURES)) Gestures.tick(null);
+            if (PlayerEvents.applied(Features.PLAYBACK_LIVE_CAPTIONS)) LiveCaptions.left();
             return;
         }
         if (PlayerEvents.applied(Features.PLAYBACK_RELOAD)) Reload.tick(player, shown);
@@ -80,6 +82,7 @@ final class OnScreen {
         if (PlayerEvents.applied(Features.PLAYBACK_IGNORE_CUTOUT)) Fill.sync(shown);
         if (PlayerEvents.applied(Features.PLAYBACK_GESTURES)) Gestures.tick(shown);
         if (PlayerEvents.applied(Features.PLAYBACK_LANDSCAPE)) Landscape.tick();
+        if (PlayerEvents.applied(Features.PLAYBACK_LIVE_CAPTIONS)) LiveCaptions.tick(player, shown);
         main().postDelayed(OnScreen::tick, TICK_MILLIS);
     }
 

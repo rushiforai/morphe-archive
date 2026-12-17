@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Blocks commits with whitespace errors or credentials in the staged changes.
+# Enable once per checkout: git config core.hooksPath .githooks
+set -euo pipefail
+
+git diff --cached --check
+
+if command -v gitleaks >/dev/null 2>&1; then
+    gitleaks protect --staged --redact --no-banner
+else
+    echo "pre-commit: gitleaks is not installed; install it to scan staged changes for credentials." >&2
+    exit 1
+fi

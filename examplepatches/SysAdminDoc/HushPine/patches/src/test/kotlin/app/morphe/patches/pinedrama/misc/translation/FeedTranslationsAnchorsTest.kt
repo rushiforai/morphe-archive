@@ -29,13 +29,13 @@ import org.junit.Test
 /**
  * What keeps See translation on videos (#143), held to each declared build: TikTok reads
  * `feed_translation_reverse` by handing the App AB int getter the key as its third argument, and
- * every such answer goes through the extension before PineDrama keeps it. 48.2.3 reads it in one
+ * every such answer goes through the extension before PineDrama keeps it. 48.2.4 reads it in one
  * place, the lazy's invoke (48.0.3 also had a synchronized getter for while `kt_lazy_load_exp` was
  * below zero). The key's other places in the app (the list of every AB value, a debug map) aren't
  * reads and stay as they are.
  */
 class FeedTranslationsAnchorsTest {
-    private val readersByBuild = mapOf("48.2.3" to 1)
+    private val readersByBuild = mapOf("48.2.4" to 1)
 
     @Test
     fun `each declared build's reads of the reverse value all go through the extension`() {

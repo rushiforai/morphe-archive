@@ -46,14 +46,14 @@ manager-floor = "2.11.0"
 #noinspection GradleDependency
 smali = "a68ae1212f"
 # The Android Gradle plugin and Kotlin come from the software.morphe.patches settings plugin
-# (2.3.0 and 2.2.0 bring AGP 9.5.3 and Kotlin 2.4.21; 2.0.0 to 2.1.2 brought AGP 9.1.0); nothing here
+# (2.3.1, 2.3.0 and 2.2.0 bring AGP 9.5.3 and Kotlin 2.4.21; 2.0.0 to 2.1.2 brought AGP 9.1.0); nothing here
 # pins them.
 annotation = "1.11.0"
 # Gson 2.15.0 made LinkedHashMap the default Map for a Map or Object read. Nothing here reads
 # into one: the generator only writes, and every reader walks JsonParser's own tree.
 gson = "2.15.0"
 # Tool-only OSV Maven ordering. This comparator never joins a carried classpath.
-maven-artifact = "3.10.2"
+maven-artifact = "3.10.3"
 # Compile-only for the extension: see extensions/threads/build.gradle.kts. The settings
 # plugin brings Kotlin 2.4.21, so this matches it.
 kotlin-stdlib = "2.4.21"

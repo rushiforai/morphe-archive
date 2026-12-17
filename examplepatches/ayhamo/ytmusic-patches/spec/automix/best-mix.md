@@ -152,7 +152,10 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
       after the playing one, never while a mix is playing (it waits for the mix to end). Songs the
       listener added themselves stay where they are. When the pool is empty it ends ("every song of
       the playlist has been queued"). One block at a time: a check that comes while another is
-      still working does nothing. After the append the queue is read again (once more when that read
+      still working does nothing. A block takes a while to draw (Apple's lookups, 10-30 s): before it is
+      added the queue is read again, and a mix begun meanwhile (waited out), a queue that is no longer
+      the run's own (rule 9.6) or Shuffle turned on gets none of it; its songs go back to the pool (until
+      2026-12-16 the PC added it without looking). After the append the queue is read again (once more when that read
       fails); only the songs found in it leave the pool, the rest go back to it. When it can't be read
       at all, the whole block counts as written and none goes back, so none can be queued twice (rule
       9.1; 2026-12-09, from the phone's audit: a failed read had put every appended song back). A block of which no song landed is tried again at the
@@ -174,6 +177,9 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
       music-only plays it, is that entry: seen 2026-12-02, it ended Best Mix 4 s after the press), when YouTube Music's Shuffle is turned on (it reorders the whole
       queue, songs already played too, so they would play again), and on "Restore order". Restore
       writes the songs of the pool, and the ones queued but not played yet, in the playlist's
-      order after the playing song.
+      order after the playing song. Best Mix ends once that order is written: while Restore writes it,
+      no block is added and Best Mix order is refused, and a write that fails leaves Best Mix running
+      with Restore to press again (until 2026-12-16 the PC ended it first, and a failed write left the
+      sorted queue with no Restore).
    7. **What it says**: rule 8's line for the first block, then "Best Mix keeps going: block N,
       Q of T songs queued".

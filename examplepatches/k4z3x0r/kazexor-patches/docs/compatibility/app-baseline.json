@@ -1,0 +1,627 @@
+{
+  "schemaVersion": 1,
+  "generatedUtc": "2026-12-16T17:02:17Z",
+  "repository": "https://github.com/k4z3x0r/kazexor-patches",
+  "catalogVersion": "1.153.0-dev.14",
+  "summary": {
+    "totalApps": 18,
+    "totalPatches": 970,
+    "singleTargetPerAppEnforced": true,
+    "reaVerifiedApps": 18,
+    "deviceVerifiedApps": 17
+  },
+  "apps": [
+    {
+      "id": 1,
+      "slug": "warp1111",
+      "appName": "1.1.1.1 WARP",
+      "packageName": "com.cloudflare.onedotonedotonedotone",
+      "activeBaseline": {
+        "versionName": "6.38.12",
+        "versionCode": 5722,
+        "minSdk": null,
+        "targetSdk": 36,
+        "baseApkSha256": "605a432c2bfb0d351920bd007ee4d97b4f72c386ddc0a4890dc6834ab87c3f92",
+        "splitCount": 3,
+        "totalDexCount": 2,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 5,
+        "declaredStableVersions": [
+          "6.38.12"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/warp1111/shared/Warp1111Constants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/warp1111"
+    },
+    {
+      "id": 2,
+      "slug": "booking",
+      "appName": "Booking",
+      "packageName": "com.booking",
+      "activeBaseline": {
+        "versionName": "71.8",
+        "versionCode": 32253,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
+        "splitCount": 2,
+        "totalDexCount": 17,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 19,
+        "declaredStableVersions": [
+          "71.8"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/booking/shared/BookingConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "MEDIUM",
+        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/booking"
+    },
+    {
+      "id": 3,
+      "slug": "duolingo",
+      "appName": "Duolingo",
+      "packageName": "com.duolingo",
+      "activeBaseline": {
+        "versionName": "6.108.3",
+        "versionCode": 2514,
+        "minSdk": null,
+        "targetSdk": 36,
+        "baseApkSha256": "2bffd094fdbcfaa8e0f1878190dd237b2d2c9d581384f3d80956b7a3513e2e2f",
+        "splitCount": 2,
+        "totalDexCount": 10,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 12,
+        "declaredStableVersions": [
+          "6.108.3"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/duolingo/shared/DuolingoConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "MEDIUM",
+        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/duolingo"
+    },
+    {
+      "id": 4,
+      "slug": "facebook",
+      "appName": "Facebook",
+      "packageName": "com.facebook.katana",
+      "activeBaseline": {
+        "versionName": "590.1.0.55.111",
+        "versionCode": 708024990,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "18739b87227485ff304bd488e54cbacd430625995182cd61ae444560c143b208",
+        "splitCount": 7,
+        "totalDexCount": 35,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 10,
+        "declaredStableVersions": [
+          "590.1.0.55.111"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/facebook/shared/FacebookConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "MEDIUM",
+        "note": "Verified on physical Android device (IN_PLACE_CONTINUITY_UPGRADE, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [
+        "589.0.0.100.55"
+      ],
+      "researchPath": "research/apps/facebook"
+    },
+    {
+      "id": 5,
+      "slug": "fblite",
+      "appName": "Facebook Lite",
+      "packageName": "com.facebook.lite",
+      "activeBaseline": {
+        "versionName": "542.0.0.7.103",
+        "versionCode": 517801948,
+        "minSdk": null,
+        "targetSdk": 36,
+        "baseApkSha256": "ba68aa25f2b36c6ebce33ee78c4797a63f7fe3bc5650304b95c7ad43bff4fa96",
+        "splitCount": 0,
+        "totalDexCount": 1,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 50,
+        "declaredStableVersions": [
+          "542.0.0.7.103"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/fblite/shared/FbLiteConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (IN_PLACE_CONTINUITY_UPGRADE, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/fblite"
+    },
+    {
+      "id": 6,
+      "slug": "maps",
+      "appName": "Google Maps",
+      "packageName": "com.google.android.apps.maps",
+      "activeBaseline": {
+        "versionName": "26.49.00.1032234246",
+        "versionCode": 1068916962,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "6a1d9904b7bf92ba5007d04549bf65198bd19a16a937389d8a2de5d51f734527",
+        "splitCount": 3,
+        "totalDexCount": 10,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 50,
+        "declaredStableVersions": [
+          "26.49.00.1032234246"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (IN_PLACE_CONTINUITY_UPGRADE, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/maps"
+    },
+    {
+      "id": 7,
+      "slug": "photos",
+      "appName": "Google Photos",
+      "packageName": "com.google.android.apps.photos",
+      "activeBaseline": {
+        "versionName": "8.4.0.1038368332",
+        "versionCode": 52841733,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
+        "splitCount": 4,
+        "totalDexCount": 9,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 35,
+        "declaredStableVersions": [
+          "8.4.0.1038368332"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [
+        "8.3.0.1035852144"
+      ],
+      "researchPath": "research/apps/photos"
+    },
+    {
+      "id": 8,
+      "slug": "instagram",
+      "appName": "Instagram",
+      "packageName": "com.instagram.android",
+      "activeBaseline": {
+        "versionName": "459.0.0.47.68",
+        "versionCode": 386513489,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "d12d15e633ce9d76ccf903eec5f950e99404c2ca28d62d8ac2c99b89e58c79d3",
+        "splitCount": 1,
+        "totalDexCount": 32,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 250,
+        "declaredStableVersions": [
+          "459.0.0.47.68"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/instagram/shared/InstagramConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [
+        "458.0.0.58.163"
+      ],
+      "researchPath": "research/apps/instagram"
+    },
+    {
+      "id": 9,
+      "slug": "locket",
+      "appName": "Locket Widget",
+      "packageName": "com.locket.Locket",
+      "activeBaseline": {
+        "versionName": "2.5.1",
+        "versionCode": 680,
+        "minSdk": null,
+        "targetSdk": 36,
+        "baseApkSha256": "629722200af00a0bb5a86c0769e7971cc984a96e0e74db35bb400a5c9b8eb035",
+        "splitCount": 3,
+        "totalDexCount": 3,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 108,
+        "declaredStableVersions": [
+          "2.5.1"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/Constants.kt"
+      },
+      "verification": {
+        "status": "REAL_DEVICE_TEST_REQUIRED",
+        "deviceTested": false,
+        "reaCompatibilityRisk": "HIGH",
+        "note": "Locket 2.5.1 (680): Morphe CLI --validate, clone alignment and signature verified. Fresh device smoke test pending."
+      },
+      "historicalVersions": [
+        "2.5.0",
+        "2.4.1",
+        "2.2.3"
+      ],
+      "researchPath": "research/apps/locket"
+    },
+    {
+      "id": 10,
+      "slug": "messenger",
+      "appName": "Messenger",
+      "packageName": "com.facebook.orca",
+      "activeBaseline": {
+        "versionName": "590.0.0.61.199",
+        "versionCode": 348023597,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "332b80b0de078f2cf3b500568a32f72cfccfd027da6b457ca31320debaa7ad1e",
+        "splitCount": 0,
+        "totalDexCount": 19,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 200,
+        "declaredStableVersions": [
+          "590.0.0.61.199"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/messenger/shared/MessengerConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (IN_PLACE_CONTINUITY_UPGRADE, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/messenger"
+    },
+    {
+      "id": 11,
+      "slug": "netflix",
+      "appName": "Netflix",
+      "packageName": "com.netflix.mediaclient",
+      "activeBaseline": {
+        "versionName": "9.95.0 build 3 74836",
+        "versionCode": 74836,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "d81a052df2e7451a1fb7d6bc59aa491cc4da72d48c4e43260bb522216ebbdcd2",
+        "splitCount": 3,
+        "totalDexCount": 6,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 50,
+        "declaredStableVersions": [
+          "9.95.0 build 3 74836"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/netflix/shared/NetflixConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (IN_PLACE_CONTINUITY_UPGRADE, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/netflix"
+    },
+    {
+      "id": 12,
+      "slug": "reddit",
+      "appName": "Reddit",
+      "packageName": "com.reddit.frontpage",
+      "activeBaseline": {
+        "versionName": "2026.50.0",
+        "versionCode": 2650001,
+        "minSdk": null,
+        "targetSdk": 36,
+        "baseApkSha256": "862256ef1e56d1929fde38c86285f00ec9edcc256a0a76c3a936af0deca36aac",
+        "splitCount": 4,
+        "totalDexCount": 11,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 18,
+        "declaredStableVersions": [
+          "2026.50.0"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/reddit/shared/RedditConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [
+        "2026.49.0"
+      ],
+      "researchPath": "research/apps/reddit"
+    },
+    {
+      "id": 13,
+      "slug": "soundcloud",
+      "appName": "SoundCloud",
+      "packageName": "com.soundcloud.android",
+      "activeBaseline": {
+        "versionName": "2026.12.04-release",
+        "versionCode": 384070,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
+        "splitCount": 1,
+        "totalDexCount": 8,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 13,
+        "declaredStableVersions": [
+          "2026.12.04-release"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/soundcloud/shared/SoundCloudConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/soundcloud"
+    },
+    {
+      "id": 14,
+      "slug": "spotify",
+      "appName": "Spotify",
+      "packageName": "com.spotify.music",
+      "activeBaseline": {
+        "versionName": "9.2.8.2987",
+        "versionCode": 149442989,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+        "splitCount": 3,
+        "totalDexCount": 14,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 49,
+        "declaredStableVersions": [
+          "9.2.8.2987"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/spotify/shared/SpotifyConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (IN_PLACE_CONTINUITY_UPGRADE, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/spotify"
+    },
+    {
+      "id": 15,
+      "slug": "threads",
+      "appName": "Threads",
+      "packageName": "com.instagram.barcelona",
+      "activeBaseline": {
+        "versionName": "459.0.0.50.69",
+        "versionCode": 512908289,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "d1c09211960cda3289c0e36597488d7ae806893d6651c4e2a37ff3984b260046",
+        "splitCount": 2,
+        "totalDexCount": 20,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 19,
+        "declaredStableVersions": [
+          "459.0.0.50.69"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/threads/shared/ThreadsConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "MEDIUM",
+        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [
+        "458.0.0.54.164"
+      ],
+      "researchPath": "research/apps/threads"
+    },
+    {
+      "id": 16,
+      "slug": "tinder",
+      "appName": "Tinder",
+      "packageName": "com.tinder",
+      "activeBaseline": {
+        "versionName": "17.47.0",
+        "versionCode": 17470025,
+        "minSdk": null,
+        "targetSdk": 36,
+        "baseApkSha256": "264b4d8503c8f6c3b02859362c888300451f9223f802b022b37e017adb2d5be0",
+        "splitCount": 3,
+        "totalDexCount": 9,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 14,
+        "declaredStableVersions": [
+          "17.47.0"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/tinder/shared/TinderConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [
+        "17.46.1"
+      ],
+      "researchPath": "research/apps/tinder"
+    },
+    {
+      "id": 17,
+      "slug": "waze",
+      "appName": "Waze",
+      "packageName": "com.waze",
+      "activeBaseline": {
+        "versionName": "5.30.0.0",
+        "versionCode": 1030761,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "3036155ecbab6c8c2aac938ad1ca50b6328b08a1f729f999c049fc822b7bca44",
+        "splitCount": 4,
+        "totalDexCount": 10,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 18,
+        "declaredStableVersions": [
+          "5.30.0.0"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/waze/shared/WazeConstants.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (SIDE_BY_SIDE_CLONE_ISOLATED, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [
+        "5.29.5.0"
+      ],
+      "researchPath": "research/apps/waze"
+    },
+    {
+      "id": 18,
+      "slug": "zalo",
+      "appName": "Zalo",
+      "packageName": "com.zing.zalo",
+      "activeBaseline": {
+        "versionName": "26.12.01",
+        "versionCode": 261201901,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
+        "splitCount": 2,
+        "totalDexCount": 6,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 50,
+        "declaredStableVersions": [
+          "26.12.01"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloPolicyKernel.kt"
+      },
+      "verification": {
+        "status": "PHYSICAL_DEVICE_VERIFIED",
+        "deviceTested": true,
+        "reaCompatibilityRisk": "LOW",
+        "note": "Verified on physical Android device (IN_PLACE_CONTINUITY_UPGRADE, ART dex2oat -m verify PASS, 0 crashes, 0 ANRs)."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/zalo"
+    }
+  ]
+}

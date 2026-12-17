@@ -249,12 +249,13 @@ public final class SavedOnMap {
 
     /**
      * Defense-in-depth hook at entry of PersonalPlaceLabelGenerator.<switch>(boolean): prevents any
-     * secondary navigation controller from turning the generator off during active Navigation.
+     * secondary controller from turning the generator off during active Navigation or Route Preview.
      */
     public static boolean overrideShown(Object labels, boolean on) {
         try {
             boolean added = trackGenerator(labels);
-            if (!on && isNavActiveNow() && shouldForceNavMarkers() && MobileSpeedCameras.isAppForeground()) {
+            if (!on && ((isNavActiveNow() && shouldForceNavMarkers())
+                    || (isRoutePreviewActiveNow() && shouldForceRoutePreviewMarkers()))) {
                 boolean routeChanged;
                 synchronized (routeOnly) {
                     routeChanged = routeOnly.add(labels);

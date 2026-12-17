@@ -1,0 +1,125 @@
+{
+  "slug": "duolingo",
+  "appName": "Duolingo",
+  "packageName": "com.duolingo",
+  "versionName": "6.108.3",
+  "versionCode": 2514,
+  "sha256": "2bffd094fdbcfaa8e0f1878190dd237b2d2c9d581384f3d80956b7a3513e2e2f",
+  "applicationClass": "com.duolingo.core.DuoApp",
+  "launchableActivity": null,
+  "obfuscationRatio": 0.6619,
+  "topPackages": [
+    {
+      "package": "defpackage",
+      "classCount": 52011
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 7925
+    },
+    {
+      "package": "com.facebook.ads",
+      "classCount": 3739
+    },
+    {
+      "package": "com.duolingo.core",
+      "classCount": 3435
+    },
+    {
+      "package": "com.duolingo.data",
+      "classCount": 3194
+    },
+    {
+      "package": "com.bytedance.sdk",
+      "classCount": 2789
+    },
+    {
+      "package": "com.duolingo.feature",
+      "classCount": 1576
+    },
+    {
+      "package": "com.moloco.sdk",
+      "classCount": 1280
+    },
+    {
+      "package": "com.ironsource.adqualitysdk",
+      "classCount": 1094
+    },
+    {
+      "package": "com.unity3d.ads",
+      "classCount": 1090
+    },
+    {
+      "package": "com.unity3d.services",
+      "classCount": 1058
+    },
+    {
+      "package": "com.ironsource",
+      "classCount": 926
+    },
+    {
+      "package": "com.vungle.ads",
+      "classCount": 715
+    },
+    {
+      "package": "com.bytedance.adsdk",
+      "classCount": 571
+    },
+    {
+      "package": "com.iab.omid",
+      "classCount": 464
+    },
+    {
+      "package": "com.google.protobuf",
+      "classCount": 392
+    },
+    {
+      "package": "app.rive.runtime",
+      "classCount": 291
+    },
+    {
+      "package": "com.duolingo.session",
+      "classCount": 285
+    },
+    {
+      "package": "io.sentry",
+      "classCount": 284
+    },
+    {
+      "package": "zendesk.support.request",
+      "classCount": 280
+    },
+    {
+      "package": "io.sentry.android",
+      "classCount": 276
+    },
+    {
+      "package": "com.google.ads",
+      "classCount": 269
+    },
+    {
+      "package": "app.rive.core",
+      "classCount": 238
+    },
+    {
+      "package": "com.duolingo.sessionend",
+      "classCount": 235
+    },
+    {
+      "package": "org.prebid.mobile",
+      "classCount": 226
+    }
+  ],
+  "counts": {
+    "classes": 94742,
+    "methods": 432282,
+    "fields": 378243,
+    "strings": 11903,
+    "resources": 32970,
+    "xrefs": 119,
+    "native_libs": 30,
+    "entry_points": 561,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

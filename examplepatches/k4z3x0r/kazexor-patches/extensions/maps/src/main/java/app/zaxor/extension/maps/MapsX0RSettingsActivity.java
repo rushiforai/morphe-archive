@@ -310,9 +310,12 @@ public final class MapsX0RSettingsActivity extends Activity {
                     ZaxorMapsPrefs.LIVE_HUD,
                     on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_LIVE_HUD, on));
             addBoolToggle(box, t("Đơn vị đo tốc độ hệ Anh (mph / ft)", "Use Imperial HUD Units (mph / ft)"),
-                    t("Chuyển hiển thị HUD & độ cao giữa km/h-m và mph-ft", "Switch HUD speed & altitude readouts between metric (km/h, m) and imperial (mph, ft)"),
+                    t("Chuyển hiển thị HUD, tốc độ, khoảng cách & cài đặt giữa km/h-km-m và mph-mi-ft", "Switch all speed, distance, altitude & settings readouts between Metric (km/h, km, m) and Imperial (mph, mi, ft)"),
                     ZaxorMapsPrefs.HUD_IMPERIAL,
-                    on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_HUD_IMPERIAL, on));
+                    on -> {
+                        ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_HUD_IMPERIAL, on);
+                        recreate();
+                    });
             addActionRow(box, t("Độ cao, Độ dốc đèo núi & Leo dốc GPS", "GPS Altitude, Road Grade % & Mountain Slope"),
                     MapsElevationAndSlopeHud.hasData()
                             ? MapsElevationAndSlopeHud.hudSegment(ZaxorMapsPrefs.HUD_IMPERIAL)
@@ -355,10 +358,14 @@ public final class MapsX0RSettingsActivity extends Activity {
                     () -> MapsSosCard.show(this, MapsLiveHud.resolveBestKnownLocation(this)));
         }
         if (ZaxorMapsPrefs.speedLimitAlertPatched()) {
+            final boolean imp = ZaxorMapsPrefs.HUD_IMPERIAL;
+            final int dispLimit = imp ? Math.round(ZaxorMapsPrefs.SPEED_ALERT_KMH * 0.621371f) : ZaxorMapsPrefs.SPEED_ALERT_KMH;
+            final String spdUnit = imp ? "mph" : "km/h";
             addActionRow(box, t("Cảnh báo giới hạn tốc độ cá nhân", "Personal Speed Limit Alert"),
                     ZaxorMapsPrefs.SPEED_ALERT_KMH > 0
-                            ? t("Ngưỡng: " + ZaxorMapsPrefs.SPEED_ALERT_KMH + " km/h", "Limit: " + ZaxorMapsPrefs.SPEED_ALERT_KMH + " km/h")
-                            : t("Đang tắt — chạm để đặt ngưỡng 40–120 km/h", "Off — tap to set 40–120 km/h ceiling"),
+                            ? t("Ngưỡng: " + dispLimit + " " + spdUnit, "Limit: " + dispLimit + " " + spdUnit)
+                            : (imp ? t("Đang tắt — chạm để đặt ngưỡng 25–75 mph", "Off — tap to set 25–75 mph ceiling")
+                                   : t("Đang tắt — chạm để đặt ngưỡng 40–120 km/h", "Off — tap to set 40–120 km/h ceiling")),
                     this::showSpeedLimitDialog);
         }
         if (ZaxorMapsPrefs.drivingGuardPatched()) {
@@ -440,9 +447,12 @@ public final class MapsX0RSettingsActivity extends Activity {
                     t("Nhận cảnh báo từ ứng dụng vệ tinh qua broadcast app.zaxor.maps.ROAD_ALERT", "Accept validated companion alerts via app.zaxor.maps.ROAD_ALERT"),
                     ZaxorMapsPrefs.EXTERNAL_ALERT_BRIDGE,
                     on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_EXTERNAL_ALERT_BRIDGE, on));
+            final String camRadiusLabel = ZaxorMapsPrefs.HUD_IMPERIAL
+                    ? (Math.round(ZaxorMapsPrefs.SPEED_CAM_RADIUS_M * 3.28084f) + " ft")
+                    : (ZaxorMapsPrefs.SPEED_CAM_RADIUS_M + "m");
             addActionRow(box, t("Nạp / Quản lý kho Camera OSM (JSON/CSV/GPX)", "Import / Manage Offline Camera Database"),
-                    t("Hiện có " + MapsSpeedCameraRadar.cameraCount(this) + " điểm • Bán kính " + ZaxorMapsPrefs.SPEED_CAM_RADIUS_M + "m",
-                            MapsSpeedCameraRadar.cameraCount(this) + " nodes loaded • Radius " + ZaxorMapsPrefs.SPEED_CAM_RADIUS_M + "m"),
+                    t("Hiện có " + MapsSpeedCameraRadar.cameraCount(this) + " điểm • Bán kính " + camRadiusLabel,
+                            MapsSpeedCameraRadar.cameraCount(this) + " nodes loaded • Radius " + camRadiusLabel),
                     () -> MapsSpeedCameraRadar.showRadarDialog(this));
         }
         if (ZaxorMapsPrefs.oledPowerSaverPatched()) {
@@ -480,8 +490,12 @@ public final class MapsX0RSettingsActivity extends Activity {
                     on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_WINDSHIELD_MIRROR_DEFAULT, on));
         }
         if (ZaxorMapsPrefs.gForceTelemetryPatched()) {
-            addActionRow(box, t("G-Force Friction Circle, Góc Nghiêng & Sprint 0–100", "G-Force Friction Circle, Lean-Angle & 0–100 Sprint"),
-                    t("Đo lực G, góc nghiêng xe máy/ô tô, điểm lái êm Eco & bấm giờ 0–60/0–100 km/h", "Real-time G-force graph, motorbike/car lean meter, eco-smoothness & GPS sprint stopwatch"),
+            final boolean impSprint = ZaxorMapsPrefs.HUD_IMPERIAL;
+            addActionRow(box,
+                    impSprint ? t("G-Force Friction Circle, Góc Nghiêng & Sprint 0–62 mph", "G-Force Friction Circle, Lean-Angle & 0–62 mph Sprint")
+                              : t("G-Force Friction Circle, Góc Nghiêng & Sprint 0–100", "G-Force Friction Circle, Lean-Angle & 0–100 Sprint"),
+                    impSprint ? t("Đo lực G, góc nghiêng xe máy/ô tô, điểm lái êm Eco & bấm giờ 0–37/0–62 mph", "Real-time G-force graph, motorbike/car lean meter, eco-smoothness & 0–37/0–62 mph GPS sprint")
+                              : t("Đo lực G, góc nghiêng xe máy/ô tô, điểm lái êm Eco & bấm giờ 0–60/0–100 km/h", "Real-time G-force graph, motorbike/car lean meter, eco-smoothness & GPS sprint stopwatch"),
                     () -> MapsCornerAndGForceTelemetryEngine.showDialog(this));
             addBoolToggle(box, t("Hiện huy hiệu Lực G / Góc nghiêng / Eco trên HUD", "Show Live G-Force / Lean / Eco Telemetry on HUD"),
                     t("Dùng cảm biến gia tốc/trọng lực chuẩn không cần thêm quyền", "Uses standard accelerometer/gravity sensors with zero extra permissions"),
@@ -666,8 +680,12 @@ public final class MapsX0RSettingsActivity extends Activity {
                     t("Hiện cụm nút +/- có tay kéo lên/xuống dọc cạnh phải, mượt trên mọi phiên bản Maps", "Draggable right-edge multi-touch +/- zoom capsule safe across all Maps versions"),
                     ZaxorMapsPrefs.NAV_ZOOM_CONTROLS,
                     on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_NAV_ZOOM_CONTROLS, on));
-            addBoolToggle(box, t("Tự động Zoom & Nghiêng 3D theo tốc độ (50 km/h)", "Speed-Adaptive Auto-Zoom & 3D Tilt (50 km/h)"),
-                    t("Phóng to + nghiêng 3D khi đi nội đô <= 50 km/h (dễ vào vòng xuyến/ngã rẽ) và thu nhỏ khi lên cao tốc >= 80 km/h", "Automatically zooms in & tilts 3D in city traffic <= 50 km/h and zooms out on highways >= 80 km/h"),
+            final boolean impZoom = ZaxorMapsPrefs.HUD_IMPERIAL;
+            addBoolToggle(box,
+                    impZoom ? t("Tự động Zoom & Nghiêng 3D theo tốc độ (31 mph)", "Speed-Adaptive Auto-Zoom & 3D Tilt (31 mph)")
+                            : t("Tự động Zoom & Nghiêng 3D theo tốc độ (50 km/h)", "Speed-Adaptive Auto-Zoom & 3D Tilt (50 km/h)"),
+                    impZoom ? t("Phóng to + nghiêng 3D khi đi nội đô <= 31 mph (dễ vào vòng xuyến/ngã rẽ) và thu nhỏ khi lên cao tốc >= 50 mph", "Automatically zooms in & tilts 3D in city traffic <= 31 mph and zooms out on highways >= 50 mph")
+                            : t("Phóng to + nghiêng 3D khi đi nội đô <= 50 km/h (dễ vào vòng xuyến/ngã rẽ) và thu nhỏ khi lên cao tốc >= 80 km/h", "Automatically zooms in & tilts 3D in city traffic <= 50 km/h and zooms out on highways >= 80 km/h"),
                     ZaxorMapsPrefs.SPEED_AUTO_ZOOM_TILT,
                     on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_SPEED_AUTO_ZOOM_TILT, on));
         }
@@ -910,8 +928,10 @@ public final class MapsX0RSettingsActivity extends Activity {
                     () -> MapsExternalDisplayAndAutoProEngine.showAndroidAutoProDialog(this));
         }
         if (ZaxorMapsPrefs.bydAutomotivePatched()) {
+            final boolean impEv = ZaxorMapsPrefs.HUD_IMPERIAL;
             addBoolToggle(box, t("Thẻ Pin & Quãng đường Xe Điện BYD EV trên bản đồ", "BYD DiLink EV Battery & Range Card"),
-                    t("Đọc % pin & số km còn lại qua BYDAuto/CarPropertyManager gắn thẳng lên góc bản đồ", "Displays live BYD/AAOS EV SoC (%) & range (km) card on navigation"),
+                    impEv ? t("Đọc % pin & quãng đường (mi) còn lại qua BYDAuto/CarPropertyManager gắn thẳng lên góc bản đồ", "Displays live BYD/AAOS EV SoC (%) & range (mi) card on navigation")
+                          : t("Đọc % pin & số km còn lại qua BYDAuto/CarPropertyManager gắn thẳng lên góc bản đồ", "Displays live BYD/AAOS EV SoC (%) & range (km) card on navigation"),
                     ZaxorMapsPrefs.BYD_EV_NAV_CARD,
                     on -> ZaxorMapsPrefs.setBool(this, ZaxorMapsPrefs.KEY_BYD_EV_NAV_CARD, on));
             addActionRow(box, t("BYD DiLink Studio (Chống giật GPS, Chu kỳ & Âm lượng)", "BYD DiLink Studio (GPS Anti-Flicker, Interval & Audio)"),
@@ -1264,8 +1284,15 @@ public final class MapsX0RSettingsActivity extends Activity {
         int[] vals = { 0, 40, 50, 60, 80, 100, 120 };
         String[] labels = new String[vals.length];
         int cur = 0;
+        boolean imp = ZaxorMapsPrefs.HUD_IMPERIAL;
         for (int i = 0; i < vals.length; i++) {
-            labels[i] = vals[i] == 0 ? t("Tắt", "Off") : (vals[i] + " km/h");
+            if (vals[i] == 0) {
+                labels[i] = t("Tắt", "Off");
+            } else if (imp) {
+                labels[i] = Math.round(vals[i] * 0.621371f) + " mph";
+            } else {
+                labels[i] = vals[i] + " km/h";
+            }
             if (vals[i] == ZaxorMapsPrefs.SPEED_ALERT_KMH) cur = i;
         }
         showSingleChoiceDialog(t("Giới hạn tốc độ cá nhân", "Personal Speed Limit Alert"), labels, cur, w -> {

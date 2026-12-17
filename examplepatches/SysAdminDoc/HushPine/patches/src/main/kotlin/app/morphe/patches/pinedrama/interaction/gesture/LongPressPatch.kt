@@ -40,7 +40,7 @@ internal fun Method.isCoordinateCallback() =
 internal fun ClassDef.holdsFeedPageParams() = fields.any { it.type == FEED_PAGE_PARAMS }
 
 /**
- * The feed's two coordinate long-press listeners, found by what they are (`LX/0HNU` and
+ * The feed's two coordinate long-press listeners, found by what they are (`LX/0HN8` and
  * `LX/0HNV` on PineDrama 48.0.4). Both carry a `BaseFeedPageParams`, which kept its name, both
  * implement the same one-method interface, and that method takes the two floats. One of them
  * holds a Context and the other an int, which is the ordinary cell against the adapter's; the
@@ -131,7 +131,7 @@ internal fun MutableMethod.preserveConfiguredLongPressFromEdgeSpeedup() {
 }
 
 /**
- * The feed's gesture listener (`LX/0E9x` on PineDrama 48.2.3), which VideoViewCell and the
+ * The feed's gesture listener (`LX/0E9b` on PineDrama 48.2.4), which VideoViewCell and the
  * cell's gradual component install. Its class name is obfuscated, so it is found by shape: the
  * OnGestureListener whose `onDoubleTap` hands the event to the real-named
  * `handleDoubleClick(MotionEvent)`. The landscape cell's listener reaches handleDoubleClick too,

@@ -1318,11 +1318,6 @@ User id ของคุณเหมือนกับรหัสผ่าน �
     <string name="revanced_settings_search_recent_searches">การค้นหาล่าสุด</string>
     <string name="revanced_settings_search_remove">ลบออกจากประวัติการค้นหา</string>
     <string name="revanced_settings_search_remove_message">นำออกจากประวัติการค้นหาหรือไม่?</string>
-    <string name="revanced_settings_search_tips_summary">"• แตะเส้นทางเพื่อไปยังเส้นทางนั้น
-• กดค้างที่การตั้งค่าเพื่อไปยังการตั้งค่า
-• กด Enter เพื่อบันทึกคำค้นหาลงในประวัติ
-• การค้นหาไม่สนใจตัวพิมพ์เล็ก/ใหญ่และเครื่องหมายวรรคตอน
-• การตั้งค่าหลักจะปรากฏอยู่เหนือการตั้งค่ารองที่ถูกปิดใช้งาน"</string>
     <string name="revanced_settings_search_tips_title">เคล็ดลับการค้นหา</string>
     <string name="revanced_share_copy_url_success">คัดลอก URL ไปยังคลิปบอร์ด</string>
     <string name="revanced_share_copy_url_timestamp_success">คัดลอก URL พร้อมเวลาไปยังคลิปบอร์ด</string>

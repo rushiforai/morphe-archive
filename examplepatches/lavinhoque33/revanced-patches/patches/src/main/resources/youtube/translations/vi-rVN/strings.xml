@@ -902,20 +902,9 @@ Hạn chế:
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Cài đặt này thêm một khoảng trễ trước khi giao diện trình phát được tải
 
 Có thể sử dụng để thử nghiệm gì đó trên MainThread"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Bật cài đặt này sẽ làm ẩn nút Cài đặt trong thẻ Bạn
-
-Trong trường hợp đó, vui lòng làm theo các bước sau để vào Cài đặt:
-Thẻ Bạn → Xem kênh → Trình đơn → Cài đặt"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">Thanh tìm kiếm rộng đã tắt trong thẻ Bạn</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Thanh tìm kiếm rộng được bật trong thẻ Bạn 
-
-Để vào cài đặt, vui lòng thao tác theo đường dẫn sau:
-Thẻ Bạn → Xem kênh → Trình đơn → Cài đặt"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Thanh tìm kiếm rộng được bật trong thẻ Bạn"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Thanh tìm kiếm rộng trong thẻ Bạn</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Bật cài đặt này sẽ làm ẩn nút Cài đặt trong thẻ Bạn
-
-Trong trường hợp đó, bạn cần thao tác theo đường dẫn sau để vào Cài đặt:
-Thẻ Bạn → Xem kênh → Trình đơn → Cài đặt"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">Thanh tìm kiếm rộng đã tắt</string>
     <string name="revanced_enable_wide_search_bar_summary_on">Thanh tìm kiếm rộng đã bật</string>
     <string name="revanced_enable_wide_search_bar_title">Thanh tìm kiếm rộng</string>
@@ -2591,11 +2580,6 @@ Lưu ý: Cookie không phải giải pháp tuyệt đối. Nó có thể không 
     <string name="revanced_settings_search_recent_searches">Tìm kiếm gần đây</string>
     <string name="revanced_settings_search_remove">Xóa khỏi lịch sử tìm kiếm</string>
     <string name="revanced_settings_search_remove_message">Xóa khỏi lịch sử tìm kiếm?</string>
-    <string name="revanced_settings_search_tips_summary">"• Bấm vào một đường dẫn để đi đến đó
-• Bấm giữ một cài đặt để đi đến đó
-• Bấm Enter để lưu từ khoá tìm kiếm vào lịch sử
-• Tìm kiếm bỏ qua chữ hoa/thường và dấu câu
-• Cài đặt lớn nằm phía trên cài đặt nhỏ bị vô hiệu hóa"</string>
     <string name="revanced_settings_search_tips_title">Mẹo tìm kiếm</string>
     <string name="revanced_settings_search_title">Tìm kiếm trong %s</string>
     <string name="revanced_settings_show_slider_summaries_summary_off">Tóm tắt bên dưới phần cài đặt thanh trượt bị ẩn</string>

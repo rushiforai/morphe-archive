@@ -115,7 +115,7 @@ val dynamicColorsPatch =
 
             val primaryClass = PrimaryColorsToStringFingerprint.classDef
             val primaryBgRef = PrimaryColorsToStringFingerprint.method.instructions
-                .filter { it.opcode == Opcode.INVOKE_VIRTUAL }
+                .filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
                 .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
                 .firstOrNull { ref ->
                     ref.definingClass == primaryClass.type &&

@@ -122,6 +122,31 @@ public sealed partial class Reddit
     }
 
     /// <summary>
+    /// "Reddit has no HLS playlist for the video of "&lt;title&gt;"": its HLS files answer 403 Forbidden, as v.redd.it
+    /// answers for one of Reddit's newer videos, encoded only as CMAF files with a DASH playlist, though its post still
+    /// names an HLS playlist.
+    /// </summary>
+    public void HasNoHlsPlaylistForTheVideoOf(string title)
+    {
+        var hls = VideoPath(title) + "HLS";
+        world.AddTrouble(new RequestTrouble((method, asked) => method == "GET" && asked.StartsWith(hls, StringComparison.Ordinal), TimeSpan.Zero, StatusCode("403 Forbidden")));
+    }
+
+    /// <summary>
+    /// The post's video as the real v.redd.it video <paramref name="videoId"/>: its DASH playlist, read from v.redd.it,
+    /// naming its files at v.redd.it. For the explorer, to play Reddit's own files.
+    /// </summary>
+    public void ServesTheVideoOfThePostFromVReddIt(string title, string videoId)
+    {
+        using var http = new HttpClient();
+        var playlist = http.GetStringAsync($"https://v.redd.it/{videoId}/DASHPlaylist.mpd").GetAwaiter().GetResult()
+            .Replace("<BaseURL>", $"<BaseURL>https://v.redd.it/{videoId}/", StringComparison.Ordinal);
+        var id = PostTitled(title).VideoId ?? throw new InvalidOperationException($"\"{title}\" isn't a video post.");
+        world.AddMedia($"v.redd.it/{id}/DASHPlaylist.mpd", "application/dash+xml", System.Text.Encoding.UTF8.GetBytes(playlist));
+        HasNoHlsPlaylistForTheVideoOf(title);
+    }
+
+    /// <summary>
     /// "Reddit answers the images of "&lt;title&gt;" with "&lt;status&gt;"": the full image of each of the gallery's
     /// images fails; their previews, which its thumbnail strip shows, don't.
     /// </summary>

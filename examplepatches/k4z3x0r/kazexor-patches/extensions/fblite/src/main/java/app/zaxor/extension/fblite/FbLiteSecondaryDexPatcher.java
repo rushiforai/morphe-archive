@@ -79,6 +79,11 @@ public final class FbLiteSecondaryDexPatcher {
         ));
         RULES.add(new TokenRule(
                 FbLitePatchFeature.TIER2_PROTOCOL_ADS,
+                "bk.action.fblite.ads.OpenUrlWithLaunchSource",
+                "bk.action.fblite.ads.OpenUrlWithLaunchSourc_"
+        ));
+        RULES.add(new TokenRule(
+                FbLitePatchFeature.TIER2_PROTOCOL_ADS,
                 "FB_FEED_ADS_DELIVERY",
                 "FB_FEED_ADS_DELIVER_"
         ));

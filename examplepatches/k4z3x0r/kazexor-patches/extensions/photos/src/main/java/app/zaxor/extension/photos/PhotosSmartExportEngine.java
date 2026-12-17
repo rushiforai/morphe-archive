@@ -422,7 +422,7 @@ public final class PhotosSmartExportEngine {
                 CompressionResult res = compressBitmapToTargetBytes(src, targetBytes);
                 if (res == null || res.jpegBytes == null) return;
                 String name = "PhotosX0R_Cap_" + (targetBytes / 1024) + "KB_" + System.currentTimeMillis() + ".jpg";
-                Uri saved = PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, res.jpegBytes, "image/jpeg", name, false);
+                Uri saved = PhotosCheckpointExportQueue.saveExport(appCtx, res.jpegBytes, name);
                 activity.runOnUiThread(() -> Toast.makeText(activity,
                         saved != null
                                 ? String.format(Locale.US,
@@ -448,7 +448,7 @@ public final class PhotosSmartExportEngine {
                 byte[] clean = PhotosPrivacyStudioEngine.compressAndScrubCleanJpeg(padded, 94);
                 String name = "PhotosX0R_Pad_" + aw + "x" + ah + "_" + System.currentTimeMillis() + ".jpg";
                 Uri saved = clean != null
-                        ? PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, clean, "image/jpeg", name, false)
+                        ? PhotosCheckpointExportQueue.saveExport(appCtx, clean, name)
                         : null;
                 activity.runOnUiThread(() -> Toast.makeText(activity,
                         saved != null
@@ -507,7 +507,7 @@ public final class PhotosSmartExportEngine {
                 byte[] clean = PhotosPrivacyStudioEngine.compressAndScrubCleanJpeg(stitched, 93);
                 String name = "PhotosX0R_Stitch_" + System.currentTimeMillis() + ".jpg";
                 Uri saved = clean != null
-                        ? PhotosMotionPhotoEngine.saveToPublicMediaStore(appCtx, clean, "image/jpeg", name, false)
+                        ? PhotosCheckpointExportQueue.saveExport(appCtx, clean, name)
                         : null;
                 activity.runOnUiThread(() -> Toast.makeText(activity,
                         saved != null

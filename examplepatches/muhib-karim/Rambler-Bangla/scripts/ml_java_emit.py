@@ -15,7 +15,12 @@ import unicodedata
 REPO = pathlib.Path(__file__).resolve().parent.parent
 JAVA_PKG = "com.akshaykadam.pixelboard.extension.rambler"
 JAVA_DIR = REPO / "extensions/rambler-enhancements/src/main/java/com/akshaykadam/pixelboard/extension/rambler"
+ASSETS_DIR = REPO / "extensions/rambler-enhancements/src/main/resources/rambler_ml"
 LEXICON_JAVA = JAVA_DIR / "GboardRamblerBanglaLexiconData.java"
+_ANCHOR_TO_ASSET_FIELD = {
+    "spokenGzipBase64Chunks": "SPOKEN_ASSET_NAME",
+    "validDeltaGzipBase64Chunks": "VALID_ASSET_NAME",
+}
 CHUNK_SIZE = 48000  # Safely under Java's 65,535-byte constant-pool UTF-8 limit
 
 BN_WORD_RE = re.compile(r"^[\u0980-\u09ff\u200c\u200d]+$")
@@ -87,15 +92,25 @@ def emit_java_data_class(
 
 
 def decode_java_gzip_chunks(java_path: pathlib.Path | str, anchor: str) -> bytes:
-    """Extract and gunzip a Base64-chunked String[] from a generated Java data class."""
+    """Extract and gunzip a payload from a Java Base64 chunk array or external rambler_ml asset."""
     src = pathlib.Path(java_path).read_text(encoding="utf-8")
-    idx = src.find(f"static String[] {anchor}()")
-    if idx < 0:
-        idx = src.find(anchor)
-    if idx < 0:
-        raise ValueError(f"Could not find {anchor} in {java_path}")
-    b64 = "".join(re.findall(r'"([A-Za-z0-9+/=]+)"', src[idx : src.index("};", idx)]))
-    return gzip.decompress(base64.b64decode(b64))
+    m_arr = re.search(
+        rf"static\s+(?:final\s+)?String\[\]\s+{re.escape(anchor)}\b",
+        src,
+    )
+    if m_arr:
+        idx = m_arr.start()
+        b64 = "".join(re.findall(r'"([A-Za-z0-9+/=]+)"', src[idx : src.index("};", idx)]))
+        return gzip.decompress(base64.b64decode(b64))
+    asset_field = _ANCHOR_TO_ASSET_FIELD.get(anchor, "ASSET_NAME")
+    m_asset = re.search(rf'\b{re.escape(asset_field)}\s*=\s*"([^"]+)"', src)
+    if m_asset:
+        asset_name = pathlib.PurePosixPath(m_asset.group(1)).name
+        asset_path = ASSETS_DIR / asset_name
+        if not asset_path.is_file():
+            raise FileNotFoundError(f"Missing rambler_ml asset {asset_path} referenced by {java_path}")
+        return gzip.decompress(asset_path.read_bytes())
+    raise ValueError(f"Could not find {anchor} or {asset_field} in {java_path}")
 
 
 def load_valid_lexicon(lexicon_java: pathlib.Path = LEXICON_JAVA, min_count: int = 0) -> set[str]:
@@ -119,6 +134,8 @@ def load_spoken_lexicon(lexicon_java: pathlib.Path = LEXICON_JAVA) -> list[str]:
 
 def load_english_words_java(java_path: pathlib.Path) -> set[str]:
     src = java_path.read_text(encoding="utf-8")
+    if "ASSET_NAME" in src:
+        return {w.lower() for w in decode_java_gzip_chunks(java_path, "ASSET_NAME").decode("ascii").split() if w}
     if "GZIP_BASE64_CHUNKS" in src:
         return {w.lower() for w in decode_java_gzip_chunks(java_path, "GZIP_BASE64_CHUNKS").decode("ascii").split() if w}
     return {w.lower() for m in re.finditer(r'"([a-z][a-z \']*)"', src) for w in m.group(1).split() if w}
@@ -128,11 +145,12 @@ def load_tier1_banglish_java(java_path: pathlib.Path, *, min_len: int = 1, max_l
     if not java_path.is_file():
         return {}
     src = java_path.read_text(encoding="utf-8")
-    pairs = (
-        [line.split("\t", 1) for line in decode_java_gzip_chunks(java_path, "GZIP_BASE64_CHUNKS").decode("utf-8").splitlines() if "\t" in line]
-        if "GZIP_BASE64_CHUNKS" in src
-        else [(m.group(1), m.group(2)) for m in re.finditer(r'(?:\\n|")([a-z]+)\\t([^\\n"]+)', src)]
-    )
+    if "ASSET_NAME" in src:
+        pairs = [line.split("\t", 1) for line in decode_java_gzip_chunks(java_path, "ASSET_NAME").decode("utf-8").splitlines() if "\t" in line]
+    elif "GZIP_BASE64_CHUNKS" in src:
+        pairs = [line.split("\t", 1) for line in decode_java_gzip_chunks(java_path, "GZIP_BASE64_CHUNKS").decode("utf-8").splitlines() if "\t" in line]
+    else:
+        pairs = [(m.group(1), m.group(2)) for m in re.finditer(r'(?:\\n|")([a-z]+)\\t([^\\n"]+)', src)]
     return {
         rom: bn for r, b in pairs
         if (rom := r.strip().lower()).isalpha() and min_len <= len(rom) <= max_len and (bn := nfc(b.strip()))

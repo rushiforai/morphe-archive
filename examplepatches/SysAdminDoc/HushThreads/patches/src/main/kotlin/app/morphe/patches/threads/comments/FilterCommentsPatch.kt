@@ -43,10 +43,11 @@ private const val PATCH = "Filter comments"
 internal const val COMMENTS = "$EXTENSION_PACKAGE/comments/CommentFilter;"
 
 /**
- * What parses an opened post's replies: its screen coordinator from 457 on, the repository up to 456.
- * Its name survives Redex; its methods' names don't. 458 moved it into the repository package.
+ * What parses an opened post's replies: its replies list loader from 459 on, the screen coordinator
+ * (PermalinkScreenCoordinator) on 457 and 458, the repository up to 456. Its name survives Redex; its
+ * methods' names don't.
  */
-internal const val PERMALINK_SCREEN = "Lcom/instagram/barcelona/permalink/data/repository/PermalinkScreenCoordinator;"
+internal const val PERMALINK_SCREEN = "Lcom/instagram/barcelona/permalink/data/repository/RepliesListLoader;"
 
 /** The answer Threads parses an opened post's replies from. */
 internal const val REPLIES_RESPONSE = "Lcom/instagram/api/schemas/TextAppRepliesResponseIntf;"

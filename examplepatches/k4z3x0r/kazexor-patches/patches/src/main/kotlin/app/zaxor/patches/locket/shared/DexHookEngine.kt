@@ -292,6 +292,14 @@ internal object PatchFeatureId {
     const val PER_FRIEND_FOLDER_ORGANIZER = "per_friend_folder_organizer"
     const val MONTHLY_ARCHIVE_EXPORTER = "monthly_archive_exporter"
     const val SMART_STORAGE_AUTO_CLEANER = "smart_storage_auto_cleaner"
+    const val MULTI_WINDOW_SUPPORT = "multi_window_support"
+    const val MOTION_PHOTO_VIDEO_EXTRACTOR = "motion_photo_video_extractor"
+    const val CAMERA_ROLL_VIDEO_UPLOAD = "camera_roll_video_upload"
+    const val SETTINGS_PRIVACY_MASKER = "settings_privacy_masker"
+    const val CAMERA_FILM_STYLES = "camera_film_styles"
+    const val STREAK_COUNTER_SPOOFER = "streak_counter_spoofer"
+    const val MOMENT_TIME_SPOOFER = "moment_time_spoofer"
+    const val COVER_SCREEN_COMPACT_LAYOUT = "cover_screen_compact_layout"
 }
 
 /** Option IDs matching `LocketPatchOption.id` in the Java extension (verified 1:1 by `ExtensionSyncTest`). */
@@ -1814,6 +1822,112 @@ internal fun ensureNative223AnimatorsEnabledHookInstalled(): Int {
                     patched++
                 }
             }
+        }
+    }
+    return patched
+}
+
+private const val LOCKET_WAVE15_NATIVE_ENGINE_CLASS =
+    "Lapp/zaxor/extension/locket/LocketWave15NativeEngine;"
+
+/**
+ * Structural Wave 15 hook: intercepts Kotlin `System::currentTimeMillis` callable-reference clocks
+ * (`<clinit>` references `"currentTimeMillis()J"`, sibling `invoke()J` calls `System.currentTimeMillis()`).
+ */
+internal fun ensureWave15ClockSpoofHookInstalled(): Int {
+    var patched = 0
+    classDefForEach { cls ->
+        if (cls.type.startsWith("Lapp/zaxor/")) return@classDefForEach
+        val hasClinitMarker = cls.methods.any { m ->
+            m.name == "<clinit>" && m.implementation?.instructions?.any { insn ->
+                insn.opcode == Opcode.CONST_STRING &&
+                    ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "currentTimeMillis()J"
+            } == true
+        }
+        if (!hasClinitMarker) return@classDefForEach
+
+        val invokeMethod = cls.methods.firstOrNull { m ->
+            m.name == "invoke" && m.parameterTypes.isEmpty() && m.returnType == "J"
+        } ?: return@classDefForEach
+
+        val insns = invokeMethod.implementation?.instructions?.toList() ?: return@classDefForEach
+        val alreadyHooked = insns.any { insn ->
+            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                ref.definingClass == LOCKET_WAVE15_NATIVE_ENGINE_CLASS && ref.name == "resolveNowMillis"
+            } == true
+        }
+        if (alreadyHooked) return@classDefForEach
+
+        val sysIdx = insns.indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_STATIC &&
+                ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                    ref.definingClass == "Ljava/lang/System;" && ref.name == "currentTimeMillis" && ref.returnType == "J"
+                } == true
+        }
+        if (sysIdx < 0) return@classDefForEach
+
+        val moveIdx = (sysIdx + 1..minOf(insns.lastIndex, sysIdx + 3))
+            .firstOrNull { insns[it].opcode == Opcode.MOVE_RESULT_WIDE } ?: return@classDefForEach
+        val reg = (insns[moveIdx] as OneRegisterInstruction).registerA
+
+        val mut = mutableClassDefBy(cls.type).methods.first {
+            it.name == invokeMethod.name && it.parameterTypes == invokeMethod.parameterTypes && it.returnType == invokeMethod.returnType
+        }
+        mut.addInstructions(
+            moveIdx + 1,
+            """
+                invoke-static/range { v$reg .. v${reg + 1} }, $LOCKET_WAVE15_NATIVE_ENGINE_CLASS->resolveNowMillis(J)J
+                move-result-wide v$reg
+            """.trimIndent(),
+        )
+        patched++
+    }
+    return patched
+}
+
+/**
+ * Structural Wave 15 hook: intercepts `PastMomentStreak` deserialization (`"last_updated_yyyymmdd"` +
+ * `<init>(IDD)V` range invoke) and routes the streak `double` count through [LocketWave15NativeEngine].
+ */
+internal fun ensureWave15StreakSpoofHookInstalled(): Int {
+    var patched = 0
+    classDefForEach { cls ->
+        if (cls.type.startsWith("Lapp/zaxor/")) return@classDefForEach
+        for (method in cls.methods) {
+            val insns = method.implementation?.instructions?.toList() ?: continue
+            val hasMarker = insns.any { insn ->
+                insn.opcode == Opcode.CONST_STRING &&
+                    ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "last_updated_yyyymmdd"
+            }
+            if (!hasMarker) continue
+            val alreadyHooked = insns.any { insn ->
+                ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                    ref.definingClass == LOCKET_WAVE15_NATIVE_ENGINE_CLASS && ref.name == "resolveSpoofedStreakDouble"
+                } == true
+            }
+            if (alreadyHooked) continue
+
+            val ctorIdx = insns.indexOfFirst { insn ->
+                insn.opcode == Opcode.INVOKE_DIRECT_RANGE &&
+                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                        ref.name == "<init>" && ref.parameterTypes == listOf("I", "D", "D") && ref.returnType == "V"
+                    } == true
+            }
+            if (ctorIdx < 0) continue
+
+            val rangeInsn = insns[ctorIdx] as? RegisterRangeInstruction ?: continue
+            val countReg = rangeInsn.startRegister + 2
+            val mut = mutableClassDefBy(cls.type).methods.first {
+                it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
+            }
+            mut.addInstructions(
+                ctorIdx,
+                """
+                    invoke-static/range { v$countReg .. v${countReg + 1} }, $LOCKET_WAVE15_NATIVE_ENGINE_CLASS->resolveSpoofedStreakDouble(D)D
+                    move-result-wide v$countReg
+                """.trimIndent(),
+            )
+            patched++
         }
     }
     return patched

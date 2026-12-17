@@ -19,6 +19,11 @@ final class ViewerRules {
     private static final float FULL_WIDTH = 0.97f;    // portrait viewer: video spans the window width
     private static final float FULL_HEIGHT = 0.90f;   // landscape viewer / tall video: spans the height
     private static final float CENTER_TOL = 0.07f;    // allowed distance of the video centre from the window centre
+    // A square or wider video does not fill the portrait window, so X can sit it above the exact
+    // centre (caption and actions below it, and it shifts again when the controls come back).
+    // Full width already separates it from an inline video, which is inset, so allow more
+    // vertical offset for those; an inline video near the top is still far outside this.
+    private static final float CENTER_TOL_Y_WIDE = 0.16f;
 
     /** True while the swipe patch itself is moving the video (drag + its settle animation). */
     static volatile boolean dragHold;
@@ -45,7 +50,9 @@ final class ViewerRules {
         // centre of the video without the drag's translation (scale is around the centre, so it keeps it)
         float cx = loc[0] + w * v.getScaleX() / 2f - v.getTranslationX();
         float cy = loc[1] + h * v.getScaleY() / 2f - v.getTranslationY();
-        return Math.abs(cx - dw / 2f) <= dw * CENTER_TOL && Math.abs(cy - dh / 2f) <= dh * CENTER_TOL;
+        float tolY = (dh > dw && w >= dw * FULL_WIDTH && h < dh * FULL_HEIGHT)
+                ? CENTER_TOL_Y_WIDE : CENTER_TOL;
+        return Math.abs(cx - dw / 2f) <= dw * CENTER_TOL && Math.abs(cy - dh / 2f) <= dh * tolY;
     }
 
     /** Debug: one log line per surface of the window, to see why none was accepted. */

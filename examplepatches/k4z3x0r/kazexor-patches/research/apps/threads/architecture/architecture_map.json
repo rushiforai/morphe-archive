@@ -1,0 +1,125 @@
+{
+  "slug": "threads",
+  "appName": "Threads",
+  "packageName": "com.instagram.barcelona",
+  "versionName": "459.0.0.50.69",
+  "versionCode": 512908289,
+  "sha256": "d1c09211960cda3289c0e36597488d7ae806893d6651c4e2a37ff3984b260046",
+  "applicationClass": "com.instagram.barcelona.app.BarcelonaAppShell",
+  "launchableActivity": "com.instagram.barcelona.mainactivity.BarcelonaActivity",
+  "obfuscationRatio": 0.864,
+  "topPackages": [
+    {
+      "package": "X",
+      "classCount": 133628
+    },
+    {
+      "package": "com.instagram.api",
+      "classCount": 2519
+    },
+    {
+      "package": "com.meta.hatch",
+      "classCount": 2143
+    },
+    {
+      "package": "com.instagram.barcelona",
+      "classCount": 1907
+    },
+    {
+      "package": "com.meta.maps",
+      "classCount": 644
+    },
+    {
+      "package": "com.facebook.rsys",
+      "classCount": 628
+    },
+    {
+      "package": "com.facebook.wearable",
+      "classCount": 580
+    },
+    {
+      "package": "com.crossapp.graphql",
+      "classCount": 526
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 454
+    },
+    {
+      "package": "com.facebook.messenger",
+      "classCount": 419
+    },
+    {
+      "package": "com.instagram.direct",
+      "classCount": 316
+    },
+    {
+      "package": "com.facebook.assistant",
+      "classCount": 307
+    },
+    {
+      "package": "com.facebook.cameracore",
+      "classCount": 287
+    },
+    {
+      "package": "com.instagram.basel",
+      "classCount": 286
+    },
+    {
+      "package": "org.webrtc",
+      "classCount": 269
+    },
+    {
+      "package": "com.facebook.common",
+      "classCount": 263
+    },
+    {
+      "package": "com.meta.foa",
+      "classCount": 257
+    },
+    {
+      "package": "com.fasterxml.jackson",
+      "classCount": 254
+    },
+    {
+      "package": "com.facebook.browser",
+      "classCount": 234
+    },
+    {
+      "package": "com.meta.arfx",
+      "classCount": 204
+    },
+    {
+      "package": "com.instagram.creation",
+      "classCount": 198
+    },
+    {
+      "package": "com.instagram.common",
+      "classCount": 197
+    },
+    {
+      "package": "com.instagram.realtimeclient",
+      "classCount": 179
+    },
+    {
+      "package": "com.instagram.pendingmedia",
+      "classCount": 168
+    },
+    {
+      "package": "com.instagram.model",
+      "classCount": 165
+    }
+  ],
+  "counts": {
+    "classes": 154748,
+    "methods": 559461,
+    "fields": 516925,
+    "strings": 22492,
+    "resources": 18507,
+    "xrefs": 114,
+    "native_libs": 87,
+    "entry_points": 252,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

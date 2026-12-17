@@ -79,7 +79,11 @@ public final class RamblerDynamicConfig {
             AT_MENTION_TEXT_CANDIDATES_UPDATED_METHOD = "K",
             AT_MENTION_BUNDLE_WRAPPER_FIELD = "k", AT_MENTION_WRAPPER_CONTROLLER_FIELD = "s",
             AT_MENTION_WRAPPER_ACTIVE_METHOD = "p", AT_MENTION_CONTROLLER_APPEND_METHOD = "c",
-            AT_MENTION_CANDIDATE_CLASS = "owu", AT_MENTION_CANDIDATE_BUILDER_CLASS = "owr";
+            AT_MENTION_CANDIDATE_CLASS = "owu", AT_MENTION_CANDIDATE_BUILDER_CLASS = "owr",
+            AT_MENTION_BUILDER_COPY_METHOD = "b", AT_MENTION_WRAPPER_KEYBOARD_FIELD = "d",
+            AT_MENTION_KEYBOARD_GET_STATES_METHOD = "en",
+            AT_MENTION_KEYBOARD_HAS_STATE_METHOD = "eA",
+            AT_MENTION_KEYBOARD_CHANGE_STATE_METHOD = "ev";
 
     // Floating Voice Toolbar / Voice Orb IME language switching & native toolbar bindings
     public static String VOICE_ORB_IME_MANAGER_CLASS = "pga",

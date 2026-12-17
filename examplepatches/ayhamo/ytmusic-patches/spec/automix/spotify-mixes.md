@@ -183,7 +183,10 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "Spotify mix exports" tes
         0.8, the copy's position moving at A's speed); the copy plays 0.6 s at x1, then the stretch
         deck plays A at its speed to its end (the planner's echo out never comes here: the rule
         above); a song at a speed
-        other than 1 stays on YouTube's player (no smooth hand-over or addon deck).
+        other than 1 stays on YouTube's player (no smooth hand-over or addon deck). **[PC]** After
+        the hand-over, until Next, YouTube's player still runs A's video, silent, at its speed: the
+        check for a seek and the video's end count its time at that speed (until 2026-12-16 at x1,
+        so a song at x1.06 read as a seek 55 s after its hand-over and called a long blend off).
 
 ## Notes
 

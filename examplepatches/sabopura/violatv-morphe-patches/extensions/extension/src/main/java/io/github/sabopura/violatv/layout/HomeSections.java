@@ -83,7 +83,7 @@ public final class HomeSections {
     /** Hook (ReplaceCalls of the join that puts the recaps shelf in front of the Live feed's items): the items alone. */
     public static ArrayList<?> feedItems(Collection<?> front, Iterable<?> items) {
         try {
-            if (hides(2) && holdsRecapsShelf(front)) {
+            if (hides(2) && holdsRecapsShelf(front) && recap(front) == null) {
                 ArrayList<Object> rest = new ArrayList<>();
                 for (Object item : items) rest.add(item);
                 return rest;

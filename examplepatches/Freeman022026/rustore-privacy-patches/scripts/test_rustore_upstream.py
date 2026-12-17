@@ -48,7 +48,7 @@ def test_release_notes() -> None:
 
 
 def main() -> None:
-    unit_stub = ["sget-object v0, Lvv0/f0;->a:Lvv0/f0;", "return-object v0"]
+    unit_stub = ["sget-object v0, Lkp0/e0;->a:Lkp0/e0;", "return-object v0"]
     for expected in (unit_stub, EMPTY_MAP_STUB, FALSE_STUB, TRUE_STUB, ["return-void"], push_service_cleanup_prefix()):
         code = (".method public test\n.registers 4\n"
                 ".annotation system Ldalvik/annotation/Signature;\n"
@@ -102,14 +102,14 @@ def main() -> None:
     else:
         raise AssertionError("Active network policy loader passed")
     controller = AUTO_UPDATE_CONTROLLER_DESCRIPTOR
-    guard = f'''invoke-static {{p1}}, {controller}->a(Lzn1/c;)Z
+    guard = f'''invoke-static {{p1}}, {controller}->a(Lnh1/c;)Z
 move-result v0
 if-eqz v0, :blocked
-iget-boolean v0, p1, Lzn1/c;->f:Z
+iget-boolean v0, p1, Lnh1/c;->f:Z
 if-eqz v0, :blocked
-iget-boolean p1, p1, Lzn1/c;->g:Z
+iget-boolean p1, p1, Lnh1/c;->g:Z
 if-eqz p1, :blocked
-iget-object p1, p0, {controller}->v:Le13/b;
+iget-object p1, p0, {controller}->v:Ldu2/c;
 const/4 p1, 0x0
 if-nez p1, :blocked
 const/4 p1, 0x1
@@ -119,8 +119,8 @@ const/4 p1, 0x0
 return p1'''
     verify_auto_update_guard(guard)
     for broken in ("const/4 v0, 0x0\nreturn v0\n" + guard,
-                   guard.replace("const/4 p1, 0x0", "iget-boolean p1, p1, Le13/b;->c:Z", 1),
-                   guard.replace("iget-boolean p1, p1, Lzn1/c;->g:Z", "const/4 p1, 0x1")):
+                   guard.replace("const/4 p1, 0x0", "iget-boolean p1, p1, Ldu2/c;->c:Z", 1),
+                   guard.replace("iget-boolean p1, p1, Lnh1/c;->g:Z", "const/4 p1, 0x1")):
         try:
             verify_auto_update_guard(broken)
         except RuntimeError:

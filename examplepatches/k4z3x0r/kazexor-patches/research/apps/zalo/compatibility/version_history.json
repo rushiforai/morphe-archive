@@ -1,0 +1,7 @@
+{
+  "packageName": "com.zing.zalo",
+  "activeBaseline": "26.12.01",
+  "historicalVersions": [],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloPolicyKernel.kt",
+  "livePatchCount": 50
+}

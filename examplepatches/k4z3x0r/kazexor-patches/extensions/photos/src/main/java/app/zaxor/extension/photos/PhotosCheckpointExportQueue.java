@@ -12,7 +12,15 @@
 package app.zaxor.extension.photos;
 
 import android.app.Activity;
-import android.widget.Toast;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.net.Uri;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -130,28 +138,167 @@ public final class PhotosCheckpointExportQueue {
         List<QueueItem> safe = new ArrayList<>();
         if (localItems == null || cloudDedupKeys == null || cloudDedupKeys.isEmpty()) return safe;
         for (QueueItem it : localItems) {
-            if (it != null && cloudDedupKeys.contains(it.id)) {
+            if (it != null && !it.id.trim().isEmpty() && cloudDedupKeys.contains(it.id)) {
                 safe.add(it);
             }
         }
         return safe;
     }
 
+    // Chỉ giữ JPEG đã xử lý trong vùng riêng, không lưu URI gốc hay xin quyền đọc lâu dài.
+    private static final long MAX_QUEUE_BYTES = 64L * 1024 * 1024;
+    private static final int MAX_IMAGE_BYTES = 24 * 1024 * 1024;
+
+    private static File directory(Context context) throws IOException {
+        File root = context.getNoBackupFilesDir();
+        if (root == null) throw new IOException("No private storage");
+        File dir = new File(root, "kx-photo-exports");
+        if (!dir.isDirectory() && !dir.mkdir() && !dir.isDirectory()) throw new IOException("No queue directory");
+        return dir;
+    }
+
+    static List<QueueItem> pendingFiles(File dir) throws IOException {
+        File[] files = dir.listFiles();
+        if (files == null) throw new IOException("Queue unavailable");
+        List<QueueItem> items = new ArrayList<>();
+        for (File file : files) {
+            String name = file.getName();
+            if (!file.isFile() || !name.matches("PhotosX0R_[A-Za-z0-9_]+[.]jpg")) continue;
+            items.add(new QueueItem(name, name, file.length(), STATE_PENDING));
+        }
+        return items;
+    }
+
+    static synchronized Uri saveExport(Context ctx, byte[] jpeg, String name) {
+        if (jpeg == null || jpeg.length == 0 || !name.matches("PhotosX0R_[A-Za-z0-9_]+[.]jpg")) return null;
+        if (jpeg.length > MAX_IMAGE_BYTES) return PhotosMotionPhotoEngine.saveToPublicMediaStore(
+                ctx, jpeg, "image/jpeg", name, false);
+        File tmp = null;
+        try {
+            File dir = directory(ctx);
+            File target = new File(dir, name);
+            if (target.exists() || summarize(pendingFiles(dir)).remainingBytes + jpeg.length > MAX_QUEUE_BYTES) {
+                return PhotosMotionPhotoEngine.saveToPublicMediaStore(ctx, jpeg, "image/jpeg", name, false);
+            }
+            tmp = File.createTempFile("kx-", ".part", dir);
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(jpeg);
+                out.getFD().sync();
+            }
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            return publish(ctx, target, jpeg);
+        } catch (IOException | RuntimeException unavailable) {
+            return null;
+        } finally {
+            if (tmp != null && tmp.exists()) tmp.delete();
+        }
+    }
+
+    private static Uri publish(Context ctx, File file, byte[] data) {
+        Uri saved = PhotosMotionPhotoEngine.saveToPublicMediaStore(ctx, data, "image/jpeg", file.getName(), false);
+        if (saved != null && !file.delete()) {
+            PhotosLogger.warn("Cannot remove completed export checkpoint", null);
+        }
+        return saved;
+    }
+
+    private static synchronized QueueSnapshot readQueue(Context ctx, boolean retry, boolean discard) throws IOException {
+        File dir = directory(ctx);
+        List<QueueItem> items = pendingFiles(dir);
+        if (retry || discard) {
+            for (QueueItem item : items) {
+                File file = new File(dir, item.id);
+                try {
+                    if (discard) {
+                        if (!file.delete()) throw new IOException("Cannot discard export");
+                    } else if (item.sizeBytes <= 0 || item.sizeBytes > MAX_IMAGE_BYTES
+                            || publish(ctx, file, Files.readAllBytes(file.toPath())) == null) {
+                        item.state = STATE_FAILED;
+                        continue;
+                    }
+                    item.state = STATE_DONE;
+                } catch (IOException | RuntimeException error) {
+                    item.state = STATE_FAILED;
+                }
+            }
+        }
+        return summarize(items);
+    }
+
+    static final String MATCH_SQL = "SELECT COUNT(DISTINCT l.dedup_key) FROM local_media l "
+            + "JOIN remote_media r ON r.dedup_key = l.dedup_key "
+            + "WHERE r.state = 0 AND r.type IN (1, 2) AND length(trim(l.dedup_key)) > 0";
+
+    private static int matchingKeys(Context ctx) {
+        // Khi có nhiều tài khoản, không đoán tài khoản hiện tại qua thời gian sửa tệp.
+        File selected = null;
+        for (String name : ctx.databaseList()) {
+            if (!name.startsWith("gphotos") || !name.endsWith(".db")) continue;
+            if (selected != null) return -1;
+            selected = ctx.getDatabasePath(name);
+        }
+        if (selected == null || !selected.isFile()) return -1;
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(selected.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+             Cursor cursor = db.rawQuery(MATCH_SQL, null)) {
+            return cursor.moveToFirst() ? cursor.getInt(0) : -1;
+        }
+    }
+
+    private static void inspect(Activity host, int action) {
+        Context ctx = host.getApplicationContext();
+        new Thread(() -> {
+            String message;
+            boolean canRetry = false;
+            try {
+                if (action == 1) {
+                    int matches = matchingKeys(ctx);
+                    message = matches < 0 ? PhotosI18n.t("Cannot identify one photo library.", "Không xác định được một thư viện ảnh duy nhất.")
+                            : PhotosI18n.t("Matching local and cloud keys: ", "Số mã ảnh trên máy khớp với đám mây: ") + matches;
+                    message += PhotosI18n.t("\nLocal index only. Check the online backup before deleting anything.",
+                            "\nChỉ đối chiếu chỉ mục trên máy. Hãy kiểm tra bản sao trực tuyến trước khi xóa.");
+                } else {
+                    QueueSnapshot snapshot = readQueue(ctx, action == 2, action == 3);
+                    canRetry = snapshot.pending + snapshot.failed > 0;
+                    message = String.format(Locale.US, PhotosI18n.t(
+                            "Pending: %d • Completed: %d • Failed: %d\nRemaining: %s",
+                            "Đang chờ: %d • Đã xử lý: %d • Lỗi: %d\nCòn lại: %s"),
+                            snapshot.pending, snapshot.completed, snapshot.failed,
+                            PhotosStorageHygieneEngine.formatBytes(snapshot.remainingBytes));
+                }
+            } catch (IOException | RuntimeException unavailable) {
+                message = PhotosI18n.t("Cannot read the local data. No deletion performed.",
+                        "Không đọc được dữ liệu cục bộ. Không xóa ảnh gốc.");
+            }
+            final String result = message;
+            final boolean retry = canRetry;
+            host.runOnUiThread(() -> {
+                if (host.isFinishing() || host.isDestroyed()) return;
+                if (!retry) {
+                    PhotosAuroraModal.showMessage(host, PhotosI18n.t("Export & backup", "Xuất và sao lưu"), null,
+                            result, false, PhotosI18n.t("Close", "Đóng"), null, null, null, null, null);
+                    return;
+                }
+                PhotosAuroraModal.showActions(host, PhotosI18n.t("Pending exports", "Ảnh chờ xuất"), result,
+                        new String[]{PhotosI18n.t("Retry saving", "Thử lưu lại"),
+                                PhotosI18n.t("Discard pending copies", "Bỏ bản sao đang chờ")}, which -> {
+                            if (which == 0) inspect(host, 2);
+                            else if (which == 1) PhotosAuroraModal.showMessage(host,
+                                    PhotosI18n.t("Discard pending exports?", "Bỏ các bản chờ xuất?"), null,
+                                    PhotosI18n.t("Original photos are kept.", "Ảnh gốc vẫn được giữ."), false,
+                                    PhotosI18n.t("Discard", "Bỏ bản chờ"), () -> inspect(host, 3),
+                                    PhotosI18n.t("Cancel", "Hủy"), null, null, null);
+                        });
+            });
+        }, "PhotosX0R-Checkpoint").start();
+    }
+
     public static void openExportAndOffloadDialog(Activity host) {
         if (host == null) return;
-        PhotosBackupHealthMonitor.CloudBackupCount cloud = PhotosBackupHealthMonitor.queryCloudBackedUpCounts(host);
-        String[] actions = {
-                PhotosI18n.t("View Resumable Export Queue Status", "Xem trạng thái hàng đợi xuất tạm dừng/chạy tiếp"),
-                PhotosI18n.t("Cloud-Verified Safe Offload Check", "Kiểm tra dọn bản máy an toàn (chỉ xóa ảnh đã lên Cloud)")
-        };
-        PhotosAuroraModal.showChoices(host,
-                PhotosI18n.t("Checkpoint Export & Safe Offload", "Hàng Đợi Xuất & Dọn Máy An Toàn Aurora"),
-                cloud.formatLine(PhotosI18n.isVietnamese()),
-                actions, -1, which -> Toast.makeText(host,
-                        PhotosI18n.t(
-                                String.format(Locale.US, "Verified %d cloud items eligible for safe offload check", cloud.totalBackedUp()),
-                                String.format(Locale.US, "Đã đối chiếu %d mục trên Cloud sẵn sàng kiểm tra dọn máy an toàn", cloud.totalBackedUp())),
-                        Toast.LENGTH_LONG).show(),
-                PhotosI18n.t("Close", "Đóng"), null);
+        PhotosAuroraModal.showActions(host, PhotosI18n.t("Export & backup", "Xuất và sao lưu"),
+                PhotosI18n.t("Pending JPEG exports stay in private storage for retry.",
+                        "Bản JPEG chờ xuất được giữ trong bộ nhớ riêng để thử lại."),
+                new String[]{PhotosI18n.t("View export queue", "Xem hàng đợi xuất"),
+                        PhotosI18n.t("Compare local and cloud indexes", "Đối chiếu chỉ mục trên máy và đám mây")},
+                which -> inspect(host, which));
     }
 }

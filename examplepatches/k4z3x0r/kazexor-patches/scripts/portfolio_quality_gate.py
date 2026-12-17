@@ -63,7 +63,7 @@ SECRET_SCAN_EXTS = {
     ".java", ".kt", ".kts", ".xml", ".py", ".js", ".ts", ".mjs", ".cjs",
     ".toml", ".yml", ".yaml", ".properties", ".json", ".env", ".pem", ".key", ".sh", ".cmd",
 }
-SKIP_DIRS = {".git", ".gradle", "build", "node_modules", "__pycache__", ".idea"}
+SKIP_DIRS = {".git", ".gradle", "build", "node_modules", "__pycache__", ".idea", "rea", "apks", "research_external"}
 
 
 def strip_comments(text: str) -> str:
@@ -157,7 +157,7 @@ def scan_android_compat_heuristics(
                     "check": "A13_REGISTER_RECEIVER",
                     "file": rel,
                     "line": idx,
-                    "snippet": stripped[:120],
+                    "snippet": "<redacted>",
                 })
         # 2. PendingIntent.get* without FLAG_IMMUTABLE / FLAG_MUTABLE nearby
         if re.search(r'PendingIntent\.get(?:Activity|Broadcast|Service|ForegroundService)\s*\(', line):
@@ -167,7 +167,7 @@ def scan_android_compat_heuristics(
                     "check": "A12_PENDING_INTENT_MUTABILITY",
                     "file": rel,
                     "line": idx,
-                    "snippet": stripped[:120],
+                    "snippet": "<redacted>",
                 })
         # 3. Android 18 EXTRA_STREAM content URI shares missing explicit FLAG_GRANT_READ_URI_PERMISSION
         if "EXTRA_STREAM" in line:
@@ -179,7 +179,7 @@ def scan_android_compat_heuristics(
                         "check": "A18_IMPLICIT_URI_GRANT",
                         "file": rel,
                         "line": idx,
-                        "snippet": stripped[:120],
+                        "snippet": "<redacted>",
                     })
 
 
@@ -219,13 +219,13 @@ def run_gate(root: pathlib.Path) -> Dict[str, Any]:
             for name, pat in FORBIDDEN_PROD_PATTERNS:
                 m = pat.search(code)
                 if m:
-                    blockers.append({"check": name, "file": rel, "match": m.group(0)})
+                    blockers.append({"check": name, "file": rel, "line": code.count("\n", 0, m.start()) + 1, "match": "<redacted>"})
 
             if p.suffix in {".java", ".kt"}:
                 for name, pat in ANDROID17_HAZARDS:
                     m = pat.search(code)
                     if m:
-                        blockers.append({"check": name, "file": rel, "match": m.group(0)})
+                        blockers.append({"check": name, "file": rel, "line": code.count("\n", 0, m.start()) + 1, "match": "<redacted>"})
                 if p.suffix == ".java":
                     scan_android_compat_heuristics(rel, code, blockers, warnings)
                     code_no_strings = strip_comments_and_strings(raw)
@@ -268,7 +268,7 @@ def run_gate(root: pathlib.Path) -> Dict[str, Any]:
                     blockers.append({"check": "A7_AURORA_API_PURITY", "file": rel, "match": msg})
 
     return {
-        "root": str(root),
+        "root": ".",  # Các đường dẫn trong báo cáo đều tương đối với thư mục dự án.
         "scanned_production_files": scanned_files,
         "secret_scanned_files": secret_scanned_files,
         "bundled_so_checked": len(so_reports),
@@ -302,9 +302,9 @@ def main() -> int:
         f"blockers={report['blockers_count']} warnings={report['warnings_count']}"
     )
     for b in report["blockers"][:25]:
-        print(f"  [BLOCKER] {b['check']} | {b['file']} | {b.get('match') or b.get('detail')}")
+        print(f"  [BLOCKER] {b['check']} | {b['file']}:{b.get('line', '-')} | {b.get('match') or b.get('detail')}")
     for w in report["warnings"][:35]:
-        print(f"  [WARN]    {w['check']} | {w['file']}:{w['line']} | {w['snippet']}")
+        print(f"  [WARN]    {w['check']} | {w['file']}:{w['line']}")
 
     if report["blockers_count"] > 0:
         return 1

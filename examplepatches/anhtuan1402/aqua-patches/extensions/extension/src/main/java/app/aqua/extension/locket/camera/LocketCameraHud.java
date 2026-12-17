@@ -117,6 +117,8 @@ public final class LocketCameraHud {
     private static volatile ZoomEntry lastZoomEntry;
     private static boolean carouselExpanded;
     private static boolean refreshScheduled;
+    private static int savedCarouselScrollX;
+    private static int savedSheetScrollY;
     private static float activeZoomRatio = 1.0f;
     private static String lastTimerState;
     private static String lastZoomState;
@@ -644,11 +646,7 @@ public final class LocketCameraHud {
             lastFrameOverlayState = null;
             return;
         }
-        String customMod = LocketOverlayFrames.CUSTOM_ID.equals(frameId)
-            ? String.valueOf(LocketOverlayFrames.getCustomFrameFile(activity) != null
-                ? LocketOverlayFrames.getCustomFrameFile(activity).lastModified() : 0L)
-            : "";
-        String state = frameId + ":" + customMod;
+        String state = LocketOverlayFrames.getOverlayStateKey(activity, frameId);
         ImageView iv;
         if (existing instanceof ImageView) {
             iv = (ImageView) existing;
@@ -1346,7 +1344,10 @@ public final class LocketCameraHud {
     }
 
     /**
-     * Bottom-right collapsed floating button OR expanded iOS-style inline camera carousel.
+     * Bottom-right collapsed floating button (switches to a slim frosted-glass right-edge tab
+     * when a live frame is active so it never blocks frame artwork) OR expanded opaque inline
+     * camera carousel (cleanly hides Locket's bottom-left Photo/Video toggle while open and
+     * preserves horizontal scroll position without jumping back to index 0).
      */
     private static void ensureHudControl(Activity activity, ViewGroup container, boolean pbActive) {
         boolean cameraEnabled = LocketSettings.cameraPatchRegistered();
@@ -1361,16 +1362,23 @@ public final class LocketCameraHud {
         String activeStyle = LocketSettings.getFilmStyleId();
         String activeFrame = LocketSettings.getCameraFrameId();
         int pbCount = photoboothEnabled ? LocketSettings.getPhotoboothCount() : 0;
+        boolean frameActive = cameraEnabled && LocketOverlayFrames.isActive(activeFrame);
         int fabSize = METRICS.bottomBtnSize > 0 ? METRICS.bottomBtnSize : dp(activity, 42);
         int fabBotM = METRICS.bottomMargin > 0 ? METRICS.bottomMargin : dp(activity, 16);
         int fabSideM = METRICS.bottomSideMargin > 0 ? METRICS.bottomSideMargin : dp(activity, 16);
-        String state = cameraEnabled + ":" + photoboothEnabled + ":" + carouselExpanded
-            + ":" + activeStyle + ":" + activeFrame + ":" + pbCount
+
+        // Structural state intentionally excludes activeStyle when carousel is expanded so
+        // tapping any filter updates selection in-place without resetting scroll position!
+        String structuralState = cameraEnabled + ":" + photoboothEnabled + ":" + carouselExpanded
+            + ":" + (carouselExpanded ? "open" : activeStyle) + ":" + frameActive + ":" + pbCount
             + ":" + fabSize + ":" + fabBotM + ":" + fabSideM;
-        if (existing != null && state.equals(lastHudState)) {
+        if (existing != null && structuralState.equals(lastHudState)) {
+            if (carouselExpanded && existing instanceof LinearLayout) {
+                updateCarouselSelectionInPlace(activity, (LinearLayout) existing, activeStyle);
+            }
             return;
         }
-        lastHudState = state;
+        lastHudState = structuralState;
         if (existing != null) {
             container.removeView(existing);
         }
@@ -1378,23 +1386,48 @@ public final class LocketCameraHud {
         if (!carouselExpanded) {
             boolean filterActive = cameraEnabled
                 && !LocketFilmStyle.ORIGINAL_ID.equals(activeStyle);
-            boolean frameActive = cameraEnabled
-                && LocketOverlayFrames.isActive(activeFrame);
             boolean anyActive = filterActive || frameActive || pbCount > 0;
 
             TextView fab = new TextView(activity);
             fab.setTag(HUD_TAG);
             fab.setText("✨");
-            fab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
             fab.setIncludeFontPadding(false);
             fab.setGravity(Gravity.CENTER);
-            fab.setTextColor(anyActive ? 0xFF111113 : 0xFFF5F5F7);
-            GradientDrawable fabBg = new GradientDrawable();
-            fabBg.setShape(GradientDrawable.OVAL);
-            fabBg.setColor(anyActive ? 0xEEFFB000 : 0x88141417);
-            fabBg.setStroke(dp(activity, 1), anyActive ? 0xFFFFFFFF : 0x44FFFFFF);
-            fab.setBackground(fabBg);
-            fab.setElevation(dp(activity, 4));
+
+            if (frameActive) {
+                // Slim translucent edge-docked tab on right-center so it NEVER blocks any frame corner/footer
+                fab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                fab.setTextColor(0xFFF5F5F7);
+                fab.setAlpha(0.78f);
+                GradientDrawable tabBg = new GradientDrawable();
+                tabBg.setColor(0x7A141418);
+                float rad = dp(activity, 14);
+                tabBg.setCornerRadii(new float[]{rad, rad, 0f, 0f, 0f, 0f, rad, rad});
+                tabBg.setStroke(dp(activity, 1), 0x44FFFFFF);
+                fab.setBackground(tabBg);
+                fab.setElevation(dp(activity, 4));
+
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    dp(activity, 28), dp(activity, 48));
+                lp.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
+                lp.rightMargin = 0;
+                container.addView(fab, lp);
+            } else {
+                fab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+                fab.setTextColor(anyActive ? 0xFF111113 : 0xFFF5F5F7);
+                GradientDrawable fabBg = new GradientDrawable();
+                fabBg.setShape(GradientDrawable.OVAL);
+                fabBg.setColor(anyActive ? 0xEEFFB000 : 0x88141417);
+                fabBg.setStroke(dp(activity, 1), anyActive ? 0xFFFFFFFF : 0x44FFFFFF);
+                fab.setBackground(fabBg);
+                fab.setElevation(dp(activity, 4));
+
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(fabSize, fabSize);
+                lp.gravity = Gravity.BOTTOM | Gravity.END;
+                lp.rightMargin = fabSideM;
+                lp.bottomMargin = fabBotM;
+                container.addView(fab, lp);
+            }
 
             fab.setOnClickListener(v -> {
                 carouselExpanded = true;
@@ -1404,25 +1437,24 @@ public final class LocketCameraHud {
                 showFilterAndPhotoboothSheet(activity);
                 return true;
             });
-
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(fabSize, fabSize);
-            lp.gravity = Gravity.BOTTOM | Gravity.END;
-            lp.rightMargin = fabSideM;
-            lp.bottomMargin = fabBotM;
-            container.addView(fab, lp);
             return;
         }
 
-        // Expanded iOS-style inline camera carousel: [ ✕ ]  [ cam1 cam2 cam3 ... ]  [ 🎞 ]
+        // Expanded opaque inline camera carousel: [ ✕ ]  [ cam1 cam2 cam3 ... ]  [ 🎞 ]
+        // Sized & positioned to cleanly cover/hide Locket's bottom-left Photo/Video toggle while open.
         LinearLayout bar = new LinearLayout(activity);
         bar.setTag(HUD_TAG);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(activity, 10), dp(activity, 6), dp(activity, 10), dp(activity, 6));
+        bar.setClickable(true);
+        bar.setFocusable(true);
+        bar.setElevation(dp(activity, 8));
+        bar.setMinimumHeight(Math.max(dp(activity, 54), fabSize + dp(activity, 12)));
+        bar.setPadding(dp(activity, 10), dp(activity, 7), dp(activity, 10), dp(activity, 7));
         GradientDrawable barBg = new GradientDrawable();
-        barBg.setColor(0x88111114);
-        barBg.setCornerRadius(dp(activity, 22));
-        barBg.setStroke(1, 0x2AFFFFFF);
+        barBg.setColor(0xFA121216);
+        barBg.setCornerRadius(dp(activity, 26));
+        barBg.setStroke(dp(activity, 1), 0x38FFFFFF);
         bar.setBackground(barBg);
 
         // Left close button (✕)
@@ -1431,7 +1463,7 @@ public final class LocketCameraHud {
             carouselExpanded = false;
             refreshHud(activity);
         });
-        bar.addView(closeBtn, new LinearLayout.LayoutParams(dp(activity, 34), dp(activity, 34)));
+        bar.addView(closeBtn, new LinearLayout.LayoutParams(dp(activity, 36), dp(activity, 36)));
 
         // Center horizontal retro camera carousel
         HorizontalScrollView scroll = new HorizontalScrollView(activity);
@@ -1447,30 +1479,45 @@ public final class LocketCameraHud {
             int bodyColor = CAMERA_BODY_COLORS[i % CAMERA_BODY_COLORS.length];
 
             LinearLayout cell = new LinearLayout(activity);
+            cell.setTag(preset.id);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.setPadding(dp(activity, 6), dp(activity, 2), dp(activity, 6), dp(activity, 2));
 
             MiniCameraView cam = new MiniCameraView(activity, bodyColor, selected);
-            int camW = dp(activity, selected ? 44 : 38);
-            int camH = dp(activity, selected ? 32 : 28);
-            cell.addView(cam, new LinearLayout.LayoutParams(camW, camH));
+            cell.addView(cam, new LinearLayout.LayoutParams(dp(activity, 42), dp(activity, 31)));
 
             TextView lbl = new TextView(activity);
             lbl.setText(shortName(preset.label));
             lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
             lbl.setTextColor(selected ? 0xFFFFB000 : 0xDDE4E4E7);
-            if (selected) lbl.setTypeface(Typeface.DEFAULT_BOLD);
+            lbl.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             lbl.setSingleLine(true);
             cell.addView(lbl);
 
             cell.setOnClickListener(v -> {
+                savedCarouselScrollX = scroll.getScrollX();
                 LocketSettings.setFilmStyleId(preset.id);
-                refreshHud(activity);
+                updateCarouselSelectionInPlace(activity, bar, preset.id);
+                ViewGroup preview = findPreviewView(activity);
+                if (preview != null) {
+                    LocketPreviewWarp.applyLiveEffect(preview);
+                    ensureSurfaceTintFallback((FrameLayout) container, preview);
+                }
             });
             items.addView(cell);
         }
         scroll.addView(items);
+        scroll.getViewTreeObserver().addOnScrollChangedListener(() -> {
+            if (scroll.isAttachedToWindow()) {
+                savedCarouselScrollX = scroll.getScrollX();
+            }
+        });
+        if (savedCarouselScrollX > 0) {
+            final int targetX = savedCarouselScrollX;
+            scroll.post(() -> scroll.scrollTo(targetX, 0));
+        }
+
         LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         sLp.leftMargin = dp(activity, 6);
         sLp.rightMargin = dp(activity, 6);
@@ -1479,15 +1526,48 @@ public final class LocketCameraHud {
         // Right Photobooth & Filter Sheet button
         TextView sheetBtn = circleIconBtn(activity, "🎞", true);
         sheetBtn.setOnClickListener(v -> showFilterAndPhotoboothSheet(activity));
-        bar.addView(sheetBtn, new LinearLayout.LayoutParams(dp(activity, 34), dp(activity, 34)));
+        bar.addView(sheetBtn, new LinearLayout.LayoutParams(dp(activity, 36), dp(activity, 36)));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.BOTTOM;
-        lp.leftMargin = dp(activity, 16);
-        lp.rightMargin = dp(activity, 16);
-        lp.bottomMargin = dp(activity, 14);
+        int sideInset = Math.max(dp(activity, 10), fabSideM - dp(activity, 6));
+        int botInset = Math.max(dp(activity, 8), fabBotM - dp(activity, 6));
+        lp.leftMargin = sideInset;
+        lp.rightMargin = sideInset;
+        lp.bottomMargin = botInset;
         container.addView(bar, lp);
+    }
+
+    private static void updateCarouselSelectionInPlace(
+        Activity activity,
+        LinearLayout bar,
+        String activeStyle
+    ) {
+        if (bar == null || bar.getChildCount() < 2) return;
+        View mid = bar.getChildAt(1);
+        if (!(mid instanceof HorizontalScrollView)) return;
+        HorizontalScrollView scroll = (HorizontalScrollView) mid;
+        if (scroll.getChildCount() == 0 || !(scroll.getChildAt(0) instanceof LinearLayout)) return;
+        LinearLayout items = (LinearLayout) scroll.getChildAt(0);
+        for (int i = 0; i < items.getChildCount(); i++) {
+            View child = items.getChildAt(i);
+            if (!(child instanceof LinearLayout)) continue;
+            LinearLayout cell = (LinearLayout) child;
+            boolean sel = activeStyle != null && activeStyle.equals(cell.getTag());
+            if (cell.getChildCount() >= 2) {
+                View camV = cell.getChildAt(0);
+                View lblV = cell.getChildAt(1);
+                if (camV instanceof MiniCameraView) {
+                    ((MiniCameraView) camV).setSelectedState(sel);
+                }
+                if (lblV instanceof TextView) {
+                    TextView tv = (TextView) lblV;
+                    tv.setTextColor(sel ? 0xFFFFB000 : 0xDDE4E4E7);
+                    tv.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                }
+            }
+        }
     }
 
     /**
@@ -1597,28 +1677,44 @@ public final class LocketCameraHud {
             fScroll.addView(fRow);
             content.addView(fScroll);
 
-            // Section 1.4: Viral iOS Locket & Dazz Frames (WebP)
+            // Section 1.2: ✨ Tính Năng Locket (Live Dynamic Overlays: Thứ, Giờ, Xóa Phông, Quẻ, Tử Vi)
             String activeFrameId = LocketSettings.getCameraFrameId();
+            content.addView(sectionHeader(activity, "✨ Tính Năng Locket (Live)"));
+            content.addView(buildOverlayFrameStrip(
+                activity, dialog, LocketOverlayFrames.CAT_FEATURE, activeFrameId, true));
+
+            // Section 1.3: 📸 Photobooth Locket.vn (Signature Gold 4ô / v3 / 3ô / 2ô ngang / 2ô dọc / 1ô)
+            if (LocketSettings.photoboothPatchRegistered()) {
+                content.addView(sectionHeader(activity, "📸 Photobooth Locket.vn"));
+                content.addView(buildLocketVnQuickStrip(activity, dialog, activeFrameId));
+            }
+
+            // Section 1.4: 🎀 Khung 1 Ô Trend & Cute (WebP)
+            content.addView(sectionHeader(activity, "🎀 Khung 1 Ô Trend & Cute (WebP)"));
+            content.addView(buildOverlayFrameStrip(
+                activity, dialog, LocketOverlayFrames.CAT_LOCKET_VN, activeFrameId, false));
+
+            // Section 1.5: 🍎 Viral iOS Locket & Dazz Frames (WebP)
             content.addView(sectionHeader(activity, "🍎 Khung iOS & Dazz Trend (WebP)"));
             content.addView(buildOverlayFrameStrip(
-                activity, dialog, LocketOverlayFrames.CAT_IOS, activeFrameId, true));
+                activity, dialog, LocketOverlayFrames.CAT_IOS, activeFrameId, false));
 
-            // Section 1.5: Live WebP Idol & Photoism Frames (single-shot overlay)
+            // Section 1.6: 🌟 Live WebP Idol & Photoism Frames (single-shot overlay)
             content.addView(sectionHeader(activity, "🌟 Khung chụp cùng Idol & Photoism (WebP)"));
             content.addView(buildOverlayFrameStrip(
                 activity, dialog, LocketOverlayFrames.CAT_IDOL, activeFrameId, false));
 
-            // Section 1.6: Live WebP Cute & Trending Frames (single-shot overlay)
-            content.addView(sectionHeader(activity, "🎀 Khung Cute, Tạp chí & Trend (WebP)"));
+            // Section 1.7: 🎀 Live WebP Mascot, Magazine & Aesthetic Frames
+            content.addView(sectionHeader(activity, "🎀 Khung Linh vật, Tạp chí & Trend (WebP)"));
             content.addView(buildOverlayFrameStrip(
                 activity, dialog, null, activeFrameId, false));
         }
 
-        // Sections 2..5: Photobooth 2, 3, 4, 6 Ảnh
+        // Sections 2..5: Photobooth 4, 2, 3, 6 Ảnh
         if (LocketSettings.photoboothPatchRegistered()) {
             int activeCount = LocketSettings.getPhotoboothCount();
             String activeTheme = LocketSettings.getPhotoboothFrameColor();
-            int[] counts = {2, 3, 4, 6};
+            int[] counts = {4, 2, 3, 6};
 
             for (int shotCount : counts) {
                 content.addView(sectionHeader(activity, "📸 Photobooth " + shotCount + " Ảnh"));
@@ -1634,7 +1730,9 @@ public final class LocketCameraHud {
                     card.setGravity(Gravity.CENTER_HORIZONTAL);
                     card.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4));
 
-                    View thumb = LocketPhotobooth.createFrameThumbView(activity, shotCount, theme, selected);
+                    int defaultLayout = shotCount == 3 ? 3 : 0;
+                    View thumb = LocketPhotobooth.createFrameThumbView(
+                        activity, shotCount, defaultLayout, theme, selected);
                     card.addView(thumb, new LinearLayout.LayoutParams(dp(activity, 68), dp(activity, 84)));
 
                     TextView lbl = new TextView(activity);
@@ -1648,6 +1746,7 @@ public final class LocketCameraHud {
 
                     card.setOnClickListener(v -> {
                         LocketSettings.setPhotoboothCount(shotCount);
+                        LocketSettings.setInt(LocketSettings.KEY_PHOTOBOOTH_LAYOUT, defaultLayout);
                         LocketSettings.setString(LocketSettings.KEY_PHOTOBOOTH_FRAME_COLOR, theme.id);
                         dialog.dismiss();
                         refreshHud(activity);
@@ -1661,7 +1760,17 @@ public final class LocketCameraHud {
         }
 
         vertical.addView(content);
-        int sheetHeight = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.56f);
+        vertical.getViewTreeObserver().addOnScrollChangedListener(() -> {
+            if (vertical.isAttachedToWindow()) {
+                savedSheetScrollY = vertical.getScrollY();
+            }
+        });
+        if (savedSheetScrollY > 0) {
+            final int targetY = savedSheetScrollY;
+            vertical.post(() -> vertical.scrollTo(0, targetY));
+        }
+
+        int sheetHeight = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.58f);
         root.addView(vertical, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, sheetHeight));
 
@@ -1674,6 +1783,100 @@ public final class LocketCameraHud {
             win.setDimAmount(0.35f);
         }
         dialog.show();
+    }
+
+    private static HorizontalScrollView buildLocketVnQuickStrip(
+        Activity activity,
+        Dialog parentDialog,
+        String activeFrameId
+    ) {
+        HorizontalScrollView scroll = new HorizontalScrollView(activity);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        LocketPhotobooth.FrameTheme gold = LocketPhotobooth.themeFor("locket_vn_gold");
+        LocketPhotobooth.FrameTheme v3 = LocketPhotobooth.themeFor("locket_vn_v3");
+        int activeCount = LocketSettings.getPhotoboothCount();
+        int activeLayout = LocketSettings.getPhotoboothLayout();
+        String activeTheme = LocketSettings.getPhotoboothFrameColor();
+
+        Object[][] presets = {
+            {"Locket 4 ô", 4, 2, gold},
+            {"Locket v3", 4, 2, v3},
+            {"Locket 3 ô", 3, 3, gold},
+            {"Locket 2 ô ngang", 2, 1, gold},
+            {"Locket 2 ô dọc", 2, 4, gold},
+        };
+        for (Object[] p : presets) {
+            String title = (String) p[0];
+            int count = (Integer) p[1];
+            int layout = (Integer) p[2];
+            LocketPhotobooth.FrameTheme theme = (LocketPhotobooth.FrameTheme) p[3];
+            boolean sel = activeCount == count && activeLayout == layout && theme.id.equals(activeTheme);
+
+            LinearLayout card = new LinearLayout(activity);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4));
+
+            View thumb = LocketPhotobooth.createFrameThumbView(activity, count, layout, theme, sel);
+            card.addView(thumb, new LinearLayout.LayoutParams(dp(activity, 68), dp(activity, 68)));
+
+            TextView lbl = new TextView(activity);
+            lbl.setText(title);
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            lbl.setTextColor(sel ? 0xFFFFB000 : 0xFFE4E4E7);
+            if (sel) lbl.setTypeface(Typeface.DEFAULT_BOLD);
+            lbl.setGravity(Gravity.CENTER);
+            lbl.setMaxLines(2);
+            lbl.setPadding(0, dp(activity, 4), 0, 0);
+            card.addView(lbl, new LinearLayout.LayoutParams(dp(activity, 72), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            card.setOnClickListener(v -> {
+                LocketSettings.setPhotoboothCount(count);
+                LocketSettings.setInt(LocketSettings.KEY_PHOTOBOOTH_LAYOUT, layout);
+                LocketSettings.setString(LocketSettings.KEY_PHOTOBOOTH_FRAME_COLOR, theme.id);
+                parentDialog.dismiss();
+                refreshHud(activity);
+                LocketPhotobooth.startCaptureSession(activity, count);
+            });
+            row.addView(card);
+        }
+
+        // Also include single-shot Locket 1 ô right beside the multi-shot strip!
+        LocketOverlayFrames.FrameItem gold1 = LocketOverlayFrames.findById("locket_gold_1");
+        if (gold1 != null) {
+            boolean sel = gold1.id.equals(activeFrameId);
+            LinearLayout card = new LinearLayout(activity);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4));
+
+            View thumb = LocketOverlayFrames.createFrameThumbTile(activity, gold1, sel);
+            card.addView(thumb, new LinearLayout.LayoutParams(dp(activity, 68), dp(activity, 68)));
+
+            TextView lbl = new TextView(activity);
+            lbl.setText("Locket 1 ô");
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            lbl.setTextColor(sel ? 0xFFFFB000 : 0xFFE4E4E7);
+            if (sel) lbl.setTypeface(Typeface.DEFAULT_BOLD);
+            lbl.setGravity(Gravity.CENTER);
+            lbl.setMaxLines(2);
+            lbl.setPadding(0, dp(activity, 4), 0, 0);
+            card.addView(lbl, new LinearLayout.LayoutParams(dp(activity, 72), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            card.setOnClickListener(v -> {
+                String next = sel ? LocketOverlayFrames.NONE_ID : gold1.id;
+                LocketSettings.setCameraFrameId(next);
+                parentDialog.dismiss();
+                refreshHud(activity);
+            });
+            row.addView(card);
+        }
+
+        scroll.addView(row);
+        return scroll;
     }
 
     private static HorizontalScrollView buildOverlayFrameStrip(
@@ -1689,21 +1892,15 @@ public final class LocketCameraHud {
         row.setOrientation(LinearLayout.HORIZONTAL);
 
         if (includeCustomAndOff) {
-            // Card 1: Turn off frame
+            // Card 1: Turn off frame / feature
             boolean offSelected = !LocketOverlayFrames.isActive(activeFrameId);
             row.addView(buildActionFrameCard(activity, "✕", "Tắt khung", offSelected, 0xFF202026, () -> {
                 LocketSettings.setCameraFrameId(LocketOverlayFrames.NONE_ID);
                 parentDialog.dismiss();
                 refreshHud(activity);
             }));
-
-            // Card 2: Import Custom Idol PNG/WebP from Gallery or URL
-            boolean customSelected = LocketOverlayFrames.CUSTOM_ID.equals(activeFrameId);
-            row.addView(buildActionFrameCard(activity, "＋", "Idol riêng", customSelected, 0xFF2B2316, () -> {
-                parentDialog.dismiss();
-                LocketOverlayFrames.showCustomFramePicker(activity, () -> refreshHud(activity));
-            }));
-        } else if (LocketOverlayFrames.CAT_IDOL.equals(categoryFilter)) {
+        } else if (LocketOverlayFrames.CAT_IDOL.equals(categoryFilter)
+                || LocketOverlayFrames.CAT_LOCKET_VN.equals(categoryFilter)) {
             boolean customSelected = LocketOverlayFrames.CUSTOM_ID.equals(activeFrameId);
             row.addView(buildActionFrameCard(activity, "＋", "Idol riêng", customSelected, 0xFF2B2316, () -> {
                 parentDialog.dismiss();
@@ -1715,7 +1912,9 @@ public final class LocketCameraHud {
             if (categoryFilter != null) {
                 if (!categoryFilter.equals(item.category)) continue;
             } else {
-                if (LocketOverlayFrames.CAT_IOS.equals(item.category)
+                if (LocketOverlayFrames.CAT_FEATURE.equals(item.category)
+                        || LocketOverlayFrames.CAT_LOCKET_VN.equals(item.category)
+                        || LocketOverlayFrames.CAT_IOS.equals(item.category)
                         || LocketOverlayFrames.CAT_IDOL.equals(item.category)) {
                     continue;
                 }
@@ -1740,8 +1939,13 @@ public final class LocketCameraHud {
             card.addView(lbl, new LinearLayout.LayoutParams(dp(activity, 72), ViewGroup.LayoutParams.WRAP_CONTENT));
 
             card.setOnClickListener(v -> {
-                String next = selected ? LocketOverlayFrames.NONE_ID : item.id;
-                LocketSettings.setCameraFrameId(next);
+                if ("feat_love_fortune".equals(item.id) || "feat_horoscope".equals(item.id)) {
+                    LocketOverlayFrames.rerollDynamicFeature(item.id);
+                    LocketSettings.setCameraFrameId(item.id);
+                } else {
+                    String next = selected ? LocketOverlayFrames.NONE_ID : item.id;
+                    LocketSettings.setCameraFrameId(next);
+                }
                 parentDialog.dismiss();
                 refreshHud(activity);
             });
@@ -1839,13 +2043,20 @@ public final class LocketCameraHud {
      */
     private static final class MiniCameraView extends View {
         private final int bodyColor;
-        private final boolean selected;
+        private boolean selected;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         MiniCameraView(Context ctx, int bodyColor, boolean selected) {
             super(ctx);
             this.bodyColor = bodyColor;
             this.selected = selected;
+        }
+
+        void setSelectedState(boolean selected) {
+            if (this.selected != selected) {
+                this.selected = selected;
+                invalidate();
+            }
         }
 
         @Override

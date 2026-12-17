@@ -11,27 +11,27 @@ internal val searchTrackSelectionPatch = patch {
     compatibleWith(deezerCompatibility)
     dependsOn(exactSearchTrackPatch)
     execute {
-        val mapper = mutableClassDefBy("LIlIIIIIIIIIlIII;").methods.single {
-            it.name == "llIllIIlIlI" && it.parameterTypes == listOf(
-                "Ljava/util/List;", "Lcom/deezer/core/data/model/policy/lIIIIIlIllIIlIll;",
-                "Z", "LllIIlIlIlIIIlI;")
+        val mapper = mutableClassDefBy("LllIIllIlIlIII;").methods.single {
+            it.name == "IIIlIIIIllIIlIl" && it.parameterTypes == listOf(
+                "Ljava/util/List;", "Lcom/deezer/core/data/model/policy/IllllIlIIlIllIll;",
+                "Z", "LIIlIllIIIlIlllI;")
         }
         val code = checkNotNull(mapper.implementation).instructions
         val blocked = code.indices.single {
             code[it].opcode == Opcode.SGET_OBJECT &&
                 (code[it] as ReferenceInstruction).reference.toString() ==
-                "LlIllIlIIllIIIll;->IlIIllllllIIIl:LlIllIlIIllIIIll;"
+                "LIIIllIlIIlIIIlI;->IIlIIlllllllIIll:LIIIllIlIIlIIIlI;"
         }
         check(code[blocked - 1].opcode == Opcode.IF_NEZ)
         val register = (code[blocked] as OneRegisterInstruction).registerA
         // Only replace the account on-demand denial. Catalogue availability,
         // explicit-content and licensing checks above this branch remain native.
         mapper.replaceInstruction(blocked,
-            "sget-object v$register, LlIllIlIIllIIIll;->llllIIIIlIIIlI:LlIllIlIIllIIIll;")
+            "sget-object v$register, LIIIllIlIIlIIIlI;->IIIIIIllIlIlIlI:LIIIllIlIIlIIIlI;")
 
         // Recent searches use a separate legacy-style row and cached history model.
         // Both mappers derive the same on-demand-only state from account policy.
-        for (type in listOf("LIlIlIlIllIIlIIl;", "LIlllIIIllIIlII;")) {
+        for (type in listOf("LIIllIlIIIlIIIIII;", "LIlllIIIIIlIIIlIl;")) {
             val recent = mutableClassDefBy(type).methods.single {
                 it.name == "invokeSuspend" && it.parameterTypes == listOf("Ljava/lang/Object;")
             }
@@ -39,15 +39,15 @@ internal val searchTrackSelectionPatch = patch {
             val denial = insns.indices.single {
                 insns[it].opcode == Opcode.SGET_OBJECT &&
                     (insns[it] as ReferenceInstruction).reference.toString() ==
-                    "LlIllIlIIllIIIll;->IlIIllllllIIIl:LlIllIlIIllIIIll;"
+                    "LIIIllIlIIlIIIlI;->IIlIIlllllllIIll:LIIIllIlIIlIIIlI;"
             }
             check(insns.subList(maxOf(0, denial - 8), denial).any {
                 (it as? ReferenceInstruction)?.reference.toString() ==
-                    "LIllIlllllIllIIIl;->lIlllllllIIlllI(LlIlIIIlIIlIIlIl;)Z"
+                    "LllIIIllIllIlIlI;->lIIlIIllIIIIlll(LIIIIIllIIllIII;)Z"
             })
             val target = (insns[denial] as OneRegisterInstruction).registerA
             recent.replaceInstruction(denial,
-                "sget-object v$target, LlIllIlIIllIIIll;->llllIIIIlIIIlI:LlIllIlIIllIIIll;")
+                "sget-object v$target, LIIIllIlIIlIIIlI;->IIIIIIllIlIlIlI:LIIIllIlIIlIIIlI;")
         }
     }
 }

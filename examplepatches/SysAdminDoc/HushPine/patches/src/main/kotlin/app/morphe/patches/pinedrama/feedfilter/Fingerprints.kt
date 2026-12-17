@@ -128,7 +128,7 @@ internal fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isMod
 /**
  * Where a list the reader opened from a grid becomes the list PineDrama's profile model plays: a
  * collection, or another grid handing its loaded videos to the video page (X.0OfL.LJIIL on 47.1.4,
- * called through X.0Fdl from the collection click and one other grid). It copies the grid's list
+ * called through X.0FdP from the collection click and one other grid). It copies the grid's list
  * into the model's FeedItemList with setItems, then writes the paging on it. That FeedItemList
  * carries no profile uid and no profile parse saw it, so its getItems read ran the main feed's
  * rules (#135). R8 names the class and method; the shape and the maxCursor write name it.
@@ -316,7 +316,7 @@ internal fun Method.countColdStartFeedItemListStores(): Int =
 /**
  * The golden hit-cache method: one of the cold start's five stores, the cold start itself being a
  * method of its own (47.0.3's golden method ran it, with three of four stores). On 48.2.3 R8 merged
- * the golden step, the offline step and the cold start into one method (`LX/08P1.LJI()Z`) that holds
+ * the golden step, the offline step and the cold start into one method (`LX/08Mm.LJI()Z`) that holds
  * all five stores, so this and the offline fingerprint both take it.
  */
 internal object ColdStartGoldenCacheFingerprint : Fingerprint(
@@ -331,7 +331,7 @@ internal object ColdStartGoldenCacheFingerprint : Fingerprint(
 internal fun Method.coldStartCall(): String =
     "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
-/** Whether one method holds both cache steps and runs the cold start itself, as on 48.2.3. */
+/** Whether one method holds both cache steps and runs the cold start itself, as on 48.2.4. */
 internal fun coldStartMerged(golden: Method, offline: Method): Boolean = golden.coldStartCall() == offline.coldStartCall()
 
 /**
@@ -640,11 +640,11 @@ internal const val DYNAMIC_PATCH_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/discove
 internal const val LYNX_SSR_INFO_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/search/pages/result/topsearch/core/model/LynxSSRInfo;"
 
 /**
- * The Top results list's own Lynx card holder binding a card's data into its row (LX/0FhG;->P5
+ * The Top results list's own Lynx card holder binding a card's data into its row (LX/0Fgu;->P5
  * on 47.0.3, called by the results adapter's bind). The Short Drama block is bound here: TikTok
  * builds it from a streamed chunk's patches and slots it into the adapter, past the result list
  * [SearchResultRequestIdFingerprint] filters. Named by the real types among its ten parameters:
- * the DynamicPatch second, the Lynx server-render info fifth and the card itself ninth. 48.2.3
+ * the DynamicPatch second, the Lynx server-render info fifth and the card itself ninth. 48.2.4
  * added an eleventh, a boolean at the end.
  */
 internal object SearchLynxHolderBindFingerprint : Fingerprint(

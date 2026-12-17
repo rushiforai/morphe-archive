@@ -42,13 +42,13 @@ public final class TinderSettingsDialog {
         String[] changelog = vi
                 ? new String[]{
                         "Giao diện Aurora v6.0 Glassmorphism với công tắc trực tiếp & lọc isApplied tuyệt đối",
-                        "Bộ 16 bản vá Clean-Room cho Tinder 17.46.1",
+                        "Bộ 18 bản vá Clean-Room cho Tinder 17.47.0",
                         "Nền đen thuần OLED, 120Hz, Khóa sinh trắc học & Úp máy che màn hình",
                         "100% không cần Root, hỗ trợ cài song song Tinder X0R"
                 }
                 : new String[]{
                         "Aurora v6.0 Glassmorphism Control Hub with live toggles & strict isApplied gating",
-                        "16 Clean-Room modular patches for Tinder 17.46.1",
+                        "18 Clean-Room modular patches for Tinder 17.47.0",
                         "OLED Pure Black, Bedtime Dimmer, 120Hz, Biometric App Lock & Flip-to-Hide Panic Shield",
                         "100% non-root architecture with Side-by-Side Clone coexistence"
                 };
@@ -130,6 +130,78 @@ public final class TinderSettingsDialog {
                     TinderRuntime.syncFloatingPill(activity);
                 }));
 
+        if (TinderSettings.isApplied(TinderPatchFeature.SUPERLIKE_ACCIDENT_GUARD)
+                || TinderSettings.isApplied(TinderPatchFeature.QUICK_BIO_TRANSLATOR)
+                || TinderSettings.isApplied(TinderPatchFeature.LINK_SANITIZER)) {
+            content.addView(AuroraComponents.makeSectionHeading(activity, p,
+                    vi ? "Xác nhận Thao tác, Đổi Đơn vị km/mi & Hồ sơ"
+                            : "Swipe Confirmations, Dual-Unit Distance & Bio Studio"));
+
+            if (TinderSettings.isApplied(TinderPatchFeature.SUPERLIKE_ACCIDENT_GUARD)) {
+                content.addView(AuroraComponents.makeSwitchRow(activity, p,
+                        vi ? "Xác nhận trước khi gửi Super Like" : "Confirm Before Sending Super Like",
+                        vi ? "Hỏi xác nhận trước khi bấm nút Super Like để tránh tốn lượt nhầm."
+                                : "Prompts for confirmation before committing a Super Like tap.",
+                        TinderSettings.isConfirmSuperLikeEnabled(),
+                        (sw, checked) -> TinderSettings.setConfirmSuperLikeEnabled(checked)));
+
+                content.addView(AuroraComponents.makeSwitchRow(activity, p,
+                        vi ? "Chống bấm nhầm nút Boost trả phí" : "Prevent Accidental Paid Boost Tap",
+                        vi ? "Hỏi xác nhận trước khi kích hoạt Boost."
+                                : "Prompts for confirmation before activating a Boost button tap.",
+                        TinderSettings.isPreventAccidentalBoostEnabled(),
+                        (sw, checked) -> TinderSettings.setPreventAccidentalBoostEnabled(checked)));
+
+                content.addView(AuroraComponents.makeSwitchRow(activity, p,
+                        vi ? "Xác nhận nút Bỏ qua (Pass / Quẹt trái)" : "Confirm Pass Button Tap (Left Swipe)",
+                        vi ? "Hỏi xác nhận khi bấm nút Pass để không bỏ lỡ hồ sơ do trượt tay."
+                                : "Requires confirmation on Gamepad Pass button taps.",
+                        TinderSettings.isConfirmLeftSwipeEnabled(),
+                        (sw, checked) -> TinderSettings.setConfirmLeftSwipeEnabled(checked)));
+
+                content.addView(AuroraComponents.makeSwitchRow(activity, p,
+                        vi ? "Xác nhận nút Thích (Like / Quẹt phải)" : "Confirm Like Button Tap (Right Swipe)",
+                        vi ? "Hỏi xác nhận khi bấm nút Like trên bàn phím điều khiển."
+                                : "Requires confirmation on Gamepad Like button taps.",
+                        TinderSettings.isConfirmRightSwipeEnabled(),
+                        (sw, checked) -> TinderSettings.setConfirmRightSwipeEnabled(checked)));
+            }
+
+            if (TinderSettings.isApplied(TinderPatchFeature.QUICK_BIO_TRANSLATOR)) {
+                content.addView(AuroraComponents.makeSwitchRow(activity, p,
+                        vi ? "Hiển thị song song khoảng cách dặm & km (mi <-> km)"
+                                : "Inline Dual-Unit Distance Converter (mi <-> km)",
+                        vi ? "Tự động quy đổi nhãn '5 miles away' thành '5 mi (8.0 km) away' trực tiếp trên thẻ."
+                                : "Appends metric km alongside miles (e.g., '5 mi (8.0 km) away') on profile cards.",
+                        TinderSettings.isShowExactDistanceKmEnabled(),
+                        (sw, checked) -> {
+                            TinderSettings.setShowExactDistanceKmEnabled(checked);
+                            TinderRuntime.applyPolicies(activity);
+                        }));
+
+                content.addView(AuroraComponents.makeSwitchRow(activity, p,
+                        vi ? "Tự mở rộng toàn bộ Tiểu sử & Sao chép nhanh"
+                                : "Auto-Expand Full Bio Preview & Quick-Copy",
+                        vi ? "Bỏ giới hạn dòng tiểu sử bị cắt ngắn và nhấn giữ để sao chép văn bản."
+                                : "Expands truncated profile bios on cards and enables long-press copy.",
+                        TinderSettings.isExpandFullBioPreviewEnabled(),
+                        (sw, checked) -> {
+                            TinderSettings.setExpandFullBioPreviewEnabled(checked);
+                            TinderRuntime.applyPolicies(activity);
+                        }));
+            }
+
+            if (TinderSettings.isApplied(TinderPatchFeature.LINK_SANITIZER)) {
+                content.addView(AuroraComponents.makeSwitchRow(activity, p,
+                        vi ? "Clipboard ẩn danh (Đánh dấu nhạy cảm Android 13+)"
+                                : "Incognito Clipboard & Share Tracker Sanitizer",
+                        vi ? "Tự gỡ token giới thiệu khi chia sẻ hồ sơ và ẩn nội dung xem trước trên bảng nhớ tạm."
+                                : "Strips referral tokens on copied profile links and marks clips sensitive on Android 13+.",
+                        TinderSettings.isIncognitoClipboardEnabled(),
+                        (sw, checked) -> TinderSettings.setIncognitoClipboardEnabled(checked)));
+            }
+        }
+
         for (TinderPatchFeature.Section sec : TinderPatchFeature.Section.values()) {
             List<TinderPatchFeature> secFeatures = new ArrayList<>();
             for (TinderPatchFeature f : TinderPatchFeature.values()) {
@@ -146,6 +218,11 @@ public final class TinderSettingsDialog {
                         f.title(vi), f.description(vi),
                         TinderSettings.getFeatureEnabled(f),
                         (sw, checked) -> {
+                            if (checked && f == TinderPatchFeature.BIOMETRIC_APP_LOCK
+                                    && !app.zaxor.aurora.AuroraDeviceAuth.canEnable(activity, vi)) {
+                                sw.setChecked(false);
+                                return;
+                            }
                             TinderSettings.setFeatureEnabled(f, checked);
                             TinderRuntime.applyPolicies(activity);
                             Toast.makeText(activity,

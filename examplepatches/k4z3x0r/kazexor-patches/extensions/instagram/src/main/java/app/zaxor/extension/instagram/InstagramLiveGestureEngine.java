@@ -15,6 +15,7 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -60,8 +61,11 @@ import java.util.Locale;
 public final class InstagramLiveGestureEngine {
 
     private static final String TAG_PRO_HUD = "kazexor_ig_pro_hud";
+    private static final String DEFAULT_HUD_VERSION = "459.0";
     private static final float SHAKE_THRESHOLD_G = 2.65f;
     private static final long SHAKE_WINDOW_MS = 850L;
+
+    private static volatile String cachedHudVersion;
 
     private static volatile SensorEventListener activeShakeListener;
     private static volatile WeakReference<Activity> activeShakeActivity;
@@ -177,6 +181,25 @@ public final class InstagramLiveGestureEngine {
         }
     }
 
+    /** Resolves short major.minor host version dynamically from PackageInfo with "459.0" fallback. */
+    public static String resolveHudVersionLabel(Context ctx) {
+        String cached = cachedHudVersion;
+        if (cached != null && !cached.isEmpty()) return cached;
+        if (ctx == null) return DEFAULT_HUD_VERSION;
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            String raw = pi != null && pi.versionName != null ? pi.versionName.trim() : "";
+            if (!raw.isEmpty()) {
+                String[] parts = raw.split("\\.");
+                String shortVer = parts.length >= 2 ? (parts[0] + "." + parts[1]) : raw;
+                cachedHudVersion = shortVer;
+                return shortVer;
+            }
+        } catch (Throwable ignored) {
+        }
+        return DEFAULT_HUD_VERSION;
+    }
+
     /** Attaches or removes the corner Pro Media HUD (Hz / Eco / SDR / Active count). */
     public static void syncProMediaHud(Activity activity) {
         if (activity == null || activity instanceof InstagramSettingsActivity) return;
@@ -191,8 +214,9 @@ public final class InstagramLiveGestureEngine {
         }
         String mode = InstagramSettings.isFeatureActive(InstagramPatchFeature.FORCE_SDR_ANTI_HDR) ? "SDR" : "HDR";
         String eco = InstagramFeedAndUiApexEngine.isLowBatteryEcoTriggered(activity) ? "ECO" : "120Hz";
-        String text = String.format(Locale.US, "458.0 • %s • %s • %d/%d",
-                eco, mode, InstagramSettings.activeCount(), InstagramSettings.appliedCount());
+        String ver = resolveHudVersionLabel(activity);
+        String text = String.format(Locale.US, "%s • %s • %s • %d/%d",
+                ver, eco, mode, InstagramSettings.activeCount(), InstagramSettings.appliedCount());
         if (existing instanceof TextView) {
             ((TextView) existing).setText(text);
             return;
@@ -332,6 +356,22 @@ public final class InstagramLiveGestureEngine {
         if ((InstagramDeclutterAndLayoutEngine.isButtonHidden("repost_btn")
                 || InstagramSettings.isFeatureActive(InstagramPatchFeature.HIDE_POST_REPOST_BUTTON))
                 && e.contains("row_feed_button_repost")) {
+            return true;
+        }
+        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.HIDE_NOTES_ON_AVATARS)
+                && (e.contains("pog_note_bubble") || e.contains("friend_map_banner"))) {
+            return true;
+        }
+        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.HIDE_REELS_SAVE_BUTTON)
+                && e.contains("clips_save_button")) {
+            return true;
+        }
+        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.HIDE_REELS_COMMENT_BAR)
+                && e.contains("clips_comment_bar")) {
+            return true;
+        }
+        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.HIDE_DM_INBOX_SEARCH_BAR)
+                && e.contains("direct_inbox_search")) {
             return true;
         }
         return false;

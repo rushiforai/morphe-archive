@@ -986,11 +986,6 @@ Identyfikator oglądanego filmu jest wysyłany do API Return YouTube Dislike, a 
     <string name="revanced_settings_search_recent_searches">Ostatnie wyszukiwania</string>
     <string name="revanced_settings_search_remove">Usuń z historii wyszukiwania</string>
     <string name="revanced_settings_search_remove_message">Usunąć z historii wyszukiwania?</string>
-    <string name="revanced_settings_search_tips_summary">"• Dotknij ścieżkę, aby do niej przejść
-• Przytrzymaj ustawienie, aby do niego przejść
-• Naciśnij Enter, aby zapisać wyszukiwanie w historii
-• Wyszukiwanie ignoruje wielkość liter i interpunkcję
-• Główne ustawienia wyświetlają się powyżej wyłączonych opcji"</string>
     <string name="revanced_settings_search_tips_title">Wskazówki dotyczące wyszukiwania</string>
     <string name="revanced_settings_search_title">Wyszukaj w %s</string>
     <string name="revanced_settings_show_slider_summaries_summary">Pokazuje lub ukrywa podsumowania poniżej ustawień suwaka</string>

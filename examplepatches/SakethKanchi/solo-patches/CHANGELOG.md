@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+### Fixed
+
+- The patching report no longer lists four `[STDIO]` warnings from **GmsCore support** and **Spoof app signature**. They were success messages, not problems. Real failures still show. The remaining baseline profile warning comes from Morphe itself and is harmless.
+
 ## 1.3.0
 
 ### Added

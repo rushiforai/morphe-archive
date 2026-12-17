@@ -35,7 +35,7 @@ What broke since 2023.
 |---|---|
 | [Reddit chat](patches/reddit-chat.md) | Reddit's chat inside BaconReader, with its unread messages counted and notified. |
 | [Embed comment images](patches/embed-comment-images.md) | Comments and post texts show their images, GIFs, emotes, Imgur albums and videos, and what YouTube, X and Bluesky |
-| [Improve post media loading](patches/improve-post-media-loading.md) | Post media shows how far its download is and why it failed, galleries open faster, and you choose which link post pages run JavaScript. |
+| [Improve post media loading](patches/improve-post-media-loading.md) | Post media shows how far its download is and why it failed, galleries open faster, Reddit's newer videos play, and you choose which link post pages run JavaScript. |
 | [Imgur proxy](patches/imgur-proxy.md) | Imgur's images load through a proxy you pick, such as DuckDuckGo's, where Imgur is blocked. |
 | [Show tables](patches/show-tables.md) | Tables in comments and posts show as a grid of rows and columns. |
 | [Markdown editor](patches/markdown-editor.md) | A big text box with Reddit's formats above it and a character counter, for comments, replies, edits, messages and |

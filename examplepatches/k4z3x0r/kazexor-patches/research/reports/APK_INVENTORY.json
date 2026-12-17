@@ -1,0 +1,2219 @@
+{
+  "schemaVersion": 1,
+  "generatedUtc": "2026-12-15T18:35:17.746158+00:00",
+  "repository": "https://github.com/k4z3x0r/kazexor-patches",
+  "tools": {
+    "aapt2": "C:\\Users\\KazeLAB\\AppData\\Local\\Android\\Sdk\\build-tools\\36.0.0\\aapt2.exe",
+    "apksigner": "C:\\Users\\KazeLAB\\AppData\\Local\\Android\\Sdk\\build-tools\\36.0.0\\apksigner.bat"
+  },
+  "summary": {
+    "totalApps": 19,
+    "passed": 19,
+    "failed": 0,
+    "splitBundleApps": 17,
+    "totalDexFiles": 259,
+    "totalSizeMB": 2912.03
+  },
+  "apps": [
+    {
+      "id": 1,
+      "slug": "warp1111",
+      "appName": "1.1.1.1 WARP",
+      "packageName": "com.cloudflare.onedotonedotonedotone",
+      "versionName": "6.38.12",
+      "versionCode": 5722,
+      "expectedVersionName": "6.38.12",
+      "expectedVersionCode": 5722,
+      "minSdk": null,
+      "targetSdk": 36,
+      "compileSdkVersion": 36,
+      "applicationLabel": "1.1.1.1",
+      "launchableActivity": "com.cloudflare.app.presentation.main.SplashActivity",
+      "apkRelPath": "apks/warp1111/base.apk",
+      "sizeBytes": 15137096,
+      "sha256": "605a432c2bfb0d351920bd007ee4d97b4f72c386ddc0a4890dc6834ab87c3f92",
+      "isSplitBundle": true,
+      "splitCount": 3,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/warp1111/split_config.arm64_v8a.apk",
+          "sizeBytes": 39158826,
+          "sha256": "881818b52c32a3bc90001055133e4416b1a87fcf50702a41d6e05a2be73ea15a",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 9
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.vi.apk",
+          "relPath": "apks/warp1111/split_config.vi.apk",
+          "sizeBytes": 45465,
+          "sha256": "91f078237b3eed96ff5c96795c332010bd4875b047a2a9a8cc0b1c486dba8d50",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/warp1111/split_config.xxhdpi.apk",
+          "sizeBytes": 92196,
+          "sha256": "362511a773db471e6a001f55fca61343018c8d625610b09ab2e8620b3ae0a67d",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 55,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 2,
+      "totalDexCount": 2,
+      "dexFiles": [
+        "classes.dex",
+        "classes2.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 4,
+      "baseResEntriesCount": 949,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 9
+      },
+      "nativeLibsTotal": 9,
+      "permissionsCount": 20,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "273a3a5e09dc720d3b3945162e724d9a69b21fc542bed7457f115966b145e8bc",
+            "sha1": "3a595e52dd381bcee86a82a089c9bdc78fd459bf"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 2,
+      "slug": "booking",
+      "appName": "Booking",
+      "packageName": "com.booking",
+      "versionName": "71.8",
+      "versionCode": 32253,
+      "expectedVersionName": "71.8",
+      "expectedVersionCode": 32253,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Booking.com",
+      "launchableActivity": "com.booking.startup.HomeActivity",
+      "apkRelPath": "apks/booking/base.apk",
+      "sizeBytes": 218860357,
+      "sha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
+      "isSplitBundle": true,
+      "splitCount": 2,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/booking/split_config.arm64_v8a.apk",
+          "sizeBytes": 8488022,
+          "sha256": "03d3b77a59a70c1abefecd4378633d3353455f69b5f02b9456f3617699e8c693",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 12
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/booking/split_config.xxhdpi.apk",
+          "sizeBytes": 14767289,
+          "sha256": "ef0544338bfe51943478586851ae428ac08f8040f2321be65c01969579b2d04b",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 877,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 17,
+      "totalDexCount": 17,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes11.dex",
+        "classes12.dex",
+        "classes13.dex",
+        "classes14.dex",
+        "classes15.dex",
+        "classes16.dex",
+        "classes17.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 852,
+      "baseResEntriesCount": 4267,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 12
+      },
+      "nativeLibsTotal": 12,
+      "permissionsCount": 48,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "O=Booking",
+            "sha256": "6ac8c8a9e6f36e14e52a0a0515a36b7066e720a1b0c8a1b059e0781750a87199",
+            "sha1": "9c9fbe258a146be83a4a0f1cb64be96a13790324"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 3,
+      "slug": "capcut",
+      "appName": "CapCut",
+      "packageName": "com.lemon.lvoverseas",
+      "versionName": "20.6.0",
+      "versionCode": 20601600,
+      "expectedVersionName": "20.6.0",
+      "expectedVersionCode": 20601600,
+      "minSdk": null,
+      "targetSdk": 36,
+      "compileSdkVersion": 36,
+      "applicationLabel": "CapCut",
+      "launchableActivity": "com.vega.main.MainActivity",
+      "apkRelPath": "apks/capcut/base.apk",
+      "sizeBytes": 125934973,
+      "sha256": "9cad12ba2dafbeea9cd21e71dbf7038f747caa213dd8e920174e431ed08c934f",
+      "isSplitBundle": true,
+      "splitCount": 3,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/capcut/split_config.arm64_v8a.apk",
+          "sizeBytes": 81129884,
+          "sha256": "2c7d182001d9f3a8af904c80d62af1a4f82f8812b8a5b4d607c55b3dae9cb1cd",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 162
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.vi.apk",
+          "relPath": "apks/capcut/split_config.vi.apk",
+          "sizeBytes": 1147365,
+          "sha256": "108243cd0799a92124d850b0c62d3afee14a7c56deb11d6485a342ca7daaf605",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 1,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/capcut/split_config.xxhdpi.apk",
+          "sizeBytes": 2746791,
+          "sha256": "042309286b7bdf61a0709bd1652ccf85cd320881f83f6551687cb0a7e0829b99",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 1640,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 37,
+      "totalDexCount": 37,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes11.dex",
+        "classes12.dex",
+        "classes13.dex",
+        "classes14.dex",
+        "classes15.dex",
+        "classes16.dex",
+        "classes17.dex",
+        "classes18.dex",
+        "classes19.dex",
+        "classes2.dex",
+        "classes20.dex",
+        "classes21.dex",
+        "classes22.dex",
+        "classes23.dex",
+        "classes24.dex",
+        "classes25.dex",
+        "classes26.dex",
+        "classes27.dex",
+        "classes28.dex",
+        "classes29.dex",
+        "classes3.dex",
+        "classes30.dex",
+        "classes31.dex",
+        "classes32.dex",
+        "classes33.dex",
+        "classes34.dex",
+        "classes35.dex",
+        "classes36.dex",
+        "classes37.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 1079,
+      "baseResEntriesCount": 16825,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 162
+      },
+      "nativeLibsTotal": 162,
+      "permissionsCount": 40,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": true,
+          "v2": true,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "CN=lemon, O=bytedance",
+            "sha256": "6f33fd446f6e83a767d4fff9c19cecf76059814ea6a7ea71df1d0def2d75db31",
+            "sha1": "52cd573ef0aaff4c188a726d37401a73df7eb06d"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 4,
+      "slug": "duolingo",
+      "appName": "Duolingo",
+      "packageName": "com.duolingo",
+      "versionName": "6.108.3",
+      "versionCode": 2514,
+      "expectedVersionName": "6.108.3",
+      "expectedVersionCode": 2514,
+      "minSdk": null,
+      "targetSdk": 36,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Duolingo",
+      "launchableActivity": null,
+      "apkRelPath": "apks/duolingo/base.apk",
+      "sizeBytes": 175469453,
+      "sha256": "2bffd094fdbcfaa8e0f1878190dd237b2d2c9d581384f3d80956b7a3513e2e2f",
+      "isSplitBundle": true,
+      "splitCount": 2,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/duolingo/split_config.arm64_v8a.apk",
+          "sizeBytes": 46791051,
+          "sha256": "09ebd9ee0e85c7c4e579e79d6abdcccd2e8c7b667a623e6064fda9311bb33fd1",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 30
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/duolingo/split_config.xxhdpi.apk",
+          "sizeBytes": 207717,
+          "sha256": "340a6d1d8c840770ffbc9a6850e2819bd086e7a2a79e401759eca6e0340c041a",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 111,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 10,
+      "totalDexCount": 10,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 615,
+      "baseResEntriesCount": 16773,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 30
+      },
+      "nativeLibsTotal": 30,
+      "permissionsCount": 49,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "CN=Vicki Cheung, O=Duolingo",
+            "sha256": "1233ff6de4c70ef4d7deae54af15b167fc7cfd2539517bd2175870f3cb771731",
+            "sha1": "a00bb7d92e38909c2f6c04a80558890e52949cd9"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 5,
+      "slug": "facebook",
+      "appName": "Facebook",
+      "packageName": "com.facebook.katana",
+      "versionName": "590.1.0.55.111",
+      "versionCode": 708024990,
+      "expectedVersionName": "590.1.0.55.111",
+      "expectedVersionCode": 708024990,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Facebook",
+      "launchableActivity": null,
+      "apkRelPath": "apks/facebook/base.apk",
+      "sizeBytes": 254615298,
+      "sha256": "18739b87227485ff304bd488e54cbacd430625995182cd61ae444560c143b208",
+      "isSplitBundle": true,
+      "splitCount": 7,
+      "splits": [
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/facebook/split_config.xxhdpi.apk",
+          "sizeBytes": 5961340,
+          "sha256": "325151b150844ac56cadff06f21feec0eb9eaf527901cdf1fc8ea105fc979098",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 7779,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_executorch.apk",
+          "relPath": "apks/facebook/split_executorch.apk",
+          "sizeBytes": 1835302,
+          "sha256": "e52ff2930a4fbdb31c1b6f48c41748e8dd997b2b3266ba20e075f71cc0981674",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 2,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_heliumcore.apk",
+          "relPath": "apks/facebook/split_heliumcore.apk",
+          "sizeBytes": 15074516,
+          "sha256": "83f2f9e628c75b154320438657e83fd5de2af51877f906505e11d44005cae761",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 1
+          },
+          "assetsCount": 334,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_heliumiab.apk",
+          "relPath": "apks/facebook/split_heliumiab.apk",
+          "sizeBytes": 145150340,
+          "sha256": "251a631e892ccb83a3279d86ac379e0b70a1ca43cfbb37b80fc2f2cf03e1c325",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 2
+          },
+          "assetsCount": 1,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_i18n_vi_VN.apk",
+          "relPath": "apks/facebook/split_i18n_vi_VN.apk",
+          "sizeBytes": 4878564,
+          "sha256": "3cf5163a46fe39cfa3d423f53e5aa5c62cd92c3c582ed4018a61352fa45a22a7",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 1,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_papaya.apk",
+          "relPath": "apks/facebook/split_papaya.apk",
+          "sizeBytes": 20766,
+          "sha256": "cb2a9bfddb36a3fdefb2d3427a68909c96ebc644cebf079839144c712c32ef47",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 2,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_pytorch.apk",
+          "relPath": "apks/facebook/split_pytorch.apk",
+          "sizeBytes": 1642784,
+          "sha256": "24a957837c948aed8ef7b4ad632ec48cad572367fd8b10ba8578262b1072aab1",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 2,
+          "resEntriesCount": 0,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 35,
+      "totalDexCount": 35,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes11.dex",
+        "classes12.dex",
+        "classes13.dex",
+        "classes14.dex",
+        "classes15.dex",
+        "classes16.dex",
+        "classes17.dex",
+        "classes18.dex",
+        "classes19.dex",
+        "classes2.dex",
+        "classes20.dex",
+        "classes21.dex",
+        "classes22.dex",
+        "classes23.dex",
+        "classes24.dex",
+        "classes25.dex",
+        "classes26.dex",
+        "classes27.dex",
+        "classes28.dex",
+        "classes29.dex",
+        "classes3.dex",
+        "classes30.dex",
+        "classes31.dex",
+        "classes32.dex",
+        "classes33.dex",
+        "classes34.dex",
+        "classes35.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 2256,
+      "baseResEntriesCount": 4080,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 18
+      },
+      "nativeLibsTotal": 18,
+      "permissionsCount": 93,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+            "dn": "C=US, ST=California, L=Menlo Park, O=Meta Platforms Inc., OU=Meta Mobile, CN=Meta Platforms Inc.",
+            "sha256": "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "sha1": "cc69ef02cc1d980cebfc314de92ecb6322ad29fe"
+          },
+          {
+            "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+            "dn": "CN=Facebook Corporation, OU=Facebook, O=Facebook Mobile, L=Palo Alto, ST=CA, C=US",
+            "sha256": "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+            "sha1": "8a3c4b262d721acd49a4bf97d5213199c86fa2b9"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 6,
+      "slug": "fblite",
+      "appName": "Facebook Lite",
+      "packageName": "com.facebook.lite",
+      "versionName": "542.0.0.7.103",
+      "versionCode": 517801948,
+      "expectedVersionName": "542.0.0.7.103",
+      "expectedVersionCode": 517801948,
+      "minSdk": null,
+      "targetSdk": 36,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Lite",
+      "launchableActivity": "com.facebook.lite.MainActivity",
+      "apkRelPath": "apks/fblite/base.apk",
+      "sizeBytes": 3720038,
+      "sha256": "ba68aa25f2b36c6ebce33ee78c4797a63f7fe3bc5650304b95c7ad43bff4fa96",
+      "isSplitBundle": false,
+      "splitCount": 0,
+      "splits": [],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 1,
+      "totalDexCount": 1,
+      "dexFiles": [
+        "classes.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 65,
+      "baseResEntriesCount": 244,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 2
+      },
+      "nativeLibsTotal": 2,
+      "permissionsCount": 74,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": true,
+          "v3": false,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "CN=Facebook Corporation, OU=Facebook, O=Facebook Mobile, L=Palo Alto, ST=CA, C=US",
+            "sha256": "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+            "sha1": "8a3c4b262d721acd49a4bf97d5213199c86fa2b9"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 7,
+      "slug": "maps",
+      "appName": "Google Maps",
+      "packageName": "com.google.android.apps.maps",
+      "versionName": "26.49.00.1032234246",
+      "versionCode": 1068916962,
+      "expectedVersionName": "26.49.00.1032234246",
+      "expectedVersionCode": 1068916962,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Maps",
+      "launchableActivity": "com.google.android.maps.MapsActivity",
+      "apkRelPath": "apks/maps/base.apk",
+      "sizeBytes": 76703314,
+      "sha256": "6a1d9904b7bf92ba5007d04549bf65198bd19a16a937389d8a2de5d51f734527",
+      "isSplitBundle": true,
+      "splitCount": 3,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/maps/split_config.arm64_v8a.apk",
+          "sizeBytes": 44205738,
+          "sha256": "3a31e8eb32e5247058ae7857878649c00f2e4e8795a77c47c165cd283b09a5ca",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 19
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.vi.apk",
+          "relPath": "apks/maps/split_config.vi.apk",
+          "sizeBytes": 1007826,
+          "sha256": "bb31ef4d26c9e93a302e3040b3b61e10fac5d8291ec9768acc48aee9498fc8de",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/maps/split_config.xxhdpi.apk",
+          "sizeBytes": 1458625,
+          "sha256": "b04a9ac6d231d3b4383ab95ecdcb9d2669d30d54fbf68a9eb7e10a47781ef7c9",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 937,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 10,
+      "totalDexCount": 10,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 48,
+      "baseResEntriesCount": 4011,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 19
+      },
+      "nativeLibsTotal": 19,
+      "permissionsCount": 50,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053",
+            "sha1": "bd32424203e0fb25f36b57e5aa356f9bdd1da998"
+          },
+          {
+            "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83",
+            "sha1": "38918a453d07199354f8b19af05ec6562ced5788"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 8,
+      "slug": "photos",
+      "appName": "Google Photos",
+      "packageName": "com.google.android.apps.photos",
+      "versionName": "8.4.0.1038368332",
+      "versionCode": 52841733,
+      "expectedVersionName": "8.4.0.1038368332",
+      "expectedVersionCode": 52841733,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Photos",
+      "launchableActivity": "com.google.android.apps.photos.home.HomeActivity",
+      "apkRelPath": "apks/photos/base.apk",
+      "sizeBytes": 74925307,
+      "sha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
+      "isSplitBundle": true,
+      "splitCount": 4,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/photos/split_config.arm64_v8a.apk",
+          "sizeBytes": 29684694,
+          "sha256": "d2e3a54cd89d1fab897b255614c2b4074318161bcaafa5dabf590b0ad73a4b0d",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 10
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.en.apk",
+          "relPath": "apks/photos/split_config.en.apk",
+          "sizeBytes": 1081554,
+          "sha256": "ad29de364ba7afe948d010e51e66b8787589131de182721ad8f30a75e5adec89",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.vi.apk",
+          "relPath": "apks/photos/split_config.vi.apk",
+          "sizeBytes": 1204434,
+          "sha256": "9500fa18c96427efd644f86844e2d4ae3f3b9b8b7e13d4f948fe3f8c08aaa1a8",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/photos/split_config.xxhdpi.apk",
+          "sizeBytes": 666312,
+          "sha256": "15b2cc8175c52c53b5c7ab074f428121ceada87cefacb35ea6f669539d8f246a",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 330,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 9,
+      "totalDexCount": 9,
+      "dexFiles": [
+        "classes.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 698,
+      "baseResEntriesCount": 4980,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 10
+      },
+      "nativeLibsTotal": 10,
+      "permissionsCount": 48,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+            "sha1": "f8456b1d9986acf9ce21fb450b0d32b895f36885"
+          },
+          {
+            "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+            "dn": "CN=Unknown, OU=\"Google, Inc\", O=\"Google, Inc\", L=Mountain View, ST=CA, C=US",
+            "sha256": "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "sha1": "24bb24c05e47e0aefa68a58a766179d9b613a600"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 9,
+      "slug": "instagram",
+      "appName": "Instagram",
+      "packageName": "com.instagram.android",
+      "versionName": "459.0.0.47.68",
+      "versionCode": 386513489,
+      "expectedVersionName": "459.0.0.47.68",
+      "expectedVersionCode": 386513489,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Instagram",
+      "launchableActivity": null,
+      "apkRelPath": "apks/instagram/base.apk",
+      "sizeBytes": 288587474,
+      "sha256": "d12d15e633ce9d76ccf903eec5f950e99404c2ca28d62d8ac2c99b89e58c79d3",
+      "isSplitBundle": true,
+      "splitCount": 1,
+      "splits": [
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/instagram/split_config.xxhdpi.apk",
+          "sizeBytes": 4697415,
+          "sha256": "471870778817d9dc8ddb880f40da6d5458fb93899ac49b7744e171a716ba64f1",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 2984,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 32,
+      "totalDexCount": 32,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes11.dex",
+        "classes12.dex",
+        "classes13.dex",
+        "classes14.dex",
+        "classes15.dex",
+        "classes16.dex",
+        "classes17.dex",
+        "classes18.dex",
+        "classes19.dex",
+        "classes2.dex",
+        "classes20.dex",
+        "classes21.dex",
+        "classes22.dex",
+        "classes23.dex",
+        "classes24.dex",
+        "classes25.dex",
+        "classes26.dex",
+        "classes27.dex",
+        "classes28.dex",
+        "classes29.dex",
+        "classes3.dex",
+        "classes30.dex",
+        "classes31.dex",
+        "classes32.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 3039,
+      "baseResEntriesCount": 6049,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 16
+      },
+      "nativeLibsTotal": 16,
+      "permissionsCount": 77,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+            "dn": "C=US, ST=California, L=Menlo Park, O=Meta Platforms Inc., OU=Meta Mobile, CN=Meta Platforms Inc.",
+            "sha256": "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
+            "sha1": "6cce64bddf7616e73b1accb4383976738fcc3d13"
+          },
+          {
+            "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+            "dn": "CN=Kevin Systrom, O=Instagram Inc, L=San Francisco, ST=California, C=US",
+            "sha256": "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305",
+            "sha1": "c56fb7d591ba6704df047fd98f535372fea00211"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 10,
+      "slug": "locket",
+      "appName": "Locket Widget",
+      "packageName": "com.locket.Locket",
+      "versionName": "2.5.0",
+      "versionCode": 678,
+      "expectedVersionName": "2.5.0",
+      "expectedVersionCode": 678,
+      "minSdk": null,
+      "targetSdk": 36,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Locket",
+      "launchableActivity": null,
+      "apkRelPath": "apks/locket/base.apk",
+      "sizeBytes": 39074055,
+      "sha256": "15192388f032542b72219b7238adce4df1ab5cc96d16c7e1b74f1d286479212a",
+      "isSplitBundle": true,
+      "splitCount": 3,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/locket/split_config.arm64_v8a.apk",
+          "sizeBytes": 5050947,
+          "sha256": "e542ca3c5fc35826e68d773dc1225cdfe1d15dbe06899ebaede9ecde6c7e068f",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 5
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.vi.apk",
+          "relPath": "apks/locket/split_config.vi.apk",
+          "sizeBytes": 487848,
+          "sha256": "67202e70d89d0de45fe97477a2e59b8f925a49bcb76eed91ab8f6ccca9cd52d6",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 2,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/locket/split_config.xxhdpi.apk",
+          "sizeBytes": 1919043,
+          "sha256": "88b70070a422c0a1b2d776f7846ed270c568ccc4ea95307c7979e049f84d4484",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 60,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 3,
+      "totalDexCount": 3,
+      "dexFiles": [
+        "classes.dex",
+        "classes2.dex",
+        "classes3.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 268,
+      "baseResEntriesCount": 1089,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 5
+      },
+      "nativeLibsTotal": 5,
+      "permissionsCount": 25,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16",
+            "sha1": "187a27d3d7364a044307f56e66230f973dccd5b7"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 11,
+      "slug": "messenger",
+      "appName": "Messenger",
+      "packageName": "com.facebook.orca",
+      "versionName": "590.0.0.61.199",
+      "versionCode": 348023597,
+      "expectedVersionName": "590.0.0.61.199",
+      "expectedVersionCode": 348023597,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Messenger",
+      "launchableActivity": null,
+      "apkRelPath": "apks/messenger/base.apk",
+      "sizeBytes": 183131040,
+      "sha256": "332b80b0de078f2cf3b500568a32f72cfccfd027da6b457ca31320debaa7ad1e",
+      "isSplitBundle": false,
+      "splitCount": 0,
+      "splits": [],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 19,
+      "totalDexCount": 19,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes11.dex",
+        "classes12.dex",
+        "classes13.dex",
+        "classes14.dex",
+        "classes15.dex",
+        "classes16.dex",
+        "classes17.dex",
+        "classes18.dex",
+        "classes19.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 2355,
+      "baseResEntriesCount": 8075,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 14
+      },
+      "nativeLibsTotal": 14,
+      "permissionsCount": 87,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+            "dn": "C=US, ST=California, L=Menlo Park, O=Meta Platforms Inc., OU=Meta Mobile, CN=Meta Platforms Inc.",
+            "sha256": "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "sha1": "cc69ef02cc1d980cebfc314de92ecb6322ad29fe"
+          },
+          {
+            "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+            "dn": "CN=Facebook Corporation, OU=Facebook, O=Facebook Mobile, L=Palo Alto, ST=CA, C=US",
+            "sha256": "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+            "sha1": "8a3c4b262d721acd49a4bf97d5213199c86fa2b9"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 12,
+      "slug": "netflix",
+      "appName": "Netflix",
+      "packageName": "com.netflix.mediaclient",
+      "versionName": "9.95.0 build 3 74836",
+      "versionCode": 74836,
+      "expectedVersionName": "9.95.0 build 3 74836",
+      "expectedVersionCode": 74836,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Netflix",
+      "launchableActivity": "com.netflix.mediaclient.ui.launch.UIWebViewActivity",
+      "apkRelPath": "apks/netflix/base.apk",
+      "sizeBytes": 32445344,
+      "sha256": "d81a052df2e7451a1fb7d6bc59aa491cc4da72d48c4e43260bb522216ebbdcd2",
+      "isSplitBundle": true,
+      "splitCount": 3,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/netflix/split_config.arm64_v8a.apk",
+          "sizeBytes": 29320519,
+          "sha256": "f817702d19e57d105a00b1c82b4c83f28da0e77e35c0fa4cb44bf99027313411",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 12
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.vi.apk",
+          "relPath": "apks/netflix/split_config.vi.apk",
+          "sizeBytes": 602581,
+          "sha256": "bdbf1cb24e2a1c617c4387a92984d3f46d3b176505b8f3e79b1e72225a25a84d",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 1,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/netflix/split_config.xxhdpi.apk",
+          "sizeBytes": 1216453,
+          "sha256": "af76f082188bcd1d02b47d9209a0760c6f195659313a13e140dc2e474199d188",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 211,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 6,
+      "totalDexCount": 6,
+      "dexFiles": [
+        "classes.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 171,
+      "baseResEntriesCount": 5530,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 12
+      },
+      "nativeLibsTotal": 12,
+      "permissionsCount": 33,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+            "dn": "CN=Client Security Integrations, OU=Netflix, O=Netflix, L=Los Gatos, ST=CA, C=US",
+            "sha256": "86e17577ebe94bd64ff61590651863fb5a2d125f405fcbbf76ba0fe483a31d91",
+            "sha1": "6f305ca7e2ee2b7a1ff28354b5f169bbbc878860"
+          },
+          {
+            "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+            "dn": "CN=PPD Builder, OU=PPD, O=\"Netflix, Inc.\", L=Los Gatos, ST=California, C=US",
+            "sha256": "363863596ea99241eb71b1a985553aa604de3ea3c5f0c546742390e682164e6b",
+            "sha1": "d7268d869be7d87cb797e8f7449bf2451ed8019b"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 13,
+      "slug": "reddit",
+      "appName": "Reddit",
+      "packageName": "com.reddit.frontpage",
+      "versionName": "2026.50.0",
+      "versionCode": 2650001,
+      "expectedVersionName": "2026.50.0",
+      "expectedVersionCode": 2650001,
+      "minSdk": null,
+      "targetSdk": 36,
+      "compileSdkVersion": 36,
+      "applicationLabel": "Reddit",
+      "launchableActivity": null,
+      "apkRelPath": "apks/reddit/base.apk",
+      "sizeBytes": 107126830,
+      "sha256": "862256ef1e56d1929fde38c86285f00ec9edcc256a0a76c3a936af0deca36aac",
+      "isSplitBundle": true,
+      "splitCount": 4,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/reddit/split_config.arm64_v8a.apk",
+          "sizeBytes": 7438826,
+          "sha256": "8be20607ca78e86319ac1c584bf3311c7b2f8b79d48f10f2dac635d71f8b5f3d",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 4
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.en.apk",
+          "relPath": "apks/reddit/split_config.en.apk",
+          "sizeBytes": 1351890,
+          "sha256": "e403cb4849e594487766617785e73a2bc83d07546812973c2feddb6250c3e5fe",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.vi.apk",
+          "relPath": "apks/reddit/split_config.vi.apk",
+          "sizeBytes": 1102034,
+          "sha256": "c999f78ad9a9200391cdff0fad4ef0e998dccdf4b7babfe2137f235b919cca83",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/reddit/split_config.xxhdpi.apk",
+          "sizeBytes": 4484125,
+          "sha256": "a6fd642589760a2c1a674a639d88390484519ccea06b2139a37795afc35dcef3",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 292,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 11,
+      "totalDexCount": 11,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes11.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 94,
+      "baseResEntriesCount": 2273,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 4
+      },
+      "nativeLibsTotal": 4,
+      "permissionsCount": 50,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "CN=Mobile Apps, O=reddit Inc., L=San Francisco, ST=CA, C=US",
+            "sha256": "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f",
+            "sha1": "8bca1dda8b2418e5300fc91ac43bbf211290792e"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 14,
+      "slug": "soundcloud",
+      "appName": "SoundCloud",
+      "packageName": "com.soundcloud.android",
+      "versionName": "2026.12.04-release",
+      "versionCode": 384070,
+      "expectedVersionName": "2026.12.04-release",
+      "expectedVersionCode": 384070,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "SoundCloud",
+      "launchableActivity": "com.soundcloud.android.launcher.LauncherActivity",
+      "apkRelPath": "apks/soundcloud/base.apk",
+      "sizeBytes": 88425326,
+      "sha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
+      "isSplitBundle": true,
+      "splitCount": 1,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/soundcloud/split_config.arm64_v8a.apk",
+          "sizeBytes": 9659076,
+          "sha256": "a11960822c2d7545299bd870b4b8d9f69b172757d9a6172f457f05d5fdb53794",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 7
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 8,
+      "totalDexCount": 8,
+      "dexFiles": [
+        "classes.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 41,
+      "baseResEntriesCount": 3785,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 7
+      },
+      "nativeLibsTotal": 7,
+      "permissionsCount": 27,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "CN=Jon Schmidt",
+            "sha256": "aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2",
+            "sha1": "13c9e5900d437089b72324b0260f3b5a0b4e027b"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 15,
+      "slug": "spotify",
+      "appName": "Spotify",
+      "packageName": "com.spotify.music",
+      "versionName": "9.2.8.2987",
+      "versionCode": 149442989,
+      "expectedVersionName": "9.2.8.2987",
+      "expectedVersionCode": 149442989,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Spotify",
+      "launchableActivity": null,
+      "apkRelPath": "apks/spotify/base.apk",
+      "sizeBytes": 103323783,
+      "sha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+      "isSplitBundle": true,
+      "splitCount": 3,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/spotify/split_config.arm64_v8a.apk",
+          "sizeBytes": 35046708,
+          "sha256": "a2111ac94ef17a8d5cc9ed25db6c74ce149141bcffc7050162e5b302e4919a96",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 12
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.vi.apk",
+          "relPath": "apks/spotify/split_config.vi.apk",
+          "sizeBytes": 1237401,
+          "sha256": "a7a74ad576f14a3c12bc4ba63df10200bfce395d6df6049feafc32871d0ef0a6",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/spotify/split_config.xxhdpi.apk",
+          "sizeBytes": 558173,
+          "sha256": "824f7095238c9556233a10039554d4a5c6f11cede14d8042ec981f0731211eeb",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 128,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 14,
+      "totalDexCount": 14,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes11.dex",
+        "classes12.dex",
+        "classes13.dex",
+        "classes14.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 8,
+      "baseResEntriesCount": 3952,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 12
+      },
+      "nativeLibsTotal": 12,
+      "permissionsCount": 55,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "CN=Spotify, OU=Android, O=Spotify, L=Stockholm, ST=Stockholm, C=SE",
+            "sha256": "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd",
+            "sha1": "d6a6dced4a85f24204bf9505ccc1fce114cadb32"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 16,
+      "slug": "threads",
+      "appName": "Threads",
+      "packageName": "com.instagram.barcelona",
+      "versionName": "459.0.0.50.69",
+      "versionCode": 512908289,
+      "expectedVersionName": "459.0.0.50.69",
+      "expectedVersionCode": 512908289,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Threads",
+      "launchableActivity": "com.instagram.barcelona.mainactivity.BarcelonaActivity",
+      "apkRelPath": "apks/threads/base.apk",
+      "sizeBytes": 156737625,
+      "sha256": "d1c09211960cda3289c0e36597488d7ae806893d6651c4e2a37ff3984b260046",
+      "isSplitBundle": true,
+      "splitCount": 2,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/threads/split_config.arm64_v8a.apk",
+          "sizeBytes": 75129078,
+          "sha256": "83c738214ab9f97cf7609ad93bd9c30196b3502ecedfd9a3d0a0f6c380e5f0f5",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 87
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/threads/split_config.xxhdpi.apk",
+          "sizeBytes": 2566949,
+          "sha256": "308e705c460d133055a1e96c649bc24549bf1694b7a40f6eb47033aa4cfc8e69",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 2113,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 20,
+      "totalDexCount": 20,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes11.dex",
+        "classes12.dex",
+        "classes13.dex",
+        "classes14.dex",
+        "classes15.dex",
+        "classes16.dex",
+        "classes17.dex",
+        "classes18.dex",
+        "classes19.dex",
+        "classes2.dex",
+        "classes20.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 1232,
+      "baseResEntriesCount": 4296,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 87
+      },
+      "nativeLibsTotal": 87,
+      "permissionsCount": 46,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+            "dn": "L=Menlo Park, ST=California, OU=Meta Mobile, O=Meta Platforms Inc., C=US, CN=Meta Platforms Inc.",
+            "sha256": "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500",
+            "sha1": "59653c332117357486c8c86b12ec340f879a885b"
+          },
+          {
+            "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+            "dn": "C=US, ST=California, L=Menlo Park, O=Meta Platforms Inc., OU=Meta Mobile, CN=Meta Platforms Inc.",
+            "sha256": "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "sha1": "0e9ddf68ed8a0ba71983a8ab96fb6ef722fd1f71"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 17,
+      "slug": "tinder",
+      "appName": "Tinder",
+      "packageName": "com.tinder",
+      "versionName": "17.47.0",
+      "versionCode": 17470025,
+      "expectedVersionName": "17.47.0",
+      "expectedVersionCode": 17470025,
+      "minSdk": null,
+      "targetSdk": 36,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Tinder",
+      "launchableActivity": null,
+      "apkRelPath": "apks/tinder/base.apk",
+      "sizeBytes": 98217465,
+      "sha256": "264b4d8503c8f6c3b02859362c888300451f9223f802b022b37e017adb2d5be0",
+      "isSplitBundle": true,
+      "splitCount": 3,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/tinder/split_config.arm64_v8a.apk",
+          "sizeBytes": 33256901,
+          "sha256": "bb3d7e8078cf384729c19c371ed3f9a98934e47526adeba3d8d630161f810511",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 17
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.vi.apk",
+          "relPath": "apks/tinder/split_config.vi.apk",
+          "sizeBytes": 807122,
+          "sha256": "e02f243ca27ca2aaabe63e700a2d4d4c8b9975c439218cf74bc008d50b0ecd77",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/tinder/split_config.xxhdpi.apk",
+          "sizeBytes": 13571421,
+          "sha256": "02a28b2a9ad55f830ec1b8e2b5acfba1e580a1fbe050cdd9fdd1715ebc5f9803",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 287,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 9,
+      "totalDexCount": 9,
+      "dexFiles": [
+        "classes.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 58,
+      "baseResEntriesCount": 4063,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 17
+      },
+      "nativeLibsTotal": 17,
+      "permissionsCount": 40,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "O=Tinder",
+            "sha256": "8ab14fd750b820574d20c35441ea14a9b5d1959a31040cec12b46bb290f4da1b",
+            "sha1": "609823baed399d9a97138d636550ebe82014cf2e"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 18,
+      "slug": "waze",
+      "appName": "Waze",
+      "packageName": "com.waze",
+      "versionName": "5.30.0.0",
+      "versionCode": 1030761,
+      "expectedVersionName": "5.30.0.0",
+      "expectedVersionCode": 1030761,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Waze",
+      "launchableActivity": null,
+      "apkRelPath": "apks/waze/base.apk",
+      "sizeBytes": 93904200,
+      "sha256": "3036155ecbab6c8c2aac938ad1ca50b6328b08a1f729f999c049fc822b7bca44",
+      "isSplitBundle": true,
+      "splitCount": 4,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/waze/split_config.arm64_v8a.apk",
+          "sizeBytes": 79762231,
+          "sha256": "1c462947fba10e8845160ceea830944da5cd59852592df7ad0fa4cdb2f0a9478",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 8
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.en.apk",
+          "relPath": "apks/waze/split_config.en.apk",
+          "sizeBytes": 118994,
+          "sha256": "e9f12082dd3b0e5a065080656a4a6e53272d40438ddceb68593689303e3a5afc",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.vi.apk",
+          "relPath": "apks/waze/split_config.vi.apk",
+          "sizeBytes": 53458,
+          "sha256": "35174e1ca4eb09ad671330a703d79d768cf07a4f1a327fd1dd303cd1fc82965b",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/waze/split_config.xxhdpi.apk",
+          "sizeBytes": 8156577,
+          "sha256": "b726daea053b043f1490c31804fe3028ec5e793d6eb1328af438b54fd632b6a6",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 1310,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [],
+      "baseDexCount": 10,
+      "totalDexCount": 10,
+      "dexFiles": [
+        "classes.dex",
+        "classes10.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 1398,
+      "baseResEntriesCount": 2365,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 8
+      },
+      "nativeLibsTotal": 8,
+      "permissionsCount": 36,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "CN=Alex Agranovich, OU=Waze, O=Waze, L=Raanana, ST=Israel, C=Israel",
+            "sha256": "03637f6c5d8f604e6fdb79a6ffbfa578de4e318f8da22fc6106665247f8807d7",
+            "sha1": "35b438fe1bc69d975dc8702dc16ab69ebf65f26f"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": []
+    },
+    {
+      "id": 19,
+      "slug": "zalo",
+      "appName": "Zalo",
+      "packageName": "com.zing.zalo",
+      "versionName": "26.12.01",
+      "versionCode": 261201901,
+      "expectedVersionName": "26.12.01",
+      "expectedVersionCode": null,
+      "minSdk": null,
+      "targetSdk": 37,
+      "compileSdkVersion": 37,
+      "applicationLabel": "Zalo",
+      "launchableActivity": null,
+      "apkRelPath": "apks/zalo/base.apk",
+      "sizeBytes": 76436169,
+      "sha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
+      "isSplitBundle": true,
+      "splitCount": 2,
+      "splits": [
+        {
+          "fileName": "split_config.arm64_v8a.apk",
+          "relPath": "apks/zalo/split_config.arm64_v8a.apk",
+          "sizeBytes": 71863729,
+          "sha256": "5d82855d82b0fe74e882e4ef1818da20bc95300814201fae3ca1c24c592a173a",
+          "dexCount": 0,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "nativeLibCounts": {
+            "arm64-v8a": 44
+          },
+          "assetsCount": 0,
+          "resEntriesCount": 0,
+          "zipOk": true
+        },
+        {
+          "fileName": "split_config.xxhdpi.apk",
+          "relPath": "apks/zalo/split_config.xxhdpi.apk",
+          "sizeBytes": 2803736,
+          "sha256": "7d07661620b84ae015a1c68ef82109bfcfba3b6654b59e2ad2ff90c914ca7f2b",
+          "dexCount": 0,
+          "abis": [],
+          "nativeLibCounts": {},
+          "assetsCount": 0,
+          "resEntriesCount": 631,
+          "zipOk": true
+        }
+      ],
+      "ignoredPatchedApks": [
+        "Zalo-26.12.01-patches-1.153.0-dev.3.apk"
+      ],
+      "baseDexCount": 6,
+      "totalDexCount": 6,
+      "dexFiles": [
+        "classes.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex"
+      ],
+      "hasResourcesArsc": true,
+      "baseAssetsCount": 758,
+      "baseResEntriesCount": 9291,
+      "abis": [
+        "arm64-v8a"
+      ],
+      "nativeLibCounts": {
+        "arm64-v8a": 44
+      },
+      "nativeLibsTotal": 44,
+      "permissionsCount": 73,
+      "signature": {
+        "verified": true,
+        "schemes": {
+          "v1": false,
+          "v2": false,
+          "v3": true,
+          "v4": false
+        },
+        "signers": [
+          {
+            "role": "Signer #1",
+            "dn": "CN=zingtalk",
+            "sha256": "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df",
+            "sha1": "9487ba76b32e9e36785fb4c3540021f85af8d7b7"
+          },
+          {
+            "role": "Source Stamp Signer",
+            "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+            "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+            "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+          }
+        ],
+        "error": null
+      },
+      "status": "PASS",
+      "issues": [],
+      "warnings": [
+        "Ignored patched APK in stock dir: Zalo-26.12.01-patches-1.153.0-dev.3.apk"
+      ]
+    }
+  ]
+}

@@ -8,11 +8,14 @@
  */
 package app.zaxor.extension.zalo.chat;
 
+import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Rect;
@@ -20,16 +23,20 @@ import android.graphics.drawable.Icon;
 import android.hardware.input.InputManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.Parcelable;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewManager;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.view.Window;
 import android.view.WindowManager;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.WeakHashMap;
 
 import app.zaxor.extension.zalo.buglog.Patch;
@@ -41,6 +48,10 @@ public final class ChatHeadAction {
     static final String ZALO_CAMERA_VIEW_CLASS = "com.zing.zalo.camera.ZaloCameraView";
     static final int[] DEFAULT_EDITOR_MODES = { 4, 5 };
     private static final String EXTRA_INPUT_PARAMS = "extra_input_params";
+    /** How long after launching the redirected camera its activity start keeps Mini Chat open. */
+    static final long CAMERA_START_WINDOW_MS = 10_000L;
+    /** How long after the camera starts closing Mini Chat's frame may still hide it. */
+    static final long CAMERA_HIDE_WINDOW_MS = 1_000L;
     private static final String TAG = "ChatHeadAction";
 
     static final float DEFAULT_MAX_OBSCURING_OPACITY = 0.8f;
@@ -65,6 +76,12 @@ public final class ChatHeadAction {
     private static volatile Field cachedCameraModeField;
     private static volatile boolean cameraModeFieldResolved;
     private static volatile int[] cachedEditorModes;
+    /** Uptime when Mini Chat last launched the redirected camera, or 0. */
+    private static volatile long cameraRedirectAt;
+    /** Set while Mini Chat is open, only hidden, behind the camera it redirected to the main activity. */
+    private static volatile boolean miniChatBehindCamera;
+    /** Replaces waiting for real frames in tests; {@code null} otherwise. */
+    private static volatile FrameWaiter frameWaiterForTest;
 
     public static final boolean DEFAULT_USE_LEGACY_MINI_CHAT = true;
     public static final boolean DEFAULT_AUTO_EXPAND_INCOMING_BUBBLES = false;
@@ -1226,15 +1243,18 @@ public final class ChatHeadAction {
     }
 
     /**
-     * Launches the redirected camera Intent from the mini chat service context with
-     * {@link Intent#FLAG_ACTIVITY_NEW_TASK}. Returns {@code false} if launching fails so the
-     * caller can fall back without crashing.
+     * Launches the redirected camera Intent from the mini chat context with
+     * {@link Intent#FLAG_ACTIVITY_NEW_TASK}. That context is Zalo's application, whose
+     * {@code startActivity} also collapses Mini Chat, so the Intent goes through its base context:
+     * Mini Chat stays open and Zalo only hides it once the camera activity starts. Returns
+     * {@code false} if launching fails so the caller can fall back without crashing.
      */
     public static boolean launchRedirectIntent(Context context, Intent intent) {
         if (context == null || intent == null) return false;
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
-            context.startActivity(intent);
+            starterContext(context).startActivity(intent);
+            cameraRedirectAt = SystemClock.uptimeMillis();
             return true;
         } catch (Throwable error) {
             ZaxorLog.w(
@@ -1245,6 +1265,212 @@ public final class ChatHeadAction {
             );
             return false;
         }
+    }
+
+    /**
+     * Called in Zalo's "activity started" tracker, right before it collapses Mini Chat to its bubble.
+     * The tracker first hides Mini Chat, then collapses it, whenever a Zalo activity starts. Returns
+     * {@code true} once for the start of the camera that Mini Chat just redirected to the main
+     * activity, so Mini Chat is only hidden behind the camera and comes back on the same chat.
+     */
+    public static boolean keepMiniChatOpenBehindCamera() {
+        // Any other activity start collapses Mini Chat again.
+        miniChatBehindCamera = false;
+        long launchedAt = cameraRedirectAt;
+        if (launchedAt == 0L) return false;
+        cameraRedirectAt = 0L;
+        if (SystemClock.uptimeMillis() - launchedAt > CAMERA_START_WINDOW_MS) return false;
+        miniChatBehindCamera = true;
+        ZaxorLog.i(
+            Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES,
+            TAG,
+            "Keeping Mini Chat open behind the camera"
+        );
+        return true;
+    }
+
+    /**
+     * Called from Zalo's "activity stopped" tracker when its own check finds the app still in the
+     * foreground. That check uses {@code getRunningTasks(1)}, which returns only Zalo's own tasks
+     * that still have an activity that is not finishing. Closing the camera that Mini Chat
+     * redirected to the main activity finishes Zalo's last task, so the list is empty and Zalo
+     * takes the app for still in the foreground: it never marks the app stopped and never shows
+     * Mini Chat again. Returns {@code true} in exactly that case, so the tracker does everything it
+     * does when the app leaves the foreground. With Zalo's own Android Bubbles in use (Mini Chat
+     * heads off, or all patches paused), Zalo's check is left as it was.
+     */
+    public static boolean leftForegroundByClosingLastTask(Activity activity) {
+        if (activity == null || !activity.isFinishing()) return false;
+        if (!shouldUseLegacyChatHeads() || !closesLastTask(activity)) return false;
+        ZaxorLog.i(
+            Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES,
+            TAG,
+            "Zalo's last task closed: the app left the foreground"
+        );
+        return true;
+    }
+
+    /**
+     * Called first in Zalo's activity {@code onPause()}. Zalo shows Mini Chat again only once the
+     * closed camera has stopped, after its close animation, so the home screen shows in between.
+     * Returns {@code true} once, when the camera Mini Chat is open behind starts closing Zalo's last
+     * task, so the patch shows Mini Chat right away and the camera closes underneath it. Zalo's
+     * "activity stopped" tracker still marks the app stopped once the camera has stopped.
+     */
+    public static boolean showMiniChatAsCameraCloses(Activity activity) {
+        if (!miniChatBehindCamera || activity == null || !activity.isFinishing()) return false;
+        miniChatBehindCamera = false;
+        if (!closesLastTask(activity)) return false;
+        ZaxorLog.i(
+            Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES,
+            TAG,
+            "Camera closing: showing Mini Chat"
+        );
+        hideCameraOnceMiniChatDraws(activity);
+        return true;
+    }
+
+    /**
+     * The launcher's close animation shrinks the camera into Zalo's icon under Mini Chat, and it shows
+     * through the parts of Mini Chat's full-screen window that are transparent: the status bar and the
+     * row of chat heads. Once Mini Chat has drawn over the closing camera, make the camera's window
+     * transparent, so the home screen shows there instead. Waiting for Mini Chat's second frame keeps
+     * the camera until Mini Chat is on screen; the launcher draws under it by then.
+     */
+    private static void hideCameraOnceMiniChatDraws(Activity camera) {
+        try {
+            if (Build.VERSION.SDK_INT < 29 || camera.isInMultiWindowMode()) return;
+            View host = attachedMiniChatHost();
+            if (host == null) return;
+            long closingAt = SystemClock.uptimeMillis();
+            WeakReference<Activity> cameraRef = new WeakReference<>(camera);
+            WeakReference<View> hostRef = new WeakReference<>(host);
+            afterNextFrame(host, () -> {
+                View drawn = hostRef.get();
+                if (drawn == null) return;
+                afterNextFrame(drawn, () -> hideClosingCamera(cameraRef.get(), hostRef.get(), closingAt));
+                drawn.invalidate();
+            });
+        } catch (Throwable error) {
+            ZaxorLog.swallowedOnce(
+                Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES,
+                TAG,
+                "Could not wait for Mini Chat to hide the closing camera",
+                error
+            );
+        }
+    }
+
+    /**
+     * Makes the closing {@code camera}'s window transparent while Mini Chat's window {@code host} is
+     * shown over it. Returns whether it did.
+     */
+    static boolean hideClosingCamera(Activity camera, View host, long closingAt) {
+        try {
+            if (camera == null || host == null) return false;
+            if (!camera.isFinishing() || camera.isDestroyed()) return false;
+            long sinceClosing = SystemClock.uptimeMillis() - closingAt;
+            if (sinceClosing > CAMERA_HIDE_WINDOW_MS) return false;
+            if (!host.isAttachedToWindow() || !host.isShown()) return false;
+            ViewGroup.LayoutParams hostParams = host.getLayoutParams();
+            if (!(hostParams instanceof WindowManager.LayoutParams)
+                || ((WindowManager.LayoutParams) hostParams).alpha <= 0.0f) {
+                return false;
+            }
+            Window window = camera.getWindow();
+            if (window == null) return false;
+            WindowManager.LayoutParams params = window.getAttributes();
+            if (params.alpha <= 0.0f) return false;
+            params.alpha = 0.0f;
+            window.setAttributes(params);
+            ZaxorLog.i(
+                Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES,
+                TAG,
+                "Camera hidden behind Mini Chat " + sinceClosing + " ms after it started closing"
+            );
+            return true;
+        } catch (Throwable error) {
+            ZaxorLog.swallowedOnce(
+                Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES,
+                TAG,
+                "Could not hide the closing camera",
+                error
+            );
+            return false;
+        }
+    }
+
+    /** Mini Chat's full-screen window, if Zalo has added it. */
+    private static View attachedMiniChatHost() {
+        synchronized (OVERLAY_WINDOWS) {
+            for (View view : OVERLAY_WINDOWS.keySet()) {
+                if (view != null && view.isAttachedToWindow() && MiniChatRestMode.isHost(view)) return view;
+            }
+        }
+        return null;
+    }
+
+    /** Waits for a window's next frame; replaced in tests. */
+    interface FrameWaiter {
+        /** Runs {@code action} on the main thread once {@code view}'s window has submitted its next frame. */
+        void afterNextFrame(View view, Runnable action);
+    }
+
+    static void setFrameWaiterForTest(FrameWaiter waiter) {
+        frameWaiterForTest = waiter;
+    }
+
+    private static void afterNextFrame(View view, Runnable action) {
+        FrameWaiter waiter = frameWaiterForTest;
+        if (waiter != null) {
+            waiter.afterNextFrame(view, action);
+        } else {
+            Api29FrameCommit.afterNextFrame(view, action);
+        }
+    }
+
+    /** Android 10+ frame callbacks, kept apart so older devices never load them. */
+    private static final class Api29FrameCommit {
+        static void afterNextFrame(View view, Runnable action) {
+            view.getViewTreeObserver().registerFrameCommitCallback(() -> {
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    action.run();
+                } else {
+                    view.post(action);
+                }
+            });
+        }
+    }
+
+    /** Whether no task of Zalo's is left once {@code activity}, which is finishing, is gone. */
+    private static boolean closesLastTask(Activity activity) {
+        try {
+            ActivityManager manager = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager == null) return false;
+            @SuppressWarnings("deprecation")
+            List<ActivityManager.RunningTaskInfo> tasks = manager.getRunningTasks(1);
+            return lastTaskClosed(true, tasks);
+        } catch (Throwable error) {
+            ZaxorLog.swallowedOnce(
+                Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES,
+                TAG,
+                "Could not check Zalo's running tasks",
+                error
+            );
+            return false;
+        }
+    }
+
+    static Context starterContext(Context context) {
+        if (context instanceof ContextWrapper) {
+            Context base = ((ContextWrapper) context).getBaseContext();
+            if (base != null) return base;
+        }
+        return context;
+    }
+
+    static boolean lastTaskClosed(boolean finishing, List<?> runningTasks) {
+        return finishing && (runningTasks == null || runningTasks.isEmpty());
     }
 
     @SuppressWarnings("deprecation")

@@ -127,8 +127,15 @@ val restoreSecureSessionCompatibilityPatch = rawResourcePatch(
     execute {
         val expectedDigestStorage =
             "(base != 0) && \"DW_EH_PE_datarel".encodeToByteArray()
+        var patchedAbis = 0
         nativeSignaturePatchSpecs.forEach { spec ->
             val library = get("lib/${spec.abi}/libbridge_helper.so", true)
+            if (!library.exists()) {
+                library.parentFile
+                    ?.takeIf { it.isDirectory && it.list()?.isEmpty() == true }
+                    ?.delete()
+                return@forEach
+            }
             val bytes = library.readBytes()
             require(bytes.copyOfRange(
                 spec.digestOffset,
@@ -146,6 +153,10 @@ val restoreSecureSessionCompatibilityPatch = rawResourcePatch(
             officialRuStoreCertificateDigest.copyInto(bytes, spec.digestOffset)
             spec.replacementCode.copyInto(bytes, spec.codeOffset)
             library.writeBytes(bytes)
+            patchedAbis++
+        }
+        require(patchedAbis > 0) {
+            "No supported RuStore libbridge_helper.so native library found to patch"
         }
     }
 }

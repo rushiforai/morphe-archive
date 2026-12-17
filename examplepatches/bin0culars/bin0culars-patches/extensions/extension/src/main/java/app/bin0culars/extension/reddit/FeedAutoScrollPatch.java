@@ -13,10 +13,12 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.WindowInsets;
@@ -64,6 +66,7 @@ public final class FeedAutoScrollPatch {
     private static boolean navBarShown = true;
     private static boolean searchScreenShown = false;
     private static boolean activityResumed = false;
+    private static WeakReference<Activity> activityRef;
     private static SharedPreferences.OnSharedPreferenceChangeListener prefChangeListener;
     private static WeakReference<View> overlayButtonRef;
     private static WeakReference<AutoScrollOverlayLayout> overlayContainerRef;
@@ -71,6 +74,7 @@ public final class FeedAutoScrollPatch {
     private static boolean isScrolling = false;
     private static float scrolledPx = 0f;
     private static long startTimeMs = -1L;
+    private static long lastTouchStopDownTimeMs = -1L;
     private static WindowInsets lastInsets;
 
     private static final List<FeedEntry> registry = new ArrayList<>();
@@ -102,6 +106,7 @@ public final class FeedAutoScrollPatch {
                     }
                     if (!touchingButton) {
                         if (isScrolling) {
+                            lastTouchStopDownTimeMs = ev.getDownTime();
                             stopAutoScroll();
                         }
                         return false;
@@ -117,6 +122,30 @@ public final class FeedAutoScrollPatch {
             } catch (Throwable ignored) {
             }
             return false;
+        }
+    }
+
+    @SuppressWarnings("SameReturnValue")
+    public static boolean isPatchIncluded() {
+        return false; // Modified during patching.
+    }
+
+    public static void toggleFromNavBar() {
+        try {
+            if (isScrolling) {
+                stopAutoScroll();
+                return;
+            }
+            if (lastTouchStopDownTimeMs >= 0L) {
+                long elapsed = SystemClock.uptimeMillis() - lastTouchStopDownTimeMs;
+                long tapWindow = ViewConfiguration.getLongPressTimeout() + ViewConfiguration.getTapTimeout();
+                if (elapsed >= 0L && elapsed < tapWindow) {
+                    lastTouchStopDownTimeMs = -1L;
+                    return;
+                }
+            }
+            startAutoScroll();
+        } catch (Throwable ignored) {
         }
     }
 
@@ -260,6 +289,39 @@ public final class FeedAutoScrollPatch {
                 }
             }
         } catch (Throwable ignored) {
+        }
+        return findViewModelInFields(sink);
+    }
+
+    private static Object findViewModelInFields(Object sink) {
+        for (Field sinkField : sink.getClass().getDeclaredFields()) {
+            Object fieldVal;
+            try {
+                sinkField.setAccessible(true);
+                fieldVal = sinkField.get(sink);
+            } catch (Throwable ignored) {
+                continue;
+            }
+            if (fieldVal == null) {
+                continue;
+            }
+            Class<?> current = fieldVal.getClass();
+            while (current != null && current != Object.class) {
+                for (Field innerField : current.getDeclaredFields()) {
+                    if (Modifier.isStatic(innerField.getModifiers())) {
+                        continue;
+                    }
+                    try {
+                        innerField.setAccessible(true);
+                        Object candidate = innerField.get(fieldVal);
+                        if (candidate != null && isRedditFeedViewModel(candidate.getClass())) {
+                            return candidate;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                current = current.getSuperclass();
+            }
         }
         return null;
     }
@@ -445,6 +507,7 @@ public final class FeedAutoScrollPatch {
             }
 
             overlayContainerRef = new WeakReference<>(overlay);
+            activityRef = new WeakReference<>(activity);
             activityResumed = true;
 
             updateButtonLayout();
@@ -553,6 +616,12 @@ public final class FeedAutoScrollPatch {
             if (!BinocularsMods.isEnabled("feed_auto_scroll")) {
                 return;
             }
+            if (!activityResumed || postPageShown() || searchScreenShown) {
+                return;
+            }
+            if (isScrolling) {
+                return;
+            }
             Object[] target = findOnScreenFeed();
             if (target == null) {
                 return;
@@ -562,14 +631,14 @@ public final class FeedAutoScrollPatch {
             if (state == null || sink == null) {
                 return;
             }
-            if (isScrolling) {
+            Context context = activityRef != null ? activityRef.get() : null;
+            if (context == null) {
+                View btn = overlayButtonRef != null ? overlayButtonRef.get() : null;
+                context = btn != null ? btn.getContext() : GlassNavPatch.getApplicationContext();
+            }
+            if (context == null) {
                 return;
             }
-            View btn = overlayButtonRef != null ? overlayButtonRef.get() : null;
-            if (btn == null) {
-                return;
-            }
-            Context context = btn.getContext();
 
             String choice = BinocularsMods.getChoice("feed_auto_scroll_speed");
             float dpPerSec = 80f;
@@ -591,6 +660,7 @@ public final class FeedAutoScrollPatch {
             scrolledPx = 0f;
             startTimeMs = -1L;
             updateButtonIcon();
+            NavigationShortcuts.setAutoScrollPlaying(true);
 
             if (timeAnimator != null) {
                 timeAnimator.cancel();
@@ -638,6 +708,7 @@ public final class FeedAutoScrollPatch {
                 timeAnimator = null;
             }
             updateButtonIcon();
+            NavigationShortcuts.setAutoScrollPlaying(false);
         } catch (Throwable ignored) {
         }
     }
@@ -650,8 +721,15 @@ public final class FeedAutoScrollPatch {
             }
             ImageButton button = (ImageButton) v;
             Context context = button.getContext();
-            String drawableName = isScrolling ? "icon_stop_fill" : "icon_play_fill";
-            int resId = getDrawableId(context, drawableName);
+            int resId;
+            if (isScrolling) {
+                resId = getDrawableId(context, "icon_pause_fill");
+                if (resId == 0) {
+                    resId = getDrawableId(context, "icon_stop_fill");
+                }
+            } else {
+                resId = getDrawableId(context, "icon_play_fill");
+            }
             if (resId != 0) {
                 button.setImageResource(resId);
             }
@@ -733,7 +811,7 @@ public final class FeedAutoScrollPatch {
         return false;
     }
 
-    private static void updateButtonVisibility() {
+    static void updateButtonVisibility() {
         try {
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 new Handler(Looper.getMainLooper()).post(FeedAutoScrollPatch::updateButtonVisibility);
@@ -746,16 +824,22 @@ public final class FeedAutoScrollPatch {
             Context context = button.getContext();
             boolean enabled = BinocularsMods.isEnabled("feed_auto_scroll");
             boolean tablet = isTablet(context);
-            boolean visible = enabled && activityResumed && (tablet || navBarShown) && findOnScreenFeed() != null && !postPageShown() && !searchScreenShown;
+            boolean canScroll = enabled
+                    && activityResumed
+                    && (tablet || navBarShown)
+                    && findOnScreenFeed() != null
+                    && !postPageShown()
+                    && !searchScreenShown;
 
-            if (!visible && isScrolling) {
+            if (!canScroll && isScrolling) {
                 stopAutoScroll();
             }
 
-            int newVisibility = visible ? View.VISIBLE : View.GONE;
+            boolean useBarButton = !tablet && NavigationShortcuts.isAutoScrollShortcutActive();
+            int newVisibility = (canScroll && !useBarButton) ? View.VISIBLE : View.GONE;
             if (button.getVisibility() != newVisibility) {
                 button.setVisibility(newVisibility);
-                if (visible) {
+                if (newVisibility == View.VISIBLE) {
                     updateButtonLayout();
                 }
             }
@@ -773,9 +857,13 @@ public final class FeedAutoScrollPatch {
         return Resources.getSystem().getConfiguration().screenWidthDp >= 600;
     }
 
-    private static boolean isTablet() {
+    static boolean isTablet() {
+        Activity activity = activityRef != null ? activityRef.get() : null;
+        if (activity != null) {
+            return isTablet(activity);
+        }
         View btn = overlayButtonRef != null ? overlayButtonRef.get() : null;
-        Context ctx = btn != null ? btn.getContext() : null;
+        Context ctx = btn != null ? btn.getContext() : GlassNavPatch.getApplicationContext();
         return isTablet(ctx);
     }
 

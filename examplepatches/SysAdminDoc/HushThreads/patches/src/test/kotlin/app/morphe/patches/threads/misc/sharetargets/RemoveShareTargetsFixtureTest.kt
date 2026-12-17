@@ -20,10 +20,16 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  */
 class RemoveShareTargetsFixtureTest {
     /**
-     * Threads' one way in for shares since 458. 456 and 457 also had an activity alias for shared
-     * photos and videos, which 458 dropped.
+     * Threads' activity for shares. 456 and 457 also had an activity alias for shared photos and
+     * videos, which 458 dropped.
      */
     private val handler = "com.instagram.barcelona.handleractivity.BarcelonaShareHandlerActivity"
+
+    /**
+     * 459's alias of [handler] for text shared into a Threads message ("Messaging"), off until Threads
+     * turns it on, with one filter for text.
+     */
+    private val messageAlias = "com.instagram.barcelona.handleractivity.BarcelonaMessageShareHandlerActivity"
 
     @Test
     fun everyDeclaredBuildLosesItsShareFiltersAndNothingElse() {
@@ -34,12 +40,20 @@ class RemoveShareTargetsFixtureTest {
             val (components, shortcuts) = removeShareFilters(manifest)
             val patched = FixtureResources.elements(manifest)
 
-            assertEquals("${build.name}: the components that took a share", listOf(handler), components)
+            assertEquals("${build.name}: the components that took a share", listOf(handler, messageAlias), components)
             assertEquals("${build.name}: Threads names no shortcuts file", emptyList<String>(), shortcuts)
             assertEquals("${build.name}: nothing is added", emptyList<String>(), patched - stock.toSet())
             val removed = stock.toMutableList().apply { patched.forEach { remove(it) } }
             val owner = "/activity[android:name=$handler]/"
-            assertTrue("${build.name}: only the share handler's filters go: $removed", removed.all { "${owner}intent-filter" in it })
+            val aliasOwner = "/activity-alias[android:name=$messageAlias]/"
+            assertTrue("${build.name}: only the share handler's and its alias's filters go: $removed",
+                removed.all { "${owner}intent-filter" in it || "${aliasOwner}intent-filter" in it })
+            assertEquals("${build.name}: the alias loses its one text filter", listOf(
+                "intent-filter/action[android:name=android.intent.action.SEND]",
+                "intent-filter/category[android:name=android.intent.category.DEFAULT]",
+                "intent-filter/data[android:mimeType=text/plain]",
+                "intent-filter[]",
+            ), removed.filter { aliasOwner in it }.map { it.substringAfter(aliasOwner) }.sorted())
             assertEquals("${build.name}: only the share filters go", listOf(
                 "intent-filter/action[android:name=android.intent.action.SEND]",
                 "intent-filter/action[android:name=android.intent.action.SEND]",
@@ -51,7 +65,7 @@ class RemoveShareTargetsFixtureTest {
                 "intent-filter/data[android:mimeType=video/*]",
                 "intent-filter[]",
                 "intent-filter[]",
-            ), removed.map { it.substringAfter(owner) }.sorted())
+            ), removed.filter { owner in it }.map { it.substringAfter(owner) }.sorted())
             assertTrue("${build.name}: the queries entry Threads shares out through stays", patched.any {
                 it == "manifest/queries/intent/action[android:name=android.intent.action.SEND]"
             })

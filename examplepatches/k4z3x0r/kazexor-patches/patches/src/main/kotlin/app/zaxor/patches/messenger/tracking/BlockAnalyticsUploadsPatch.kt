@@ -38,10 +38,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val LOGGER_PKG = "Lcom/facebook/analytics2/logger"
-private const val UPLOADER_PKG = "$LOGGER_PKG/legacy/uploader"
-private const val ANALYTICS2_UPLOAD_SERVICE = "$UPLOADER_PKG/Analytics2UploadService;"
-private const val GOOGLE_PLAY_UPLOAD_SERVICE = "$LOGGER_PKG/GooglePlayUploadService;"
+private const val ANALYTICS2_UPLOAD_SERVICE = "Lcom/facebook/analytics2/logger/legacy/uploader/Analytics2UploadService;"
+private const val GOOGLE_PLAY_UPLOAD_SERVICE = "Lcom/facebook/analytics2/logger/GooglePlayUploadService;"
 private const val START_COMMAND = "onStartCommand(Landroid/content/Intent;II)I"
 private const val START_JOB = "onStartJob(Landroid/app/job/JobParameters;)Z"
 private const val RECEIVE = "onReceive(Landroid/content/Context;Landroid/content/Intent;)V"
@@ -49,11 +47,11 @@ private const val XANALYTICS_FLUSH = "Lcom/facebook/xanalytics/XAnalyticsHolder;
 private const val XANALYTICS_UPLOAD = "Lcom/facebook/xanalytics/XAnalyticsNative;->kickOffUpload()V"
 
 private val ANALYTICS_UPLOAD_ENTRIES = mapOf(
-    "$UPLOADER_PKG/AlarmBasedUploadService;" to setOf(START_COMMAND),
-    "$UPLOADER_PKG/LollipopUploadService;" to setOf(START_COMMAND, START_JOB),
-    "$LOGGER_PKG/service/LollipopUploadSafeService;" to setOf(START_COMMAND, START_JOB),
+    "Lcom/facebook/analytics2/logger/legacy/uploader/AlarmBasedUploadService;" to setOf(START_COMMAND),
+    "Lcom/facebook/analytics2/logger/legacy/uploader/LollipopUploadService;" to setOf(START_COMMAND, START_JOB),
+    "Lcom/facebook/analytics2/logger/service/LollipopUploadSafeService;" to setOf(START_COMMAND, START_JOB),
     GOOGLE_PLAY_UPLOAD_SERVICE to setOf(START_COMMAND),
-    "$UPLOADER_PKG/HighPriUploadRetryReceiver;" to setOf(RECEIVE),
+    "Lcom/facebook/analytics2/logger/legacy/uploader/HighPriUploadRetryReceiver;" to setOf(RECEIVE),
 )
 
 @Suppress("unused")

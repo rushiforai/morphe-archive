@@ -64,7 +64,7 @@ internal fun ClassDef.instanceMethodNamesInHierarchy(
 
 /**
  * The name of the risk control callback's failure method: `onFail(I)V`, or where R8 renamed it,
- * the callback's one other `(I)V` method (`LIZ` on 48.2.3, beside `onSuccess(ILorg/json/JSONObject;)V`;
+ * the callback's one other `(I)V` method (`LIZ` on 48.2.4, beside `onSuccess(ILorg/json/JSONObject;)V`;
  * RiskControlService.execute calls it with 998 when a dialog is already up). Null when neither holds.
  */
 internal fun ClassDef.riskControlFailName(resolve: (String) -> ClassDef?): String? {

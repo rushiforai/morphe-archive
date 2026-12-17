@@ -10,6 +10,16 @@ from pathlib import Path
 import sys
 import unicodedata
 
+_HERE = str(Path(__file__).resolve().parent)
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+
+from bangla_text_contract import (  # noqa: E402
+    compute_dual_wer_cer,
+    is_bengali_word_char,
+    is_well_formed_bengali,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_EVAL = ROOT / "tests/dictation/bangla_eval.jsonl"
 STANDARD_REQUIRED_FIELDS = frozenset({
@@ -27,33 +37,6 @@ class GateResult:
     description: str
     passed: bool
     detail: str
-
-
-def is_well_formed_bengali(text):
-    """Return True if text has no orphan matras, double nuktas, illegal jofola, or trailing hasanta."""
-    n = len(text) if text else 0
-    for i, ch in enumerate(text or ""):
-        code = ord(ch)
-        if (0x09BE <= code <= 0x09CC) or code == 0x09D7:
-            if i == 0:
-                return False
-            pc = ord(text[i - 1])
-            if not ((0x0995 <= pc <= 0x09B9) or (0x09DC <= pc <= 0x09DF) or pc == 0x09BC):
-                return False
-        if ch == "\u09bc" and i > 0 and text[i - 1] in ("\u09bc", "\u09dc", "\u09dd", "\u09df"):
-            return False
-        if ch == "\u09df" and i > 0 and text[i - 1] == "\u09cd":
-            return False
-        if ch == "\u09bc" and i >= 2 and text[i - 1] == "\u09af" and text[i - 2] == "\u09cd":
-            return False
-        if ch == "\u09cd":
-            if i + 1 == n:
-                return False
-            nc = ord(text[i + 1])
-            is_bn_wc = (0x0980 <= nc <= 0x09FF and not (0x09E6 <= nc <= 0x09EF) and nc not in (0x0964, 0x0965, 0x09F7)) or nc in (0x200C, 0x200D)
-            if not is_bn_wc:
-                return False
-    return True
 
 
 def load_jsonl(path):
@@ -308,6 +291,19 @@ def render_summary(
         lines += ["", "PRODUCTION GATES (%d/%d):" % (passed_gates, len(gate_results))]
         fmt = "  [%%s] %%-%ds %%s (%%s)" % gate_id_width
         lines.extend(fmt % ("PASS" if g.passed else "FAIL", g.gate_id, g.description, g.detail) for g in gate_results)
+        err_metrics = (report or {}).get("error_metrics")
+        if isinstance(err_metrics, dict) and int(err_metrics.get("scored_cases", 0)) > 0:
+            lines += [
+                "",
+                "ERROR METRICS (%d exact-reference cases): raw_wer=%.4f raw_cer=%.4f | norm_wer=%.4f norm_cer=%.4f"
+                % (
+                    int(err_metrics.get("scored_cases", 0)),
+                    float(err_metrics.get("raw_wer", 0.0)),
+                    float(err_metrics.get("raw_cer", 0.0)),
+                    float(err_metrics.get("norm_wer", 0.0)),
+                    float(err_metrics.get("norm_cer", 0.0)),
+                ),
+            ]
         if (failures := (report or {}).get("failures") or []):
             lines += ["", "%s (%d total, showing up to %d):" % (fail_heading, len(failures), max_failures)]
             for f in failures[:max_failures]:
@@ -352,10 +348,13 @@ def run_cli(argv, *, description, default_benchmark, default_eval, default_repor
 
     ok = not validation_errors and (gate_results is None or all(g.passed for g in gate_results))
     if args.as_json:
-        print(json.dumps({
+        payload = {
             "status": "PASS" if ok else "FAIL", "schema_errors": validation_errors,
             "gates": [{"id": g.gate_id, "description": g.description, "passed": g.passed, "detail": g.detail} for g in (gate_results or [])],
-        }, ensure_ascii=False, indent=2))
+        }
+        if isinstance(report, dict) and isinstance(report.get("error_metrics"), dict):
+            payload["error_metrics"] = report["error_metrics"]
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print(render_fn(validation_errors, gate_results, report))
     return 0 if ok else 1

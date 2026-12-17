@@ -26,6 +26,7 @@ object Constants {
             appIconColor = 0xFF4500,
             targets =
             listOf(
+                AppTarget(version = "2026.50.0"),
                 AppTarget(version = "2026.49.0"),
                 AppTarget(version = "2026.48.0"),
             ) + REDDIT_TARGETS_UNTIL_47,

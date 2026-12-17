@@ -46,6 +46,7 @@ GUARD_MARKERS = (
     "rememberCommentRoot",
     "isParamClobbered",
     "isParamRegisterClobbered",
+    "isParamIntactBefore",
     "insertSafeReturnVoidHook",
 )
 ENTRY_INJECT_RE = re.compile(

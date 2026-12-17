@@ -1,13 +1,17 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-11-20.
  */
 
 package app.morphe.patches.youtube.interaction.queue
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.youtube.interaction.cast.CastRemoteWatchFingerprint
+import app.morphe.patches.youtube.interaction.cast.DISCONNECT_ON_VIDEO_CHANGE
+import app.morphe.patches.youtube.interaction.cast.castVideoSelectionPatch
+import app.morphe.patches.youtube.interaction.cast.enableQueueCastVideoSelection
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.feature.booleanFeatureGetter
@@ -22,21 +26,14 @@ import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.Utils.printWarn
 
 private const val DISABLE_PLAY_QUEUE_DIALOG = 45414906L
-private const val DISCONNECT_ON_VIDEO_CHANGE = 45693138L
 private const val EXTENSION = "Lapp/morphe/extension/youtube/patches/queue/CastPlayQueuePatch;"
 
 private val DisableCastDialogLegacyGetter = booleanFeatureGetter(DISABLE_PLAY_QUEUE_DIALOG)
 
-private object CastRemoteWatchFingerprint : Fingerprint(
-    returnType = "V",
-    parameters = listOf("L", "Lj$/util/Optional;"),
-    strings = listOf("showRemoteWatchDialogFragment called while paused."),
-)
-
 @Suppress("unused")
 val restoreCastPlayQueuePatch = bytecodePatch(RESTORE_CAST_PLAY_QUEUE.title, RESTORE_CAST_PLAY_QUEUE.summary) {
     compatibleWith(COMPATIBILITY_YOUTUBE)
-    dependsOn(sharedExtensionPatch, settingsPatch, versionCheckPatch)
+    dependsOn(sharedExtensionPatch, settingsPatch, versionCheckPatch, castVideoSelectionPatch)
 
     execute {
         val handler = CastRemoteWatchFingerprint.matchOrNull()?.method
@@ -54,9 +51,8 @@ val restoreCastPlayQueuePatch = bytecodePatch(RESTORE_CAST_PLAY_QUEUE.title, RES
         }
 
         // Only override the remote watch handler. Keep the flag getter and config serialization stock.
-        listOfNotNull(dialogResult, disconnectResult).sortedDescending().forEach { index ->
-            handler.overrideBooleanDecision(index, "$EXTENSION->useStockCastRestriction(Z)Z")
-        }
+        handler.overrideBooleanDecision(dialogResult, "$EXTENSION->disablePlayQueueDialog(Z)Z")
+        if (disconnectResult != null) enableQueueCastVideoSelection()
         addPreference(arrayOf("PREFERENCE_SCREEN: VIDEO", "SETTINGS: RESTORE_CAST_PLAY_QUEUE"), RESTORE_CAST_PLAY_QUEUE)
     }
 }

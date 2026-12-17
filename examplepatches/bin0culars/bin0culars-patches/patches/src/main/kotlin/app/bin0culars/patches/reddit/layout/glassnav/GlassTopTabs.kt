@@ -60,7 +60,7 @@ private fun isWrapperMethod(method: Method, modifierType: String): Boolean {
         return false
     }
     val p = method.parameterTypes.map { it.toString() }
-    val signatureOk = method.returnType == "V" && p.size == 10
+    val signatureOk = method.returnType == "V" && p.size in 10..11
     return signatureOk && p.contains(SORT_TYPE) && p.contains(modifierType)
 }
 

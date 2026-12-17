@@ -342,6 +342,16 @@ final class Engine {
                 Analyzer.Pcm h = ai != null ? AddonPcm.head(ctx, m.inId) : ih, tl = ai != null ? AddonPcm.tail(ctx, m.inId) : it;
                 ri = cueRegion(m.in, m.in.needFrom, m.in.needTo, (a, b) -> {
                     Analyzer.Pcm pc = Analyzer.Pcm.covering(h, tl, h, tl, a, b);
+                    // a stretch that runs on past B's end (the last one, read to the take-over + 30 s) is
+                    // held by neither part whole: read it from the part holding its start (audit B2-02)
+                    if (pc != null && !(pc.start() <= a + 0.01 && pc.end() >= b - 0.01)) {
+                        for (Analyzer.Pcm p : new Analyzer.Pcm[]{tl, h}) {
+                            if (p != null && p.start() <= a + 0.01 && p.end() > a + 0.01) {
+                                pc = p;
+                                break;
+                            }
+                        }
+                    }
                     return pc == null ? null : region(pc, a, b);
                 });
                 if (ri == null) {

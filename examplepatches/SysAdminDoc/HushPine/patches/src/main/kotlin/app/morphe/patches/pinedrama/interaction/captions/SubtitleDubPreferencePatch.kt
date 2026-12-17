@@ -151,8 +151,8 @@ internal fun audioReturnSite(method: Method): AudioReturnSite {
 }
 
 /**
- * Settles which track the caption overlay asks for, from the translation state it's handed. 48.2.3
- * added a twin of the same shape for direct messages (`LX/0dEm;`), which is handed a message, not
+ * Settles which track the caption overlay asks for, from the translation state it's handed. 48.2.4
+ * added a twin of the same shape for direct messages (`LX/0Yao;`), which is handed a message, not
  * a video, so the feed's is the one that casts what it's handed to a video.
  */
 internal object OverlayTargetFingerprint : Fingerprint(

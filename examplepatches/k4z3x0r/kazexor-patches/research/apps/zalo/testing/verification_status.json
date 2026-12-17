@@ -1,0 +1,11 @@
+{
+  "packageName": "com.zing.zalo",
+  "baselineVersion": "26.12.01",
+  "versionCode": 261201901,
+  "baseApkSha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

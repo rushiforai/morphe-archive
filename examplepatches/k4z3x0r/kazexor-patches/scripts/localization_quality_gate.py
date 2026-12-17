@@ -301,7 +301,11 @@ def main() -> int:
     threads = validate_threads_tsv(root)
     universal = validate_universal_deliverables(root)
 
-    all_errors = aurora["errors"] + threads["errors"] + universal["errors"]
+    # Enforce permanent 55+ full-feature localization lock across all current & future apps
+    from verify_50plus_l10n_gate import verify_50plus_l10n
+    multilang_errors, multilang_meta = verify_50plus_l10n(root)
+
+    all_errors = aurora["errors"] + threads["errors"] + universal["errors"] + multilang_errors
     all_warnings = aurora["warnings"] + threads["warnings"] + universal["warnings"]
 
     payload = {

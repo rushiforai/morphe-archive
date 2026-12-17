@@ -221,6 +221,9 @@ public final class CustomSounds extends Fragment {
     }
 
     private static void save(Context context, String kind, Uri uri) throws IOException {
+        if (!app.zaxor.aurora.ExternalDocument.accepts(context, uri)) {
+            throw new IllegalArgumentException("Unsupported document provider");
+        }
         if (!validKind(kind)) throw new IllegalArgumentException("Unknown sound type");
         File file = File.createTempFile("zaxor-sound-", ".audio", context.getFilesDir());
         boolean saved = false;

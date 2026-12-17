@@ -89,6 +89,9 @@ public final class MapsCarHostAndEvBridge {
             int pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
             if (pct < 0 || pct > 100) return "";
             double estKm = Math.max(0.0, fullRangeKm * (pct / 100.0));
+            if (ZaxorMapsPrefs.HUD_IMPERIAL) {
+                return pct + "% (~" + Math.round(estKm * 0.621371) + " mi)";
+            }
             return pct + "% (~" + Math.round(estKm) + " km)";
         } catch (Throwable ignored) {
             return "";

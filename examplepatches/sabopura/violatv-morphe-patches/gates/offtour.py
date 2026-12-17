@@ -36,6 +36,7 @@ usage: python -I gates/offtour.py <serial> <twitch.apkm> <patched.apk> <out-dir>
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 import pathlib
 import queue
 import re
@@ -57,8 +58,9 @@ PACKAGE = pairwise.PACKAGE
 SIGNED_OUT = pairwise.SIGNED_OUT
 KINDS = ("screen", "tls", "exceptions")
 KNOWN = GATES / "offtour_known.txt"
-FIRST_START = 25  # seconds of the start before the journey, on both sides: long enough for its once-a-day fetches
+FIRST_START = 10  # seconds after am start -W (~2.5 s) before the journey, on both sides: enough for once-a-day fetches
 BESIDE_RETAKES = 2  # baseline runs more beside a variant whose views differ while the baseline's screen was unread
+PAGE_ALIASES = {"playback": "player", "interface": "home"}
 # What a screen must show to be read, by screen: a video's chat replay comes from Twitch's servers, a few seconds after
 # the video (2 to 6 s, 2026-12-03), and in some runs not at all, the baseline's too (Q16).
 NEEDS = {"vod": ("chomment_root_view",)}
@@ -176,8 +178,12 @@ def compared(runs, name):
     return not name.endswith(".on") and not any(f"{name}.on" in r and name not in r for r in runs)
 
 
-# Batched telemetry hosts (DEV-12) whose upload timing can shift between .on and off screens.
-BATCHED_HOSTS = frozenset({"firebaselogging.googleapis.com", "firebaselogging-pa.googleapis.com"})
+# Batched telemetry and cached integrity-token hosts (DEV-12) whose TLS handshake occurs once on .on and is reused after switches turn off.
+BATCHED_HOSTS = frozenset({
+    "firebaselogging.googleapis.com",
+    "firebaselogging-pa.googleapis.com",
+    "passport.twitch.tv",
+})
 
 
 def compare(side_a, side_b, current=None, anywhere=False):
@@ -370,6 +376,32 @@ def journey_open(t, rec):
         rec.record(name)
 
 
+STREAM_AD_IDS = frozenset({"ad_countdown_text", "ad_progress_bar", "ad_overlay_root", "video_ad_mute_button"})
+
+
+def _wait_out_stream_ad(t, rec, limit=35, sleep=time.sleep):
+    """If Twitch is currently playing an unblocked preroll ad on the live stream (offtour runs with ads.* switches off),
+    waits up to [limit] seconds for the preroll break to finish and resets [rec]'s capture window before recording
+    `stream` and `stream.controls`. Otherwise the 4 s baseline `visit` records mid-ad (missing live controls SVGs and
+    killing the app before Twitch records a completed ad break, which then triggers a VOD preroll ad on baseline only),
+    whereas a 30+ s settings-page `switch_off` finishes after the preroll ad."""
+    read_nodes = getattr(t, "view_nodes", None) if getattr(t, "views_available", False) else getattr(t, "ui", None)
+    if read_nodes is None:
+        return False
+    waited = 0
+    saw_ad = False
+    while waited < limit:
+        nodes = read_nodes() or []
+        if not any(n.get("id") in STREAM_AD_IDS for n in nodes):
+            break
+        saw_ad = True
+        sleep(2)
+        waited += 2
+    if saw_ad:
+        rec.restart()
+    return saw_ad
+
+
 def journey_watch(t, rec, switch_off=None, on=False):
     """Home, a live stream (portrait, controls), [switch_off] on the stream if given, a channel, a video, a clip.
     [on]: the switches are on from the start, so Home is recorded as "home.on" (not compared: with the privacy page's
@@ -388,8 +420,10 @@ def journey_watch(t, rec, switch_off=None, on=False):
         # What was reached while the switches were still on (a chat line's pronouns looked up before the tap) is not
         # what they left behind: the stream's hosts are those of the 8 seconds after.
         rec.restart()
+        _wait_out_stream_ad(t, rec)
         rec.record("stream", settle=8)
     else:
+        _wait_out_stream_ad(t, rec)
         rec.record("stream", settle=2)
     if t.show_controls():
         rec.record("stream.controls", settle=0)
@@ -445,38 +479,58 @@ def switch_rows(nodes, titles):
     return found
 
 
+def switches_that_redraw():
+    """Switches whose toggle changes row heights on their settings page (sub-controls choices/checks/lists, or preset membership)."""
+    if not tour.REGISTRY.is_file():
+        return set()
+    text = tour.REGISTRY.read_text(encoding="utf-8")
+    found = set()
+    for block in re.split(r'\n\s+id = "', text)[1:]:
+        body = block.split("\n    )", 1)[0]
+        if any(token in body for token in ("choices =", "checks =", "lists =")):
+            found.add(block.split('"', 1)[0])
+    for preset_block in re.split(r"Preset\(", text)[1:]:
+        body = preset_block.split("\n    )", 1)[0]
+        found.update(re.findall(r'"([a-z_]+\.[a-z0-9_]+)"', body))
+    return found
+
+
 def page_switcher(index, keys, titles):
     """Opens ViolaTV's settings page [index] over the stream and taps each of [keys] that shows on, then goes back;
     returns the keys it did not find (left on)."""
+    redrawing = switches_that_redraw()
+
     def switch_off(t):
         t.d.start("-n", f"{t.d.package}/{tour.SETTINGS_ENTRY}", "--ei", tour.EXTRA + "group", index)
         time.sleep(2)
         left, turned, already, seen = set(keys), [], [], set()
         # Up to 40 scrolls: a tap is no scroll, and a page of 30 switches spent 40 readings on taps and scrolls before
-        # its last five rows came (the player page, 2026-12-03). Each reading taps a key it then leaves out, so the
-        # taps end with the keys.
+        # its last five rows came (the player page, 2026-12-03). Each reading taps plain switches that cannot shift row
+        # heights and stops to re-read immediately after any switch whose sub-controls or preset row could shift heights.
         scrolls = 0
         while left and scrolls < 40:
             # uiautomator's reading alone: the view server's, where uiautomator can't read (a tap redrawing the page),
             # has no row checkable (2026-12-03: 2 of the player page's 30 turned off).
             nodes = t.d.nodes(tries=3)[1]
-            # One tap per reading: a tap can redraw the page (a row's choices show or hide), so the rest of a reading
-            # may be where it no longer is.
             # The screen's size from what is on it: over a stream the player page turned to landscape (its "landscape"
             # switch on), the page with it (2026-12-03: 2400 by 1080, and a swipe from y 1700 moved nothing).
             width = max((n["bounds"][2] for n in nodes), default=1080)
             height = max((n["bounds"][3] for n in nodes), default=2400)
-            row = next(((key, node) for key, node in switch_rows(nodes, titles)
-                        if key in left and (node["bounds"][1] + node["bounds"][3]) // 2 < height - 150), None)
-            if row:
-                key, node = row
-                left.discard(key)
-                if node["checked"]:
-                    t.d.tap(node, f"turning {key} off")
-                    turned.append(key)
-                    time.sleep(0.4)
-                else:
-                    already.append(key)
+            visible_rows = [(key, node) for key, node in switch_rows(nodes, titles)
+                            if key in left and (node["bounds"][1] + node["bounds"][3]) // 2 < height - 150]
+            if visible_rows:
+                for key, node in visible_rows:
+                    if key not in left:
+                        continue
+                    left.discard(key)
+                    if node["checked"]:
+                        t.d.tap(node, f"turning {key} off")
+                        turned.append(key)
+                        time.sleep(0.3)
+                        if key in redrawing:
+                            break
+                    else:
+                        already.append(key)
                 continue
             texts = tuple(n["text"] for n in nodes if n["text"])
             if texts in seen:
@@ -575,7 +629,7 @@ def one_run(serial, out, label, install, settings, journey, use_views=False, dir
 
 
 class Worker:
-    """One emulator driving offtour runs, caching the installed patched APK between watch runs via pm clear."""
+    """One emulator driving offtour runs, staging APKs on-device once and reusing patched installs via pm clear."""
 
     def __init__(self, serial, apkm, patched, out, slot_owner, direct_channel=None, direct_vod=None):
         self.serial, self.apkm, self.patched, self.out = serial, apkm, patched, out
@@ -583,13 +637,20 @@ class Worker:
         self.out.mkdir(parents=True, exist_ok=True)
         self.turns = slot.Turns(serial if slot_owner else None, slot_owner)
         self.has_patched = False
+        self._installers = None
+        self._cleanup_stage = None
+
+    def _ensure_staged(self):
+        if self._installers is None:
+            self._installers, self._cleanup_stage = offdiff._stage_installers(self.serial, self.apkm, self.patched, self.out)
+        return self._installers
 
     def install_original(self):
         self.has_patched = False
-        return offdiff.install_original(self.serial, self.apkm, self.out)
+        return self._ensure_staged()["original"]()
 
     def install_patched(self):
-        self.has_patched = offdiff.install_patched(self.serial, self.patched)
+        self.has_patched = self._ensure_staged()["patched"]()
         return self.has_patched
 
     def clear_or_install_patched(self):
@@ -603,6 +664,8 @@ class Worker:
         with self.turns.turn() as fresh:
             if emulator.refresh(self.serial) or fresh:
                 self.has_patched = False
+                self._installers = None
+                self._cleanup_stage = None
             offdiff.adb(self.serial, "root")
             offdiff.adb(self.serial, "wait-for-device")
             return one_run(self.serial, self.out, label, install, settings, journey, use_views=use_views,
@@ -610,8 +673,23 @@ class Worker:
 
     def cleanup(self, slot_owner):
         if self.turns.since is not None or not slot_owner:
+            if self._cleanup_stage is not None:
+                self._cleanup_stage()
+                self._cleanup_stage = None
             offdiff.adb(self.serial, "uninstall", PACKAGE)
         self.turns.close()
+
+
+def resolve_pages(raw):
+    """Resolves comma-separated --pages (accepting Registry Group names playback/interface as player/home)
+    into (ordered subset of tour.GROUPS, include_restart, unknown_names)."""
+    if not raw:
+        return list(tour.GROUPS), True, []
+    requested = [PAGE_ALIASES.get(p.strip().lower(), p.strip().lower()) for p in raw.split(",") if p.strip()]
+    valid = set(tour.GROUPS) | {"restart"}
+    unknown = [p for p in requested if p not in valid]
+    wanted = set(requested)
+    return [p for p in tour.GROUPS if p in wanted], ("restart" in wanted), unknown
 
 
 def main(argv):
@@ -628,6 +706,11 @@ def main(argv):
     parser.add_argument("--watch-keep-on", default="", help="switches NOT turned off during watch (a canary check of the gate)")
     parser.add_argument("--known", default=str(KNOWN))
     a = parser.parse_args(argv[1:])
+    if a.part in ("watch", "both"):
+        _, _, unknown_pages = resolve_pages(a.pages)
+        if unknown_pages:
+            print(f"G6 tour: unknown --pages {', '.join(unknown_pages)}, so nothing was compared")
+            return 2
     serials = [s.strip() for s in a.serial.split(",") if s.strip()]
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -642,18 +725,41 @@ def main(argv):
     keys = pairwise.switches()
     report, failures, found, parts = {}, 0, [], []
 
-    def run_open(w):
-        runs = {"original": [], "patched": []}
+    def run_open_round(pool_workers, prefix=""):
+        on_settings = {k: True for k in a.on.split(",") if k}
+        buckets = [[] for _ in pool_workers]
         for i in range(a.runs):
-            runs["original"].append(w.run(f"original-{i}", w.install_original, None, journey_open))
-            runs["patched"].append(w.run(f"patched-{i}", w.install_patched, {k: True for k in a.on.split(",") if k}, journey_open))
+            buckets[i % len(pool_workers)].append(i)
+        active = [(w, b) for w, b in zip(pool_workers, buckets) if b]
+
+        def drive(w, indices):
+            got = {}
+            for i in indices:
+                orig = w.run(f"original{prefix}-{i}", w.install_original, None, journey_open)
+                pat = w.run(f"patched{prefix}-{i}", w.install_patched, on_settings, journey_open)
+                got[i] = (orig, pat)
+            return got
+
+        by_idx = {}
+        if len(active) <= 1:
+            for w, b in active:
+                by_idx.update(drive(w, b))
+        else:
+            with ThreadPoolExecutor(max_workers=len(active)) as pool:
+                futs = [pool.submit(drive, w, b) for w, b in active]
+                for fut in futs:
+                    by_idx.update(fut.result())
+        return {
+            "original": [by_idx[i][0] for i in range(a.runs)],
+            "patched": [by_idx[i][1] for i in range(a.runs)],
+        }
+
+    def run_open(pool_workers):
+        runs = run_open_round(pool_workers)
         unseen_open = blind(runs) + unseen(runs["original"], runs["patched"])
         differences = compare(runs["original"], runs["patched"])
         if differences:
-            again = {"original": [], "patched": []}
-            for i in range(a.runs):
-                again["original"].append(w.run(f"original-2-{i}", w.install_original, None, journey_open))
-                again["patched"].append(w.run(f"patched-2-{i}", w.install_patched, {k: True for k in a.on.split(",") if k}, journey_open))
+            again = run_open_round(pool_workers, "-2")
             unseen_open += blind(again) + unseen(again["original"], again["patched"])
             differences = agreed(differences, compare(again["original"], again["patched"]))
         return {"compared": "the store's APKM (A) with ViolaTV, every switch off (B)", "blind": unseen_open,
@@ -662,30 +768,15 @@ def main(argv):
                 "hosts": hosts_by_screen(runs)}
 
     try:
-        if a.part == "both" and len(workers) >= 2:
-            # Overlap open (on worker 0) with watch baseline (on worker 1), then run all watch variants across all workers.
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                open_fut = pool.submit(run_open, workers[0])
-                base_fut = pool.submit(_watch_baseline, a, workers[1])
-                open_rep = open_fut.result()
-                baseline, reference, unseen_base, titles, visit = base_fut.result()
+        if a.part in ("open", "both"):
+            open_rep = run_open(workers)
             report["open"] = open_rep
             failures += len(open_rep["blind"])
             print_differences("open", open_rep["differences"], open_rep["blind"])
             found += [signature("open", *item) for item in walk(open_rep["differences"])]
             parts.append("open")
-            report["watch"] = _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, visit)
-        else:
-            if a.part in ("open", "both"):
-                open_rep = run_open(workers[0])
-                report["open"] = open_rep
-                failures += len(open_rep["blind"])
-                print_differences("open", open_rep["differences"], open_rep["blind"])
-                found += [signature("open", *item) for item in walk(open_rep["differences"])]
-                parts.append("open")
-            if a.part in ("watch", "both"):
-                baseline, reference, unseen_base, titles, visit = _watch_baseline(a, workers[0])
-                report["watch"] = _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, visit)
+        if a.part in ("watch", "both"):
+            report["watch"] = _run_watch(a, workers, keys)
         if a.part in ("watch", "both"):
             unseen_watch = report["watch"]["blind"] + [f"{name}: {line}" for name, v in report["watch"]["variants"].items()
                                                        for line in v["blind"]]
@@ -711,6 +802,125 @@ def main(argv):
     return 1 if failures else 0
 
 
+def _build_watch_tasks(a, keys, titles):
+    restart = needs_restart()
+    base = {SIGNED_OUT: True}
+    keep_on = {k.strip() for k in a.watch_keep_on.split(",") if k.strip()}
+    pages, include_restart, _ = resolve_pages(a.pages)
+    tasks = []
+    for page in pages:
+        live = [k for k in keys if group_of(k) == page and k not in restart and k != SIGNED_OUT]
+        if not live:
+            continue
+        to_turn_off = [k for k in live if k not in keep_on]
+        settings = dict(base, **{k: True for k in live})
+        switcher = page_switcher(tour.GROUPS.index(page), to_turn_off, titles)
+        tasks.append(("page", page, settings, switcher, live))
+    if include_restart:
+        every = {k: True for k in keys}
+        tasks.append(("restart", "restart", every, None, keys))
+    return tasks, keep_on
+
+
+def _task_journey(w, keys, keep_on, visit, kind, switcher):
+    if kind == "page":
+        return lambda t, rec, s=switcher: journey_watch(t, rec, s, on=True)
+
+    def restarted(t, rec):
+        journey_watch(t, tour_rec_null(), None)
+        write_back = lambda: pairwise.write_settings(
+            w.serial, keys, [k == SIGNED_OUT or k in keep_on for k in keys], w.out)
+        if not start_again(t, write_back):
+            sys.exit("could not write the settings back")
+        rec.restart()
+        journey_watch(t, rec, visit)
+    return restarted
+
+
+def _run_watch(a, workers, keys):
+    """Runs all initial baseline runs and initial variant take(0) runs across [workers] on one shared work queue
+    (eliminating the single-worker baseline barrier), then completes any needed retakes or beside comparisons."""
+    titles, _ = tour.titles()
+    base = {SIGNED_OUT: True}
+    visit = page_switcher(0, [], titles)
+    base_journey = lambda t, rec: journey_watch(t, rec, visit)
+    tasks, keep_on = _build_watch_tasks(a, keys, titles)
+
+    init_q = queue.Queue()
+    for i in range(a.runs):
+        init_q.put(("base", i))
+    for task in tasks:
+        init_q.put(("first", task))
+
+    lock = threading.Lock()
+    base_by_idx = {}
+    first_by_name = {}
+
+    def drain_initial(w):
+        while True:
+            try:
+                tag, payload = init_q.get_nowait()
+            except queue.Empty:
+                break
+            if tag == "base":
+                i = payload
+                res = w.run(f"base-{i}", w.clear_or_install_patched, base, base_journey, use_views=True)
+                with lock:
+                    base_by_idx[i] = res
+            else:
+                kind, name, settings, switcher, _ = payload
+                label = f"page-{name}" if kind == "page" else "restart"
+                journey = _task_journey(w, keys, keep_on, visit, kind, switcher)
+                res = w.run(f"{label}-0", w.clear_or_install_patched, settings, journey, use_views=True)
+                with lock:
+                    first_by_name[name] = res
+
+    if len(workers) == 1:
+        drain_initial(workers[0])
+    else:
+        with ThreadPoolExecutor(max_workers=len(workers)) as pool:
+            futs = [pool.submit(drain_initial, w) for w in workers]
+            for fut in futs:
+                fut.result()
+
+    baseline = [base_by_idx[i] for i in range(a.runs)]
+    reached = set().union(*baseline) if baseline else set()
+    short_bases = [i for i, r in enumerate(baseline) if missing(r, reached)]
+    if short_bases:
+        retake_q = queue.Queue()
+        for i in short_bases:
+            retake_q.put(i)
+
+        def drain_base_retakes(w):
+            while True:
+                try:
+                    i = retake_q.get_nowait()
+                except queue.Empty:
+                    break
+                fixed = complete(
+                    lambda n, idx=i: w.run(f"base-{idx}-again-{n}", w.clear_or_install_patched, base, base_journey, use_views=True),
+                    reached,
+                    first=baseline[i],
+                )
+                with lock:
+                    baseline[i] = fixed
+
+        if len(workers) == 1:
+            drain_base_retakes(workers[0])
+        else:
+            with ThreadPoolExecutor(max_workers=min(len(workers), len(short_bases))) as pool:
+                futs = [pool.submit(drain_base_retakes, w) for w in workers[:len(short_bases)]]
+                for fut in futs:
+                    fut.result()
+
+    reference = set.intersection(*(set(r) for r in baseline)) if baseline else set()
+    unseen_base = [f"baseline run {i}: did not reach {', '.join(sorted(missing(r, reached)))}"
+                   for i, r in enumerate(baseline) if missing(r, reached)]
+    unseen_base += blind({"baseline": baseline})
+    return _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, visit,
+                           precomputed=(tasks, keep_on, first_by_name))
+
+
 def _watch_baseline(a, w):
     titles, _ = tour.titles()
     base = {SIGNED_OUT: True}
@@ -727,23 +937,13 @@ def _watch_baseline(a, w):
     return baseline, reference, unseen_base, titles, visit
 
 
-def _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, visit):
-    restart = needs_restart()
+def _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, visit, precomputed=None):
     base = {SIGNED_OUT: True}
-    keep_on = {k.strip() for k in a.watch_keep_on.split(",") if k.strip()}
-    tasks = []
-    pages = [p for p in tour.GROUPS if not a.pages or p in a.pages.split(",")]
-    for page in pages:
-        live = [k for k in keys if group_of(k) == page and k not in restart and k != SIGNED_OUT]
-        if not live:
-            continue
-        to_turn_off = [k for k in live if k not in keep_on]
-        settings = dict(base, **{k: True for k in live})
-        switcher = page_switcher(tour.GROUPS.index(page), to_turn_off, titles)
-        tasks.append(("page", page, settings, switcher, live))
-    if not a.pages or "restart" in a.pages.split(","):
-        every = {k: True for k in keys}
-        tasks.append(("restart", "restart", every, None, keys))
+    if precomputed is not None:
+        tasks, keep_on, first_by_name = precomputed
+    else:
+        tasks, keep_on = _build_watch_tasks(a, keys, titles)
+        first_by_name = {}
 
     variants = {}
     lock = threading.Lock()
@@ -761,26 +961,24 @@ def _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, 
             return complete(lambda n: w_run(f"base-by-{label}" + (f"-again-{n}" if n else ""),
                                             w.clear_or_install_patched, base, base_journey), reference)
 
+        idle_peer = next((peer for peer in workers if peer is not w), None) if len(tasks) == 1 and len(workers) >= 2 else None
+        peer_base_again = None
+        if idle_peer is not None:
+            def peer_base_again(label):
+                return complete(lambda n: idle_peer.run(f"base-by-{label}" + (f"-again-{n}" if n else ""),
+                                                        idle_peer.clear_or_install_patched, base, base_journey, use_views=True),
+                                reference)
+
         while True:
             try:
                 kind, name, settings, switcher, switched = work_q.get_nowait()
             except queue.Empty:
                 break
-            if kind == "page":
-                journey = lambda t, rec, s=switcher: journey_watch(t, rec, s, on=True)
-                res = measure_variant(w_run, f"page-{name}", w.clear_or_install_patched, settings, journey,
-                                      baseline, switched, base_again, reference)
-            else:
-                def restarted(t, rec):
-                    journey_watch(t, tour_rec_null(), None)
-                    write_back = lambda: pairwise.write_settings(
-                        w.serial, keys, [k == SIGNED_OUT or k in keep_on for k in keys], w.out)
-                    if not start_again(t, write_back):
-                        sys.exit("could not write the settings back")
-                    rec.restart()
-                    journey_watch(t, rec, visit)
-                res = measure_variant(w_run, "restart", w.clear_or_install_patched, settings, restarted,
-                                      baseline, switched, base_again, reference)
+            label = f"page-{name}" if kind == "page" else "restart"
+            journey = _task_journey(w, keys, keep_on, visit, kind, switcher)
+            res = measure_variant(w_run, label, w.clear_or_install_patched, settings, journey,
+                                  baseline, switched, base_again, reference,
+                                  first_run=first_by_name.get(name), parallel_base_again=peer_base_again)
             with lock:
                 variants[name] = res
 
@@ -797,14 +995,15 @@ def _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, 
                         "the app started again)", "blind": unseen_base, "variants": ordered}
 
 
-def measure_variant(run, label, install, settings, journey, baseline, switched, base_again, reference):
+def measure_variant(run, label, install, settings, journey, baseline, switched, base_again, reference,
+                    first_run=None, parallel_base_again=None):
     """The variant once; when it differs, a baseline run and two variant runs more, side by side, so a stream that
     changed since the baseline (another channel on top of Browse) shows on both sides; only what all three runs of
     the variant show against all the baseline's counts, and the views only against the baseline taken beside them.
     A run that stops short is taken again (complete()), and so is the baseline beside when its screen could not be
     read where the views differ from the earlier baselines'; what still could not be compared is blind."""
     take = lambda i: complete(lambda n: run(f"{label}-{i}" + (f"-again-{n}" if n else ""), install, settings, journey),
-                              reference)
+                              reference, first=(first_run if i == 0 else None))
     once = [take(0)]
     differences, unseen_now = compare(baseline, once, anywhere=True), []
     if differences or unread_side(baseline, once):
@@ -813,8 +1012,15 @@ def measure_variant(run, label, install, settings, journey, baseline, switched, 
         once.append(take(1))
         differences = compare(baseline, once, anywhere=True)
         if differences or unread_side(baseline, once):
-            now = [base_again(label)]
-            once.append(take(2))
+            if parallel_base_again is not None:
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    base_fut = pool.submit(parallel_base_again, label)
+                    take2_fut = pool.submit(take, 2)
+                    now = [base_fut.result()]
+                    once.append(take2_fut.result())
+            else:
+                now = [base_again(label)]
+                once.append(take(2))
             for attempt in range(BESIDE_RETAKES):
                 if not unread_beside(baseline + now, once, now):
                     break

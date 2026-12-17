@@ -60,7 +60,7 @@ val bdTuringCaptchaPopupPatch = bytecodePatch(
             // The fingerprint names no parameters, so the two it is written against are asked
             // for here, and each type is read for what the injection calls on it. A callback
             // that became a class takes invoke-virtual; a request without its two getters, or
-            // a callback without onFail(I) (or, renamed by R8 as on 48.2.3, exactly one other
+            // a callback without onFail(I) (or, renamed by R8 as on 48.2.4, exactly one other
             // (I)V method), is a build this cannot patch, and says so.
             check(parameterTypes.size >= 2) {
                 "Hide the risk control CAPTCHA: execute takes ${parameterTypes.size} parameter(s), " +

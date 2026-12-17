@@ -129,6 +129,20 @@ final class Playlist {
         return adAfter(Long.MIN_VALUE);
     }
 
+    /**
+     * Whether this playlist carries live segments ready to serve past [served]: either no ads at all, or its ad break
+     * has already ended and numbered live segments follow its last ad (while old ad segments leave the 30s HLS window).
+     */
+    boolean cleanAfter(long served) {
+        if (!hasAd()) return true;
+        long lastAd = lastAd();
+        for (Segment segment : segments) {
+            if (!segment.numbered) return false;
+            if (segment.sequence > lastAd && segment.sequence > served) return true;
+        }
+        return false;
+    }
+
     /** The number of the last ad segment, or -1. */
     long lastAd() {
         long last = -1;
@@ -144,10 +158,11 @@ final class Playlist {
 
     /**
      * The playlist as served: from segment [first] on, numbered by the stream, with a discontinuity before
-     * each segment in [breaks] (where the picture changed size), without ad cues once no ad is served
-     * ([withoutAds]), and without the cues naming its session when it is another session's ([foreign]).
+     * each segment in [breaks] (where the picture changed size or rescued mid-break), without ad cues once no ad is
+     * served ([withoutAds]), without the cues naming its session when it is another session's ([foreign]), and with a
+     * "twitch-stream-source=live" cue on any segment in [liveCues] while that segment remains in the served window.
      */
-    String serve(long first, Set<Long> breaks, boolean withoutAds, boolean foreign) {
+    String serve(long first, Set<Long> breaks, Set<Long> liveCues, boolean withoutAds, boolean foreign) {
         List<Segment> kept = new ArrayList<>();
         for (Segment segment : segments) {
             if (segment.sequence >= first) kept.add(segment);
@@ -172,6 +187,14 @@ final class Playlist {
             if (!dropped(line, withoutAds, foreign)) out.append(line).append('\n');
         }
         for (Segment segment : kept) {
+            if (liveCues.contains(segment.sequence) && !hasLiveSourceCue(segment)) {
+                String dateTime = programDateTime(segment);
+                if (dateTime != null) {
+                    out.append("#EXT-X-DATERANGE:ID=\"source-live-").append(segment.sequence)
+                            .append("\",CLASS=\"twitch-stream-source\",START-DATE=\"").append(dateTime)
+                            .append("\",END-ON-NEXT=YES,X-TV-TWITCH-STREAM-SOURCE=\"live\"\n");
+                }
+            }
             if (breaks.contains(segment.sequence)) out.append("#EXT-X-DISCONTINUITY\n");
             for (String line : segment.lines) {
                 if (withoutAds && line.equals("#EXT-X-DISCONTINUITY")) continue;
@@ -182,6 +205,23 @@ final class Playlist {
             if (!dropped(line, withoutAds, foreign)) out.append(line).append('\n');
         }
         return out.toString();
+    }
+
+    static String programDateTime(Segment segment) {
+        for (String line : segment.lines) {
+            if (line.startsWith("#EXT-X-PROGRAM-DATE-TIME:")) {
+                return line.substring("#EXT-X-PROGRAM-DATE-TIME:".length()).trim();
+            }
+        }
+        return null;
+    }
+
+    static boolean hasLiveSourceCue(Segment segment) {
+        for (String line : segment.lines) {
+            if (line.startsWith("#EXT-X-DATERANGE") && line.contains("CLASS=\"twitch-stream-source\"")
+                    && line.contains("X-TV-TWITCH-STREAM-SOURCE=\"live\"")) return true;
+        }
+        return false;
     }
 
     /** Whether a cue [line] goes: an ad's once no ad is served, a session's when it is another session's. */

@@ -85,6 +85,22 @@ public class ZaloCameraKeeperPurgerTest {
     }
 
     @Test
+    public void vaultChecksWholePathComponents() throws Exception {
+        File vault = tmp.newFolder("ZaloFileKeeper");
+        File sibling = tmp.newFolder("ZaloFileKeeperExtra");
+        File src = new File(sibling, "report.pdf");
+        byte[] data = "test document".getBytes(StandardCharsets.UTF_8);
+        writeBytes(src, data);
+        File archived = ChatFileKeeper.archiveFile(src, vault, 50, true);
+        assertNotNull(archived);
+        assertEquals(vault.getCanonicalFile(), archived.getCanonicalFile().getParentFile());
+        org.junit.Assert.assertArrayEquals(data, java.nio.file.Files.readAllBytes(archived.toPath()));
+        assertTrue(src.isFile());
+        assertEquals(archived, ChatFileKeeper.archiveFile(archived, vault, 50, true));
+        assertEquals(1, ChatFileKeeper.listArchivedFiles(vault).size());
+    }
+
+    @Test
     public void archivesAndDeduplicatesChatDocuments() throws Exception {
         File vaultDir = tmp.newFolder("ZaloFileKeeper");
         File src1 = tmp.newFile("invoice_2026.pdf");

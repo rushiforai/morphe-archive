@@ -691,7 +691,7 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
         return handled;
     }
 
-    private void attachPreferenceLongClickListener(@Nullable Dialog dialog) {
+    protected final void attachPreferenceLongClickListener(@Nullable Dialog dialog) {
         if (dialog == null) return;
         ListView listView = dialog.findViewById(android.R.id.list);
         if (listView == null) return;

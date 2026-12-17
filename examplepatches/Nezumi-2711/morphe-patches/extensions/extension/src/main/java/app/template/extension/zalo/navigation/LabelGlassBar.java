@@ -174,11 +174,11 @@ public final class LabelGlassBar {
     /** After Zalo updated its label tabs (MessagesView.X7): install once, then show the current tab. */
     public static void sync(Object messagesView) {
         try {
-            LinearLayout container = (LinearLayout) messagesView.getClass().getField("L1").get(messagesView);
+            LinearLayout container = (LinearLayout) viewField(messagesView, "L1", LinearLayout.class);
             if (container == null) return;
             LabelGlassBar bar = BARS.get(messagesView);
             if (bar == null || bar.container != container) {
-                View list = (View) messagesView.getClass().getField("n2").get(messagesView);
+                View list = (View) viewField(messagesView, "n2", View.class);
                 bar = new LabelGlassBar(messagesView, container, list);
                 bar.install();
                 BARS.put(messagesView, bar);
@@ -189,6 +189,18 @@ public final class LabelGlassBar {
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             NezumiLog.swallowedOnce(PATCH, TAG, "bar sync failed", failure);
         }
+    }
+
+    /**
+     * A public field of MessagesView (26.12.01: L1 = tab_container LinearLayout, n2 = message RecyclerView) by
+     * name and type, so a same-named field of another type is never picked.
+     */
+    private static Object viewField(Object owner, String name, Class<?> type) throws ReflectiveOperationException {
+        for (java.lang.reflect.Field field : owner.getClass().getFields()) {
+            if (!field.getName().equals(name) || !type.isAssignableFrom(field.getType())) continue;
+            return field.get(owner);
+        }
+        throw new NoSuchFieldException(name + " (" + type.getName() + ")");
     }
 
     /** The list for {@code tab} was built: show or hide the empty hint right away. */

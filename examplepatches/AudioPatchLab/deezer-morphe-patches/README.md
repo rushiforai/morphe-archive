@@ -30,7 +30,8 @@ This is the Free-specific list published in [Deezer’s support article](https:/
 | --- | --- |
 | **Choose tracks on demand** | Select tracks in search, albums, playlists, artist pages, library favorites, listening history, and profile recommendations. Start a mix from the current track without restarting it. |
 | **Install alongside official Deezer** | Optional `.morphe` package suffix for a separate installation; enabled by default. |
-| **Enable player navigation** | Previous and next controls, unlimited skips, and seeking. |
+| **Enable player navigation** | Previous and next controls, unlimited skips, seeking, shuffle and repeat. |
+| **Fix crossfade** | Correct invalid CPU frequency reports that can disable native crossfade. Can be selected independently. |
 | **Manage the playback queue** | Open the queue and use “Add to queue” and “Play Next”. |
 | **Search and sort playlists** | Search from playlist headers and sort from playlist menus. |
 | **Block ads** | Hide banner and native ads and skip visual pre-rolls and audio ad breaks. |
@@ -52,7 +53,7 @@ Previous investigations and test details are in [`morphe/DIAGNOSTIC.md`](morphe/
 
 ## Development
 
-Bundle **1.3.0** targets **Deezer 9.0.28.3**, Android 10+ (version code 9002803), supplied as an original APKM archive. Runtime validation used ARM64. For Deezer 9.0.27.4 or 9.0.27.3, use the corresponding older bundle from GitHub Releases. See the [changelog](CHANGELOG.md) for the release changes and earlier fixes since 9.0.27.3.
+Bundle **1.4.0** targets **Deezer 9.0.29.2**, Android 9+ (version code 9002902), supplied as an original XAPK archive. Validation uses ARM64. Bundle **1.3.0** is for Deezer 9.0.28.3. Earlier app versions require their corresponding older bundles. See the [changelog](CHANGELOG.md).
 
 Sources are in [`morphe/src/`](morphe/src/), with the bundle version in [`morphe/VERSION`](morphe/VERSION). The build uses a JDK, the Kotlin compiler supplied by Gradle, the Android SDK, and a [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) JAR. Check [`morphe/build-bundle.sh`](morphe/build-bundle.sh) for compiler, SDK, and Patcher requirements, and the [metadata workflow](.github/workflows/sync-community-patches.yml) for the pinned Desktop release. Use compatible tool versions rather than assuming the latest releases will work.
 

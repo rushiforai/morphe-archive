@@ -31,6 +31,7 @@ import slot  # noqa: E402
 _PRINT_LOCK = threading.Lock()
 _IN_PARALLEL = threading.local()
 MODES = ("bump", "feature", "default", "release")
+GATE_EMULATORS = ("emulator-5578", "emulator-5580")
 
 
 def run_mode(explicit=None):
@@ -47,6 +48,31 @@ def all_serials():
     """Emulator serials for this run: VIOLATV_SERIALS (comma-separated) or VIOLATV_SERIAL (single or comma-separated)."""
     raw = os.environ.get("VIOLATV_SERIALS") or os.environ.get("VIOLATV_SERIAL") or ""
     return [s.strip() for s in raw.split(",") if s.strip()]
+
+
+def discover_serials():
+    """Resolves emulator serials for main(): honors VIOLATV_SERIALS verbatim when set; otherwise starts with
+    VIOLATV_SERIAL (if set) and auto-adds any booted, currently-free dedicated gate emulator (5578 / 5580),
+    never touching emulators belonging to other projects."""
+    explicit_multi = (os.environ.get("VIOLATV_SERIALS") or "").strip()
+    if explicit_multi:
+        return [s.strip() for s in explicit_multi.split(",") if s.strip()]
+    chosen = all_serials()
+    if chosen and not all(s in GATE_EMULATORS for s in chosen):
+        return chosen
+    for candidate in GATE_EMULATORS:
+        if candidate in chosen:
+            continue
+        held = slot.holder(candidate)
+        free = (held is None or held.get("pid") == os.getpid() or slot.left_behind(held)) and slot.first_in_line(candidate, None)
+        if free and emulator.booted(candidate):
+            chosen.append(candidate)
+    return chosen
+
+
+def art_cache_dir(env=None):
+    base = (env or os.environ).get("BUILD_TEMP", str(ROOT / "build" / "tmp"))
+    return str(pathlib.Path(base) / "violatv-art-cache")
 
 
 def build_env():
@@ -127,16 +153,24 @@ def main(argv=None):
     mode = run_mode(args.mode)
     pages = args.pages if args.pages is not None else os.environ.get("VIOLATV_PAGES")
     # Worktrees share this computer's emulators and phone: a run waits for its emulator slot(s) (gates/slot.py).
-    serials = all_serials()
+    serials = discover_serials()
     if not serials:
         return finish(*gates(mode=mode, pages=pages), mode=mode)
-    with contextlib.ExitStack() as stack:
-        for serial in serials:
-            stack.enter_context(slot.held(serial, f"gates in {ROOT}"))
-        results, mpp = gates(mode=mode, pages=pages)
-    # The release gates take each emulator's slot per version themselves.
-    if not any(r["passed"] is False for r in results):
-        results += release_gates(",".join(serials), mode=mode)
+    saved_serials = os.environ.get("VIOLATV_SERIALS")
+    os.environ["VIOLATV_SERIALS"] = ",".join(serials)
+    try:
+        with contextlib.ExitStack() as stack:
+            for serial in serials:
+                stack.enter_context(slot.held(serial, f"gates in {ROOT}"))
+            results, mpp = gates(mode=mode, pages=pages)
+        # The release gates take each emulator's slot per version themselves.
+        if not any(r["passed"] is False for r in results):
+            results += release_gates(",".join(serials), mode=mode)
+    finally:
+        if saved_serials is None:
+            os.environ.pop("VIOLATV_SERIALS", None)
+        else:
+            os.environ["VIOLATV_SERIALS"] = saved_serials
     return finish(results, mpp, mode=mode)
 
 
@@ -169,10 +203,27 @@ def gates(mode=None, pages=None):
     build_passed = results[-1]["passed"]
     mpp = newest_mpp()
     if build_passed and mpp:
-        # Overlap F2 (CPU, ~40 s) + G0 (0 s) + ART layer checks (device) while proceeding into app_gates.
-        results += fit_gates(out)
-        results.append(step("G0 namespace", [sys.executable, "-I", str(GATES / "namespace.py"), str(mpp)]))
-        results += art_gates(out)
+        # Overlap F2 (CPU) + G0 (CPU) + ART layer checks (device) concurrently before proceeding into app_gates.
+        fresh_emulator()
+
+        def run_cpu_checks():
+            _IN_PARALLEL.active = True
+            try:
+                return fit_gates(out) + [step("G0 namespace", [sys.executable, "-I", str(GATES / "namespace.py"), str(mpp)])]
+            finally:
+                _IN_PARALLEL.active = False
+
+        def run_art_checks():
+            _IN_PARALLEL.active = True
+            try:
+                return art_gates(out)
+            finally:
+                _IN_PARALLEL.active = False
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            cpu_fut = pool.submit(run_cpu_checks)
+            art_fut = pool.submit(run_art_checks)
+            results += cpu_fut.result() + art_fut.result()
         results += app_gates(out, env, gradlew, mode=mode, pages=pages)
     elif build_passed:
         results += fit_gates(out)
@@ -225,12 +276,21 @@ def art_gates(out):
     if not serials:
         return [skipped("G2 ART verifier", "set VIOLATV_SERIAL to an x86_64 emulator; gates/emulator.py start")]
     serial = serials[0]
+    serial2 = serials[1] if len(serials) > 1 else None
     check = ROOT / "patches" / "build" / "layer-check"
+    cache = ["--original-cache", art_cache_dir()]
     verify = [sys.executable, "-I", str(GATES / "art_verify.py"), serial, str(check / "original.dex")]
+    first = step("G2 ART verifier: hooked code", verify + [str(check / "hooked.dex"), str(out / "art-hooked")] + cache)
+    if serial2:
+        verify2 = [sys.executable, "-I", str(GATES / "art_verify.py"), serial2, str(check / "original.dex")]
+        return [first] + parallel_steps([
+            ("G2 ART verifier: bridged code", verify + [str(check / "bridged.dex"), str(out / "art-bridged")] + cache, None, False),
+            ("G2 ART verifier rejects broken code", verify2 + [str(check / "broken.dex"), str(out / "art-broken")] + cache, None, True),
+        ])
     return [
-        step("G2 ART verifier: hooked code", verify + [str(check / "hooked.dex"), str(out / "art-hooked")]),
-        step("G2 ART verifier: bridged code", verify + [str(check / "bridged.dex"), str(out / "art-bridged")]),
-        step("G2 ART verifier rejects broken code", verify + [str(check / "broken.dex"), str(out / "art-broken")],
+        first,
+        step("G2 ART verifier: bridged code", verify + [str(check / "bridged.dex"), str(out / "art-bridged")] + cache),
+        step("G2 ART verifier rejects broken code", verify + [str(check / "broken.dex"), str(out / "art-broken")] + cache,
              expect_failure=True),
     ]
 
@@ -270,7 +330,8 @@ def app_gates(out, env, gradlew, mode=None, pages=None):
                [sys.executable, "-I", str(GATES / "manifest.py"), str(resigned / "patched.apk"), str(every / "patched.apk"), str(out / "manifest")],
                None, False)
     g2_spec = ("G2 ART verifier: patched Twitch",
-               [sys.executable, "-I", str(GATES / "art_verify.py"), serial, str(original), patched, str(out / "art-app")],
+               [sys.executable, "-I", str(GATES / "art_verify.py"), serial, str(original), patched, str(out / "art-app"),
+                "--original-cache", art_cache_dir(env)],
                None, False)
     g4_spec = ("G4 hook entries catch everything",
                [gradlew, "--no-daemon", "-q", f"-Djava.io.tmpdir={env['BUILD_TEMP']}", ":patches:entryContract",
@@ -309,28 +370,38 @@ def app_gates(out, env, gradlew, mode=None, pages=None):
     short_tour = mode in ("bump", "feature")
     # G13: runs en + ja in parallel across 2 emulators when both are given; --short runs a ~2 min sanity tour in en.
     tour_flags = ["--long"] if release else (["--short"] if short_tour else [])
+    offdiff_single = [sys.executable, "-I", str(GATES / "offdiff.py"), serial, TWITCH_APKM, patched, str(out / "offdiff")]
+    offdiff_sharded = [sys.executable, "-I", str(GATES / "offdiff.py"), serial_arg, TWITCH_APKM, patched, str(out / "offdiff")]
+    if mode == "feature" and serial2:
+        # Run G8 pairwise first while Wi-Fi is uninterrupted, then overlap 1-emulator G13 --short (en) on serial 0
+        # with G6 offdiff on serial 1, then run G6 offtour across both emulators.
+        g8_cmd = [sys.executable, "-I", str(GATES / "pairwise.py"), serial_arg, patched, str(out / "pairwise")]
+        results.append(step("G8 every pair of switches, the groups that share something, and no method two features change", g8_cmd))
+        results += parallel_steps([
+            ("G13 the tour of Twitch's screens",
+             [sys.executable, "-I", str(GATES / "tour.py"), serial, patched, str(out / "tour")] + tour_flags, None, False),
+            ("G6 every switch off looks like the original",
+             [sys.executable, "-I", str(GATES / "offdiff.py"), serial2, TWITCH_APKM, patched, str(out / "offdiff")], None, False),
+        ])
+        results += phone_gates(out, env)
+        page_list = [p.strip() for p in (pages or "").split(",") if p.strip()]
+        offtour_tail = ["--part", "watch", "--pages", ",".join(page_list)] if page_list else ["--part", "open"]
+        results.append(step("G6 every switch off looks like the original past the start screen",
+                            [sys.executable, "-I", str(GATES / "offtour.py"), serial_arg, TWITCH_APKM, patched, str(out / "offtour")] + offtour_tail))
+        return results + [skipped("G3, R5, G6's own check, P1, G10, G12", "feature mode (run --mode release before a release)")]
     tour_cmd = [sys.executable, "-I", str(GATES / "tour.py"), serial_arg, patched, str(out / "tour")] + tour_flags
     results.append(step("G13 the tour of Twitch's screens", tour_cmd))
     results += phone_gates(out, env)
     if mode == "bump":
         return results + [skipped("G3, R5, G8, G6, P1, G10, G12", "bump mode (fast Twitch version check)")]
-    offdiff_cmd = [sys.executable, "-I", str(GATES / "offdiff.py"), serial, TWITCH_APKM, patched, str(out / "offdiff")]
     if mode == "feature":
         g8_cmd = [sys.executable, "-I", str(GATES / "pairwise.py"), serial_arg, patched, str(out / "pairwise")]
         results.append(step("G8 every pair of switches, the groups that share something, and no method two features change", g8_cmd))
         page_list = [p.strip() for p in (pages or "").split(",") if p.strip()]
         offtour_tail = ["--part", "watch", "--pages", ",".join(page_list)] if page_list else ["--part", "open"]
-        if serial2 and len(page_list) <= 1:
-            results += parallel_steps([
-                ("G6 every switch off looks like the original", offdiff_cmd, None, False),
-                ("G6 every switch off looks like the original past the start screen",
-                 [sys.executable, "-I", str(GATES / "offtour.py"), serial2, TWITCH_APKM, patched, str(out / "offtour")] + offtour_tail,
-                 None, False),
-            ])
-        else:
-            results.append(step("G6 every switch off looks like the original", offdiff_cmd))
-            results.append(step("G6 every switch off looks like the original past the start screen",
-                                [sys.executable, "-I", str(GATES / "offtour.py"), serial_arg, TWITCH_APKM, patched, str(out / "offtour")] + offtour_tail))
+        results.append(step("G6 every switch off looks like the original", offdiff_sharded))
+        results.append(step("G6 every switch off looks like the original past the start screen",
+                            [sys.executable, "-I", str(GATES / "offtour.py"), serial_arg, TWITCH_APKM, patched, str(out / "offtour")] + offtour_tail))
         return results + [skipped("G3, R5, G6's own check, P1, G10, G12", "feature mode (run --mode release before a release)")]
     if os.environ.get("VIOLATV_QUICK"):
         return results + [skipped("G3 and G6", "VIOLATV_QUICK is set")]
@@ -352,25 +423,25 @@ def app_gates(out, env, gradlew, mode=None, pages=None):
     if not release:
         if serial2:
             results += parallel_steps([
-                ("G6 every switch off looks like the original", offdiff_cmd, None, False),
+                ("G6 every switch off looks like the original", offdiff_single, None, False),
                 ("G6 every switch off looks like the original past the start screen",
                  [sys.executable, "-I", str(GATES / "offtour.py"), serial2, TWITCH_APKM, patched, str(out / "offtour"), "--part", "open"],
                  None, False),
             ])
         else:
-            results.append(step("G6 every switch off looks like the original", offdiff_cmd))
+            results.append(step("G6 every switch off looks like the original", offdiff_sharded))
             results.append(step("G6 every switch off looks like the original past the start screen", offtour_cmd))
         return results + [skipped("G6's own check, P1, G10, G12", "run before a release: set VIOLATV_RELEASE=1")]
     # Release mode: G6 offtour --part both uses both emulators internally, then offdiff || G10, hostcanary || G12, then P1 on both emulators.
     results.append(step("G6 every switch off looks like the original past the start screen", offtour_cmd))
-    hostcanary_cmd = [sys.executable, "-I", str(GATES / "hostcanary.py"), serial, TWITCH_APKM, str(out / "hostcanary")]
+    hostcanary_cmd = [sys.executable, "-I", str(GATES / "hostcanary.py"), serial_arg, TWITCH_APKM, str(out / "hostcanary")]
     p1_cmd = [sys.executable, "-I", str(GATES / "patchsets.py"), serial_arg, TWITCH_APKM, str(out / "patchsets")]
     startup_cmd = [sys.executable, "-I", str(GATES / "startup_time.py"), serial2 or serial, str(resigned / "patched.apk"),
                    patched, str(out / "startup")]
     repro_cmd = [sys.executable, "-I", str(GATES / "reproduce.py"), str(out / "reproduce")]
     if serial2:
         results += parallel_steps([
-            ("G6 every switch off looks like the original", offdiff_cmd, None, False),
+            ("G6 every switch off looks like the original", offdiff_single, None, False),
             ("G10 cold start within 3% of the original", startup_cmd, None, False),
         ])
         results += parallel_steps([
@@ -379,7 +450,7 @@ def app_gates(out, env, gradlew, mode=None, pages=None):
         ])
         results.append(step("P1 every pair of patches in and out", p1_cmd, env))
     else:
-        results.append(step("G6 every switch off looks like the original", offdiff_cmd))
+        results.append(step("G6 every switch off looks like the original", offdiff_sharded))
         results.append(step("G6 rejects a build that reaches one more host", hostcanary_cmd, env, expect_failure=True))
         results.append(step("P1 every pair of patches in and out", p1_cmd, env))
         results.append(step("G10 cold start within 3% of the original", startup_cmd))

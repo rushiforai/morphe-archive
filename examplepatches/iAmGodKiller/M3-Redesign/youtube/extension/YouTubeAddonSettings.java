@@ -33,20 +33,24 @@ public final class YouTubeAddonSettings {
     public static final String RESET_KEY_SCROLL_TOOLBAR = "morphe_yt_scroll_toolbar_reset";
     public static final String RESET_KEY_LIBRARY_ICON = "morphe_yt_library_icon_reset";
     public static final String RESET_KEY_TABLET_WATCH = "morphe_yt_tablet_watch_reset";
-    public static final String RESET_KEY_SLEEP_TIMER = "morphe_yt_sleep_timer_reset";
-    public static final String RESET_KEY_SUBS_SEARCH = "morphe_yt_subs_search_reset";
     public static final String RESET_KEY_UNIFIED_MENUS = "morphe_yt_unified_menus_reset";
     public static final String RESET_KEY_NAV_ICON_SHADOW = "morphe_yt_nav_icon_shadow_reset";
+    public static final String RESET_KEY_ASPECT_RATIO = "morphe_yt_aspect_ratio_reset";
+    public static final String RESET_KEY_FULLSCREEN_LAYOUT = "morphe_yt_fullscreen_layout_reset";
 
     private static final int TSB_EXTRA_TOP_PADDING_MIN_DP = 0;
     private static final int TSB_EXTRA_TOP_PADDING_MAX_DP = 24;
-    private static final int SUBS_SEARCH_MAX_PAGES_MIN = 2;
-    private static final int SUBS_SEARCH_MAX_PAGES_MAX = 15;
     private static final int NAV_ICON_SHADOW_RADIUS_MIN_DP = 1;
     private static final int NAV_ICON_SHADOW_RADIUS_MAX_DP = 8;
     private static final int NAV_ICON_SHADOW_OPACITY_MIN = 20;
     private static final int NAV_ICON_SHADOW_OPACITY_MAX = 100;
     private static final int NAV_ICON_SHADOW_OPACITY_STEP = 5;
+    private static final int ASPECT_RATIO_MAX_HEIGHT_MIN = 35;
+    private static final int ASPECT_RATIO_MAX_HEIGHT_MAX = 75;
+    private static final int ASPECT_RATIO_MAX_HEIGHT_STEP = 5;
+    private static final int FULLSCREEN_LAYOUT_GAP_MIN_DP = 2;
+    private static final int FULLSCREEN_LAYOUT_GAP_MAX_DP = 24;
+    private static final int FULLSCREEN_LAYOUT_GAP_STEP = 2;
     private static final int SEEK_BAR_STEP = 1;
 
     private static boolean seekBarsRegistered;
@@ -154,38 +158,7 @@ public final class YouTubeAddonSettings {
                     Setting.parent(TABLET_WATCH_ENABLED));
 
     // -------------------------------------------------------------------------
-    // 7. Sleep timer player button (Player)
-    // -------------------------------------------------------------------------
-    public static final BooleanSetting SLEEP_TIMER_ENABLED =
-            new BooleanSetting("morphe_yt_sleep_timer_enabled", false, false);
-    public static final BooleanSetting SLEEP_TIMER_SHOW_FULLSCREEN =
-            new BooleanSetting("morphe_yt_sleep_timer_show_fullscreen", true, false,
-                    Setting.parent(SLEEP_TIMER_ENABLED));
-    public static final BooleanSetting SLEEP_TIMER_SHOW_INLINE =
-            new BooleanSetting("morphe_yt_sleep_timer_show_inline", true, false,
-                    Setting.parent(SLEEP_TIMER_ENABLED));
-    public static final BooleanSetting SLEEP_TIMER_HAPTIC =
-            new BooleanSetting("morphe_yt_sleep_timer_haptic", true, false,
-                    Setting.parent(SLEEP_TIMER_ENABLED));
-
-    // -------------------------------------------------------------------------
-    // 8. Subscriptions tab search (Feed)
-    // -------------------------------------------------------------------------
-    public static final BooleanSetting SUBS_SEARCH_ENABLED =
-            new BooleanSetting("morphe_yt_subs_search_enabled", false, false);
-    // "VIDEOS" or "CHANNELS"
-    public static final StringSetting SUBS_SEARCH_DEFAULT_MODE =
-            new StringSetting("morphe_yt_subs_search_default_mode", "VIDEOS", false,
-                    Setting.parent(SUBS_SEARCH_ENABLED));
-    public static final BooleanSetting SUBS_SEARCH_INCLUDE_SHORTS =
-            new BooleanSetting("morphe_yt_subs_search_include_shorts", true, false,
-                    Setting.parent(SUBS_SEARCH_ENABLED));
-    public static final IntegerSetting SUBS_SEARCH_MAX_PAGES =
-            new IntegerSetting("morphe_yt_subs_search_max_pages", 6, false,
-                    Setting.parent(SUBS_SEARCH_ENABLED));
-
-    // -------------------------------------------------------------------------
-    // 9. Unified menus (Player)
+    // 7. Unified menus (Player)
     // -------------------------------------------------------------------------
     public static final BooleanSetting UNIFIED_MENUS_ENABLED =
             new BooleanSetting("morphe_yt_unified_menus_enabled", false, false);
@@ -235,6 +208,52 @@ public final class YouTubeAddonSettings {
             new BooleanSetting("morphe_yt_nav_icon_shadow_labels", false, false,
                     Setting.parent(NAV_ICON_SHADOW_ENABLED));
 
+    // -------------------------------------------------------------------------
+    // 10. Portrait player aspect ratio (Player)
+    // -------------------------------------------------------------------------
+    public static final BooleanSetting PLAYER_ASPECT_RATIO_ENABLED =
+            new BooleanSetting("morphe_yt_aspect_ratio_enabled", false, false);
+    // "AUTO", "18_9", "195_9", "21_9", "16_10", "4_3", "1_1"
+    public static final StringSetting PLAYER_ASPECT_RATIO_MODE =
+            new StringSetting("morphe_yt_aspect_ratio_mode", "AUTO", false,
+                    Setting.parent(PLAYER_ASPECT_RATIO_ENABLED));
+    public static final BooleanSetting PLAYER_ASPECT_RATIO_PORTRAIT_ONLY =
+            new BooleanSetting("morphe_yt_aspect_ratio_portrait_only", true, false,
+                    Setting.parent(PLAYER_ASPECT_RATIO_ENABLED));
+    public static final BooleanSetting PLAYER_ASPECT_RATIO_TABLETS =
+            new BooleanSetting("morphe_yt_aspect_ratio_tablets", true, false,
+                    Setting.parent(PLAYER_ASPECT_RATIO_ENABLED));
+    public static final BooleanSetting PLAYER_ASPECT_RATIO_MOBILE =
+            new BooleanSetting("morphe_yt_aspect_ratio_mobile", true, false,
+                    Setting.parent(PLAYER_ASPECT_RATIO_ENABLED));
+    public static final BooleanSetting PLAYER_ASPECT_RATIO_ALLOW_TALLER =
+            new BooleanSetting("morphe_yt_aspect_ratio_allow_taller", true, false,
+                    Setting.parent(PLAYER_ASPECT_RATIO_ENABLED));
+    public static final IntegerSetting PLAYER_ASPECT_RATIO_MAX_HEIGHT_PCT =
+            new IntegerSetting("morphe_yt_aspect_ratio_max_height_pct", 60, false,
+                    Setting.parent(PLAYER_ASPECT_RATIO_ENABLED));
+
+    // -------------------------------------------------------------------------
+    // 11. Fullscreen player layout (Player)
+    // -------------------------------------------------------------------------
+    public static final BooleanSetting FULLSCREEN_LAYOUT_ENABLED =
+            new BooleanSetting("morphe_yt_fullscreen_layout_enabled", false, false);
+    public static final StringSetting FULLSCREEN_LAYOUT_DATA =
+            new StringSetting("morphe_yt_fullscreen_layout_data", "", false,
+                    Setting.parent(FULLSCREEN_LAYOUT_ENABLED));
+    public static final BooleanSetting FULLSCREEN_LAYOUT_HIDE_CHANNEL =
+            new BooleanSetting("morphe_yt_fullscreen_layout_hide_channel", false, false,
+                    Setting.parent(FULLSCREEN_LAYOUT_ENABLED));
+    public static final BooleanSetting FULLSCREEN_LAYOUT_COMPACT_BAR_ICONS =
+            new BooleanSetting("morphe_yt_fullscreen_layout_compact_bars", true, false,
+                    Setting.parent(FULLSCREEN_LAYOUT_ENABLED));
+    public static final BooleanSetting FULLSCREEN_LAYOUT_FULLSCREEN_ONLY =
+            new BooleanSetting("morphe_yt_fullscreen_layout_fullscreen_only", true, false,
+                    Setting.parent(FULLSCREEN_LAYOUT_ENABLED));
+    public static final IntegerSetting FULLSCREEN_LAYOUT_GAP_DP =
+            new IntegerSetting("morphe_yt_fullscreen_layout_gap_dp", 8, false,
+                    Setting.parent(FULLSCREEN_LAYOUT_ENABLED));
+
     private static final SharedPreferences.OnSharedPreferenceChangeListener PREF_CHANGE_LISTENER =
             (sharedPreferences, key) -> {
                 if (key == null || !key.startsWith("morphe_yt_")) {
@@ -264,13 +283,6 @@ public final class YouTubeAddonSettings {
                         " dp"
                 ));
                 SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
-                        SUBS_SEARCH_MAX_PAGES,
-                        SUBS_SEARCH_MAX_PAGES_MIN,
-                        SUBS_SEARCH_MAX_PAGES_MAX,
-                        SEEK_BAR_STEP,
-                        " pages"
-                ));
-                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
                         NAV_ICON_SHADOW_RADIUS_DP,
                         NAV_ICON_SHADOW_RADIUS_MIN_DP,
                         NAV_ICON_SHADOW_RADIUS_MAX_DP,
@@ -283,6 +295,20 @@ public final class YouTubeAddonSettings {
                         NAV_ICON_SHADOW_OPACITY_MAX,
                         NAV_ICON_SHADOW_OPACITY_STEP,
                         "%"
+                ));
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        PLAYER_ASPECT_RATIO_MAX_HEIGHT_PCT,
+                        ASPECT_RATIO_MAX_HEIGHT_MIN,
+                        ASPECT_RATIO_MAX_HEIGHT_MAX,
+                        ASPECT_RATIO_MAX_HEIGHT_STEP,
+                        "%"
+                ));
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        FULLSCREEN_LAYOUT_GAP_DP,
+                        FULLSCREEN_LAYOUT_GAP_MIN_DP,
+                        FULLSCREEN_LAYOUT_GAP_MAX_DP,
+                        FULLSCREEN_LAYOUT_GAP_STEP,
+                        " dp"
                 ));
             }
             if (fragment == null) {
@@ -387,21 +413,6 @@ public final class YouTubeAddonSettings {
                 restartNeeded |= resetSetting(TABLET_WATCH_UNIFIED_SCROLL);
                 YouTubeTabletWatchLayout.refreshFromSettings();
                 break;
-            case RESET_KEY_SLEEP_TIMER:
-                restartNeeded |= resetSetting(SLEEP_TIMER_ENABLED);
-                restartNeeded |= resetSetting(SLEEP_TIMER_SHOW_FULLSCREEN);
-                restartNeeded |= resetSetting(SLEEP_TIMER_SHOW_INLINE);
-                restartNeeded |= resetSetting(SLEEP_TIMER_HAPTIC);
-                YouTubeSleepTimerHelper.refreshFromSettings();
-                break;
-            case RESET_KEY_SUBS_SEARCH:
-                restartNeeded |= resetSetting(SUBS_SEARCH_ENABLED);
-                restartNeeded |= resetSetting(SUBS_SEARCH_DEFAULT_MODE);
-                restartNeeded |= resetSetting(SUBS_SEARCH_INCLUDE_SHORTS);
-                restartNeeded |= resetSetting(SUBS_SEARCH_MAX_PAGES);
-                YouTubeSubscriptionsSearchRequest.clearSessionCache();
-                YouTubeSubscriptionsSearchHelper.refreshFromSettings();
-                break;
             case RESET_KEY_UNIFIED_MENUS:
                 restartNeeded |= resetSetting(UNIFIED_MENUS_ENABLED);
                 restartNeeded |= resetSetting(UNIFIED_MENUS_INCLUDE_PLAYER);
@@ -419,6 +430,25 @@ public final class YouTubeAddonSettings {
                 restartNeeded |= resetSetting(NAV_ICON_SHADOW_OPACITY);
                 restartNeeded |= resetSetting(NAV_ICON_SHADOW_LABELS);
                 YouTubeNavIconShadowHelper.refreshFromSettings();
+                break;
+            case RESET_KEY_ASPECT_RATIO:
+                restartNeeded |= resetSetting(PLAYER_ASPECT_RATIO_ENABLED);
+                restartNeeded |= resetSetting(PLAYER_ASPECT_RATIO_MODE);
+                restartNeeded |= resetSetting(PLAYER_ASPECT_RATIO_PORTRAIT_ONLY);
+                restartNeeded |= resetSetting(PLAYER_ASPECT_RATIO_TABLETS);
+                restartNeeded |= resetSetting(PLAYER_ASPECT_RATIO_MOBILE);
+                restartNeeded |= resetSetting(PLAYER_ASPECT_RATIO_ALLOW_TALLER);
+                restartNeeded |= resetSetting(PLAYER_ASPECT_RATIO_MAX_HEIGHT_PCT);
+                YouTubePlayerAspectRatioHelper.refreshFromSettings();
+                break;
+            case RESET_KEY_FULLSCREEN_LAYOUT:
+                restartNeeded |= resetSetting(FULLSCREEN_LAYOUT_ENABLED);
+                restartNeeded |= resetSetting(FULLSCREEN_LAYOUT_DATA);
+                restartNeeded |= resetSetting(FULLSCREEN_LAYOUT_HIDE_CHANNEL);
+                restartNeeded |= resetSetting(FULLSCREEN_LAYOUT_COMPACT_BAR_ICONS);
+                restartNeeded |= resetSetting(FULLSCREEN_LAYOUT_FULLSCREEN_ONLY);
+                restartNeeded |= resetSetting(FULLSCREEN_LAYOUT_GAP_DP);
+                YouTubeFullscreenLayoutHelper.refreshFromSettings();
                 break;
             default:
                 break;
@@ -441,6 +471,17 @@ public final class YouTubeAddonSettings {
             YouTubeGlassBlurHelper.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_tsb_")) {
             YouTubeTransparentStatusBarHelper.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_fullscreen_layout_")) {
+            if (key.equals(FULLSCREEN_LAYOUT_HIDE_CHANNEL.key)) {
+                YouTubeFullscreenLayoutModel model =
+                        YouTubeFullscreenLayoutModel.parse(FULLSCREEN_LAYOUT_DATA.get());
+                boolean hideChannel = FULLSCREEN_LAYOUT_HIDE_CHANNEL.get();
+                if (model.isHidden(YouTubeFullscreenLayoutModel.ElementId.CHANNEL) != hideChannel) {
+                    model.setHidden(YouTubeFullscreenLayoutModel.ElementId.CHANNEL, hideChannel);
+                    FULLSCREEN_LAYOUT_DATA.save(model.serialize());
+                }
+            }
+            YouTubeFullscreenLayoutHelper.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_fullscreen_")) {
             YouTubeFullscreenFilter.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_scroll_")) {
@@ -449,17 +490,12 @@ public final class YouTubeAddonSettings {
             YouTubeLibraryIconHelper.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_tablet_watch_")) {
             YouTubeTabletWatchLayout.refreshFromSettings();
-        } else if (key.startsWith("morphe_yt_sleep_timer_")) {
-            YouTubeSleepTimerHelper.refreshFromSettings();
-        } else if (key.startsWith("morphe_yt_subs_search_")) {
-            if (SUBS_SEARCH_MAX_PAGES.key.equals(key)) {
-                YouTubeSubscriptionsSearchRequest.clearSessionCache();
-            }
-            YouTubeSubscriptionsSearchHelper.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_unified_menus_")) {
             YouTubeUnifiedMenusHelper.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_nav_icon_shadow_")) {
             YouTubeNavIconShadowHelper.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_aspect_ratio_")) {
+            YouTubePlayerAspectRatioHelper.refreshFromSettings();
         }
     }
 
@@ -492,16 +528,11 @@ public final class YouTubeAddonSettings {
         }
         if (key.startsWith("morphe_yt_tablet_watch_")
                 || key.startsWith("morphe_yt_tablet_action_bar_")
-                || key.startsWith("morphe_yt_sleep_timer_")
-                || key.startsWith("morphe_yt_unified_menus_")) {
+                || key.startsWith("morphe_yt_unified_menus_")
+                || key.startsWith("morphe_yt_aspect_ratio_")
+                || key.startsWith("morphe_yt_fullscreen_layout_")) {
             return new String[]{
                     "morphe_player_screen",
-                    "morphe_general_screen"
-            };
-        }
-        if (key.startsWith("morphe_yt_subs_search_")) {
-            return new String[]{
-                    "morphe_feed_screen",
                     "morphe_general_screen"
             };
         }

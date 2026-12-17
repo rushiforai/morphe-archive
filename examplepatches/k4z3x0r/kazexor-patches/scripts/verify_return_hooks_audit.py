@@ -34,7 +34,7 @@ PARAM_INVOKE_RE = re.compile(
 )
 PARAM_REG_RE = re.compile(r"\bp([0-9]+)\b")
 CLOBBER_GUARD_RE = re.compile(
-    r"\b(?:setsRegister|setsWideRegister|requireThisIntact|p[0-9]Clobbered|lpClobbered|paramClobbered|isParamIntact|overwritesRegister|isParamRegisterClobbered|insertSafeReturnVoidHook|writesAnyRegister|writesRegister)\b"
+    r"\b(?:setsRegister|setsWideRegister|requireThisIntact|p[0-9]Clobbered|lpClobbered|paramClobbered|isParamIntact|isParamIntactBefore|overwritesRegister|isParamRegisterClobbered|insertSafeReturnVoidHook|writesAnyRegister|writesRegister)\b"
 )
 BOUNDARY_RE = re.compile(r"^\s*(?:(?:private|internal|public|override|suspend)\s+)*(?:fun|val\s+[A-Za-z0-9_]+\s*=\s*patch|object\s+|class\s+)\b")
 

@@ -139,6 +139,18 @@ val spoofSpotifySignaturePatch = patch(
                                     move-result-object v$reg
                                 """.trimIndent(),
                             )
+                        } else if (receiverReg in 0..255) {
+                            m.addInstructions(
+                                idx + 2,
+                                """
+                                    invoke-static/range {v$reg .. v$reg}, $SIGNATURE_TRUST_CLASS->spoofSignersStaged($SIG_ARRAY)$SIG_ARRAY
+                                    move-result-object v$reg
+                                """.trimIndent(),
+                            )
+                            m.addInstructions(
+                                idx,
+                                "invoke-static/range {v$receiverReg .. v$receiverReg}, $SIGNATURE_TRUST_CLASS->stageReceiverObject(Ljava/lang/Object;)V",
+                            )
                         } else {
                             m.addInstructions(
                                 idx + 2,
@@ -151,13 +163,15 @@ val spoofSpotifySignaturePatch = patch(
                         signingInfoPatched++
                     } else if (isHasSigningCertificateCall(ref) && next.opcode == Opcode.MOVE_RESULT) {
                         val reg = (next as OneRegisterInstruction).registerA
-                        if (insn is FiveRegisterInstruction && reg in 0..15) {
-                            val pkgReg = insn.registerD
-                            val certReg = insn.registerE
-                            val typeReg = insn.registerF
-                            if (pkgReg in 0..15 && certReg in 0..15 && typeReg in 0..15 &&
-                                reg != pkgReg && reg != certReg && reg != typeReg
-                            ) {
+                        val (pkgReg, certReg, typeReg) = when (insn) {
+                            is FiveRegisterInstruction -> Triple(insn.registerD, insn.registerE, insn.registerF)
+                            is RegisterRangeInstruction -> Triple(insn.startRegister + 1, insn.startRegister + 2, insn.startRegister + 3)
+                            else -> Triple(-1, -1, -1)
+                        }
+                        if (pkgReg >= 0 && certReg >= 0 && typeReg >= 0 &&
+                            reg in 0..255 && reg != pkgReg && reg != certReg && reg != typeReg
+                        ) {
+                            if (reg in 0..15 && pkgReg in 0..15 && certReg in 0..15 && typeReg in 0..15) {
                                 m.addInstructions(
                                     idx + 2,
                                     """
@@ -165,8 +179,19 @@ val spoofSpotifySignaturePatch = patch(
                                         move-result v$reg
                                     """.trimIndent(),
                                 )
-                                signingInfoPatched++
+                            } else {
+                                m.addInstructions(
+                                    idx + 2,
+                                    """
+                                        invoke-static/range {v$pkgReg .. v$pkgReg}, $SIGNATURE_TRUST_CLASS->stageQueryPackage(Ljava/lang/String;)V
+                                        invoke-static/range {v$certReg .. v$certReg}, $SIGNATURE_TRUST_CLASS->stageCertBytes([B)V
+                                        invoke-static/range {v$typeReg .. v$typeReg}, $SIGNATURE_TRUST_CLASS->stageCertType(I)V
+                                        invoke-static/range {v$reg .. v$reg}, $SIGNATURE_TRUST_CLASS->spoofHasSigningCertificateStaged(Z)Z
+                                        move-result v$reg
+                                    """.trimIndent(),
+                                )
                             }
+                            signingInfoPatched++
                         }
                     } else if (isGetInstallerPackageNameCall(ref) && next.opcode == Opcode.MOVE_RESULT_OBJECT) {
                         val reg = (next as OneRegisterInstruction).registerA
@@ -175,14 +200,25 @@ val spoofSpotifySignaturePatch = patch(
                             is RegisterRangeInstruction -> insn.startRegister + 1
                             else -> -1
                         }
-                        if (reg in 0..15 && pkgReg in 0..15 && reg != pkgReg) {
-                            m.addInstructions(
-                                idx + 2,
-                                """
-                                    invoke-static {v$reg, v$pkgReg}, $SIGNATURE_TRUST_CLASS->spoofInstallerPackageName(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-                                    move-result-object v$reg
-                                """.trimIndent(),
-                            )
+                        if (pkgReg >= 0 && reg in 0..255 && reg != pkgReg) {
+                            if (reg in 0..15 && pkgReg in 0..15) {
+                                m.addInstructions(
+                                    idx + 2,
+                                    """
+                                        invoke-static {v$reg, v$pkgReg}, $SIGNATURE_TRUST_CLASS->spoofInstallerPackageName(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                                        move-result-object v$reg
+                                    """.trimIndent(),
+                                )
+                            } else {
+                                m.addInstructions(
+                                    idx + 2,
+                                    """
+                                        invoke-static/range {v$pkgReg .. v$pkgReg}, $SIGNATURE_TRUST_CLASS->stageQueryPackage(Ljava/lang/String;)V
+                                        invoke-static/range {v$reg .. v$reg}, $SIGNATURE_TRUST_CLASS->spoofInstallerPackageNameStaged(Ljava/lang/String;)Ljava/lang/String;
+                                        move-result-object v$reg
+                                    """.trimIndent(),
+                                )
+                            }
                             signingInfoPatched++
                         }
                     } else if (isGetInstallSourceInfoCall(ref) && next.opcode == Opcode.MOVE_RESULT_OBJECT) {
@@ -192,11 +228,21 @@ val spoofSpotifySignaturePatch = patch(
                             is RegisterRangeInstruction -> insn.startRegister + 1
                             else -> -1
                         }
-                        if (reg in 0..15 && pkgReg in 0..15 && reg != pkgReg) {
-                            m.addInstructions(
-                                idx + 2,
-                                "invoke-static {v$reg, v$pkgReg}, $SIGNATURE_TRUST_CLASS->trackInstallSourceInfo(Ljava/lang/Object;Ljava/lang/String;)V",
-                            )
+                        if (pkgReg >= 0 && reg != pkgReg) {
+                            if (reg in 0..15 && pkgReg in 0..15) {
+                                m.addInstructions(
+                                    idx + 2,
+                                    "invoke-static {v$reg, v$pkgReg}, $SIGNATURE_TRUST_CLASS->trackInstallSourceInfo(Ljava/lang/Object;Ljava/lang/String;)V",
+                                )
+                            } else {
+                                m.addInstructions(
+                                    idx + 2,
+                                    """
+                                        invoke-static/range {v$pkgReg .. v$pkgReg}, $SIGNATURE_TRUST_CLASS->stageQueryPackage(Ljava/lang/String;)V
+                                        invoke-static/range {v$reg .. v$reg}, $SIGNATURE_TRUST_CLASS->trackInstallSourceInfoStaged(Ljava/lang/Object;)V
+                                    """.trimIndent(),
+                                )
+                            }
                             signingInfoPatched++
                         }
                     } else if (isInstallSourcePkgGetterCall(ref) && next.opcode == Opcode.MOVE_RESULT_OBJECT) {
@@ -206,14 +252,25 @@ val spoofSpotifySignaturePatch = patch(
                             is RegisterRangeInstruction -> insn.startRegister
                             else -> -1
                         }
-                        if (reg in 0..15 && recvReg in 0..15 && reg != recvReg) {
-                            m.addInstructions(
-                                idx + 2,
-                                """
-                                    invoke-static {v$recvReg, v$reg}, $SIGNATURE_TRUST_CLASS->spoofInstallSourcePackageName(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
-                                    move-result-object v$reg
-                                """.trimIndent(),
-                            )
+                        if (recvReg >= 0 && reg in 0..255 && reg != recvReg) {
+                            if (reg in 0..15 && recvReg in 0..15) {
+                                m.addInstructions(
+                                    idx + 2,
+                                    """
+                                        invoke-static {v$recvReg, v$reg}, $SIGNATURE_TRUST_CLASS->spoofInstallSourcePackageName(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+                                        move-result-object v$reg
+                                    """.trimIndent(),
+                                )
+                            } else {
+                                m.addInstructions(
+                                    idx + 2,
+                                    """
+                                        invoke-static/range {v$recvReg .. v$recvReg}, $SIGNATURE_TRUST_CLASS->stageReceiverObject(Ljava/lang/Object;)V
+                                        invoke-static/range {v$reg .. v$reg}, $SIGNATURE_TRUST_CLASS->spoofInstallSourcePackageNameStaged(Ljava/lang/String;)Ljava/lang/String;
+                                        move-result-object v$reg
+                                    """.trimIndent(),
+                                )
+                            }
                             signingInfoPatched++
                         }
                     }

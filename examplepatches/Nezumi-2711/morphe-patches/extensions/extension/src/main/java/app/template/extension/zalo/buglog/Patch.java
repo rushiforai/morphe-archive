@@ -39,6 +39,7 @@ public enum Patch {
     HIDE_ADS_IN_MESSAGES("hide-ads-in-messages", "messages.MessagesTab#isMessageAdsHidden"),
     HIDE_DELIVERY_RECEIPTS("hide-delivery-receipts", "chat.ChatOptions#isDeliveryReceiptsHidden"),
     HIDE_FEED_ADS("hide-feed-ads", "feed.FeedAds"),
+    HIDE_ZALO_VIDEO_IN_FEED("hide-zalo-video-in-feed"),
     HIDE_READ_RECEIPTS("hide-read-receipts", "chat.ChatOptions#isReadReceiptsHidden", "chat.MarkAsRead"),
     HIDE_TEXT_TYPING("hide-text-typing", "chat.ChatOptions#isTypingHidden"),
     HIDE_ZALO_VIDEO_ADS("hide-zalo-video-ads", "video.VideoAds"),
@@ -67,7 +68,8 @@ public enum Patch {
     CUSTOM_GALLERY_PICKER("custom-gallery-picker", "media.CustomGalleryPicker", "media.GalleryPickerDialog", "media.GallerySelection"),
     DELETE_ALL_MEDIA("delete-all-media", "deleteall."),
     IMPROVE_CAMERA_CAPTURE_QUALITY("improve-camera-capture-quality", "camera."),
-    OPEN_DOCUMENTS_IN_APP("open-documents-in-app", "document.");
+    OPEN_DOCUMENTS_IN_APP("open-documents-in-app", "document."),
+    CONVERSATION_NOTES("conversation-notes", "notes.");
 
     static final String EXTENSION_PACKAGE = "app.template.extension.zalo.";
 

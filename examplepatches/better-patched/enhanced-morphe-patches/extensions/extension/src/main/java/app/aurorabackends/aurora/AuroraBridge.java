@@ -15,9 +15,13 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
@@ -33,12 +37,13 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Runtime bridge invoked by Aurora Store Morphe hooks for Dhizuku installer and Dark (AMOLED) theme.
+ * Runtime bridge invoked by Aurora Store Morphe hooks for Dhizuku installer, AMOLED/Accent theming, and MicroG-RE.
  */
 public final class AuroraBridge {
     public static final String DHIZUKU_SENTINEL_PROVIDER = "__DHIZUKU__";
     public static final int DHIZUKU_ITEM_ID = 777;
     public static final int THEME_STYLE_AMOLED = 3;
+    private static final String PREF_CUSTOM_ACCENT_COLOR = "aurora_enhanced_custom_accent_color";
     private static final String PREF_DHIZUKU_ENABLED = "aurora_enhanced_dhizuku_enabled";
     private static final String PREF_NATIVE_MODE = "aurora_enhanced_native_mode";
     private static final String PREF_NATIVE_PKG = "aurora_enhanced_native_pkg";
@@ -61,6 +66,38 @@ public final class AuroraBridge {
 
     private static volatile Context appContext;
     private static volatile Runnable tickBumper;
+    private static volatile Runnable themeTickBumper;
+    private static volatile int cachedAccentArgb = Integer.MIN_VALUE;
+
+    private static final int[] PRESET_ACCENT_COLORS = {
+        0xFF00897B, // Emerald
+        0xFF26A69A, // Teal
+        0xFF00ACC1, // Cyan
+        0xFF1E88E5, // Blue
+        0xFF3F51B5, // Indigo
+        0xFF7C4DFF, // Deep Purple
+        0xFF8E24AA, // Violet
+        0xFFD81B60, // Pink
+        0xFFEC407A, // Rose
+        0xFFE53935, // Red
+        0xFFF4511E, // Deep Orange
+        0xFFFB8C00, // Amber
+        0xFFFDD835, // Yellow
+        0xFF43A047, // Green
+        0xFF546E7A, // Blue Grey
+    };
+
+    private static final String[] PRESET_NAMES_EN = {
+        "Emerald", "Teal", "Cyan", "Blue", "Indigo",
+        "Deep Purple", "Violet", "Pink", "Rose", "Red",
+        "Coral", "Amber", "Yellow", "Green", "Slate",
+    };
+
+    private static final String[] PRESET_NAMES_RU = {
+        "Изумрудный", "Бирюзовый", "Голубой", "Синий", "Индиго",
+        "Фиолетовый", "Пурпурный", "Малиновый", "Розовый", "Красный",
+        "Коралловый", "Янтарный", "Жёлтый", "Зелёный", "Серо-синий",
+    };
     private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
     private static volatile boolean lifecycleRegistered;
 
@@ -99,7 +136,7 @@ public final class AuroraBridge {
         return ctx.getSharedPreferences(ctx.getPackageName() + "_preferences", Context.MODE_PRIVATE);
     }
 
-    private static boolean isRussian(Context context) {
+    public static boolean isRussian(Context context) {
         Context ctx = context != null ? context : appContext;
         if (ctx == null) {
             return "ru".equalsIgnoreCase(Locale.getDefault().getLanguage());
@@ -142,6 +179,26 @@ public final class AuroraBridge {
         return prefs != null && prefs.getInt("PREFERENCE_THEME_STYLE", 0) == THEME_STYLE_AMOLED;
     }
 
+    public static boolean isDarkUi(Context context) {
+        Context ctx = context != null ? context : appContext;
+        SharedPreferences prefs = getPrefs(ctx);
+        if (prefs != null) {
+            int style = prefs.getInt("PREFERENCE_THEME_STYLE", 0);
+            if (style == 1) return false;
+            if (style == 2 || style == THEME_STYLE_AMOLED) return true;
+        }
+        if (ctx != null) {
+            int nightMode = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return nightMode == Configuration.UI_MODE_NIGHT_YES;
+        }
+        return false;
+    }
+
+    public static boolean isDynamicColorsEnabled(Context context) {
+        SharedPreferences prefs = getPrefs(context != null ? context : appContext);
+        return prefs != null && prefs.getBoolean("PREFERENCE_DYNAMIC_COLORS", false);
+    }
+
     /**
      * Appends the Dark (AMOLED) option to Aurora's theme style string array (idempotent).
      */
@@ -157,6 +214,361 @@ public final class AuroraBridge {
         System.arraycopy(original, 0, expanded, 0, original.length);
         expanded[original.length] = label;
         return expanded;
+    }
+
+    // -------------------------------------------------------------------------
+    // Custom Accent Color (Presets + HEX -> Material 3 Tonal Palette)
+    // -------------------------------------------------------------------------
+
+    public static void setThemeTickBumper(Runnable bumper) {
+        themeTickBumper = bumper;
+    }
+
+    public static void bumpThemeTick() {
+        final Runnable bumper = themeTickBumper;
+        if (bumper == null) {
+            return;
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            bumper.run();
+        } else {
+            new Handler(Looper.getMainLooper()).post(bumper);
+        }
+    }
+
+    public static int[] getPresetAccentColors() {
+        return PRESET_ACCENT_COLORS.clone();
+    }
+
+    public static String[] getPresetAccentNames(Context context) {
+        Context ctx = context != null ? context : appContext;
+        return (isRussian(ctx) ? PRESET_NAMES_RU : PRESET_NAMES_EN).clone();
+    }
+
+    public static int getCustomAccentArgb() {
+        int cached = cachedAccentArgb;
+        if (cached != Integer.MIN_VALUE) {
+            return cached;
+        }
+        SharedPreferences prefs = getPrefs(appContext);
+        if (prefs == null) {
+            return 0;
+        }
+        int saved = prefs.getInt(PREF_CUSTOM_ACCENT_COLOR, 0);
+        int normalized = saved == 0 ? 0 : (0xFF000000 | (saved & 0xFFFFFF));
+        cachedAccentArgb = normalized;
+        return normalized;
+    }
+
+    public static boolean hasCustomAccentColor() {
+        return getCustomAccentArgb() != 0;
+    }
+
+    public static void setCustomAccentColor(Context context, int argb) {
+        Context ctx = resolveContext(context);
+        int normalized = argb == 0 ? 0 : (0xFF000000 | (argb & 0xFFFFFF));
+        cachedAccentArgb = normalized;
+        SharedPreferences prefs = getPrefs(ctx);
+        if (prefs != null) {
+            prefs.edit().putInt(PREF_CUSTOM_ACCENT_COLOR, normalized).apply();
+        }
+        bumpThemeTick();
+    }
+
+    public static String formatHexColor(int argb) {
+        if (argb == 0) {
+            return "";
+        }
+        return String.format(Locale.US, "#%06X", argb & 0xFFFFFF);
+    }
+
+    /**
+     * Parses #RRGGBB, RRGGBB, #AARRGGBB, AARRGGBB, or #RGB / RGB into an opaque ARGB color, or null if invalid.
+     */
+    public static Integer parseHexColor(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String s = raw.trim();
+        if (s.startsWith("#")) {
+            s = s.substring(1).trim();
+        }
+        if (s.length() == 3) {
+            char r = s.charAt(0);
+            char g = s.charAt(1);
+            char b = s.charAt(2);
+            s = new String(new char[]{r, r, g, g, b, b});
+        }
+        if (s.length() != 6 && s.length() != 8) {
+            return null;
+        }
+        try {
+            long parsed = Long.parseLong(s, 16);
+            return 0xFF000000 | (int) (parsed & 0xFFFFFFL);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    public static void openCustomColorPicker(Context context) {
+        Context ctx = resolveContext(context);
+        if (ctx == null) {
+            return;
+        }
+        Intent intent = new Intent(ctx, CustomColorPickerActivity.class);
+        if (!(ctx instanceof Activity)) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+        try {
+            ctx.startActivity(intent);
+        } catch (Throwable ignored) {
+            // Activity declaration missing or launch blocked.
+        }
+    }
+
+    public static String getAccentColorTitle() {
+        return isRussian(appContext) ? "Акцентный цвет" : "Accent color";
+    }
+
+    public static String getAccentColorSubtitle() {
+        int argb = getCustomAccentArgb();
+        boolean ru = isRussian(appContext);
+        if (argb == 0) {
+            return ru ? "По умолчанию (системный)" : "Default (System / Theme)";
+        }
+        String hex = formatHexColor(argb);
+        String[] names = ru ? PRESET_NAMES_RU : PRESET_NAMES_EN;
+        for (int i = 0; i < PRESET_ACCENT_COLORS.length; i++) {
+            if ((PRESET_ACCENT_COLORS[i] & 0xFFFFFF) == (argb & 0xFFFFFF)) {
+                return names[i] + " (" + hex + ")";
+            }
+        }
+        return hex;
+    }
+
+    public static String getCustomAccentSwatchGlyph() {
+        return hasCustomAccentColor() ? "\u25CF" : "\u25CB";
+    }
+
+    public static long getCustomAccentComposeColor() {
+        int argb = getCustomAccentArgb();
+        if (argb == 0) {
+            int neutral = isDarkUi(appContext) ? 0xFF7A7A7A : 0xFF8E8E8E;
+            return argbToComposeColor(neutral);
+        }
+        return argbToComposeColor(argb);
+    }
+
+    public static long argbToComposeColor(int argb) {
+        return (argb & 0xFFFFFFFFL) << 32;
+    }
+
+    /**
+     * Generates Material 3 tonal accent tokens from the user's chosen seed color.
+     */
+    public static long getCustomColorToken(String fieldName, long fallbackComposeColor) {
+        int seed = getCustomAccentArgb();
+        if (seed == 0 || fieldName == null) {
+            return fallbackComposeColor;
+        }
+        boolean dark = isDarkUi(appContext);
+        float[] hsl = new float[3];
+        rgbToHsl(seed, hsl);
+        float hue = hsl[0];
+        float sat = hsl[1];
+        float seedL = hsl[2];
+
+        float primarySat = sat < 0.08f ? sat : clamp(Math.max(sat, 0.62f), 0.45f, 0.96f);
+        float secondarySat = sat < 0.08f ? sat : clamp(primarySat * 0.72f, 0.25f, 0.84f);
+        float tertiaryHue = (hue + 40.0f) % 360.0f;
+        float tertiarySat = sat < 0.08f ? sat : clamp(primarySat * 0.78f, 0.30f, 0.88f);
+
+        int darkPrimary = hslToArgb(hue, primarySat, clamp(seedL, 0.48f, 0.60f));
+        int lightPrimary = hslToArgb(hue, primarySat, clamp(seedL, 0.34f, 0.52f));
+
+        switch (fieldName) {
+            case "primary": {
+                return argbToComposeColor(dark ? darkPrimary : lightPrimary);
+            }
+            case "onPrimary": {
+                int p = dark ? darkPrimary : lightPrimary;
+                return argbToComposeColor(pickOnColor(p, hue, primarySat));
+            }
+            case "primaryContainer": {
+                int c = dark
+                    ? hslToArgb(hue, clamp(primarySat * 0.92f, 0.25f, 0.92f), 0.24f)
+                    : hslToArgb(hue, primarySat, 0.90f);
+                return argbToComposeColor(c);
+            }
+            case "onPrimaryContainer": {
+                int c = dark
+                    ? hslToArgb(hue, primarySat, 0.94f)
+                    : hslToArgb(hue, primarySat, 0.13f);
+                return argbToComposeColor(c);
+            }
+            case "inversePrimary": {
+                int c = dark
+                    ? hslToArgb(hue, primarySat, 0.40f)
+                    : hslToArgb(hue, primarySat, 0.74f);
+                return argbToComposeColor(c);
+            }
+            case "secondary": {
+                int c = dark
+                    ? hslToArgb(hue, secondarySat, 0.58f)
+                    : hslToArgb(hue, secondarySat, 0.42f);
+                return argbToComposeColor(c);
+            }
+            case "onSecondary": {
+                int s = dark
+                    ? hslToArgb(hue, secondarySat, 0.58f)
+                    : hslToArgb(hue, secondarySat, 0.42f);
+                return argbToComposeColor(pickOnColor(s, hue, secondarySat));
+            }
+            case "secondaryContainer": {
+                int c = dark
+                    ? hslToArgb(hue, clamp(primarySat * 0.80f, 0.18f, 0.84f), 0.23f)
+                    : hslToArgb(hue, secondarySat, 0.90f);
+                return argbToComposeColor(c);
+            }
+            case "onSecondaryContainer": {
+                int c = dark
+                    ? hslToArgb(hue, primarySat, 0.94f)
+                    : hslToArgb(hue, secondarySat, 0.14f);
+                return argbToComposeColor(c);
+            }
+            case "tertiary": {
+                int c = dark
+                    ? hslToArgb(tertiaryHue, tertiarySat, 0.60f)
+                    : hslToArgb(tertiaryHue, tertiarySat, 0.42f);
+                return argbToComposeColor(c);
+            }
+            case "onTertiary": {
+                int t = dark
+                    ? hslToArgb(tertiaryHue, tertiarySat, 0.60f)
+                    : hslToArgb(tertiaryHue, tertiarySat, 0.42f);
+                return argbToComposeColor(pickOnColor(t, tertiaryHue, tertiarySat));
+            }
+            case "tertiaryContainer": {
+                int c = dark
+                    ? hslToArgb(tertiaryHue, tertiarySat, 0.24f)
+                    : hslToArgb(tertiaryHue, tertiarySat, 0.90f);
+                return argbToComposeColor(c);
+            }
+            case "onTertiaryContainer": {
+                int c = dark
+                    ? hslToArgb(tertiaryHue, tertiarySat, 0.94f)
+                    : hslToArgb(tertiaryHue, tertiarySat, 0.14f);
+                return argbToComposeColor(c);
+            }
+            case "surfaceTint": {
+                return argbToComposeColor(dark ? darkPrimary : lightPrimary);
+            }
+            case "primaryFixed":
+                return argbToComposeColor(hslToArgb(hue, primarySat, 0.90f));
+            case "primaryFixedDim":
+                return argbToComposeColor(hslToArgb(hue, primarySat, 0.78f));
+            case "onPrimaryFixed":
+                return argbToComposeColor(hslToArgb(hue, primarySat, 0.12f));
+            case "onPrimaryFixedVariant":
+                return argbToComposeColor(hslToArgb(hue, primarySat, 0.28f));
+            case "secondaryFixed":
+                return argbToComposeColor(hslToArgb(hue, secondarySat, 0.90f));
+            case "secondaryFixedDim":
+                return argbToComposeColor(hslToArgb(hue, secondarySat, 0.78f));
+            case "onSecondaryFixed":
+                return argbToComposeColor(hslToArgb(hue, secondarySat, 0.12f));
+            case "onSecondaryFixedVariant":
+                return argbToComposeColor(hslToArgb(hue, secondarySat, 0.28f));
+            case "tertiaryFixed":
+                return argbToComposeColor(hslToArgb(tertiaryHue, tertiarySat, 0.90f));
+            case "tertiaryFixedDim":
+                return argbToComposeColor(hslToArgb(tertiaryHue, tertiarySat, 0.78f));
+            case "onTertiaryFixed":
+                return argbToComposeColor(hslToArgb(tertiaryHue, tertiarySat, 0.12f));
+            case "onTertiaryFixedVariant":
+                return argbToComposeColor(hslToArgb(tertiaryHue, tertiarySat, 0.28f));
+            default:
+                return fallbackComposeColor;
+        }
+    }
+
+    private static int pickOnColor(int bgArgb, float hue, float sat) {
+        double lum = relativeLuminance(bgArgb);
+        return lum > 0.36 ? hslToArgb(hue, Math.min(sat, 0.45f), 0.14f) : 0xFFFFFFFF;
+    }
+
+    public static double relativeLuminance(int argb) {
+        double r = linearizeChannel(((argb >> 16) & 0xFF) / 255.0);
+        double g = linearizeChannel(((argb >> 8) & 0xFF) / 255.0);
+        double b = linearizeChannel((argb & 0xFF) / 255.0);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    private static double linearizeChannel(double c) {
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    private static void rgbToHsl(int argb, float[] outHsl) {
+        float r = ((argb >> 16) & 0xFF) / 255.0f;
+        float g = ((argb >> 8) & 0xFF) / 255.0f;
+        float b = (argb & 0xFF) / 255.0f;
+        float max = Math.max(r, Math.max(g, b));
+        float min = Math.min(r, Math.min(g, b));
+        float d = max - min;
+        float l = (max + min) * 0.5f;
+        float h;
+        float s;
+        if (d == 0.0f) {
+            h = 0.0f;
+            s = 0.0f;
+        } else {
+            s = l > 0.5f ? d / (2.0f - max - min) : d / (max + min);
+            if (max == r) {
+                h = ((g - b) / d) + (g < b ? 6.0f : 0.0f);
+            } else if (max == g) {
+                h = ((b - r) / d) + 2.0f;
+            } else {
+                h = ((r - g) / d) + 4.0f;
+            }
+            h *= 60.0f;
+        }
+        outHsl[0] = h;
+        outHsl[1] = s;
+        outHsl[2] = l;
+    }
+
+    private static int hslToArgb(float h, float s, float l) {
+        float c = (1.0f - Math.abs(2.0f * l - 1.0f)) * s;
+        float m = l - c * 0.5f;
+        float x = c * (1.0f - Math.abs(((h / 60.0f) % 2.0f) - 1.0f));
+        float r;
+        float g;
+        float b;
+        if (h < 60.0f) {
+            r = c; g = x; b = 0.0f;
+        } else if (h < 120.0f) {
+            r = x; g = c; b = 0.0f;
+        } else if (h < 180.0f) {
+            r = 0.0f; g = c; b = x;
+        } else if (h < 240.0f) {
+            r = 0.0f; g = x; b = c;
+        } else if (h < 300.0f) {
+            r = x; g = 0.0f; b = c;
+        } else {
+            r = c; g = 0.0f; b = x;
+        }
+        int ri = clampInt(Math.round((r + m) * 255.0f), 0, 255);
+        int gi = clampInt(Math.round((g + m) * 255.0f), 0, 255);
+        int bi = clampInt(Math.round((b + m) * 255.0f), 0, 255);
+        return (0xFF << 24) | (ri << 16) | (gi << 8) | bi;
+    }
+
+    private static float clamp(float val, float min, float max) {
+        return Math.max(min, Math.min(max, val));
+    }
+
+    private static int clampInt(int val, int min, int max) {
+        return Math.max(min, Math.min(max, val));
     }
 
     // -------------------------------------------------------------------------
@@ -666,6 +1078,97 @@ public final class AuroraBridge {
             return true;
         }
         return !getSupportedMicroGAccountTypes(ctx).isEmpty();
+    }
+
+    private static boolean hasMorpheMicroGMarker(PackageManager pm, String pkg) {
+        if (pm == null || pkg == null || pkg.isEmpty()) return false;
+        try {
+            Resources res = pm.getResourcesForApplication(pkg);
+            return res.getIdentifier("morphe_sign_in_with_google_microg_label", "string", pkg) != 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Returns the installed Morphe MicroG-RE package name (preferring Morphe-marked packages).
+     */
+    public static String getPreferredMicroGRePackage(Context context) {
+        Context ctx = resolveContext(context);
+        if (ctx == null) return null;
+        PackageManager pm = ctx.getPackageManager();
+        if (isInstalledPackage(pm, GMS_PKG_MORPHE)) return GMS_PKG_MORPHE;
+        if (isInstalledPackage(pm, GMS_PKG_REVANCED)) return GMS_PKG_REVANCED;
+        try {
+            AccountManager am = AccountManager.get(ctx);
+            AuthenticatorDescription[] authenticators = am.getAuthenticatorTypes();
+            if (authenticators != null) {
+                for (AuthenticatorDescription desc : authenticators) {
+                    if (desc != null && isKnownOrDetectedGmsCorePackage(pm, desc.packageName)
+                        && hasMorpheMicroGMarker(pm, desc.packageName)) {
+                        return desc.packageName;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (isInstalledPackage(pm, GMS_PKG_MGOOGLE)) return GMS_PKG_MGOOGLE;
+        if (isInstalledPackage(pm, GMS_PKG_ORG_MICROG)) return GMS_PKG_ORG_MICROG;
+        if (isVanillaMicroGInstalled(ctx)) return GMS_PKG_VANILLA;
+        return null;
+    }
+
+    /**
+     * Returns the preferred AccountManager accountType for adding a new MicroG-RE account.
+     */
+    public static String getPreferredAddAccountType(Context context) {
+        Context ctx = resolveContext(context);
+        if (ctx == null) return ACCOUNT_TYPE_GOOGLE;
+        String pkg = getPreferredMicroGRePackage(ctx);
+        if (pkg != null) {
+            try {
+                AuthenticatorDescription[] authenticators = AccountManager.get(ctx).getAuthenticatorTypes();
+                if (authenticators != null) {
+                    for (AuthenticatorDescription desc : authenticators) {
+                        if (desc != null && pkg.equals(desc.packageName)
+                            && desc.type != null && !desc.type.isEmpty()) {
+                            return desc.type;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        List<String> types = getSupportedMicroGAccountTypes(ctx);
+        return types.isEmpty() ? ACCOUNT_TYPE_GOOGLE : types.get(0);
+    }
+
+    /**
+     * Enumerates visible Account objects across all active microG / MicroG-RE authenticators.
+     */
+    public static Account[] getVisibleMicroGAccounts(Context context) {
+        Context ctx = resolveContext(context);
+        if (ctx == null) return new Account[0];
+        try {
+            return getMicroGAccounts(AccountManager.get(ctx), ACCOUNT_TYPE_GOOGLE);
+        } catch (Throwable ignored) {
+            return new Account[0];
+        }
+    }
+
+    /**
+     * Routes Aurora's account chooser launch through MicroGRePickerActivity (styled after Morphe MicroG-RE).
+     */
+    public static Intent wrapChooseAccountIntent(Intent systemFallbackIntent) {
+        Context ctx = resolveContext(null);
+        if (ctx == null || !hasSupportedMicroGVariant(ctx)) {
+            return systemFallbackIntent;
+        }
+        Intent picker = new Intent(ctx, MicroGRePickerActivity.class);
+        if (systemFallbackIntent != null) {
+            picker.putExtra(MicroGRePickerActivity.EXTRA_FALLBACK_INTENT, systemFallbackIntent);
+        }
+        return picker;
     }
 
     /**

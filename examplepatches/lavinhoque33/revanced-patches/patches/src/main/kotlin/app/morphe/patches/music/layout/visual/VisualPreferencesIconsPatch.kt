@@ -1696,6 +1696,7 @@ private val rvxPreferenceKey = mapOf(
         "153 q -13.23 7.24 -27.69 7.24 t -27.69 -7.24 Z m 177.84 -455 120.47 -69.76 -258.31 -149.39 q -6.16 " +
         "-3.08 -12.31 -3.08 t -12.31 3.08 l -106.61 61.31 269.07 157.84 Z M 480 462.92 l 120.15 -70.23 " +
         "-270.84 -156.31 -120.16 69.24 L 480 462.92 Z",
+    "rvx_music_casting" to "revanced_hide_cast_button",
     "morphe_music_crossfade_enabled" to "morphe_music_crossfade_screen",
     // Material Symbols: show_chart.
     "morphe_music_crossfade_curve" to 

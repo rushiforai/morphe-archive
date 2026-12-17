@@ -332,11 +332,13 @@ val layoutPatch = bytecodePatch(name = Group.INTERFACE.patchName, description = 
                 hook(ctor, Hook.ReplaceParam(0, Ext(HOME_SECTIONS, ext)))
             }
 
-            // Recaps: a feed item's recap (made by its one maker), the shelf in front of the Live feed, a channel page's shelf.
-            val recapType = find(feedRecap).method.definingClass
-            val recap = makerOf(recapType)
-            if (recap.returnType != recapType) throw PatchException("the recap's maker does not return it")
-            hook(recap, Hook.ReplaceReturn(Ext(HOME_SECTIONS, "recap")))
+            // Recaps: a feed item's recap (removed from FeedItems in 32.5.0), the shelf in front of the Live feed, a channel page's shelf.
+            if (count(feedRecap) > 0) {
+                val recapType = find(feedRecap).method.definingClass
+                val recap = makerOf(recapType)
+                if (recap.returnType != recapType) throw PatchException("the recap's maker does not return it")
+                hook(recap, Hook.ReplaceReturn(Ext(HOME_SECTIONS, "recap")))
+            }
             val shelf = find(homeRecapsShelf).method
             val join = shelf.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.filter {
                 it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/Collection;", "Ljava/lang/Iterable;") && it.returnType == "Ljava/util/ArrayList;"

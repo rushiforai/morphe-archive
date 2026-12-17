@@ -923,20 +923,9 @@ Limitações:
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Esta configuração força um atraso antes do carregamento da interface do player
 
 Isso pode ser usado ao testar algo no MainThread"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Ativar essa configuração desativará o botão de configurações na aba Você
-
-Nesse caso, por favor, use o seguinte caminho:
-Aba Você &gt; Visualizar canal &gt; Menu &gt; Configurações"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">A barra de pesquisa ampla está desativada na aba Você</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"A barra de pesquisa ampla está ativada na aba Você
-
-Para acessar as configurações, por favor, use o seguinte caminho:
-Aba Você → Ver canal → Menu → Configurações"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"A barra de pesquisa ampla está ativada na aba Você"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Ativar a barra de pesquisa ampla na aba Você</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Ativar esta configuração irá desativar o botão Configurações na aba Você
-
-Neste caso, você pode precisar usar o seguinte caminho para acessar as configurações:
-Aba Você → Ver canal → Menu → Configurações"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">A barra de pesquisa ampla está desativada</string>
     <string name="revanced_enable_wide_search_bar_summary_on">A barra de pesquisa ampla está ativada</string>
     <string name="revanced_enable_wide_search_bar_title">Ativar barra de pesquisa ampla</string>
@@ -2557,11 +2546,6 @@ Isso pode não funcionar se:
     <string name="revanced_settings_search_recent_searches">Pesquisas recentes</string>
     <string name="revanced_settings_search_remove">Remover do histórico de pesquisa</string>
     <string name="revanced_settings_search_remove_message">Remover do histórico de pesquisa?</string>
-    <string name="revanced_settings_search_tips_summary">"• Toque em um caminho para navegar até ele
-• Mantenha pressionada uma configuração para navegar até ela
-• Pressione Enter para salvar uma consulta de pesquisa no histórico
-• A pesquisa ignora maiúsculas/minúsculas e pontuação
-• As configurações pai aparecem acima das configurações filhas desabilitadas"</string>
     <string name="revanced_settings_search_tips_title">Dicas de Pesquisa</string>
     <string name="revanced_settings_search_title">Pesquisar %s</string>
     <string name="revanced_settings_show_slider_summaries_summary_off">Os resumos abaixo das configurações do controle deslizante estão ocultos</string>

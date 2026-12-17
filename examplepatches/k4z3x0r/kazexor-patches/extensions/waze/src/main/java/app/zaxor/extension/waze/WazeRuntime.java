@@ -46,6 +46,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import app.zaxor.aurora.AuroraBackExitGuard;
 import app.zaxor.aurora.AuroraExclusiveSettingsEntry;
 
 public final class WazeRuntime {
@@ -56,13 +57,20 @@ public final class WazeRuntime {
     private static final String TAG_DIMMER = "zaxor_wz_bedtime_dimmer";
     private static final String TAG_PANIC = "zaxor_wz_panic_veil";
 
-    private static final List<String> DECLUTTER_MARKERS = Arrays.asList("sponsored", "promoted pin", "advertisement");
+    private static final List<String> DECLUTTER_MARKERS = Arrays.asList(
+            "sponsored", "promoted pin", "advertisement", "special offer");
 
     private static volatile boolean initialized = false;
     private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
     private static volatile long lastBackPressMs = 0L;
     private static volatile SensorEventListener flipListener;
     private static volatile long faceDownSinceMs = 0L;
+
+    private static final class Api30Display {
+        static Display getDisplay(Activity activity) {
+            return activity.getDisplay();
+        }
+    }
 
     private WazeRuntime() {}
 
@@ -93,6 +101,10 @@ public final class WazeRuntime {
                 String cls = activity.getClass().getName();
                 if (cls.contains("Settings") && !cls.contains("WazeSettingsActivity")) {
                     attachExclusiveSettingsEntry(activity);
+                }
+                if (!(activity instanceof WazeSettingsActivity)) {
+                    AuroraBackExitGuard.sync(activity, WazeHooks::shouldInterceptBackPress, "Waze");
+                    WazeWindshieldHudOverlay.evaluateDashboardThermalGuard(activity);
                 }
                 if (cls.contains("MainActivity")) {
                     syncFloatingPill(activity);
@@ -132,11 +144,8 @@ public final class WazeRuntime {
         Window window = activity.getWindow();
         if (window == null) return;
         try {
-            if (WazeSettings.isActive(WazePatchFeature.RECENTS_PRIVACY_VEIL) || WazeAppLock.isLocked()) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            }
+            app.zaxor.aurora.AuroraWindowPrivacy.privacy(window, WazeSettings.isActive(WazePatchFeature.RECENTS_PRIVACY_VEIL));
+            app.zaxor.aurora.AuroraWindowPrivacy.lock(window, WazeAppLock.isLocked());
             if (WazeSettings.isActive(WazePatchFeature.KEEP_SCREEN_AWAKE)) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             } else {
@@ -144,23 +153,36 @@ public final class WazeRuntime {
             }
             boolean isDark = (activity.getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            if (WazeSettings.isActive(WazePatchFeature.OLED_BLACK) && isDark) {
+            boolean lowBattSaver = WazeSettings.isActive(WazePatchFeature.LOW_BATTERY_OLED_SAVER)
+                    && isLowBatteryLevel(activity);
+            if ((WazeSettings.isActive(WazePatchFeature.OLED_BLACK)
+                    || WazeSettings.isActive(WazePatchFeature.HUD_NIGHT_BRIGHTNESS)
+                    || lowBattSaver) && isDark) {
                 window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
                 window.setStatusBarColor(Color.BLACK);
                 window.setNavigationBarColor(Color.BLACK);
             }
-            if (WazeSettings.isActive(WazePatchFeature.REFRESH_120HZ)) {
+            if (WazeSettings.isActive(WazePatchFeature.REFRESH_120HZ)
+                    || WazeSettings.isActive(WazePatchFeature.SMOOTH_120HZ_MAP_PANNING)) {
                 requestHighestRefreshRate(activity, window);
             }
+            AuroraBackExitGuard.sync(activity, WazeHooks::shouldInterceptBackPress, "Waze");
+            WazeWindshieldHudOverlay.evaluateDashboardThermalGuard(activity);
             syncBedtimeDimmer(activity);
             syncFloatingPill(activity);
         } catch (Throwable ignored) {}
     }
 
+    private static boolean isLowBatteryLevel(Activity activity) {
+        int pct = WazeWindshieldHudOverlay.readBatteryPercent(activity);
+        return pct >= 0 && pct < 20;
+    }
+
+    @SuppressWarnings("deprecation")
     private static void requestHighestRefreshRate(Activity activity, Window window) {
         try {
             Display display = Build.VERSION.SDK_INT >= 30
-                    ? activity.getDisplay()
+                    ? Api30Display.getDisplay(activity)
                     : activity.getWindowManager().getDefaultDisplay();
             if (display == null) return;
             Display.Mode best = null;
@@ -209,7 +231,10 @@ public final class WazeRuntime {
             if (existing != null) root.removeView(existing);
             return;
         }
-        if (existing != null) return;
+        if (existing != null) {
+            WazeWindshieldHudOverlay.applyBurnInProtectionToView(existing, activity);
+            return;
+        }
         TextView pill = new TextView(activity);
         pill.setTag(TAG_PILL);
         pill.setText("X0R");
@@ -223,12 +248,17 @@ public final class WazeRuntime {
         bg.setCornerRadius(999f);
         pill.setBackground(bg);
         pill.setOnClickListener(v -> WazeSettingsDialog.show(activity));
+        pill.setOnLongClickListener(v -> {
+            WazeWindshieldHudOverlay.showHudProjector(activity);
+            return true;
+        });
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END);
         lp.topMargin = Math.round(88 * activity.getResources().getDisplayMetrics().density);
         lp.rightMargin = Math.round(12 * activity.getResources().getDisplayMetrics().density);
         root.addView(pill, lp);
+        WazeWindshieldHudOverlay.applyBurnInProtectionToView(pill, activity);
     }
 
     private static void attachExclusiveSettingsEntry(final Activity activity) {
@@ -255,7 +285,11 @@ public final class WazeRuntime {
     }
 
     private static void scheduleDeclutter(final Activity activity) {
-        if (!(false) || activity.getWindow() == null) return;
+        boolean declutterEnabled = WazeSettings.isActive(WazePatchFeature.STOP_AD_PIN_HIDER)
+                || WazeSettings.isActive(WazePatchFeature.HIDE_PARTNER_PROMO_POPUPS)
+                || WazeSettings.isActive(WazePatchFeature.DRIVING_RATING_SILENCER)
+                || WazeSettings.isActive(WazePatchFeature.HIDE_CALENDAR_PLAN_NAGS);
+        if (!declutterEnabled || activity == null || activity.getWindow() == null) return;
         View decor = activity.getWindow().getDecorView();
         decor.postDelayed(() -> scanAndHideCards(decor), 900L);
     }

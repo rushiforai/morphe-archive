@@ -1,0 +1,11 @@
+{
+  "packageName": "com.facebook.katana",
+  "baselineVersion": "590.1.0.55.111",
+  "versionCode": 708024990,
+  "baseApkSha256": "18739b87227485ff304bd488e54cbacd430625995182cd61ae444560c143b208",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

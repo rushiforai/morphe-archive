@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-12-04, 2026-12-11
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.utils.auth
@@ -12,8 +13,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.shared.extension.Constants.EXTENSION_PATH
-import app.morphe.patches.shared.misc.request.buildRequestPatch
-import app.morphe.patches.shared.misc.request.hookBuildRequest
+import app.morphe.patches.shared.misc.request.authHeadersPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.playservice.is_21_02_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
@@ -33,7 +33,7 @@ val authHookPatch = bytecodePatch(
 ) {
     dependsOn(
         sharedExtensionPatch,
-        buildRequestPatch,
+        authHeadersPatch,
         versionCheckPatch,
     )
 
@@ -83,9 +83,5 @@ val authHookPatch = bytecodePatch(
                 )
             }
         }
-
-        hookBuildRequest(
-            "$EXTENSION_AUTH_UTILS_CLASS_DESCRIPTOR->setRequestHeaders(Ljava/lang/String;Ljava/util/Map;)V"
-        )
     }
 }

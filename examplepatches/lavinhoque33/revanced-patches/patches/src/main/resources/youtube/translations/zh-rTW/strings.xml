@@ -862,20 +862,9 @@ AV1 影片播放可能會卡頓或丟格"</string>
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"此設定會強制延遲播放器 UI 的載入。
 
 此功能可用於在主執行緒上測試某些內容。"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"啟用這項設定後，將停用「你的內容」分頁中的設定按鈕
-
-在這種情況下，請依序輕觸以下路徑來存取設定：
-你的內容分頁 → 瀏覽頻道 → 選單 → 設定"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">您標籤中的寬搜尋欄已停用。</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"您標籤中啟用了寬搜尋欄。
-
-若要存取設定，請使用以下路徑：
-您標籤 → 檢視頻道 → 選單 → 設定"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"您標籤中啟用了寬搜尋欄。"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">在你的內容分頁中啟用寬搜尋欄</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"啟用此設定將停用您標籤中的設定按鈕。
-
-在這種情況下，您可能需要使用以下路徑來存取設定：
-您標籤 → 檢視頻道 → 選單 → 設定"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">寬搜尋欄已停用。</string>
     <string name="revanced_enable_wide_search_bar_summary_on">寬搜尋列已啟用。</string>
     <string name="revanced_enable_wide_search_bar_title">啟用寬搜尋列</string>
@@ -2449,11 +2438,6 @@ AI 生成的回應可能包含不準確的資訊。
     <string name="revanced_settings_search_recent_searches">最近搜尋</string>
     <string name="revanced_settings_search_remove">從搜尋記錄中移除</string>
     <string name="revanced_settings_search_remove_message">要從搜尋記錄中移除嗎？</string>
-    <string name="revanced_settings_search_tips_summary">"• 輕觸路徑即可前往
-• 長按設定即可前往
-• 按下 Enter 鍵即可將搜尋查詢儲存至記錄
-• 搜尋會忽略大小寫和標點符號
-• 父設定會顯示在停用的子設定上方"</string>
     <string name="revanced_settings_search_tips_title">搜尋秘訣</string>
     <string name="revanced_settings_search_title">搜尋 %s</string>
     <string name="revanced_share_copy_timestamp_success">時間戳記已複製到剪貼簿。(%s)</string>

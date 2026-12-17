@@ -65,6 +65,15 @@ public final class NezumiSettings {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_FEED_ADS);
     }
 
+    public static void attachFeedZaloVideo(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_FEED_ZALO_VIDEO);
+    }
+
+    /** Whether this APK was patched with the settings feature of {@code attachMethodName}. */
+    public static boolean isApplied(String attachMethodName) {
+        return (SearchIndex.appliedMask() & featureOf(attachMethodName)) != 0;
+    }
+
     public static void attachVideoAds(View root, View anchor) {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_VIDEO_ADS);
     }
@@ -163,6 +172,7 @@ public final class NezumiSettings {
             case "attachNotificationKeywordFilter": return NezumiSettingsPage.FEATURE_NOTIFICATION_KEYWORD_FILTER;
             case "attachMessageAds": return NezumiSettingsPage.FEATURE_MESSAGE_ADS;
             case "attachFeedAds": return NezumiSettingsPage.FEATURE_FEED_ADS;
+            case "attachFeedZaloVideo": return NezumiSettingsPage.FEATURE_FEED_ZALO_VIDEO;
             case "attachVideoAds": return NezumiSettingsPage.FEATURE_VIDEO_ADS;
             case "attachRecalledMessages": return NezumiSettingsPage.FEATURE_RECALLED_MESSAGES;
             case "attachOnlineStatus": return NezumiSettingsPage.FEATURE_ONLINE_STATUS;

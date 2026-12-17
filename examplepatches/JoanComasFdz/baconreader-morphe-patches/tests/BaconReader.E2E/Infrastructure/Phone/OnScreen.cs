@@ -182,6 +182,25 @@ public static class OnScreen
     }
 
     /// <summary>
+    /// Performs a pinch whose first finger rests <paramref name="rest"/> before the second lands, at
+    /// <paramref name="center"/>, from <paramref name="start"/> to <paramref name="end"/> pixels each side
+    /// (<see cref="TouchInjector"/>: Appium can't), and has the recording show it: a ring on the first finger from when it
+    /// lands, one on the second from when it lands, each following its finger.
+    /// </summary>
+    public static void PerformSlowPinch(AndroidDriver driver, Point center, int start, int end, TimeSpan rest)
+    {
+        var landed = Stopwatch.GetTimestamp();
+        TouchInjector.SlowPinchAsync(center, start, end, rest).GetAwaiter().GetResult();
+        var lifted = Stopwatch.GetTimestamp();
+        if (TapsDrawnOn.TryGetValue(driver, out var recording))
+        {
+            var moved = landed + (long)(rest.TotalSeconds * Stopwatch.Frequency);
+            recording.NoteSwipe(center.X - start, center.Y, center.X - end, center.Y, landed, moved, lifted);
+            recording.NoteSwipe(center.X + start, center.Y, center.X + end, center.Y, moved, moved, lifted);
+        }
+    }
+
+    /// <summary>
     /// Scrolls <paramref name="scrollable"/> by <paramref name="percent"/> of its size in <paramref name="direction"/>
     /// ("up", "down", "left", "right"), with UiAutomator's scroll gesture, and returns whether it can scroll further. The
     /// recording shows the finger's path, worked out as UiAutomator makes it: from the view's edge, inside its margins,

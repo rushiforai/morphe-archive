@@ -53,6 +53,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: .github/scripts/retry-download.sh ./gradlew buildAndroid --no-daemon
 
+      # The touches Appium can't play (tools/e2e/touch), a dex the scenarios run on the phone.
+      - name: Build the touch injector
+        run: tools/e2e/touch/build.sh
+
       - name: Download Morphe Desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -65,6 +69,7 @@ jobs:
             patches/build/libs/patches-*.mpp
             e2e-patches/build/libs/e2e-patches-*.mpp
             morphe-desktop/*.jar
+            build/e2e/touch.jar
           if-no-files-found: error
           retention-days: 1
 

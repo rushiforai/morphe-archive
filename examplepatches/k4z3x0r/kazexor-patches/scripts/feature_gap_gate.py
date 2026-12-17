@@ -81,18 +81,31 @@ GPL3_COMPATIBLE_LICENSES: Set[str] = {
 }
 
 REQUIRED_PACKAGES: Set[str] = {
-    "com.locket.Locket",
-    "com.zing.zalo",
+    "com.cloudflare.onedotonedotonedotone",
+    "com.booking",
+    "com.duolingo",
+    "com.facebook.katana",
+    "com.facebook.lite",
     "com.google.android.apps.maps",
-    "com.netflix.mediaclient",
     "com.google.android.apps.photos",
+    "com.instagram.android",
+    "com.locket.Locket",
+    "com.facebook.orca",
+    "com.netflix.mediaclient",
+    "com.reddit.frontpage",
+    "com.soundcloud.android",
+    "com.spotify.music",
+    "com.instagram.barcelona",
+    "com.tinder",
+    "com.waze",
+    "com.zing.zalo",
 }
 
 
 def load_our_patches_by_pkg(patches_list_path: pathlib.Path) -> Dict[str, Set[str]]:
     raw = json.loads(patches_list_path.read_text(encoding="utf-8"))
     items = raw.get("patches", raw) if isinstance(raw, dict) else raw
-    by_pkg: Dict[str, Set[str]] = {p: set() for p in REQUIRED_PACKAGES}
+    by_pkg: Dict[str, Set[str]] = {}
     for patch in items:
         name = patch.get("name", "")
         if not name:
@@ -110,8 +123,7 @@ def load_our_patches_by_pkg(patches_list_path: pathlib.Path) -> Dict[str, Set[st
                 elif isinstance(c, str):
                     pkgs.append(c)
         for pk in pkgs:
-            if pk in by_pkg:
-                by_pkg[pk].add(name)
+            by_pkg.setdefault(pk, set()).add(name)
     return by_pkg
 
 
@@ -136,6 +148,9 @@ def validate_matrix(root: pathlib.Path, strict: bool) -> Dict[str, Any]:
     if not isinstance(apps, dict):
         return {"status": "FAIL", "blockers": ["FEATURE_GAP_MATRIX.json missing 'applications' object"], "warnings": []}
 
+    live = set(our_by_pkg)
+    if live != set(apps):
+        blockers.append(f"Catalog/matrix package mismatch: {sorted(live ^ set(apps))}")
     missing_pkgs = sorted(REQUIRED_PACKAGES - set(apps.keys()))
     if missing_pkgs:
         blockers.append(f"Missing required portfolio packages in matrix: {missing_pkgs}")

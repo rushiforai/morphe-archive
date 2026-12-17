@@ -1,0 +1,14 @@
+{
+  "classification": "Historical Research",
+  "slug": "facebook",
+  "appName": "Facebook",
+  "packageName": "com.facebook.katana",
+  "versionName": "589.0.0.100.55",
+  "supersededBy": "590.1.0.55.111",
+  "status": "ARCHIVED_HISTORICAL_REFERENCE",
+  "note": "Preserved historical compatibility & research reference. Active patch targets have moved to the current baseline.",
+  "relatedDocs": [
+    "engineering/2026-12-14-facebook-lite-rea-and-clean-room-suite.md"
+  ],
+  "archivedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

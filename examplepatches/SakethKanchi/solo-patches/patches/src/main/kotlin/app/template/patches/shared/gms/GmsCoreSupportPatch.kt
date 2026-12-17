@@ -588,26 +588,18 @@ val gmsCoreVendorOption by stringOption(
         GmsCoreSupportFingerprint.methodOrNull?.apply {
             addInstruction(0, "return-object v0")
             addInstruction(0, "const-string v0, \"$vendorGroup\"")
-            println("GmsCore extension: getGmsCoreVendorGroupId() patched → \"$vendorGroup\"")
         } ?: println("GmsCore extension: getGmsCoreVendorGroupId() NOT FOUND — extension may not be merged.")
 
         // Patch extension: getOriginalPackageName() → return "<original package name>"
         OriginalPackageNameFingerprint.methodOrNull?.apply {
             addInstruction(0, "return-object v0")
             addInstruction(0, "const-string v0, \"$originalPackageName\"")
-            println("GmsCore extension: getOriginalPackageName() patched → \"$originalPackageName\"")
         } ?: println("GmsCore extension: getOriginalPackageName() NOT FOUND — extension may not be merged.")
 
         // Inject checkGmsCore(context) into Application.onCreate()
-        val onCreate = ActivityOnCreateFingerprint.methodOrNull
-        if (onCreate != null) {
-            onCreate.addInstruction(
-                0,
-                "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->checkGmsCore(Landroid/content/Context;)V",
-            )
-            println("GmsCore extension: checkGmsCore() injected into Activity.onCreate().")
-        } else {
-            println("GmsCore extension: Activity.onCreate() NOT FOUND — checkGmsCore() not injected.")
-        }
+        ActivityOnCreateFingerprint.methodOrNull?.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->checkGmsCore(Landroid/content/Context;)V",
+        ) ?: println("GmsCore extension: Activity.onCreate() NOT FOUND — checkGmsCore() not injected.")
     }
 }

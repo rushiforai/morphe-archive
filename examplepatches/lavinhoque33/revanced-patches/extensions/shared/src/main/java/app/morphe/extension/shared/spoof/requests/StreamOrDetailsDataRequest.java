@@ -15,6 +15,7 @@
  * Modified by lavinhoque33, 2026-11-17.
  * Modified by lavinhoque33, 2026-11-19.
  * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.shared.spoof.requests;
@@ -430,21 +431,52 @@ public class StreamOrDetailsDataRequest {
     @Nullable
     public static StreamData fetchDownloadStream(String videoId, ClientType clientType,
                                                  Map<String, String> playerHeaders) {
-        HttpURLConnection connection = send(clientType, videoId, playerHeaders, false, true);
+        return fetchIndexedStream(videoId, clientType, playerHeaders, null);
+    }
+
+    /**
+     * Gets a full player response (including captions and indexed formats) for Cast without touching
+     * the playback cache. Never reuses headers captured from a previously selected native account.
+     */
+    @Nullable
+    public static StreamData fetchCastStream(String videoId, ClientType clientType, Object accountEpoch) {
+        if (skipClient(clientType) || accountEpoch != AuthUtils.getAccountEpoch()) {
+            return null;
+        }
+
+        AuthUtils.AccountSnapshot account = AuthUtils.getAccountSnapshot();
+        if (accountEpoch != account.getEpoch()) return null;
+        Map<String, String> headers = account.isSignedIn() && !account.isIncognito()
+                ? account.getRequestHeader() : Map.of();
+
+        if (clientType.requireJS) {
+            JavaScriptManager.warmUpInBackground();
+        }
+        return fetchIndexedStream(videoId, clientType, headers, accountEpoch);
+    }
+
+    @Nullable
+    private static StreamData fetchIndexedStream(String videoId, ClientType clientType,
+                                                 Map<String, String> playerHeaders,
+                                                 @Nullable Object castEpoch) {
         try {
-            newVisitorIdOnThread.set(false);
-            Object response = buildPlayerStreamOrDetailsResponse(clientType, connection, videoId, false, true);
-            for (int attempt = 1; attempt < VISITOR_ID_ATTEMPTS
-                    && Boolean.TRUE.equals(newVisitorIdOnThread.get()); attempt++) {
+            for (int attempt = 0; attempt < VISITOR_ID_ATTEMPTS; attempt++) {
+                if (castEpoch != null && castEpoch != AuthUtils.getAccountEpoch()) return null;
+
                 newVisitorIdOnThread.set(false);
-                if (connection != null) connection.disconnect();
-                connection = send(clientType, videoId, playerHeaders, false, true);
-                response = buildPlayerStreamOrDetailsResponse(clientType, connection, videoId, false, true);
+                HttpURLConnection connection = send(clientType, videoId, playerHeaders, false, true, castEpoch);
+                try {
+                    Object response = buildPlayerStreamOrDetailsResponse(clientType, connection, videoId, false, true);
+                    if (!Boolean.TRUE.equals(newVisitorIdOnThread.get())) {
+                        return response instanceof StreamData ? (StreamData) response : null;
+                    }
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
             }
-            return response instanceof StreamData ? (StreamData) response : null;
+            return null;
         } finally {
             newVisitorIdOnThread.set(false);
-            if (connection != null) connection.disconnect();
         }
     }
 
@@ -569,6 +601,15 @@ public class StreamOrDetailsDataRequest {
                                           @Nullable String videoId,
                                           Map<String, String> playerHeaders,
                                           boolean showErrorToasts, boolean forDownload) {
+        return send(clientType, videoId, playerHeaders, showErrorToasts, forDownload, null);
+    }
+
+    @Nullable
+    private static HttpURLConnection send(@Nullable ClientType clientType,
+                                          @Nullable String videoId,
+                                          Map<String, String> playerHeaders,
+                                          boolean showErrorToasts, boolean forDownload,
+                                          @Nullable Object castEpoch) {
         // Mobile Web takes only the captured website identity, never the native request headers.
         if (clientType == ClientType.MWEB) return null;
 
@@ -577,8 +618,10 @@ public class StreamOrDetailsDataRequest {
 
         final boolean isStream = clientType != ClientType.GET_CHANNEL_FROM_ID && clientType != ClientType.SAVE_TO_WATCH_LATER;
 
+        HttpURLConnection connection = null;
+        boolean handedOff = false;
         try {
-            HttpURLConnection connection = PlayerRoutes.getPlayerResponseConnectionFromRoute(clientType, forDownload);
+            connection = PlayerRoutes.getPlayerResponseConnectionFromRoute(clientType, forDownload);
             connection.setConnectTimeout(HTTP_TIMEOUT_MILLISECONDS);
             connection.setReadTimeout(HTTP_TIMEOUT_MILLISECONDS);
 
@@ -601,11 +644,19 @@ public class StreamOrDetailsDataRequest {
                 // ANDROID_CREATOR, ANDROID_MUSIC_REEL, ANDROID_MUSIC_NO_SDK, TV_SABR, TV_SIMPLY.
                 else if (clientType.canLogin && authHeadersIncludes) {
                     connection.setRequestProperty(AUTHORIZATION_HEADER, authorization);
+                    if (castEpoch != null) {
+                        String pageId = playerHeaders.get(PAGE_ID_HEADER);
+                        if (Utils.isNotEmpty(pageId)) {
+                            connection.setRequestProperty(PAGE_ID_HEADER, pageId);
+                        }
+                    }
                     Logger.printDebug(() -> "Set auth header: " + clientType + ", videoId: " + videoId);
                 }
                 // If oauth2 login is supported and the user is logged in via oauth2 flow, the header is set:
                 // ANDROID_VR (ANDROID_XR).
                 else if (clientType.supportsOAuth2 && clientType.requireLogin) {
+                    // VR OAuth uses its own saved account, not the native Cast session's account.
+                    if (castEpoch != null) return null;
                     String oauth2Authorization = OAuth2Requester.getAndUpdateAccessTokenIfNeeded(true);
                     if (Utils.isNotEmpty(oauth2Authorization)) {
                         if (!forDownload) authHeadersOverrides = true;
@@ -655,10 +706,18 @@ public class StreamOrDetailsDataRequest {
             String innerTubeBody = PlayerRoutes.createInnertubeBody(clientType, videoId, visitorId);
             byte[] requestBody = innerTubeBody.getBytes(StandardCharsets.UTF_8);
             connection.setFixedLengthStreamingMode(requestBody.length);
-            connection.getOutputStream().write(requestBody);
+            // Visitor-data and player-body preparation can block. Check immediately before
+            // sending any headers, and again if opening the connection itself blocked.
+            if (castEpoch != null && castEpoch != AuthUtils.getAccountEpoch()) return null;
+            var output = connection.getOutputStream();
+            if (castEpoch != null && castEpoch != AuthUtils.getAccountEpoch()) return null;
+            output.write(requestBody);
 
             final int responseCode = connection.getResponseCode();
-            if (responseCode == HttpURLConnection.HTTP_OK) return connection;
+            if (responseCode == HttpURLConnection.HTTP_OK) {
+                handedOff = true;
+                return connection;
+            }
 
             noteDownloadOutcome(forDownload, clientType, videoId, "HTTP " + responseCode);
 
@@ -674,6 +733,8 @@ public class StreamOrDetailsDataRequest {
         } catch (Exception ex) {
             noteDownloadOutcome(forDownload, clientType, videoId, "send failed " + ex.getClass().getSimpleName());
             Logger.printException(() -> "send failed", ex);
+        } finally {
+            if (!handedOff && connection != null) connection.disconnect();
         }
 
         return null;

@@ -44,4 +44,15 @@ public final class GboardSwiftKeyTypingStatsTest {
         assertEquals(1, snap.suggestions);
         assertTrue(snap.efficiencyPercent() > 0);
     }
+
+    @Test
+    public void typingStatsSaturatesAtMaxIntInsteadOfResettingToZero() {
+        GboardSwiftKeyTypingStats.preferencesCredentialOnlyOrNull(context)
+                .edit()
+                .putInt(GboardSwiftKeyTypingStats.KEY_KEYSTROKES, Integer.MAX_VALUE)
+                .commit();
+        GboardSwiftKeyTypingStats.onKeystroke(context);
+        GboardSwiftKeyTypingStats.flushPending();
+        assertEquals(Integer.MAX_VALUE, GboardSwiftKeyTypingStats.read(context).keystrokes);
+    }
 }

@@ -1,0 +1,7 @@
+{
+  "packageName": "com.booking",
+  "activeBaseline": "71.8",
+  "historicalVersions": [],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/booking/shared/BookingConstants.kt",
+  "livePatchCount": 6
+}

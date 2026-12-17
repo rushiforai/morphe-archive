@@ -4,6 +4,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.widget.FrameLayout;
@@ -56,6 +57,23 @@ public class ZaloUiDarkModeRobolectricTest {
         assertFalse("Light Mode context must stay light even when reference contains white header text",
             ZaloUi.isDarkMode(activity, header));
         assertFalse(ZaloUi.isDarkMode(activity, whiteTitle));
+    }
+
+    @Test
+    public void studioDialogTextFollowsExplicitThemeEvenWhenHostIsOpposite() {
+        for (boolean dark : new boolean[] {true, false}) {
+            activity.setTheme(dark ? android.R.style.Theme_Material_Light : android.R.style.Theme_Material);
+            AlertDialog dialog = new AlertDialog.Builder(activity, ZaloUi.dialogTheme(dark))
+                    .setMessage("Studio").create();
+            try {
+                dialog.show();
+                TextView message = dialog.findViewById(android.R.id.message);
+                float luminance = Color.luminance(message.getCurrentTextColor());
+                assertTrue(dark ? luminance > 0.7f : luminance < 0.3f);
+            } finally {
+                dialog.dismiss();
+            }
+        }
     }
 
     @Test

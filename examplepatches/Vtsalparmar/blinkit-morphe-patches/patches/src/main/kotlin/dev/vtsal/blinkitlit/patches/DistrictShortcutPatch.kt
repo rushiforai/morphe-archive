@@ -24,9 +24,9 @@ private object StickerUI : Fingerprint(
     parameters = listOf("Landroid/content/Context;"), returnType = "V"
 )
 private object NavigationBind : Fingerprint(
-    definingClass = BAR, name = "d", returnType = "V",
+    definingClass = BAR, name = "f", returnType = "V",
     parameters = listOf("Landroidx/fragment/app/FragmentActivity;", CONFIG,
-        "Lcom/blinkit/consumerapp/ui/bottomnavbar/g;")
+        "Lcom/blinkit/consumerapp/ui/bottomnavbar/j;")
 )
 
 @Suppress("unused")
@@ -37,15 +37,15 @@ val hideDistrictShortcut = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit Lit", packageName = "com.grofers.customerapp.lit",
         apkFileType = ApkFileType.APK, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.43.0",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180430), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.45.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
     dependsOn(inAppIconPicker)
     extendWith("extensions/extension.mpe")
     execute {
         // Exact APK: native binder removes the old sticker, clears its field,
         // reconstructs the regular tabs, then invokes the separate sticker renderer.
         val binder = NavigationBind.method
-        check(binder.accessFlags == 17 && binder.implementation?.registerCount == 4)
+        check(binder.accessFlags == 17 && binder.implementation?.registerCount == 5)
         val bind = checkNotNull(binder.implementation).instructions.toList()
         fun calls(owner: String, name: String) = bind.indices.filter { i ->
             val r = (bind[i] as? ReferenceInstruction)?.reference as? MethodReference

@@ -42,7 +42,7 @@ import java.io.File
  * after each of the font repository's three loads, the typeface goes to the extension with what it
  * was loaded by, and the answer takes its place. Every read of Typeface.DEFAULT, SANS_SERIF and
  * DEFAULT_BOLD in Threads' code reads the extension's stand-in instead. The three loads and the
- * Compose resolver's three reads are read by hand on 512814873, apart from how the patch finds them.
+ * Compose resolver's three reads are read by hand on 512908289, apart from how the patch finds them.
  */
 class CustomFontFixtureTest {
     @Test
@@ -301,21 +301,24 @@ class CustomFontFixtureTest {
     }
 
     private companion object {
-        /** 512814873's repository, by hand from its dump: createFromAsset, Typeface.create and ResourcesCompat.getFont. */
+        /**
+         * 512908289's repository, by hand from its dump: createFromAsset, Typeface.create and
+         * ResourcesCompat.getFont, which Redex renamed to LX/0Pj;->A00 in 459.
+         */
         val BY_HAND = mapOf(
-            "512814873" to listOf(
-                "LX/0AIm;->A03(LX/0AHn;)Landroid/graphics/Typeface;",
-                "164: v5 from v1", "66: v5 from v2", "75: v5 from v1",
+            "512908289" to listOf(
+                "LX/9kA;->A04(LX/9jx;)Landroid/graphics/Typeface;",
+                "183: v5 from v1", "66: v5 from v2", "75: v5 from v1",
             ),
         )
 
         /**
-         * 512814873's Compose font resolver, by hand from its dump: upright text with no family name
+         * 512908289's Compose font resolver, by hand from its dump: upright text with no family name
          * is Typeface.DEFAULT at normal weight and DEFAULT_BOLD at bold, and starts from
          * Typeface.DEFAULT at any other weight or style.
          */
         val BY_HAND_DEFAULTS = mapOf(
-            "512814873" to ("LX/04tO;->A00(LX/00fX;Ljava/lang/String;I)Landroid/graphics/Typeface;" to
+            "512908289" to ("LX/3qD;->A00(LX/0ES;Ljava/lang/String;I)Landroid/graphics/Typeface;" to
                 listOf("10: v0 DEFAULT", "20: v0 DEFAULT_BOLD", "23: v3 DEFAULT")),
         )
 

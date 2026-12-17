@@ -732,7 +732,7 @@ public final class ZaxorPrefs {
 
     public static void setMasterPaused(Context context, boolean paused) {
         if (context == null) return;
-        of(context).edit().putBoolean(MASTER_PAUSE, paused).apply();
+        of(context).edit().putBoolean(MASTER_PAUSE, paused).commit();
         try {
             app.zaxor.extension.zalo.messages.FastNotifications.onMasterPauseChanged(context, paused);
         } catch (Throwable ignored) { }

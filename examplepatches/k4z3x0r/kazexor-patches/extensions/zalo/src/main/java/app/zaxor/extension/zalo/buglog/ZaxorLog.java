@@ -137,7 +137,7 @@ public final class ZaxorLog {
             hit(Patch.BUG_LOG);
         } catch (Throwable failure) {
             // Never let logging setup break app startup.
-            Log.e("ZaxorLog", "install failed", failure);
+            Log.e("ZaxorLog", "install failed");
         }
     }
 
@@ -207,31 +207,31 @@ public final class ZaxorLog {
 
     /** Debug: logcat only, never written to the bug-log file. */
     public static void d(Patch patch, String tag, String message) {
-        Log.d(tag, prefixed(patch, message));
+        if (!off) Log.d(tag, "[" + patch.id + "]");
     }
 
     public static void i(Patch patch, String tag, String message) {
-        Log.i(tag, prefixed(patch, message));
+        if (!off) Log.i(tag, "[" + patch.id + "]");
         file('I', patch, tag, message, null);
     }
 
     public static void w(Patch patch, String tag, String message) {
-        Log.w(tag, prefixed(patch, message));
+        if (!off) Log.w(tag, "[" + patch.id + "]");
         file('W', patch, tag, message, null);
     }
 
     public static void w(Patch patch, String tag, String message, Throwable failure) {
-        Log.w(tag, prefixed(patch, message), failure);
+        if (!off) Log.w(tag, "[" + patch.id + "] " + failureName(failure));
         file('W', patch, tag, message, failure);
     }
 
     public static void e(Patch patch, String tag, String message) {
-        Log.e(tag, prefixed(patch, message));
+        if (!off) Log.e(tag, "[" + patch.id + "]");
         file('E', patch, tag, message, null);
     }
 
     public static void e(Patch patch, String tag, String message, Throwable failure) {
-        Log.e(tag, prefixed(patch, message), failure);
+        if (!off) Log.e(tag, "[" + patch.id + "] " + failureName(failure));
         file('E', patch, tag, message, failure);
     }
 
@@ -256,8 +256,8 @@ public final class ZaxorLog {
     private static final java.util.Set<String> SEEN =
         java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
-    private static String prefixed(Patch patch, String message) {
-        return "[" + patch.id + "] " + message;
+    private static String failureName(Throwable failure) {
+        return failure == null ? "failure" : failure.getClass().getSimpleName();
     }
 
     /**

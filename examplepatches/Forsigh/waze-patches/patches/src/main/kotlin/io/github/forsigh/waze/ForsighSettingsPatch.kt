@@ -31,6 +31,7 @@ private val forsighSettingsManifestPatch = resourcePatch(
     compatibleWith(COMPATIBILITY_WAZE)
 
     execute {
+        val theme = screenTheme() // translucent: Waze stays in the foreground under our pages
         document("AndroidManifest.xml").use { document ->
             val application = document.getElementsByTagName("application").item(0) as Element
             for (screen in listOf(SETTINGS_ACTIVITY, THEME_PICKER, RUNTIME_SCREEN)) {
@@ -39,7 +40,7 @@ private val forsighSettingsManifestPatch = resourcePatch(
                     // Not exported: only the rows inside Waze open these. No other app needs them.
                     setAttribute("android:exported", "false")
                     setAttribute("android:label", "Forsigh Waze Settings")
-                    setAttribute("android:theme", "@android:style/Theme.DeviceDefault.NoActionBar")
+                    setAttribute("android:theme", theme)
                 })
             }
             // The panel names the bundle it is running in instead of hardcoding a version that goes
@@ -63,8 +64,7 @@ private val forsighSettingsManifestPatch = resourcePatch(
 @Suppress("unused")
 val forsighSettingsPatch = bytecodePatch(
     name = "Forsigh Waze Settings",
-    description = "Adds a Forsigh Patches entry to Waze's Settings, below Voice & sound, with switches " +
-        "for the patch behaviours that can be changed without re-patching.",
+    description = "Adds the Forsigh Patches menu to Waze's own Settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
@@ -75,24 +75,6 @@ val forsighSettingsPatch = bytecodePatch(
 
     execute {
     markPresent("forsigh-waze-settings")
-        val host = mutableClassDefBy(SETTINGS_HOST)
-        val onViewCreated = host.methods.firstOrNull { method ->
-            method.name == "onViewCreated" &&
-                method.parameterTypes.map(CharSequence::toString) ==
-                listOf("Landroid/view/View;", "Landroid/os/Bundle;")
-        } ?: throw PatchException(
-            "forsighSettingsPatch: SettingsNavHostFragment.onViewCreated(View, Bundle) is missing - " +
-                "refusing to ship a settings row that would never appear"
-        )
-
-        // p1 is the settings screen's root view: the row goes in while that screen exists and is
-        // removed when the view detaches.
-        onViewCreated.addInstructions(
-            0,
-            "invoke-static {p1}, $SETTINGS_BAR->attachFromView(Landroid/view/View;)V",
-        )
-        println("forsighSettingsPatch: settings row hooked on SettingsNavHostFragment.onViewCreated")
-
         // Hand the store a Context once, early: the switches are read from static, contextless code.
         ApplicationOnCreateFingerprint.method.addInstructions(
             0,
@@ -110,6 +92,24 @@ val forsighSettingsPatch = bytecodePatch(
             hookNodeView(SETTINGS_ENTRY)
             println("forsighSettingsPatch: Forsigh Patches entry added below Settings > Voice & sound")
         } else {
+            val host = mutableClassDefBy(SETTINGS_HOST)
+            val onViewCreated = host.methods.firstOrNull { method ->
+                method.name == "onViewCreated" &&
+                    method.parameterTypes.map(CharSequence::toString) ==
+                    listOf("Landroid/view/View;", "Landroid/os/Bundle;")
+            } ?: throw PatchException(
+                "forsighSettingsPatch: SettingsNavHostFragment.onViewCreated(View, Bundle) is missing - " +
+                    "refusing to ship a settings row that would never appear"
+            )
+
+            // p1 is the settings screen's root view: the row goes in while that screen exists and is
+            // removed when the view detaches.
+            onViewCreated.addInstructions(
+                0,
+                "invoke-static {p1}, $SETTINGS_BAR->attachFromView(Landroid/view/View;)V",
+            )
+            println("forsighSettingsPatch: settings row hooked on SettingsNavHostFragment.onViewCreated")
+
             // Older targets: the activity watcher puts the row next to the drawer's Settings entry.
             ApplicationOnCreateFingerprint.method.addInstructions(
                 0,

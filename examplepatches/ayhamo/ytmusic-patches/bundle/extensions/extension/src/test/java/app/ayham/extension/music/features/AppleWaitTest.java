@@ -44,7 +44,11 @@ public class AppleWaitTest {
     public void neverMoreThanAnHour() {
         AppleCanvas.Wait w = new AppleCanvas.Wait();
         long now = 0, last = 0;
-        for (int i = 0; i < 10; i++) last = w.tooMany(now, 0);
+        // each 429 after the last wait ended (ones in flight together count once: PC audit 2026-12-16)
+        for (int i = 0; i < 10; i++) {
+            last = w.tooMany(now, 0);
+            now += last;
+        }
         assertEquals(60 * MIN, last);
     }
 

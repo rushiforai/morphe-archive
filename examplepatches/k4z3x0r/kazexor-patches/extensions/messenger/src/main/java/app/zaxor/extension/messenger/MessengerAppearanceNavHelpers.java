@@ -151,6 +151,23 @@ public final class MessengerAppearanceNavHelpers {
         return MessengerSettings.isActive(MessengerPatchFeature.HIDE_TAB_BADGES);
     }
 
+    public static int filterVivoLauncherBadge(int count) {
+        if (MessengerSettings.isActive(MessengerPatchFeature.HIDE_TAB_BADGES)) {
+            return 0;
+        }
+        return MessengerPrivacySafetyHelpers.adjustUnreadBadgeCount(count);
+    }
+
+    /**
+     * Issue #246: Sends a zero-count Vivo/iQOO launcher badge broadcast without cancelling
+     * any system notifications so the cached OriginOS red dot clears once all chats are read locally.
+     */
+    public static void broadcastZeroVivoLauncherBadge(Context ctx) {
+        if (ctx == null) return;
+        app.zaxor.aurora.AuroraOemBadgeSync.clearStaleVivoLauncherBadge(
+                ctx, "com.facebook.orca.auth.StartScreenActivity");
+    }
+
     public static boolean filterFacebookTabBadge(boolean stockShowBadge) {
         if (MessengerSettings.isActive(MessengerPatchFeature.HIDE_TAB_BADGES)) {
             return false;
@@ -639,7 +656,9 @@ public final class MessengerAppearanceNavHelpers {
     public static void attachPreviewScrollForwarder(final View tapLayer) {
         if (tapLayer == null) return;
         MessengerInboxAndChatHelpers.adoptPreviewTapLayer(tapLayer);
-        if (!MessengerSettings.isActive(MessengerPatchFeature.BIGGER_CHAT_PREVIEW)) {
+        boolean bigger = MessengerSettings.isActive(MessengerPatchFeature.BIGGER_CHAT_PREVIEW);
+        boolean keepTaps = MessengerSettings.isActive(MessengerPatchFeature.KEEP_TAPS_IN_CHAT_PREVIEW);
+        if (!bigger && !keepTaps) {
             return;
         }
         final int slop = ViewConfiguration.get(tapLayer.getContext()).getScaledTouchSlop();
@@ -649,35 +668,44 @@ public final class MessengerAppearanceNavHelpers {
 
             @Override
             public boolean onTouch(View v, MotionEvent ev) {
-                if (!MessengerSettings.isActive(MessengerPatchFeature.BIGGER_CHAT_PREVIEW)) {
+                boolean biggerNow = MessengerSettings.isActive(MessengerPatchFeature.BIGGER_CHAT_PREVIEW);
+                boolean keepTapsNow = MessengerSettings.isActive(MessengerPatchFeature.KEEP_TAPS_IN_CHAT_PREVIEW);
+                if (!biggerNow && !keepTapsNow) {
                     return false;
                 }
                 View underlying = findSiblingChatView(v);
-                if (underlying == null) return false;
                 int act = ev.getActionMasked();
                 if (act == MotionEvent.ACTION_DOWN) {
                     downY = ev.getY();
                     dragging = false;
-                    forwardOffsetMotion(v, underlying, ev, -1);
-                    return false;
+                    if (underlying != null) {
+                        forwardOffsetMotion(v, underlying, ev, -1);
+                    }
+                    return keepTapsNow;
                 }
                 if (act == MotionEvent.ACTION_MOVE) {
                     if (!dragging && Math.abs(ev.getY() - downY) > slop) {
                         dragging = true;
                         v.setPressed(false);
                     }
-                    if (dragging) {
+                    if (dragging && underlying != null) {
                         forwardOffsetMotion(v, underlying, ev, -1);
                         return true;
                     }
+                    return keepTapsNow;
                 }
                 if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
                     if (dragging) {
-                        forwardOffsetMotion(v, underlying, ev, -1);
+                        if (underlying != null) {
+                            forwardOffsetMotion(v, underlying, ev, -1);
+                        }
                         dragging = false;
                         return true;
-                    } else {
-                        forwardOffsetMotion(v, underlying, ev, MotionEvent.ACTION_CANCEL);
+                    } else if (underlying != null) {
+                        forwardOffsetMotion(v, underlying, ev, keepTapsNow ? -1 : MotionEvent.ACTION_CANCEL);
+                    }
+                    if (keepTapsNow) {
+                        return true;
                     }
                 }
                 return false;

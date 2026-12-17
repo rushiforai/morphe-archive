@@ -561,10 +561,11 @@ public final class DownloadedMarkers {
                     registry.setPending(pending);
                 }
                 OfflineCopyStore.loadPlaybackData();
+                Map<String, Long> nativePlaylists = NativePlaylistStore.loadSavedSources();
                 loaded = true;
                 refreshLater();
 
-                recoverEarlierPlaylists();
+                recoverEarlierPlaylists(nativePlaylists);
                 rescanStreamCopies();
             } catch (Exception ex) {
                 Logger.printException(() -> "Could not load the downloaded songs", ex);
@@ -584,10 +585,10 @@ public final class DownloadedMarkers {
      * playlist database. A playlist with a track the app did not download keeps no check, and neither does one
      * whose tracks have no stream copy: a remembered playlist is checked through the stream copies of its tracks.
      */
-    private static void recoverEarlierPlaylists() {
+    private static void recoverEarlierPlaylists(Map<String, Long> nativePlaylists) {
         Map<Long, List<Long>> nativeTracks = null;
         Map<Long, String> videoIdByMediaId = null;
-        for (Map.Entry<String, Long> saved : NativePlaylistStore.savedPlaylists().entrySet()) {
+        for (Map.Entry<String, Long> saved : nativePlaylists.entrySet()) {
             if (registry.hasSource(saved.getKey())) continue;
 
             if (nativeTracks == null) {

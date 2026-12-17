@@ -1,5 +1,7 @@
 package app.morphe.extension.youtube.settings;
 
+import app.morphe.extension.youtube.cast.CastCodecs;
+import app.morphe.extension.youtube.cast.CastQuality;
 import app.morphe.extension.youtube.holdgesture.HoldGestureController.LauncherSlotAvailability;
 import app.morphe.extension.youtube.holdgesture.HoldGestureController.Sensitivity;
 import app.morphe.extension.youtube.holdgesture.HoldGestureController.SpeedStep;
@@ -61,6 +63,8 @@ import app.morphe.extension.youtube.patches.LiveChatTranslatePatch.DeepLAvailabi
 import app.morphe.extension.youtube.patches.LiveChatTranslatePatch.TranslationProvider;
 import app.morphe.extension.youtube.patches.LiveChatTranslatePatch.TranslationStyle;
 import app.morphe.extension.shared.settings.EnumSetting;
+import app.morphe.extension.shared.settings.search.AiSearchAvailability;
+import app.morphe.extension.shared.settings.search.AiSearchType;
 import app.morphe.extension.youtube.patches.CustomSeekbarThumbPatch.ThumbScaleType;
 import app.morphe.extension.youtube.patches.general.NavigationButtonsPatch.NavigationBarStyle;
 import app.morphe.extension.youtube.patches.PlaybackBufferPatch.PlaybackBufferSize;
@@ -132,6 +136,10 @@ import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProv
 
 @SuppressWarnings("unused")
 public class Settings extends SharedYouTubeSettings {
+    public static final EnumSetting<AiSearchType> AI_SEARCH_TYPE = new EnumSetting<>(
+            "morphe_settings_ai_search_type", AiSearchType.NONE, false, false, null,
+            new AiSearchAvailability(PatchStatus::SettingsAssistant));
+
     public static final BooleanSetting STABLE_CAPTION_BLOCKS = new BooleanSetting("morphe_stable_caption_blocks", FALSE, true,
             () -> android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q);
     public static final BooleanSetting DUAL_CAPTIONS_ENABLED = new BooleanSetting("morphe_dual_captions_enabled", TRUE);
@@ -781,11 +789,12 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting ENABLE_WIDE_SEARCH_BAR = new BooleanSetting("revanced_enable_wide_search_bar", FALSE, true);
     public static final BooleanSetting ENABLE_WIDE_SEARCH_BAR_WITH_HEADER = new BooleanSetting("revanced_enable_wide_search_bar_with_header", TRUE, true,
             parent(ENABLE_WIDE_SEARCH_BAR));
-    public static final BooleanSetting ENABLE_WIDE_SEARCH_BAR_IN_YOU_TAB = new BooleanSetting("revanced_enable_wide_search_bar_in_you_tab", FALSE, true,
-            "revanced_enable_wide_search_bar_in_you_tab_user_dialog_message", parent(ENABLE_WIDE_SEARCH_BAR));
+    public static final BooleanSetting ENABLE_WIDE_SEARCH_BAR_IN_YOU_TAB = new BooleanSetting(
+            "revanced_enable_wide_search_bar_in_you_tab", FALSE, true, parent(ENABLE_WIDE_SEARCH_BAR));
     public static final BooleanSetting ENABLE_WIDE_SEARCH_BAR_GLASS = new BooleanSetting(
             "revanced_enable_wide_search_bar_glass", FALSE, true, parent(ENABLE_WIDE_SEARCH_BAR));
-    public static final BooleanSetting HIDE_TOOLBAR_CAST_BUTTON = new BooleanSetting("revanced_hide_toolbar_cast_button", TRUE, true);
+    public static final BooleanSetting HIDE_TOOLBAR_CAST_BUTTON =
+            new BooleanSetting("revanced_hide_toolbar_cast_button", !PatchStatus.Casting(), true);
     public static final BooleanSetting HIDE_TOOLBAR_COMPANION_BUTTON =
             new BooleanSetting("morphe_hide_toolbar_companion_button", FALSE, true);
     public static final BooleanSetting HIDE_TOOLBAR_CREATE_BUTTON = new BooleanSetting("revanced_hide_toolbar_create_button", FALSE, true);
@@ -938,6 +947,16 @@ public class Settings extends SharedYouTubeSettings {
     // PreferenceScreen: Player - Channel bar
     public static final BooleanSetting HIDE_JOIN_BUTTON = new BooleanSetting("revanced_hide_join_button", TRUE);
     public static final BooleanSetting HIDE_START_TRIAL_BUTTON = new BooleanSetting("revanced_hide_start_trial_button", TRUE);
+
+    // PreferenceScreen: Player - Casting
+    public static final BooleanSetting RESTORE_OLD_CAST_BEHAVIOR =
+            new BooleanSetting("rvx_restore_old_cast_behavior", FALSE, true);
+    public static final BooleanSetting CAST_AD_FREE_CAST_MENU =
+            new BooleanSetting("rvx_cast_ad_free_cast_menu", TRUE, true);
+    public static final EnumSetting<CastCodecs> CAST_AD_FREE_CODECS =
+            new EnumSetting<>("rvx_cast_ad_free_codecs", CastCodecs.VP9, parent(CAST_AD_FREE_CAST_MENU));
+    public static final EnumSetting<CastQuality> CAST_AD_FREE_QUALITY =
+            new EnumSetting<>("rvx_cast_ad_free_quality", CastQuality.P1080, parent(CAST_AD_FREE_CAST_MENU));
 
     // PreferenceScreen: Player - Comments
     public static final BooleanSetting HIDE_COMMENTS_CAROUSEL = new BooleanSetting("revanced_hide_comments_carousel", FALSE, "revanced_hide_comments_carousel_user_dialog_message");
@@ -1111,7 +1130,8 @@ public class Settings extends SharedYouTubeSettings {
     // PreferenceScreen: Player - Player buttons
     public static final BooleanSetting HIDE_PLAYER_AUTOPLAY_BUTTON = new BooleanSetting("revanced_hide_player_autoplay_button", TRUE, true);
     public static final BooleanSetting HIDE_PLAYER_CAPTIONS_BUTTON = new BooleanSetting("revanced_hide_player_captions_button", FALSE, true);
-    public static final BooleanSetting HIDE_PLAYER_CAST_BUTTON = new BooleanSetting("revanced_hide_player_cast_button", TRUE, true);
+    public static final BooleanSetting HIDE_PLAYER_CAST_BUTTON =
+            new BooleanSetting("revanced_hide_player_cast_button", !PatchStatus.Casting(), true);
     public static final BooleanSetting HIDE_PLAYER_COLLAPSE_BUTTON = new BooleanSetting("revanced_hide_player_collapse_button", FALSE, true);
     public static final BooleanSetting HIDE_PLAYER_FULLSCREEN_BUTTON = new BooleanSetting("revanced_hide_player_fullscreen_button", FALSE, true);
     public static final BooleanSetting HIDE_PLAYER_PREVIOUS_NEXT_BUTTON = new BooleanSetting("revanced_hide_player_previous_next_button", FALSE, true);

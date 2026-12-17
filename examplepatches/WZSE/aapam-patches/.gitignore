@@ -139,6 +139,7 @@ scratch/
 # Signing keystores — never commit
 *.keystore
 *.jks
+*.p12
 
 # Native host-test and CMake artifacts (Prime Video libignite hook)
 experimental/**/build-*/

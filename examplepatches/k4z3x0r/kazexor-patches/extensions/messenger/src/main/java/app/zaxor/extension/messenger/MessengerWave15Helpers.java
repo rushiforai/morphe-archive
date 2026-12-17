@@ -417,4 +417,285 @@ public final class MessengerWave15Helpers {
     public static boolean isStickerFloodCollapserActive() {
         return MessengerSettings.isActive(MessengerPatchFeature.X0R_STICKER_FLOOD_COLLAPSER);
     }
+
+    // ── 14. Wave L & Wave M Interactive Quick Studios ───────────────────────
+
+    public static String getActiveInboxFilterMode() {
+        String mode = MessengerSettings.getString("msg_x0r_smart_inbox_mode", "ALL");
+        return mode != null && !mode.isEmpty() ? mode : "ALL";
+    }
+
+    public static void setActiveInboxFilterMode(String mode) {
+        MessengerSettings.putString("msg_x0r_smart_inbox_mode", mode != null ? mode : "ALL");
+    }
+
+    public static boolean isGmsCoreOrMicrogAvailable(Context ctx) {
+        if (ctx == null) return false;
+        String[] pkgs = {"org.microg.gms", "app.revanced.android.gms", "com.mgoogle.android.gms", "com.google.android.gms"};
+        for (String p : pkgs) {
+            try {
+                ctx.getPackageManager().getPackageInfo(p, 0);
+                return true;
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    public static void showVideoCompressorStudioSheet(final Activity act) {
+        if (act == null || act.isFinishing()) return;
+        LinearLayout content = new LinearLayout(act);
+        content.setOrientation(LinearLayout.VERTICAL);
+        final EditText secInput = new EditText(act);
+        secInput.setHint(MessengerI18n.t("Thời lượng video (giây), VD: 45", "Video duration (seconds), e.g. 45"));
+        secInput.setTextColor(0xFFF8FAFC);
+        secInput.setHintTextColor(0xFF94A3B8);
+        secInput.setSingleLine(true);
+        content.addView(secInput);
+
+        int accent = MessengerWave13Helpers.getCustomAccentColorInt();
+        int pad = Math.round(12 * act.getResources().getDisplayMetrics().density);
+        TextView calcBtn = makeStudioActionPill(act,
+                MessengerI18n.t("🎬 Tính Bitrate chuẩn trần 24MB", "🎬 Calculate 24MB Optimal Bitrate"),
+                accent, pad);
+        content.addView(calcBtn, topMarginLp(pad));
+
+        MessengerWave13Helpers.showGlassSheetPublic(act,
+                MessengerI18n.t("🎬 Bộ Nén Video 24MB Thông Minh", "🎬 Smart 24MB Video Bitrate Studio"),
+                MessengerI18n.t("Tính toán tốc độ bit tối ưu giúp gửi video 4K qua Messenger không bị vỡ nét",
+                        "Computes optimal target bitrate to fit HD/4K clips cleanly under Messenger's 24MB limit"),
+                accent, content);
+        calcBtn.setOnClickListener(v -> {
+            long sec = 30L;
+            try {
+                sec = Math.max(1L, Long.parseLong(secInput.getText().toString().trim()));
+            } catch (Throwable ignored) {}
+            int kbps = computeTargetVideoBitrateKbps(sec * 1000L, MAX_MESSENGER_VIDEO_MB);
+            String msg = MessengerI18n.t(
+                    "✅ Video " + sec + "s → Bitrate tối ưu: " + kbps + " kbps (Âm thanh 128 kbps ≤ 24MB)",
+                    "✅ " + sec + "s clip → Optimal bitrate: " + kbps + " kbps (128 kbps AAC ≤ 24MB)");
+            ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("X0R Bitrate", kbps + "k"));
+            Toast.makeText(act, msg, Toast.LENGTH_LONG).show();
+        });
+    }
+
+    public static void showSmartInboxFilterSheet(final Activity act, final Runnable onRefresh) {
+        if (act == null || act.isFinishing()) return;
+        LinearLayout content = new LinearLayout(act);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int accent = MessengerWave13Helpers.getCustomAccentColorInt();
+        int pad = Math.round(10 * act.getResources().getDisplayMetrics().density);
+        String[][] modes = {
+                {"ALL", "Tất cả hộp thư", "All conversations"},
+                {"UNREAD", "Chỉ tin Chưa đọc", "Unread threads only"},
+                {"GROUPS", "Chỉ Nhóm chat", "Group chats only"},
+                {"PINNED", "Chỉ Liên hệ VIP / Đã ghim", "Pinned & VIP contacts"}
+        };
+        final Dialog dlg = MessengerWave13Helpers.showGlassSheetPublic(act,
+                MessengerI18n.t("🗂 Thanh Lọc Hộp Thư Thông Minh", "🗂 Smart Inbox Filter Studio"),
+                MessengerI18n.t("Đang chọn: " + getActiveInboxFilterMode(), "Active filter: " + getActiveInboxFilterMode()),
+                accent, content);
+        for (final String[] m : modes) {
+            boolean active = m[0].equals(getActiveInboxFilterMode());
+            TextView btn = makeStudioActionPill(act,
+                    (active ? "✓ " : "") + MessengerI18n.t(m[1], m[2]),
+                    active ? accent : 0xFF334155, pad);
+            btn.setOnClickListener(v -> {
+                setActiveInboxFilterMode(m[0]);
+                Toast.makeText(act, MessengerI18n.t("✅ Bộ lọc hộp thư: " + m[1], "✅ Inbox filter: " + m[2]),
+                        Toast.LENGTH_SHORT).show();
+                if (dlg != null) dlg.dismiss();
+                if (onRefresh != null) onRefresh.run();
+            });
+            content.addView(btn, topMarginLp(pad));
+        }
+    }
+
+    public static void showLiveComposerTranslatorSheet(final Activity act) {
+        if (act == null || act.isFinishing()) return;
+        LinearLayout content = new LinearLayout(act);
+        content.setOrientation(LinearLayout.VERTICAL);
+        final EditText input = new EditText(act);
+        input.setHint(MessengerI18n.t("Nhập câu cần dịch trước khi gửi...", "Type outgoing message to translate..."));
+        input.setTextColor(0xFFF8FAFC);
+        input.setHintTextColor(0xFF94A3B8);
+        content.addView(input);
+
+        int accent = MessengerWave13Helpers.getCustomAccentColorInt();
+        int pad = Math.round(12 * act.getResources().getDisplayMetrics().density);
+        TextView trBtn = makeStudioActionPill(act,
+                MessengerI18n.t("🌐 Dịch nhanh & Sao chép vào khung chat", "🌐 Translate & Copy to Composer"),
+                accent, pad);
+        content.addView(trBtn, topMarginLp(pad));
+
+        final Dialog dlg = MessengerWave13Helpers.showGlassSheetPublic(act,
+                MessengerI18n.t("🌐 Dịch Trực Tiếp Ô Soạn Tin Nhắn", "🌐 Live Outgoing Composer Translator"),
+                MessengerI18n.t("Chuyển ngữ tức thì qua trình dịch hệ thống hoặc sao chép nhanh",
+                        "Instant handoff to Android Process-Text translator or clipboard"),
+                accent, content);
+        trBtn.setOnClickListener(v -> {
+            String raw = input.getText() != null ? input.getText().toString().trim() : "";
+            if (raw.isEmpty()) return;
+            try {
+                Intent p = new Intent(Intent.ACTION_PROCESS_TEXT);
+                p.setType("text/plain");
+                p.putExtra(Intent.EXTRA_PROCESS_TEXT, raw);
+                p.putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false);
+                act.startActivity(Intent.createChooser(p, MessengerI18n.t("Dịch tin nhắn", "Translate message")));
+            } catch (Throwable ignored) {
+                ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Translate", raw));
+                Toast.makeText(act, MessengerI18n.t("📋 Đã chép văn bản để dịch", "📋 Copied text for translation"),
+                        Toast.LENGTH_SHORT).show();
+            }
+            if (dlg != null) dlg.dismiss();
+        });
+    }
+
+    public static void showUnreadDigestStudioSheet(final Activity act) {
+        if (act == null || act.isFinishing()) return;
+        List<String> source = new ArrayList<>();
+        try {
+            ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence cs = cm.getPrimaryClip().getItemAt(0).getText();
+                if (cs != null) {
+                    for (String line : cs.toString().split("\\r?\\n")) {
+                        if (!line.trim().isEmpty()) source.add(line.trim());
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        List<String> hits = buildImportantDigest(source, "");
+        LinearLayout content = new LinearLayout(act);
+        content.setOrientation(LinearLayout.VERTICAL);
+        TextView summary = new TextView(act);
+        summary.setTextColor(0xFFE2E8F0);
+        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        if (hits.isEmpty()) {
+            summary.setText(MessengerI18n.t(
+                    "Sao chép một đoạn chat nhóm dài rồi mở lại Studio này để lọc tự động toàn bộ tin có @nhắc tên, đường dẫn http(s) và số tiền (VNĐ/k/tr).",
+                    "Copy a long group chat excerpt and open this Studio to automatically extract @mentions, web links, and monetary amounts."));
+        } else {
+            StringBuilder sb = new StringBuilder();
+            for (String h : hits) {
+                if (sb.length() > 0) sb.append("\n• ");
+                else sb.append("• ");
+                sb.append(h);
+            }
+            summary.setText(sb.toString());
+        }
+        content.addView(summary);
+        int accent = MessengerWave13Helpers.getCustomAccentColorInt();
+        MessengerWave13Helpers.showGlassSheetPublic(act,
+                MessengerI18n.t("📌 Tóm Tắt Nhắc Tên, Link & Số Tiền (" + hits.size() + ")",
+                        "📌 Unread Mentions, Links & Amounts Digest (" + hits.size() + ")"),
+                MessengerI18n.t("Xử lý 100% cục bộ trên máy (Zero PII)", "100% on-device extraction (Zero PII)"),
+                accent, content);
+    }
+
+    public static void showSmartTextFormatterSheet(final Activity act) {
+        if (act == null || act.isFinishing()) return;
+        LinearLayout content = new LinearLayout(act);
+        content.setOrientation(LinearLayout.VERTICAL);
+        final EditText input = new EditText(act);
+        input.setHint(MessengerI18n.t("Dán nhiều dòng văn bản cần đánh số & chia đoạn...",
+                "Paste multi-line notes to number & split cleanly..."));
+        input.setTextColor(0xFFF8FAFC);
+        input.setHintTextColor(0xFF94A3B8);
+        content.addView(input);
+
+        int accent = MessengerWave13Helpers.getCustomAccentColorInt();
+        int pad = Math.round(12 * act.getResources().getDisplayMetrics().density);
+        TextView fmtBtn = makeStudioActionPill(act,
+                MessengerI18n.t("✨ Đánh số danh sách & Sao chép", "✨ Format Numbered List & Copy"),
+                accent, pad);
+        content.addView(fmtBtn, topMarginLp(pad));
+
+        final Dialog dlg = MessengerWave13Helpers.showGlassSheetPublic(act,
+                MessengerI18n.t("📝 Định Dạng Danh Sách & Chia Đoạn Tin Dài", "📝 Smart Text Formatter & Splitter"),
+                MessengerI18n.t("Tự động đánh số thứ tự gọn đẹp và chia đoạn an toàn",
+                        "Formats clean numbered lists and splits oversized drafts"),
+                accent, content);
+        fmtBtn.setOnClickListener(v -> {
+            String raw = input.getText() != null ? input.getText().toString() : "";
+            String formatted = formatAsQuotedBullets(raw);
+            if (formatted.isEmpty()) return;
+            List<String> chunks = splitLongMessage(formatted, 1800);
+            ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Formatted Text", chunks.get(0)));
+            Toast.makeText(act, MessengerI18n.t(
+                    "✅ Đã định dạng & sao chép (" + chunks.size() + " phần)!",
+                    "✅ Formatted & copied (" + chunks.size() + " part(s))!"), Toast.LENGTH_SHORT).show();
+            if (dlg != null) dlg.dismiss();
+        });
+    }
+
+    public static void launchMultiPhotoPdfPicker(final Activity act) {
+        if (act == null || act.isFinishing()) return;
+        File dir = resolveSenderDownloadDir(null);
+        List<File> images = new ArrayList<>();
+        if (dir.isDirectory()) {
+            File[] list = dir.listFiles();
+            if (list != null) {
+                for (File f : list) {
+                    String n = f.getName().toLowerCase(Locale.US);
+                    if (f.isFile() && (n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png"))) {
+                        images.add(f);
+                        if (images.size() >= 12) break;
+                    }
+                }
+            }
+        }
+        if (!images.isEmpty()) {
+            File out = new File(dir, "Messenger_Bundle_" + System.currentTimeMillis() + ".pdf");
+            File created = bundleImagesToPdf(images, out);
+            if (created != null) {
+                Toast.makeText(act, MessengerI18n.t(
+                        "📄 Đã gộp " + images.size() + " ảnh thành PDF: " + created.getName(),
+                        "📄 Bundled " + images.size() + " photos into PDF: " + created.getName()),
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
+        Toast.makeText(act, MessengerI18n.t(
+                "📂 Hãy tải các ảnh tài liệu vào Download/Zaxor/Messenger rồi bấm lại để xuất 1 tệp PDF!",
+                "📂 Save document photos to Download/Zaxor/Messenger first, then tap again to bundle into 1 PDF!"),
+                Toast.LENGTH_LONG).show();
+    }
+
+    public static void launchGalleryToComposerBridge(final Activity act) {
+        if (act == null || act.isFinishing()) return;
+        try {
+            Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+            pick.setType("image/*");
+            pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            act.startActivity(Intent.createChooser(pick,
+                    MessengerI18n.t("Chọn ảnh Thư viện đưa vào khung chat", "Pick Gallery media for chat composer")));
+        } catch (Throwable ignored) {
+            Toast.makeText(act, MessengerI18n.t("Không mở được Thư viện ngoài", "Could not open external Gallery"),
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static TextView makeStudioActionPill(Context ctx, String label, int accent, int pad) {
+        TextView btn = new TextView(ctx);
+        btn.setText(label);
+        btn.setTextColor(Color.WHITE);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setGravity(Gravity.CENTER);
+        btn.setPadding(pad, pad, pad, pad);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor((accent & 0x00FFFFFF) | 0xCC000000);
+        bg.setCornerRadius(pad);
+        btn.setBackground(bg);
+        return btn;
+    }
+
+    private static LinearLayout.LayoutParams topMarginLp(int topPx) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = topPx;
+        return lp;
+    }
 }

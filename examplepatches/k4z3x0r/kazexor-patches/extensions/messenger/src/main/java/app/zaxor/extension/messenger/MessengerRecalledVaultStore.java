@@ -81,6 +81,9 @@ public final class MessengerRecalledVaultStore {
     public static final String CAT_TEXT = "text";
     public static final String CAT_EDITED = "edited";
     public static final String CAT_PHOTO_VIDEO = "photo_video";
+    public static final String CAT_PHOTO = "photo";
+    public static final String CAT_VIDEO = "video";
+    public static final String CAT_VIEW_ONCE = "view_once";
     public static final String CAT_VOICE = "voice";
     public static final String CAT_STICKER_FILE = "sticker_file";
 
@@ -125,6 +128,7 @@ public final class MessengerRecalledVaultStore {
         public final String archivedPath;
         public final long durationMs;
         public final long sentTimestampMs;
+        public final long editedTimestampMs;
         public final long recalledTimestampMs;
         public final String sourceLayer;
         public final List<String> editHistory;
@@ -147,7 +151,7 @@ public final class MessengerRecalledVaultStore {
                 String sourceLayer) {
             this(messageId, offlineId, threadId, senderId, senderName, isSelf,
                     contentType, text, mediaUrl, thumbUrl, archivedPath,
-                    durationMs, sentTimestampMs, recalledTimestampMs, sourceLayer, null);
+                    durationMs, sentTimestampMs, 0L, recalledTimestampMs, sourceLayer, null);
         }
 
         public VaultEntry(
@@ -167,9 +171,32 @@ public final class MessengerRecalledVaultStore {
                 long recalledTimestampMs,
                 String sourceLayer,
                 List<String> editHistory) {
+            this(messageId, offlineId, threadId, senderId, senderName, isSelf,
+                    contentType, text, mediaUrl, thumbUrl, archivedPath,
+                    durationMs, sentTimestampMs, 0L, recalledTimestampMs, sourceLayer, editHistory);
+        }
+
+        public VaultEntry(
+                String messageId,
+                String offlineId,
+                String threadId,
+                String senderId,
+                String senderName,
+                boolean isSelf,
+                String contentType,
+                String text,
+                String mediaUrl,
+                String thumbUrl,
+                String archivedPath,
+                long durationMs,
+                long sentTimestampMs,
+                long editedTimestampMs,
+                long recalledTimestampMs,
+                String sourceLayer,
+                List<String> editHistory) {
             this.messageId = safeTrim(messageId, 180);
             this.offlineId = safeTrim(offlineId, 180);
-            this.threadId = safeTrim(threadId, 180);
+            this.threadId = checkedThreadKey(threadId);
             this.senderId = safeTrim(senderId, 120);
             this.senderName = sanitizeSenderName(senderName);
             this.isSelf = isSelf;
@@ -180,6 +207,7 @@ public final class MessengerRecalledVaultStore {
             this.archivedPath = safeTrim(archivedPath, 1024);
             this.durationMs = Math.max(0L, durationMs);
             this.sentTimestampMs = Math.max(0L, sentTimestampMs);
+            this.editedTimestampMs = Math.max(0L, editedTimestampMs);
             this.recalledTimestampMs = Math.max(0L, recalledTimestampMs);
             this.sourceLayer = safeTrim(sourceLayer, 48);
             if (editHistory == null || editHistory.isEmpty()) {
@@ -234,25 +262,39 @@ public final class MessengerRecalledVaultStore {
             return new VaultEntry(
                     messageId, offlineId, threadId, senderId, senderName, isSelf,
                     contentType, text, mediaUrl, thumbUrl, path,
-                    durationMs, sentTimestampMs, recalledTimestampMs, sourceLayer, editHistory);
+                    durationMs, sentTimestampMs, editedTimestampMs, recalledTimestampMs, sourceLayer, editHistory);
         }
 
         public VaultEntry withRecalledTimestamp(long ts, String layer) {
             return new VaultEntry(
                     messageId, offlineId, threadId, senderId, senderName, isSelf,
                     contentType, text, mediaUrl, thumbUrl, archivedPath,
-                    durationMs, sentTimestampMs, ts > 0L ? ts : System.currentTimeMillis(),
+                    durationMs, sentTimestampMs, editedTimestampMs, ts > 0L ? ts : System.currentTimeMillis(),
                     (layer != null && !layer.isEmpty()) ? layer : sourceLayer, editHistory);
+        }
+
+        public boolean isViewOnce() {
+            return "viewonce".equalsIgnoreCase(sourceLayer)
+                    || MessengerRecalledMessageKeeper.isViewOnceEntry(this);
         }
 
         public boolean matchesCategory(String category) {
             if (category == null || category.isEmpty() || CAT_ALL.equals(category)) return true;
+            if (CAT_VIEW_ONCE.equals(category)) {
+                return isViewOnce();
+            }
             if (CAT_EDITED.equals(category)) {
                 return isEdited();
             }
             if (CAT_TEXT.equals(category)) {
                 return TYPE_TEXT.equals(contentType) || TYPE_LINK.equals(contentType)
                         || TYPE_EDITED.equals(contentType);
+            }
+            if (CAT_PHOTO.equals(category)) {
+                return TYPE_PHOTO.equals(contentType);
+            }
+            if (CAT_VIDEO.equals(category)) {
+                return TYPE_VIDEO.equals(contentType);
             }
             if (CAT_PHOTO_VIDEO.equals(category)) {
                 return TYPE_PHOTO.equals(contentType) || TYPE_VIDEO.equals(contentType);
@@ -310,6 +352,7 @@ public final class MessengerRecalledVaultStore {
             if (!archivedPath.isEmpty()) o.put("apath", archivedPath);
             if (durationMs > 0L) o.put("dur", durationMs);
             if (sentTimestampMs > 0L) o.put("sts", sentTimestampMs);
+            if (editedTimestampMs > 0L) o.put("ets", editedTimestampMs);
             if (recalledTimestampMs > 0L) o.put("rts", recalledTimestampMs);
             if (!sourceLayer.isEmpty()) o.put("src", sourceLayer);
             if (!editHistory.isEmpty()) {
@@ -348,6 +391,7 @@ public final class MessengerRecalledVaultStore {
                     o.optString("apath", ""),
                     o.optLong("dur", 0L),
                     o.optLong("sts", 0L),
+                    o.optLong("ets", 0L),
                     o.optLong("rts", 0L),
                     o.optString("src", ""),
                     edits);
@@ -410,7 +454,7 @@ public final class MessengerRecalledVaultStore {
 
     /** Records the latest non-tombstone inbox snippet for a thread. */
     public static void recordLiveThreadSnippet(String threadKey, String snippet) {
-        String tk = safeTrim(threadKey, 180);
+        String tk = checkedThreadKey(threadKey);
         String sn = safeTrim(snippet, 500);
         if (tk.isEmpty() || sn.isEmpty()) return;
         ensureLoaded();
@@ -435,7 +479,7 @@ public final class MessengerRecalledVaultStore {
     }
 
     public static String getLastLiveThreadSnippet(String threadKey) {
-        String tk = safeTrim(threadKey, 180);
+        String tk = checkedThreadKey(threadKey);
         if (tk.isEmpty()) return "";
         ensureLoaded();
         synchronized (LOCK) {
@@ -503,7 +547,7 @@ public final class MessengerRecalledVaultStore {
             VaultEntry updated = new VaultEntry(
                     base.messageId, base.offlineId, base.threadId, base.senderId, base.senderName,
                     base.isSelf, TYPE_EDITED, cleanNew, base.mediaUrl, base.thumbUrl, base.archivedPath,
-                    base.durationMs, base.sentTimestampMs, ts, "edit_history", chain);
+                    base.durationMs, base.sentTimestampMs, ts, base.recalledTimestampMs, "edit_history", chain);
             String pk = updated.primaryKey();
             VAULT_BY_ID.remove(pk);
             VAULT_BY_ID.put(pk, updated);
@@ -568,7 +612,7 @@ public final class MessengerRecalledVaultStore {
 
     /** Returns the newest permanent recalled entry for a given threadKey, or null. */
     public static VaultEntry findLatestRecalledForThread(String threadKey) {
-        String tk = safeTrim(threadKey, 180);
+        String tk = checkedThreadKey(threadKey);
         if (tk.isEmpty()) return null;
         ensureLoaded();
         synchronized (LOCK) {
@@ -582,6 +626,56 @@ public final class MessengerRecalledVaultStore {
             }
             return best;
         }
+    }
+
+    /**
+     * Promotes an unclaimed {@code inbox_snippet} Vault entry for {@code threadKey} to {@code realMessageId}
+     * so recalls captured while the chat was closed render inside ThreadView (#253).
+     */
+    public static VaultEntry claimInboxFallbackForThread(String threadKey, String realMessageId) {
+        String tk = checkedThreadKey(threadKey);
+        if (tk.isEmpty() || realMessageId == null || realMessageId.trim().isEmpty()) return null;
+        String cleanId = realMessageId.trim();
+        ensureLoaded();
+        final VaultEntry claimed;
+        synchronized (LOCK) {
+            VaultEntry already = VAULT_BY_ID.get(cleanId);
+            if (already != null) return already;
+            VaultEntry best = null;
+            for (VaultEntry e : VAULT_BY_ID.values()) {
+                if (tk.equals(e.threadId)
+                        && "inbox_snippet".equals(e.sourceLayer)
+                        && e.messageId != null
+                        && e.messageId.startsWith("inbox:")) {
+                    if (best == null || e.recalledTimestampMs >= best.recalledTimestampMs) {
+                        best = e;
+                    }
+                }
+            }
+            if (best == null) return null;
+            VAULT_BY_ID.remove(best.primaryKey());
+            claimed = new VaultEntry(
+                    cleanId,
+                    best.offlineId,
+                    best.threadId,
+                    best.senderId,
+                    best.senderName,
+                    best.isSelf,
+                    best.contentType,
+                    best.text,
+                    best.mediaUrl,
+                    best.thumbUrl,
+                    best.archivedPath,
+                    best.durationMs,
+                    best.sentTimestampMs,
+                    best.editedTimestampMs,
+                    best.recalledTimestampMs,
+                    "inbox_claimed",
+                    best.editHistory);
+            VAULT_BY_ID.put(claimed.primaryKey(), claimed);
+        }
+        persistVaultAsync();
+        return claimed;
     }
 
     /**
@@ -651,6 +745,14 @@ public final class MessengerRecalledVaultStore {
         List<VaultEntry> out = new ArrayList<>();
         synchronized (LOCK) {
             List<VaultEntry> all = new ArrayList<>(VAULT_BY_ID.values());
+            if (CAT_VIEW_ONCE.equals(category)) {
+                for (VaultEntry snap : SNAPSHOT_BY_ID.values()) {
+                    if (snap != null && snap.isViewOnce() && !snap.archivedPath.isEmpty()
+                            && !VAULT_BY_ID.containsKey(snap.primaryKey())) {
+                        all.add(snap);
+                    }
+                }
+            }
             for (int i = all.size() - 1; i >= 0; i--) {
                 VaultEntry e = all.get(i);
                 if (!e.matchesCategory(category)) continue;
@@ -1132,7 +1234,7 @@ public final class MessengerRecalledVaultStore {
                 while (it.hasNext() && LIVE_SNIPPETS.size() < MAX_SNIPPET_THREADS) {
                     String k = it.next();
                     String v = snips.optString(k, "");
-                    if (!k.isEmpty() && !v.isEmpty()) {
+                    if (!checkedThreadKey(k).isEmpty() && !v.isEmpty()) {
                         LIVE_SNIPPETS.put(k, v);
                     }
                 }
@@ -1384,14 +1486,19 @@ public final class MessengerRecalledVaultStore {
         String turl = !base.thumbUrl.isEmpty() ? base.thumbUrl : incoming.thumbUrl;
         String apath = !base.archivedPath.isEmpty() ? base.archivedPath : incoming.archivedPath;
         long dur = base.durationMs > 0L ? base.durationMs : incoming.durationMs;
-        long sts = base.sentTimestampMs > 0L ? base.sentTimestampMs : incoming.sentTimestampMs;
+        long sts = (base.sentTimestampMs > 0L && incoming.sentTimestampMs > 0L)
+                ? Math.min(base.sentTimestampMs, incoming.sentTimestampMs)
+                : (base.sentTimestampMs > 0L ? base.sentTimestampMs : incoming.sentTimestampMs);
+        long ets = Math.max(base.editedTimestampMs, incoming.editedTimestampMs);
         long rts = isRecall
                 ? (incoming.recalledTimestampMs > 0L ? incoming.recalledTimestampMs
                 : (base.recalledTimestampMs > 0L ? base.recalledTimestampMs : System.currentTimeMillis()))
                 : Math.max(base.recalledTimestampMs, incoming.recalledTimestampMs);
         String src = !incoming.sourceLayer.isEmpty() ? incoming.sourceLayer : base.sourceLayer;
-        List<String> edits = !base.editHistory.isEmpty() ? base.editHistory : incoming.editHistory;
-        return new VaultEntry(id, oid, tid, sid, sname, self, type, text, murl, turl, apath, dur, sts, rts, src, edits);
+        List<String> edits = incoming.editHistory.size() > base.editHistory.size()
+                ? incoming.editHistory
+                : (!base.editHistory.isEmpty() ? base.editHistory : incoming.editHistory);
+        return new VaultEntry(id, oid, tid, sid, sname, self, type, text, murl, turl, apath, dur, sts, ets, rts, src, edits);
     }
 
     private static boolean hasMeaningfulChange(VaultEntry a, VaultEntry b) {
@@ -1536,6 +1643,13 @@ public final class MessengerRecalledVaultStore {
             return t;
         }
         return TYPE_OTHER;
+    }
+
+    // A clipped identifier is ambiguous. Reject legacy clipped keys as well.
+    static String checkedThreadKey(String key) {
+        if (key == null || key.length() >= 180 || !key.equals(key.trim())
+                || "null".equalsIgnoreCase(key) || key.isEmpty()) return "";
+        return key;
     }
 
     private static String safeTrim(String s, int maxLen) {

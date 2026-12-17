@@ -11,15 +11,23 @@ public final class BetterSettings {
     private static final String KEY_CACHED_FONTS = "cached_font_names";
 
     private static volatile SharedPreferences prefs;
+    private static volatile Context appContext;
 
     private BetterSettings() {}
 
     public static void init(Context context) {
-        if (prefs == null && context != null) {
+        if (context != null) {
             Context target = context.getApplicationContext();
             if (target == null) target = context;
-            prefs = target.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            if (appContext == null) appContext = target;
+            if (prefs == null) {
+                prefs = target.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            }
         }
+    }
+
+    public static Context appContext() {
+        return appContext;
     }
 
     public static boolean stylusOnly() {

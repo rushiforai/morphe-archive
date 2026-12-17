@@ -1,6 +1,7 @@
 package io.github.forsigh.waze
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.string
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
@@ -25,6 +26,10 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
  * refused long-distance navigation - the write has to keep happening for the app's own bookkeeping.
  * Zero bytes parse into a default protobuf message, so callers see a well-formed "no recent places"
  * answer rather than a null.
+ *
+ * On 5.29 the empty read has one more effect: before a drive starts, Waze waits for the destination it
+ * has just saved to appear in its place repository (fed by that read). The wait is answered at once,
+ * otherwise every "Go" from the route overview would time out after 5 s and drop back to the map.
  */
 private val RecentsReadFingerprint = Fingerprint(
     definingClass = "Lcom/waze/alerters/d;",
@@ -61,10 +66,25 @@ private val RecentsReadV4Fingerprint = Fingerprint(
 
 private const val FETCH_CALL = "Lcom/waze/places/PlacesNativeManager;->fetchRecentsNTV()[B"
 
+/**
+ * The recents updater `com.waze.places.a.e.a(place, boolean)`: before a drive starts, Waze saves the
+ * destination, then waits up to 5 s for it to show up in WazePlaceRepository - which is fed by the
+ * recents read emptied above. The place never shows up, the wait times out, the updater returns null
+ * and the trip overview fails the start ("Failed to persist destination place", code 101): "Go" spins
+ * for 5 s and drops back to the map. Picked by its log line.
+ */
+private val RecentsUpdaterFingerprint = Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(string("GenericPlace was saved but wasn't received in WazePlaceRepository")),
+)
+
+/** `withTimeoutOrNull(Long, block, continuation)` in Kotlin coroutines, whatever its obfuscated names. */
+private val TIMEOUT_CALL = Regex("""^Lkotlinx/coroutines/[^;]+;->\w+\(J[^)]*\)Ljava/lang/Object;$""")
+
 @Suppress("unused")
 val noRecentDestinationsPatch = bytecodePatch(
     name = "Hide recent destinations",
-    description = "Keeps the places you navigated to out of every recent list. Waze still stores them.",
+    description = "Hides your recent destinations. Waze still stores them.",
     default = false,
 ) {
     // The read bridge only exists in these three builds; older Waze keeps its history elsewhere and
@@ -133,5 +153,39 @@ val noRecentDestinationsPatch = bytecodePatch(
             """.trimIndent(),
         )
         println("noRecentDestinations: recent-history read returns an empty byte[] in v$dest at instruction $site")
+
+        // The saved place is never seen in the repository now, so its 5-second wait can only time out
+        // and fail the drive. Answer the wait at once with a non-null list: the updater then returns
+        // the place it has just saved (it already holds its database id), as it does when it is seen.
+        // 5.28.4.900's updater does not wait (no such log line): nothing to answer there.
+        val updater = try {
+            RecentsUpdaterFingerprint.method
+        } catch (_: PatchException) {
+            println("noRecentDestinations: no drive-start wait for the saved place on this build")
+            return@execute
+        }
+        val updaterInstructions = updater.implementation?.instructions?.toList()
+            ?: throw PatchException("noRecentDestinations: the recents updater has no implementation")
+        val wait = updaterInstructions.indexOfLast { instruction ->
+            instruction.opcode == Opcode.INVOKE_STATIC &&
+                TIMEOUT_CALL.matches((instruction as ReferenceInstruction).reference.toString())
+        }
+        val waitResult = updaterInstructions.getOrNull(wait + 1)
+        if (wait < 0 || waitResult?.opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException(
+                "noRecentDestinations: the recents updater no longer waits through withTimeoutOrNull - " +
+                    "refusing to leave drive starts failing",
+            )
+        }
+        val waitRegister = (waitResult as OneRegisterInstruction).registerA
+        updater.removeInstructions(wait, 2)
+        updater.addInstructions(
+            wait,
+            """
+                invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
+                move-result-object v$waitRegister
+            """.trimIndent(),
+        )
+        println("noRecentDestinations: drive-start wait for the saved place answered at once (v$waitRegister)")
     }
 }

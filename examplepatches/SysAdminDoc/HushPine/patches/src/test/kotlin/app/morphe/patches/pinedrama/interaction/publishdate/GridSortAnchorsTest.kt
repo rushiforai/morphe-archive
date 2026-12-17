@@ -182,7 +182,7 @@ class GridSortAnchorsTest {
 
     @Test
     fun `each declared build has one cell click per profile grid fragment and hands each the fragment first`() {
-        // hookGridOpen found nothing on 48.2.3 while it looked for TikTok's (Aweme, View, String):
+        // hookGridOpen found nothing on 48.2.4 while it looked for TikTok's (Aweme, View, String):
         // PineDrama's click takes the cell first, on both grid fragments.
         val clicks = listOf(GridCellOpenFingerprint, ProfileTabCellOpenFingerprint)
         Fixtures.forEachDeclared { apk ->

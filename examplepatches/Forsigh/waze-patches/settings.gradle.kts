@@ -17,10 +17,10 @@ pluginManagement {
 }
 
 plugins {
-    id("app.morphe.patches") version "2.1.1"
+    id("software.morphe.patches") version "2.3.1"
 }
 
-settings {
+configure<app.morphe.patches.gradle.SettingsExtension> {
     extensions {
         defaultNamespace = "io.github.forsigh.waze.extension"
 

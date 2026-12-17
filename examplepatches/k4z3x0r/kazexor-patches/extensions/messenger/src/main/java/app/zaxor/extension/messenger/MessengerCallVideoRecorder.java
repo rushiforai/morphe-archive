@@ -37,7 +37,10 @@ import android.provider.MediaStore;
 import android.util.DisplayMetrics;
 import android.view.PixelCopy;
 import android.view.Surface;
+import android.view.SurfaceView;
+import android.view.TextureView;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 
 import java.io.BufferedInputStream;
@@ -48,6 +51,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -63,11 +69,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class MessengerCallVideoRecorder {
 
-    private static final int MAX_DIM_PX = 720;
-    private static final int TARGET_FPS = 20;
+    private static final int MAX_DIM_PX = 1280;
+    private static final int TARGET_FPS = 24;
     private static final long FRAME_INTERVAL_MS = 1000L / TARGET_FPS;
-    private static final int VIDEO_BITRATE = 2_400_000;
-    private static final int AUDIO_BITRATE = 128_000;
+    private static final int VIDEO_BITRATE = 5_000_000;
+    private static final int AUDIO_BITRATE = 192_000;
 
     private static final Object LOCK = new Object();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -168,7 +174,7 @@ public final class MessengerCallVideoRecorder {
                 format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
                 format.setInteger(MediaFormat.KEY_BIT_RATE, VIDEO_BITRATE);
                 format.setInteger(MediaFormat.KEY_FRAME_RATE, TARGET_FPS);
-                format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
+                format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
 
                 videoEncoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
                 videoEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
@@ -241,6 +247,19 @@ public final class MessengerCallVideoRecorder {
             captureViaViewDrawFallback(win, bmp);
             return;
         }
+        // Issue #235: WebRTC remote video renders on its own SurfaceView hardware layer, which
+        // Window-level PixelCopy leaves black. Composite all visible SurfaceViews + TextureViews
+        // in z-order (remote full-screen first, PiP camera on top) when SurfaceViews are present.
+        final View decor = win.getDecorView();
+        if (decor != null && decor.getWidth() > 0 && decor.getHeight() > 0) {
+            final List<SurfaceView> surfaceViews = new ArrayList<>();
+            final List<TextureView> textureViews = new ArrayList<>();
+            collectVideoViews(decor, surfaceViews, textureViews);
+            if (!surfaceViews.isEmpty()) {
+                captureCompositeSurfaceViews(decor, surfaceViews, textureViews, bmp, h);
+                return;
+            }
+        }
         try {
             PixelCopy.request(win, bmp, copyResult -> {
                 try {
@@ -278,6 +297,131 @@ public final class MessengerCallVideoRecorder {
                 preferViewDrawFallback = true;
             }
             captureViaViewDrawFallback(win, bmp);
+        }
+    }
+
+    private static void collectVideoViews(View node, List<SurfaceView> svs, List<TextureView> tvs) {
+        if (node == null || !node.isShown() || node.getWidth() < 16 || node.getHeight() < 16) return;
+        if (node instanceof SurfaceView) {
+            SurfaceView sv = (SurfaceView) node;
+            try {
+                Surface s = sv.getHolder() != null ? sv.getHolder().getSurface() : null;
+                if (s != null && s.isValid()) {
+                    svs.add(sv);
+                }
+            } catch (Throwable ignored) {}
+            return;
+        }
+        if (node instanceof TextureView) {
+            TextureView tv = (TextureView) node;
+            if (tv.isAvailable()) {
+                tvs.add(tv);
+            }
+            return;
+        }
+        if (node instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) node;
+            int count = vg.getChildCount();
+            for (int i = 0; i < count; i++) {
+                collectVideoViews(vg.getChildAt(i), svs, tvs);
+            }
+        }
+    }
+
+    /**
+     * Composites remote + local WebRTC SurfaceViews and TextureViews onto {@code outBmp} at their
+     * exact window coordinates (largest/remote SurfaceView first, smaller PiP camera on top) so
+     * the remote caller is never recorded as a black screen (#235).
+     */
+    private static void captureCompositeSurfaceViews(
+            final View decor,
+            final List<SurfaceView> surfaceViews,
+            final List<TextureView> textureViews,
+            final Bitmap outBmp,
+            final Handler h
+    ) {
+        try {
+            final int decorW = Math.max(1, decor.getWidth());
+            final int decorH = Math.max(1, decor.getHeight());
+            final float scaleX = (float) outBmp.getWidth() / (float) decorW;
+            final float scaleY = (float) outBmp.getHeight() / (float) decorH;
+
+            // Sort largest area first so full-screen remote video is drawn before smaller local PiP.
+            Collections.sort(surfaceViews, (a, b) -> {
+                long areaA = (long) a.getWidth() * a.getHeight();
+                long areaB = (long) b.getWidth() * b.getHeight();
+                return Long.compare(areaB, areaA);
+            });
+
+            Canvas canvas = new Canvas(outBmp);
+            canvas.drawColor(Color.BLACK);
+            Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+            int[] loc = new int[2];
+            int copiedCount = 0;
+
+            for (SurfaceView sv : surfaceViews) {
+                if (!ACTIVE.get()) break;
+                int vw = sv.getWidth();
+                int vh = sv.getHeight();
+                int dstW = Math.max(16, Math.round(vw * scaleX));
+                int dstH = Math.max(16, Math.round(vh * scaleY));
+                sv.getLocationInWindow(loc);
+                int dstX = Math.round(loc[0] * scaleX);
+                int dstY = Math.round(loc[1] * scaleY);
+                Bitmap svBmp = null;
+                try {
+                    svBmp = Bitmap.createBitmap(dstW, dstH, Bitmap.Config.ARGB_8888);
+                    final CountDownLatch latch = new CountDownLatch(1);
+                    final AtomicBoolean ok = new AtomicBoolean(false);
+                    PixelCopy.request(sv, svBmp, res -> {
+                        if (res == PixelCopy.SUCCESS) ok.set(true);
+                        latch.countDown();
+                    }, h);
+                    if (latch.await(90L, TimeUnit.MILLISECONDS) && ok.get()) {
+                        canvas.drawBitmap(svBmp, dstX, dstY, paint);
+                        copiedCount++;
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    if (svBmp != null && !svBmp.isRecycled()) {
+                        svBmp.recycle();
+                    }
+                }
+            }
+
+            // Overlay any TextureView (e.g., local camera PiP) at its exact window bounds.
+            if (!textureViews.isEmpty() && ACTIVE.get()) {
+                final CountDownLatch tvLatch = new CountDownLatch(1);
+                MAIN.post(() -> {
+                    try {
+                        int[] tLoc = new int[2];
+                        for (TextureView tv : textureViews) {
+                            if (!tv.isShown() || !tv.isAvailable()) continue;
+                            int dstW = Math.max(16, Math.round(tv.getWidth() * scaleX));
+                            int dstH = Math.max(16, Math.round(tv.getHeight() * scaleY));
+                            Bitmap tBmp = tv.getBitmap(dstW, dstH);
+                            if (tBmp != null) {
+                                tv.getLocationInWindow(tLoc);
+                                canvas.drawBitmap(tBmp, Math.round(tLoc[0] * scaleX), Math.round(tLoc[1] * scaleY), paint);
+                                tBmp.recycle();
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        tvLatch.countDown();
+                    }
+                });
+                tvLatch.await(80L, TimeUnit.MILLISECONDS);
+            }
+
+            if (copiedCount > 0 && ACTIVE.get()) {
+                pixelCopyFailCount = 0;
+                encodeBitmapFrame(outBmp);
+            }
+        } catch (Throwable t) {
+            lastErrorReason = "composite_sv:" + t.getClass().getSimpleName();
+        } finally {
+            FRAME_IN_FLIGHT.set(false);
         }
     }
 
@@ -546,9 +690,12 @@ public final class MessengerCallVideoRecorder {
             long maxBytes = Math.max(farLen, nearLen) & ~1L;
             if (maxBytes <= 0L) return false;
 
-            byte[] fBuf = new byte[4096];
-            byte[] nBuf = new byte[4096];
-            byte[] mixBuf = new byte[stereo ? 8192 : 4096];
+            // Issue #235: Use 2048-byte (1024-sample) mono chunks so stereo output (4096 bytes) never
+            // overflows hardware AAC MediaCodec input buffers (which caused choppy/intermittent audio).
+            byte[] fBuf = new byte[2048];
+            byte[] nBuf = new byte[2048];
+            byte[] mixBuf = new byte[stereo ? 4096 : 2048];
+            int frameBytes = channels * 2;
             long processed = 0L;
             long totalSamples = 0L;
             boolean inputDone = false;
@@ -565,35 +712,45 @@ public final class MessengerCallVideoRecorder {
                                     MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                             inputDone = true;
                         } else {
-                            int chunk = (int) Math.min(fBuf.length, maxBytes - processed);
+                            int maxSamplesByCodec = Math.max(1, inBuf.capacity() / frameBytes);
+                            int maxChunkBytes = Math.min(fBuf.length, maxSamplesByCodec * 2);
+                            int chunk = (int) Math.min(maxChunkBytes, maxBytes - processed);
                             chunk &= ~1;
-                            int fRead = readFullyPadded(farIn, fBuf, chunk);
-                            int nRead = readFullyPadded(nearIn, nBuf, chunk);
-                            int samples = Math.max(fRead, nRead) / 2;
-                            int outBytes = 0;
-                            for (int i = 0; i < samples; i++) {
-                                short f = (short) ((fBuf[i * 2] & 0xFF) | ((fBuf[i * 2 + 1] & 0xFF) << 8));
-                                short n = (short) ((nBuf[i * 2] & 0xFF) | ((nBuf[i * 2 + 1] & 0xFF) << 8));
-                                if (stereo) {
-                                    mixBuf[outBytes++] = (byte) (f & 0xFF);
-                                    mixBuf[outBytes++] = (byte) ((f >> 8) & 0xFF);
-                                    mixBuf[outBytes++] = (byte) (n & 0xFF);
-                                    mixBuf[outBytes++] = (byte) ((n >> 8) & 0xFF);
-                                } else {
-                                    int sum = f + n;
-                                    if (sum > 32767) sum = 32767;
-                                    else if (sum < -32768) sum = -32768;
-                                    mixBuf[outBytes++] = (byte) (sum & 0xFF);
-                                    mixBuf[outBytes++] = (byte) ((sum >> 8) & 0xFF);
+                            if (chunk <= 0) {
+                                aac.queueInputBuffer(inIdx, 0, 0, (totalSamples * 1_000_000L) / sampleRate,
+                                        MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                                inputDone = true;
+                            } else {
+                                int fRead = readFullyPadded(farIn, fBuf, chunk);
+                                int nRead = readFullyPadded(nearIn, nBuf, chunk);
+                                int samples = Math.max(fRead, nRead) / 2;
+                                int outBytes = 0;
+                                for (int i = 0; i < samples; i++) {
+                                    short f = (short) ((fBuf[i * 2] & 0xFF) | ((fBuf[i * 2 + 1] & 0xFF) << 8));
+                                    short n = (short) ((nBuf[i * 2] & 0xFF) | ((nBuf[i * 2 + 1] & 0xFF) << 8));
+                                    if (stereo) {
+                                        mixBuf[outBytes++] = (byte) (f & 0xFF);
+                                        mixBuf[outBytes++] = (byte) ((f >> 8) & 0xFF);
+                                        mixBuf[outBytes++] = (byte) (n & 0xFF);
+                                        mixBuf[outBytes++] = (byte) ((n >> 8) & 0xFF);
+                                    } else {
+                                        int sum = f + n;
+                                        if (sum > 32767) sum = 32767;
+                                        else if (sum < -32768) sum = -32768;
+                                        mixBuf[outBytes++] = (byte) (sum & 0xFF);
+                                        mixBuf[outBytes++] = (byte) ((sum >> 8) & 0xFF);
+                                    }
                                 }
+                                inBuf.clear();
+                                int toPut = Math.min(outBytes, inBuf.remaining());
+                                toPut -= (toPut % frameBytes);
+                                inBuf.put(mixBuf, 0, toPut);
+                                long ptsUs = (totalSamples * 1_000_000L) / sampleRate;
+                                aac.queueInputBuffer(inIdx, 0, toPut, ptsUs, 0);
+                                int actualSamples = toPut / frameBytes;
+                                processed += (long) actualSamples * 2L;
+                                totalSamples += actualSamples;
                             }
-                            inBuf.clear();
-                            int toPut = Math.min(outBytes, inBuf.remaining());
-                            inBuf.put(mixBuf, 0, toPut);
-                            long ptsUs = (totalSamples * 1_000_000L) / sampleRate;
-                            aac.queueInputBuffer(inIdx, 0, toPut, ptsUs, 0);
-                            processed += chunk;
-                            totalSamples += samples;
                         }
                     }
                 }

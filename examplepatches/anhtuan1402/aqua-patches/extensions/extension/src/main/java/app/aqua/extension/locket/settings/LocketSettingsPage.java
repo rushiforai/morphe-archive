@@ -29,9 +29,6 @@ import java.util.List;
 
 import app.aqua.extension.glass.MaterialSwitch;
 import app.aqua.extension.locket.camera.LocketCameraHud;
-import app.aqua.extension.locket.camera.LocketFilmStyle;
-import app.aqua.extension.locket.camera.LocketOverlayFrames;
-import app.aqua.extension.locket.camera.LocketPhotobooth;
 import app.aqua.extension.locket.shared.LocketMenuEntry;
 
 /**
@@ -148,79 +145,7 @@ public final class LocketSettingsPage {
             });
         }
 
-        // 2. Photobooth & Filters
-        if (LocketSettings.photoboothPatchRegistered() || LocketSettings.cameraPatchRegistered()) {
-            addSection(content, activity, "Photobooth & Bộ lọc màu (GLES2)", entries, card -> {
-                if (LocketSettings.photoboothPatchRegistered()) {
-                    addCycleRow(card, activity, "Chế độ Photobooth (iOS Style)",
-                        "Chụp liên tiếp ngay trên viewfinder và ghép thành Collage",
-                        () -> {
-                            int c = LocketSettings.getPhotoboothCount();
-                            return c == 0 ? "Tắt" : c + " ảnh";
-                        },
-                        () -> {
-                            int[] vals = {0, 2, 3, 4, 6};
-                            int cur = LocketSettings.getPhotoboothCount();
-                            int next = vals[0];
-                            for (int i = 0; i < vals.length; i++) {
-                                if (vals[i] == cur) {
-                                    next = vals[(i + 1) % vals.length];
-                                    break;
-                                }
-                            }
-                            LocketSettings.setPhotoboothCount(next);
-                            LocketCameraHud.refreshHud(activity);
-                        }, entries);
-                    addDivider(card, activity);
-                    addCycleRow(card, activity, "Bố cục ghép Photobooth",
-                        "Tự động / Dải dọc (Strip) / Lưới (Grid)",
-                        () -> {
-                            int l = LocketSettings.getPhotoboothLayout();
-                            return l == 1 ? "Dải dọc (Strip)" : l == 2 ? "Lưới (Grid)" : "Tự động";
-                        },
-                        () -> {
-                            int next = (LocketSettings.getPhotoboothLayout() + 1) % 3;
-                            LocketSettings.setInt(LocketSettings.KEY_PHOTOBOOTH_LAYOUT, next);
-                        }, entries);
-                    addDivider(card, activity);
-                    addCycleRow(card, activity, "Khung Photobooth",
-                        "Chọn mẫu khung trending cho ảnh ghép",
-                        () -> LocketPhotobooth.themeFor(LocketSettings.getPhotoboothFrameColor()).label,
-                        () -> {
-                            LocketPhotobooth.FrameTheme[] themes = LocketPhotobooth.FRAME_THEMES;
-                            String cur = LocketSettings.getPhotoboothFrameColor();
-                            String next = themes[0].id;
-                            for (int i = 0; i < themes.length; i++) {
-                                if (themes[i].id.equals(cur)) {
-                                    next = themes[(i + 1) % themes.length].id;
-                                    break;
-                                }
-                            }
-                            LocketSettings.setString(LocketSettings.KEY_PHOTOBOOTH_FRAME_COLOR, next);
-                        }, entries);
-                    addDivider(card, activity);
-                }
-                if (LocketSettings.cameraPatchRegistered()) {
-                    addCycleRow(card, activity, "Bộ lọc Camera (Film / Live GLES2)",
-                        "Chọn preset màu hoặc hiệu ứng Fisheye",
-                        () -> LocketFilmStyle.labelFor(LocketSettings.getFilmStyleId()),
-                        () -> {
-                            LocketFilmStyle.cyclePreset();
-                            LocketCameraHud.refreshHud(activity);
-                        }, entries);
-                    addDivider(card, activity);
-                    addCycleRow(card, activity, "Khung chụp ảnh Live (Idol / WebP)",
-                        "Khung chụp cùng Idol, Capybara, Tạp chí, REC... hiển thị trực tiếp",
-                        () -> LocketOverlayFrames.labelFor(LocketSettings.getCameraFrameId()),
-                        () -> {
-                            LocketOverlayFrames.cycleFrame(activity);
-                            LocketCameraHud.refreshHud(activity);
-                        }, entries);
-                }
-            });
-        }
-
-        // 3. Camera & Video
+        // 2. Camera & Video
         if (LocketSettings.cameraPatchRegistered()) {
             addSection(content, activity, "Camera & Video", entries, card -> {
                 addCycleRow(card, activity, "Thời lượng quay Video tối đa",
@@ -249,15 +174,6 @@ public final class LocketSettingsPage {
                     "Vẽ đường lưới 1/3 trên màn hình chụp",
                     LocketSettings.KEY_GRID_OVERLAY, false, entries,
                     v -> LocketCameraHud.refreshHud(activity));
-                addDivider(card, activity);
-                addToggle(card, activity, "Thanh chọn Zoom nhanh (0.5× - 5×)",
-                    "Bật nút đổi tiêu cự nhanh và mở khóa góc rộng",
-                    LocketSettings.KEY_ZOOM_PICKER, true, entries,
-                    v -> LocketCameraHud.refreshHud(activity));
-                addDivider(card, activity);
-                addToggle(card, activity, "Mở khóa Camera góc siêu rộng (0.5×)",
-                    "Bật ống kính Ultrawide 0.5× của Locket (khởi động lại app để áp dụng)",
-                    LocketSettings.KEY_ULTRAWIDE_CAMERA, true, entries, null);
                 addDivider(card, activity);
                 addToggle(card, activity, "Dùng phím Âm lượng để Zoom",
                     "Nhấn Tăng/Giảm âm lượng để phóng to/thu nhỏ",

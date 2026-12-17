@@ -204,7 +204,8 @@ public final class ZaloMicroGSupport {
         if (activity.isFinishing() || activity.isDestroyed()) return;
         try {
             boolean vi = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, activity);
-            new AlertDialog.Builder(activity)
+            new AlertDialog.Builder(activity, app.zaxor.extension.zalo.ui.ZaloUi.dialogTheme(
+                    app.zaxor.extension.zalo.ui.ZaloUi.isDarkMode(activity)))
                 .setTitle(vi ? "Cần cài đặt MicroG-RE" : "MicroG-RE required")
                 .setMessage(vi
                     ? "Sao lưu và khôi phục Google Drive trên bản không root yêu cầu cài MicroG-RE."
@@ -290,7 +291,8 @@ public final class ZaloMicroGSupport {
                     Activity live = hostRef.get();
                     if (live != null && !live.isFinishing() && !live.isDestroyed()) {
                         try {
-                            new AlertDialog.Builder(live)
+                            new AlertDialog.Builder(live, app.zaxor.extension.zalo.ui.ZaloUi.dialogTheme(
+                                    app.zaxor.extension.zalo.ui.ZaloUi.isDarkMode(live)))
                                 .setTitle(title)
                                 .setMessage(body)
                                 .setPositiveButton(vi ? "Mở MicroG-RE" : "Open MicroG-RE", (d, w) -> launchMicroGSettings(live))

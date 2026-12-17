@@ -33,7 +33,7 @@ pluginManagement {
     }
 }
 
-// software.morphe:morphe-patches-gradle-plugin 2.3.0 (like app.morphe's 2.2.0 and 2.1.0) brings kotlin-gradle-plugin 2.4.21
+// software.morphe:morphe-patches-gradle-plugin 2.3.1 (like 2.3.0 and app.morphe's 2.2.0 and 2.1.0) brings kotlin-gradle-plugin 2.4.21
 // as a runtimeElements dependency, outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp, the Kotlin build
 // cache's deserialisation flaw, fixed in 2.4.20), so the settings classpath no longer forces a
 // Kotlin version. 1.3.4 brought 2.4.10, inside it, and was forced to 2.4.20 here.
@@ -90,9 +90,11 @@ val allowMavenLocal = providers.gradleProperty("allowMavenLocal")
 
 // 2.3.0 (2026-12-09) renamed the plugin from app.morphe.patches to software.morphe.patches and
 // publishes it to the Gradle Plugin Portal, and its patches plugin takes the patcher from Maven
-// Central as io.github.morpheapp:morphe-patcher (the catalog's library entry).
+// Central as io.github.morpheapp:morphe-patcher (the catalog's library entry). 2.3.1 (2026-12-14)
+// keeps 2.3.0's dependencies (AGP 9.5.3, Kotlin 2.4.21, Guava 33.8.0) and only lets its task
+// actions run under the configuration cache.
 plugins {
-    id("software.morphe.patches") version "2.3.0"
+    id("software.morphe.patches") version "2.3.1"
 }
 
 settings {

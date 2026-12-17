@@ -38,7 +38,39 @@ public class PhotosSovereign9Test {
                 4, 120, 15, 200L * 1024 * 1024, Collections.emptyList());
         assertTrue(sum.formatReport(true).contains("120"));
         assertTrue(sum.formatReport(false).contains("200.0 MB"));
+        PhotosSettings.markApplied(PhotosPatchFeature.EXTERNAL_USB_OTG_BRIDGE.id);
         assertTrue(PhotosSettingsDialog.isQuickStudioVisible("x0r_usb_bridge"));
+    }
+
+    @Test
+    public void exportQueueOnlyCountsCommittedJpegCheckpoints() throws Exception {
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("kx-queue");
+        java.nio.file.Path complete = dir.resolve("PhotosX0R_Pad_1x1_123.jpg");
+        java.nio.file.Path partial = dir.resolve("kx-123.part");
+        java.nio.file.Path unrelated = dir.resolve("unmanaged.jpg");
+        try {
+            java.nio.file.Files.write(complete, new byte[]{1, 2, 3});
+            java.nio.file.Files.write(partial, new byte[]{4});
+            java.nio.file.Files.write(unrelated, new byte[]{5});
+            PhotosCheckpointExportQueue.QueueSnapshot queue = PhotosCheckpointExportQueue.summarize(
+                    PhotosCheckpointExportQueue.pendingFiles(dir.toFile()));
+            assertEquals(1, queue.pending);
+            assertEquals(3L, queue.remainingBytes);
+        } finally {
+            java.nio.file.Files.deleteIfExists(complete);
+            java.nio.file.Files.deleteIfExists(partial);
+            java.nio.file.Files.deleteIfExists(unrelated);
+            java.nio.file.Files.deleteIfExists(dir);
+        }
+    }
+
+    @Test
+    public void offloadNeverAcceptsAnEmptyDedupKey() {
+        List<PhotosCheckpointExportQueue.QueueItem> items = Arrays.asList(
+                new PhotosCheckpointExportQueue.QueueItem(null, "empty", 1, null),
+                new PhotosCheckpointExportQueue.QueueItem("  ", "blank", 1, null));
+        assertTrue(PhotosCheckpointExportQueue.selectCloudVerifiedOffloadCandidates(items,
+                new HashSet<>(Arrays.asList("", "  "))).isEmpty());
     }
 
     @Test
@@ -79,6 +111,7 @@ public class PhotosSovereign9Test {
 
         PhotosAiModelGuardian.ModelReadinessReport low = new PhotosAiModelGuardian.ModelReadinessReport(0, 0L, 128L);
         assertFalse(low.hasSufficientSpace);
+        PhotosSettings.markApplied(PhotosPatchFeature.PROACTIVE_AI_MODEL_PREFETCH.id);
         assertTrue(PhotosSettingsDialog.isQuickStudioVisible("x0r_ai_guardian"));
     }
 
@@ -107,6 +140,7 @@ public class PhotosSovereign9Test {
         assertEquals(android.graphics.Typeface.SANS_SERIF, PhotosWindowController.resolveStoryTypeface("clean_sans"));
         assertEquals(android.graphics.Typeface.SERIF, PhotosWindowController.resolveStoryTypeface("editorial_serif"));
         assertEquals(android.graphics.Typeface.MONOSPACE, PhotosWindowController.resolveStoryTypeface("mono_tech"));
+        PhotosSettings.markApplied(PhotosPatchFeature.FLOATING_DOCK_STORY_TYPOGRAPHY.id);
         assertTrue(PhotosSettingsDialog.isQuickStudioVisible("x0r_dock_typo"));
     }
 }

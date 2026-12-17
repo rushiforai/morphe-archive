@@ -1,0 +1,11 @@
+{
+  "packageName": "com.google.android.apps.photos",
+  "baselineVersion": "8.4.0.1038368332",
+  "versionCode": 52841733,
+  "baseApkSha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

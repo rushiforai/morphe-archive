@@ -77,7 +77,7 @@ public final class InstagramSettingsDialog {
                 "Instagram X0R",
                 vi ? "Aurora v6.0 Spatial Glass" : "Aurora v6.0 Spatial Glass",
                 BuildConfig.BUNDLE_VERSION,
-                "458.0.0.58.163",
+                "459.0.0.47.68",
                 IG_ACCENT_PRIMARY,
                 IG_ACCENT_SECONDARY,
                 IG_ACCENT_TERTIARY,
@@ -156,7 +156,7 @@ public final class InstagramSettingsDialog {
 
         TextView heroMeta = new TextView(activity);
         float hz = AuroraMotion.detectRefreshRate(activity);
-        heroMeta.setText(String.format(Locale.US, "458.0.0.58.163 • %.0fHz • 100%% Clean-Room", hz));
+        heroMeta.setText(String.format(Locale.US, "459.0.0.47.68 • %.0fHz • 100%% Clean-Room", hz));
         heroMeta.setTextColor(0xFF94A3B8);
         heroMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         AuroraTextSafety.configureSubtitle(heroMeta, 2);
@@ -210,7 +210,7 @@ public final class InstagramSettingsDialog {
                 "https://github.com/k4z3x0r/kazexor-patches",
                 new String[]{
                         "Aurora X0R v6.0 Spatial Glass Hub (100% Clean-Room, Non-Root)",
-                        "250 modular patches for Instagram 458.0.0.58.163: Full Atomic Privacy/Ghost Suite, In-Chat Recalled DM Keeper, Flip-to-Hide Panic, 9:16 Safe-Zone, Circadian OLED Shift, DM CRM Notes & Granular UI Hiders"
+                        "250 modular patches for Instagram 459.0.0.47.68: Full Atomic Privacy/Ghost Suite, In-Chat Recalled DM Keeper, Flip-to-Hide Panic, 9:16 Safe-Zone, Circadian OLED Shift, DM CRM Notes & Granular UI Hiders"
                 }
         );
         AuroraSupportCenterDialog.registerDiagnosticsProvider(
@@ -344,9 +344,8 @@ public final class InstagramSettingsDialog {
                 if (FILTER_ACTIVE.equals(currentFilter[0]) && !enabled) continue;
                 if (FILTER_OFF.equals(currentFilter[0]) && enabled) continue;
                 if (!q.isEmpty()) {
-                    boolean hit = f.titleEn.toLowerCase(Locale.ROOT).contains(q)
-                            || f.titleVi.toLowerCase(Locale.ROOT).contains(q)
-                            || f.category.toLowerCase(Locale.ROOT).contains(q);
+                    boolean hit = app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(
+                            q, f.title(vi), f.titleEn, f.titleVi, f.category + " " + f.id);
                     if (!hit) continue;
                 }
 
@@ -453,7 +452,7 @@ public final class InstagramSettingsDialog {
         textCol.setOrientation(LinearLayout.VERTICAL);
 
         TextView title = new TextView(activity);
-        title.setText(vi ? f.titleVi : f.titleEn);
+        title.setText(f.title(vi));
         title.setTextColor(0xFFF1F5F9);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.2f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -556,6 +555,18 @@ public final class InstagramSettingsDialog {
                 || InstagramSettings.isApplied(InstagramPatchFeature.CUSTOM_BRANDING_LIKE_FX_IOS)) {
             tiles.add(makeStudioTile(activity, vi ? "Đổi Logo App" : "App Logo Studio",
                     vi ? "8 biểu tượng sẵn" : "Built-in Designer Icons", dp, () -> InstagramLiveGestureEngine.openLauncherIconSwitcherDialog(activity, vi)));
+        }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.SAVE_INSTANTS_TO_GALLERY)
+                || InstagramSettings.isApplied(InstagramPatchFeature.UPLOAD_INSTANTS_FROM_GALLERY)) {
+            tiles.add(makeStudioTile(activity, vi ? "Instants & QuickSnap" : "Instants Studio",
+                    vi ? "Lưu & Tải ảnh Thư viện" : "Save & Gallery Upload", dp, () -> {
+                        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.UPLOAD_INSTANTS_FROM_GALLERY)
+                                && !InstagramSettings.isFeatureActive(InstagramPatchFeature.SAVE_INSTANTS_TO_GALLERY)) {
+                            InstagramPowerSuite.launchGalleryUploadForInstants(activity, vi);
+                        } else {
+                            InstagramPowerSuite.openMediaSaverDialog(activity, vi);
+                        }
+                    }));
         }
         if (tiles.isEmpty()) return;
 

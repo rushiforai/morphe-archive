@@ -59,12 +59,12 @@ start-call Lapp/morphe/extension/hushthreads/misc/NativeLibraries;->soLoaderFlag
 # flag to PostVideo's default first clears that bit and loads the default into the flag. A shortened
 # forwarder that pins both the flag and the mask is asked inside, in front of its own call, and its
 # callers stay as they were. PostVideo and the viewer stay as they were. The video prefetcher's skip
-# test, the dispatcher's callee that
-# calls Instagram's autoplay-off check, gains skipPrefetch right after the check's move-result: a
-# call on the register the if-nez reads, its answer moved back into that register, and every branch
-# to the if-nez landing on the call. The if-nez and its target, the check, its Olympus sibling,
-# Instagram's legacy checker and the dispatcher stay as they were, and nothing but the skip test
-# calls skipPrefetch, once. Left out, the skip test is as shipped and skipPrefetch is called nowhere.
+# test, the dispatcher's static boolean callee that asks Instagram's data saver check, gains
+# skipPrefetch right before each of its returns: a call on the register the return reads, its answer
+# moved back into that register, and every branch to the return landing on the call. The data saver
+# check, the dispatcher and the skip test's other callers stay as they were, and nothing but the skip
+# test calls skipPrefetch, once per return. Left out, the skip test is as shipped and skipPrefetch is
+# called nowhere.
 # Pure black asks after each #101010 load in the theme and its color helpers, and about each of the
 # dark scheme's #101010 backgrounds right before its constructor, leaving the light scheme alone.
 # Save photos and videos gives Copy link's own path in the post menu a copy of its row call, then

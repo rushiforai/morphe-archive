@@ -26,8 +26,8 @@ internal data class PaddingSite(
 )
 
 internal fun findPaddingSites(method: MutableMethod): List<PaddingSite> {
-    val composerType = method.parameterTypes.getOrNull(18)?.toString()
-        .orThrow("Method does not have at least 19 parameters")
+    val composerType = method.parameterTypes.getOrNull(method.parameterTypes.size - 2)?.toString()
+        .orThrow("Method does not have at least 2 parameters")
     val sites = mutableListOf<PaddingSite>()
     val instructions = method.instructions
 

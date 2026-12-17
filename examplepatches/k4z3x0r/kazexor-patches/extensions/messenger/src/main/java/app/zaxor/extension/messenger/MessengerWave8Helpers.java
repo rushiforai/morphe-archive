@@ -202,19 +202,10 @@ public final class MessengerWave8Helpers {
             }
         }
         if (!stillPending) return;
-        cancelScheduledMessage(item.id);
 
         try {
             Context ctx = MessengerSettings.getAppContext();
             if (ctx == null) return;
-            new Handler(Looper.getMainLooper()).post(() -> {
-                try {
-                    ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("X0R Scheduled Message", item.message));
-                    }
-                } catch (Throwable ignored) {}
-            });
             if (Build.VERSION.SDK_INT >= 33
                     && ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
                 return;
@@ -233,12 +224,8 @@ public final class MessengerWave8Helpers {
             if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pi = launch != null ? PendingIntent.getActivity(ctx, item.id.hashCode(), launch, flags) : null;
 
-            String title = MessengerI18n.t(
-                    "Đến giờ gửi tin" + (item.recipient.isEmpty() ? "" : " cho " + item.recipient),
-                    "Scheduled message ready" + (item.recipient.isEmpty() ? "" : " for " + item.recipient));
-            String body = MessengerI18n.t(
-                    "Đã chép sẵn vào khay nhớ tạm — chạm để dán gửi: ",
-                    "Copied to clipboard — tap to paste & send: ") + item.message;
+            String title = MessengerI18n.t("Đến giờ gửi tin", "Scheduled message ready");
+            String body = MessengerI18n.t("Mở Messenger để xem lại và gửi.", "Open Messenger to review and send.");
 
             Notification.Builder nb = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(ctx, SCHEDULED_CHANNEL_ID)
@@ -247,10 +234,22 @@ public final class MessengerWave8Helpers {
             nb.setSmallIcon(icon)
                     .setContentTitle(title)
                     .setContentText(body)
-                    .setStyle(new Notification.BigTextStyle().bigText(body))
+                    .setVisibility(Notification.VISIBILITY_SECRET)
                     .setAutoCancel(true);
             if (pi != null) nb.setContentIntent(pi);
             nm.notify(0x5A0B0000 | (Math.abs(item.id.hashCode()) & 0xFFFF), nb.build());
+            if (!cancelScheduledMessage(item.id)) return;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm == null) return;
+                    ClipData clip = ClipData.newPlainText("X0R Scheduled Message", item.message);
+                    android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                    extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                    clip.getDescription().setExtras(extras);
+                    cm.setPrimaryClip(clip);
+                } catch (RuntimeException ignored) { }
+            });
         } catch (Throwable t) {
             MessengerLogger.w("fireScheduledNotification skipped: " + t.getMessage());
         }
@@ -412,22 +411,32 @@ public final class MessengerWave8Helpers {
                 close.setOnClickListener(v -> decor.removeView(bar));
                 bar.addView(close);
 
-                bar.setOnClickListener(v -> new AlertDialog.Builder(act)
-                        .setTitle(MessengerI18n.t("📌 Tin nhắn đã ghim (X0R)", "📌 Pinned Message (X0R)"))
-                        .setMessage(pinned)
-                        .setPositiveButton(MessengerI18n.t("Sao chép", "Copy"), (dlg, w) -> {
-                            try {
-                                ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
-                                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("X0R Pin", pinned));
-                                Toast.makeText(act, MessengerI18n.t("Đã sao chép!", "Copied!"), Toast.LENGTH_SHORT).show();
-                            } catch (Throwable ignored) {}
-                        })
-                        .setNeutralButton(MessengerI18n.t("Bỏ ghim", "Unpin"), (dlg, w) -> {
-                            setPinnedMessageForThread(threadKey, "");
-                            decor.removeView(bar);
-                        })
-                        .setNegativeButton(MessengerI18n.t("Đóng", "Close"), null)
-                        .show());
+                bar.setOnClickListener(v -> {
+                    MessengerSettingsUi ui = new MessengerSettingsUi(act, MessengerSettings.resolveUiLight(act));
+                    android.widget.LinearLayout col = ui.column();
+                    ui.add(col, ui.notice(pinned, false), 0);
+                    final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
+                    android.widget.Button unpinBtn = ui.destructiveButton(MessengerI18n.t("Bỏ ghim tin này", "Unpin message"));
+                    unpinBtn.setOnClickListener(uv -> {
+                        if (dlgRef[0] != null) dlgRef[0].dismiss();
+                        setPinnedMessageForThread(threadKey, "");
+                        decor.removeView(bar);
+                    });
+                    ui.add(col, unpinBtn, 10);
+                    dlgRef[0] = MessengerSettingsDialog.showAuroraSheetDialog(
+                            act, ui,
+                            MessengerI18n.t("📌 Tin nhắn đã ghim", "📌 Pinned Message"),
+                            null, col,
+                            MessengerI18n.t("Sao chép", "Copy"),
+                            () -> {
+                                try {
+                                    ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+                                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("X0R Pin", pinned));
+                                    Toast.makeText(act, MessengerI18n.t("Đã sao chép!", "Copied!"), Toast.LENGTH_SHORT).show();
+                                } catch (Throwable ignored) {}
+                            },
+                            MessengerI18n.t("Đóng", "Close"));
+                });
 
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
@@ -448,17 +457,25 @@ public final class MessengerWave8Helpers {
     // ── 5. Inline Floating Video Player (PiP) ───────────────────────────────
 
     public static boolean isSupportedInlineVideoUrl(String url) {
-        if (url == null || url.trim().isEmpty()) return false;
-        String low = url.trim().toLowerCase(Locale.ROOT);
-        if (!low.startsWith("http://") && !low.startsWith("https://")) return false;
-        return low.contains("youtube.com/watch")
-                || low.contains("youtube.com/shorts/")
-                || low.contains("youtu.be/")
-                || low.contains("tiktok.com/")
-                || low.contains("instagram.com/reel/")
-                || low.contains("fb.watch/")
-                || low.contains("facebook.com/watch")
-                || low.contains("facebook.com/reel/");
+        if (url == null || url.length() > 8192) return false;
+        try {
+            java.net.URI parsed = new java.net.URI(url);
+            if (!"https".equalsIgnoreCase(parsed.getScheme()) || parsed.getHost() == null
+                    || parsed.getRawUserInfo() != null || (parsed.getPort() != -1 && parsed.getPort() != 443)) return false;
+            String host = parsed.getHost().toLowerCase(Locale.ROOT);
+            String path = parsed.getRawPath();
+            if (path == null || path.isEmpty()) return false;
+            if (host.startsWith("www.")) host = host.substring(4);
+            else if (host.startsWith("m.")) host = host.substring(2);
+            if ("youtube.com".equals(host)) return "/watch".equals(path) || path.startsWith("/shorts/");
+            if ("instagram.com".equals(host)) return path.startsWith("/reel/");
+            if ("facebook.com".equals(host)) return "/watch".equals(path) || path.startsWith("/watch/")
+                    || path.startsWith("/reel/");
+            return path.length() > 1 && ("youtu.be".equals(host) || "fb.watch".equals(host)
+                    || "tiktok.com".equals(host) || "vm.tiktok.com".equals(host) || "vt.tiktok.com".equals(host));
+        } catch (java.net.URISyntaxException ignored) {
+            return false;
+        }
     }
 
     /**
@@ -517,11 +534,21 @@ public final class MessengerWave8Helpers {
 
                 final WebView wv = new WebView(act);
                 WebSettings ws = wv.getSettings();
+                ws.setAllowFileAccess(false);
+                ws.setAllowContentAccess(false);
+                ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
                 ws.setJavaScriptEnabled(true);
                 ws.setDomStorageEnabled(true);
-                ws.setMediaPlaybackRequiresUserGesture(false);
+                ws.setMediaPlaybackRequiresUserGesture(true);
                 wv.setWebChromeClient(new WebChromeClient());
-                wv.setWebViewClient(new WebViewClient());
+                wv.setWebViewClient(new WebViewClient() {
+                    @Override public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                        return request.isForMainFrame() && !isSupportedInlineVideoUrl(request.getUrl().toString());
+                    }
+                    @Override public boolean shouldOverrideUrlLoading(WebView view, String target) {
+                        return !isSupportedInlineVideoUrl(target);
+                    }
+                });
                 wv.loadUrl(url);
                 root.addView(wv, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, (int) (440 * d)));

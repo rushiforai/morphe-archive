@@ -12,13 +12,27 @@ Community-made Morphe patches for WebNovel on Android.
 
 ## What you get
 
-- **Community themes:** Pick a theme with light and dark variants, and choose your icon pack separately. [Preview the themes](docs/assets/community-themes.png).
+- **Community themes:** Pick a theme with light and dark variants, and choose your icon pack separately. [Preview the dark variants](docs/assets/community-themes.png).
 - **Floating bottom bar:** Turn the bottom tabs into a pill that floats over the page and shrinks while you scroll. Add a liquid glass finish if you like.
 - **App icon and launch:** Pick a seasonal redesign of the WebNovel icon, and open the app without the startup splash.
 - **Library backup:** Save books and reading positions to a local file. Restore missing books without duplicates or overwriting existing progress.
 - **Reading controls:** Hide ads and popups, rearrange tabs, and translate comments.
 
 All settings live in **Profile → Settings → Patch controls** inside WebNovel.
+
+## Screenshots
+
+**Community themes:** Catppuccin, Midnight, Moss and Parchment on the Featured page.
+
+![Featured page in the four community themes](docs/assets/screens-themes.webp)
+
+**Floating bottom bar:** the liquid glass pill with labels hidden, the same pill shrunk while scrolling, and its settings. The selected tab turns into Go to top once you scroll.
+
+![Floating bottom bar, expanded and shrunk, and the Bottom tabs settings](docs/assets/screens-bottom-bar.webp)
+
+**Patch controls:** the settings hub, the app icon picker and the Theme Gallery.
+
+![Patch controls hub, app icon picker and Theme Gallery](docs/assets/screens-controls.webp)
 
 ## Patches
 

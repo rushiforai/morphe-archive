@@ -1,0 +1,12 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.instagram.android",
+  "baselineVersion": "459.0.0.47.68",
+  "baselineSha256": "d12d15e633ce9d76ccf903eec5f950e99404c2ca28d62d8ac2c99b89e58c79d3",
+  "totalPatchFiles": 25,
+  "matchedReferencedClasses": 4,
+  "totalReferencedClasses": 5,
+  "missingUniqueClasses": [
+    "X.xxx"
+  ]
+}

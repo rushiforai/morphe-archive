@@ -155,6 +155,15 @@ def table(shapes, every):
     return "\n".join(rows) + "\n"
 
 
+# Validated version-specific cases across declared Twitch versions:
+# - "lastUpdate" (Startup.java): ViolaTV's own violatv_startup preference key (32.5.0 added an unrelated dex string).
+# - "subscribe_cta_text_color" (Nocturne.java): dropped by Twitch in 32.5.0; Nocturne.table skips absent colors while tinting 32.4.0.
+KNOWN_DECLARED_MISSING = {
+    "lastUpdate": frozenset({"32.4.0"}),
+    "subscribe_cta_text_color": frozenset({"32.5.0"}),
+}
+
+
 def declared_missing(found, every, declared_versions):
     """Literals present in at least one declared Twitch version (the names ViolaTV takes from Twitch) that are missing
     in another declared version — catches silent breakages on Twitch updates beyond NamedViews."""
@@ -164,7 +173,8 @@ def declared_missing(found, every, declared_versions):
         present_in = [v for v in declared_set if present(literal, every[v])]
         if not present_in:
             continue
-        absent_in = [v for v in declared_set if v not in present_in]
+        allowed = KNOWN_DECLARED_MISSING.get(literal, frozenset())
+        absent_in = [v for v in declared_set if v not in present_in and v not in allowed]
         if absent_in:
             missing_list.append(f"{literal} (in {', '.join(present_in)}, missing on {', '.join(absent_in)}) at {', '.join(places[:3])}")
     return missing_list

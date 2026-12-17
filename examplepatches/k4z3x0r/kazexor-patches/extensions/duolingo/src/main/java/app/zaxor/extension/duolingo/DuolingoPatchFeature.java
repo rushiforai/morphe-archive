@@ -48,7 +48,26 @@ public enum DuolingoPatchFeature {
     GUIDEBOOK_SCREEN_AWAKE("dl_guidebook_screen_awake", "dl_guidebook_screen_awake_on", Section.UX, "Duolingo Guidebook & Grammar Screen-Awake Guard", "Giữ sáng khi đọc ghi chú ngữ pháp", "Prevents screen timeout while reading unit grammar notes and vocabulary lists.", "Giữ màn hình luôn sáng khi đang đọc kỹ ghi chú ngữ pháp.", true),
     HIDE_FAMILY_PLAN_BANNERS("dl_hide_family_plan_banners", "dl_hide_family_plan_banners_on", Section.DECLUTTER, "Duolingo Family Plan & Invite Friends Banner Hider", "Ẩn thẻ mời mua gói Gia đình đầu trang", "Removes repetitive Family Plan and referral banners from the learning path.", "Dọn sạch các thẻ mời mua gói Gia đình và rủ bạn bè ở đầu lộ trình.", true),
     CALM_PRACTICE_TIMER_GUARD("dl_calm_practice_timer", "dl_calm_practice_timer_on", Section.UX, "Duolingo Calm Unhurried Practice Mode", "Nhịp học thư thái giảm áp lực thời gian", "Supports focused, low-stress study sessions without visual distraction.", "Giữ không gian luyện tập thư thái không bị hiệu ứng gây căng thẳng.", false),
-    NIGHT_STUDY_OLED_SYNC("dl_night_study_oled_sync", "dl_night_study_oled_sync_on", Section.UX, "Duolingo Night-Study OLED & Warm Dimmer Sync", "Đồng bộ nền đen OLED + lọc ấm học khuya", "Pairs pure black OLED canvas with warm eye-care dimming for evening lessons.", "Kết hợp nền đen tuyệt đối và ánh sáng ấm dịu mắt cho buổi học tối.", false);
+    NIGHT_STUDY_OLED_SYNC("dl_night_study_oled_sync", "dl_night_study_oled_sync_on", Section.UX, "Duolingo Night-Study OLED & Warm Dimmer Sync", "Đồng bộ nền đen OLED + lọc ấm học khuya", "Pairs pure black OLED canvas with warm eye-care dimming for evening lessons.", "Kết hợp nền đen tuyệt đối và ánh sáng ấm dịu mắt cho buổi học tối.", false),
+    SILENCE_POST_LESSON_ADS("dl_silence_post_lesson_ads", "dl_silence_post_lesson_ads_on", Section.DECLUTTER, "Duolingo Multi-Network Post-Lesson Ad Shield", "Chặn quảng cáo đa mạng sau bài học", "Cleanly dismisses Pangle, AdMob, IronSource, Moloco, and Meta Audience Network fullscreen ad Activities after super.onCreate.", "Tự động đóng màn hình quảng cáo thương mại của Pangle, AdMob, IronSource, Moloco và Meta sau bài học.", true),
+    HIDE_SUPER_MAX_PROMOS("dl_hide_super_max_promos", "dl_hide_super_max_promos_on", Section.DECLUTTER, "Duolingo Super & Max Promo Video Skipper", "Bỏ qua video chèo kéo Super & Max", "Dismisses PlusPromoVideoActivity and immersive Super/Max promo screens without altering account subscription tiers.", "Tự động bỏ qua video giới thiệu Super/Max chen ngang sau bài học mà không can thiệp quyền tài khoản.", true),
+    REDUCE_MASCOT_ANIMATIONS("dl_reduce_mascot_animations", "dl_reduce_mascot_animations_on", Section.UX, "Duolingo Rive & Lottie Mascot Motion Tamer", "Giảm chuyển động nhân vật Rive/Lottie chống mỏi mắt", "Tames continuous RiveAnimationView and LottieAnimationView mascot loops for motion-sensitive learners and lower battery drain.", "Tạm dừng vòng lặp hiệu ứng nhân vật Rive/Lottie nặng giúp đỡ rối mắt và tiết kiệm pin.", false),
+    UPDATE_WALL_SILENCER("dl_update_wall_silencer", "dl_update_wall_silencer_on", Section.PRIVACY, "Duolingo Forced App-Update Wall Silencer", "Chặn màn hình ép cập nhật ứng dụng", "Overrides Config update-wall checks so your patched Duolingo build keeps studying smoothly.", "Vô hiệu hóa màn hình khóa ép cập nhật phiên bản mới gây gián đoạn việc học.", true),
+    LISTENING_CLARITY_BOOSTER("dl_listening_clarity_booster", "dl_listening_clarity_booster_on", Section.UX, "Duolingo LoudnessEnhancer Speech Clarity Booster", "Khuếch đại rõ giọng đọc bài nghe (+3..+8 dB)", "Attaches Android LoudnessEnhancer gain to quiet listening exercise audio clips while capping harsh fanfare spikes.", "Tăng độ rõ nét cho các câu phát âm nhỏ trong bài luyện nghe mà không làm chói nhạc hiệu.", false),
+    UNLIMITED_RAMPUP_TIME("dl_unlimited_rampup_time", "dl_unlimited_rampup_time_on", Section.UX, "Duolingo Unlimited Ramp-Up & Match Madness Timer", "Vô hạn thời gian Ramp-Up & Match Madness", "Extends RampupTimerState countdowns so timed Ramp-Up and Match Madness drills never expire mid-round.", "Kéo dài bộ đếm thời gian trong các màn Ramp-Up và Match Madness để không bị hết giờ giữa chừng.", false),
+    DISABLE_DYNAMIC_APP_ICON("dl_disable_dynamic_icon", "dl_disable_dynamic_icon_on", Section.PRIVACY, "Duolingo Static Launcher Icon Lock", "Khóa biểu tượng app cố định (chặn đổi icon)", "Blocks AppIconUpdateBroadcastReceiver and PackageManager dynamic icon swaps so Duolingo keeps its clean launcher icon.", "Chặn Duolingo tự động đổi icon ứng dụng theo chuỗi Streak hoặc thông báo.", false),
+    ENABLE_DEBUG_MODE("dl_enable_debug_mode", "dl_enable_debug_mode_on", Section.SETTINGS, "Duolingo Internal Developer & Debug Menu", "Mở khóa menu Debug nội bộ Duolingo", "Unlocks a direct launcher inside Study Studio to open Duolingo's hidden DebugActivity and feature-flag tools.", "Mở nút truy cập trực tiếp vào màn hình Debug nội bộ trong Study Studio.", false),
+    BLOCK_LEAGUES_NOTIFICATIONS("dl_block_leagues_notifications", "dl_block_leagues_notifications_on", Section.DECLUTTER, "Duolingo League & Leaderboard Notification Blocker", "Chặn thông báo bảng xếp hạng Giải đấu", "Suppresses push and local notifications about League rank changes, demotions, and tournament alerts.", "Chặn các thông báo đẩy và thông báo cục bộ liên quan đến Giải đấu và bảng xếp hạng.", false),
+    REMOVE_LEAGUES("dl_remove_leagues", "dl_remove_leagues_on", Section.DECLUTTER, "Duolingo League & Leaderboard Tab Declutter", "Ẩn hoàn toàn Giải đấu & Bảng xếp hạng", "Dismisses League repair prompts and hides Leaderboard tabs and league cards from Duolingo.", "Ẩn tab Giải đấu, bảng xếp hạng và các thẻ nhắc hạng để tập trung học thuần túy.", false),
+    CONSTANT_SPEED_LESSON_PROGRESS("dl_constant_speed_progress", "dl_constant_speed_progress_on", Section.UX, "Duolingo Constant-Speed Lesson Progress Bar", "Thanh tiến trình bài học tốc độ đều", "Normalizes lesson progress bar animator durations for crisp, predictable constant-speed movement.", "Chuẩn hóa thời lượng chuyển động thanh tiến trình bài học mượt mà và đều đặn.", false),
+    LINEAR_LESSON_PROGRESS("dl_linear_lesson_progress", "dl_linear_lesson_progress_on", Section.UX, "Duolingo Linear Lesson Progress Interpolation", "Thanh tiến trình bài học tuyến tính", "Replaces bouncy easing curves on lesson progress animators with clean linear interpolation.", "Thay hiệu ứng nảy của thanh tiến trình bài học bằng chuyển động tuyến tính đều.", false),
+    DISABLE_RIVE_PROGRESS_BAR("dl_disable_rive_progress_bar", "dl_disable_rive_progress_bar_on", Section.UX, "Duolingo Non-Rive Lightweight Progress Bar", "Tắt thanh tiến trình Rive dùng thanh Android nhẹ", "Hides the heavy Rive animated progress bar in lessons and falls back to the lightweight Android progress bar.", "Ẩn thanh tiến trình Rive nặng nề trong bài học và dùng thanh tiến trình Android nhẹ mượt hơn.", false),
+    INSTANT_LESSON_END_BUTTONS("dl_instant_lesson_end_buttons", "dl_instant_lesson_end_buttons_on", Section.UX, "Duolingo Instant Session-End Continue Buttons", "Nút Tiếp tục cuối bài học hiện tức thì", "Removes fade-in and enablement delays on post-lesson Continue and action buttons.", "Loại bỏ độ trễ mờ/khóa nút Tiếp tục ở các màn hình tổng kết sau bài học.", false),
+    SKIP_SESSION_END_SCREENS("dl_skip_session_end_screens", "dl_skip_session_end_screens_on", Section.DECLUTTER, "Duolingo Post-Lesson Celebration & Promo Skipper", "Tự động bỏ qua màn hình ăn mừng cuối bài", "Auto-advances repetitive post-lesson XP, streak, and promo interstitial screens after finishing a lesson.", "Tự động lướt qua các màn hình ăn mừng, rương quà và quảng bá thừa sau khi học xong.", false),
+    HIDE_VIDEO_CALL_QUESTS("dl_hide_video_call_quests", "dl_hide_video_call_quests_on", Section.DECLUTTER, "Duolingo Video Call Quest Card Hider", "Ẩn nhiệm vụ Video Call trong bảng Nhiệm vụ", "Filters out Max Video Call quest prompts from daily and monthly quest lists.", "Ẩn các thẻ nhiệm vụ yêu cầu gọi Video Call Max khỏi danh sách nhiệm vụ.", false),
+    REMOVE_VIDEO_CALL_PATH_NODES("dl_remove_video_call_path_nodes", "dl_remove_video_call_path_nodes_on", Section.DECLUTTER, "Duolingo Video Call Path Node Declutter", "Ẩn nút Video Call trên lộ trình học", "Hides Video Call nodes and Lily call badges along the main learning path.", "Ẩn các điểm nút Video Call và thẻ gọi Lily trên lộ trình học chính.", false),
+    REMOVE_VIDEO_CALLS("dl_remove_video_calls", "dl_remove_video_calls_on", Section.DECLUTTER, "Duolingo Video Call & Max Promo Blocker", "Chặn hoàn toàn tính năng & màn hình Video Call", "Cleanly dismisses VideoCallActivity and VideoCallPurchasePromoActivity interruptions.", "Tự động đóng màn hình VideoCallActivity và các lời mời gọi Video Call Max.", false),
+    PREVENT_SCREENSHOT_DETECTION("dl_prevent_screenshot_detection", "dl_prevent_screenshot_detection_on", Section.PRIVACY, "Duolingo Android 14+ Screenshot Callback Shield", "Chặn phát hiện chụp ảnh màn hình", "Intercepts Activity.registerScreenCaptureCallback so Duolingo cannot detect or log screenshots.", "Chặn hàm registerScreenCaptureCallback để ứng dụng không thể phát hiện khi bạn chụp màn hình.", false);
 
     public enum Section {
         SETTINGS("Core Control Hub", "Trung tâm điều khiển"),
@@ -63,6 +82,12 @@ public enum DuolingoPatchFeature {
         Section(String en, String vi) {
             this.en = en;
             this.vi = vi;
+        }
+
+        public String title(boolean isVi) {
+            return app.zaxor.aurora.AuroraI18n.localize(
+                    isVi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                    en, vi);
         }
     }
 
@@ -87,6 +112,15 @@ public enum DuolingoPatchFeature {
         this.defaultEnabled = defaultEnabled;
     }
 
-    public String title(boolean vi) { return vi ? titleVi : titleEn; }
-    public String description(boolean vi) { return vi ? descVi : descEn; }
+    public String title(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                titleEn, titleVi);
+    }
+
+    public String description(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                descEn, descVi);
+    }
 }

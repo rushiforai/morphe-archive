@@ -11,7 +11,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import io.github.joancomasfdz.patches.baconreader.misc.extension.EXTENSION_PACKAGE
 import io.github.joancomasfdz.patches.baconreader.misc.extension.sharedExtensionPatch
 import io.github.joancomasfdz.patches.baconreader.misc.settings.markPatchIncluded
@@ -38,6 +40,7 @@ val improvePostMediaLoadingPatch = bytecodePatch(
     description = "Shows a progress bar, the downloaded size and, by a setting, a still preview " +
         "while post media and gallery images load, uses small previews for the thumbnails of galleries, " +
         "shows a message instead of a broken page when a RedGIFs video was deleted, " +
+        "plays Reddit videos by their DASH playlist, which Reddit's newer videos have instead of an HLS one, " +
         "shows the details of why media failed to load, " +
         "and adds options for which link post pages run JavaScript.",
 ) {
@@ -79,6 +82,25 @@ val improvePostMediaLoadingPatch = bytecodePatch(
                 "Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Throwable;)V",
         )
 
+        // Reddit's newer videos have no HLS playlist, which the app plays first: their DASH one. Before each return,
+        // from the last, with a register the return leaves unused.
+        RedditVideoGetUrlFingerprint.method.apply {
+            val returns = implementation!!.instructions.withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }.reversed()
+            for (returnIndex in returns) {
+                val url = getInstruction<OneRegisterInstruction>(returnIndex).registerA
+                val dash = if (url == 0) 1 else 0
+                addInstructions(
+                    returnIndex,
+                    """
+                        iget-object v$dash, p0, Lcom/onelouder/baconreader/reddit/RedditVideo;->dashUrl:Ljava/lang/String;
+                        invoke-static { v$dash, v$url }, $EXTENSION_CLASS_DESCRIPTOR->redditVideoUrl(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                        move-result-object v$url
+                    """,
+                )
+            }
+        }
+
         // The URL the video player plays, for the details button.
         DisplayVideoFingerprint.method.addInstruction(
             0,
@@ -104,6 +126,21 @@ val improvePostMediaLoadingPatch = bytecodePatch(
                 0,
                 """
                     invoke-static { p0, p1 }, $EXTENSION_CLASS_DESCRIPTOR->loadGifWithProgress(Ljava/lang/Object;Ljava/lang/String;)Z
+                    move-result v0
+                    if-eqz v0, :original
+                    return-void
+                """,
+                ExternalLabel("original", getInstruction(0)),
+            )
+        }
+
+        // BaconReader downloads a DASH playlist before playing it, unlike an HLS one, and shows the post's web page
+        // when that fails: a Reddit video's goes to the player at once.
+        LoadToCacheFingerprint.method.apply {
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { p0, p1 }, $EXTENSION_CLASS_DESCRIPTOR->playsDashPlaylist(Ljava/lang/Object;Ljava/lang/String;)Z
                     move-result v0
                     if-eqz v0, :original
                     return-void

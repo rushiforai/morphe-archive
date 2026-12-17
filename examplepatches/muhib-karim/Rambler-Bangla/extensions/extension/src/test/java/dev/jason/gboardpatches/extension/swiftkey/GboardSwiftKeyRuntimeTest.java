@@ -4,11 +4,22 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.util.List;
+import android.inputmethodservice.InputMethodService;
+import android.view.KeyEvent;
+
+import dev.jason.gboardpatches.extension.shiftdelete.ShiftDeleteSession;
 
 import org.junit.After;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.ConscryptMode;
 
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33, manifest = Config.NONE)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 public final class GboardSwiftKeyRuntimeTest {
     @After
     public void tearDown() {
@@ -84,8 +95,121 @@ public final class GboardSwiftKeyRuntimeTest {
         GboardSwiftKeyRuntime.onKeyboardSessionReset();
         assertEquals(GboardSwiftKeyRuntime.CASE_NONE, GboardSwiftKeyRuntime.currentCaseMode());
 
-        // Invalid modes normalize safely to CASE_NONE.
+        // Explicit lowercase & invalid modes normalize safely.
+        GboardSwiftKeyRuntime.syncCaseModeFromStrip(GboardSwiftKeyRuntime.CASE_LOWER);
+        assertEquals(GboardSwiftKeyRuntime.CASE_LOWER, GboardSwiftKeyRuntime.currentCaseMode());
         GboardSwiftKeyRuntime.syncCaseModeFromStrip(99);
         assertEquals(GboardSwiftKeyRuntime.CASE_NONE, GboardSwiftKeyRuntime.currentCaseMode());
+    }
+
+    @Test
+    public void softKeyShiftLockUnlockAndHoldDuplicateSuppressionBehaveCleanly() {
+        InputMethodService ims = new InputMethodService() {
+            {
+                attachBaseContext(RuntimeEnvironment.getApplication());
+            }
+        };
+        GboardSwiftKeySettings.writeEnabled(ims, true);
+        GboardSwiftKeySettings.writeShiftCaseEnabled(ims, true);
+        GboardSwiftKeyRuntime.invalidateCache();
+
+        // Single physical Shift hold with both SHIFT_LEFT and GBOARD_LOCK_SHIFT must advance only once.
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "DOWN", ShiftDeleteSession.SHIFT_DOWN, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_SHIFT_LEFT, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(
+                ims, "PRESS", GboardSwiftKeyRuntime.KEYCODE_GBOARD_LOCK_SHIFT, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "UP", ShiftDeleteSession.SHIFT_UP, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_TITLE, GboardSwiftKeyRuntime.currentCaseMode());
+
+        // Separate press of GBOARD_LOCK_SHIFT jumps directly to CASE_UPPER.
+        GboardSwiftKeyRuntime.onSoftKeyEvent(
+                ims, "PRESS", GboardSwiftKeyRuntime.KEYCODE_GBOARD_LOCK_SHIFT, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_UPPER, GboardSwiftKeyRuntime.currentCaseMode());
+
+        // UNLOCK_SHIFT steps off CASE_UPPER to CASE_NONE, and CAPS_LOCK toggles CASE_UPPER.
+        GboardSwiftKeyRuntime.onSoftKeyEvent(
+                ims, "PRESS", GboardSwiftKeyRuntime.KEYCODE_GBOARD_UNLOCK_SHIFT, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_NONE, GboardSwiftKeyRuntime.currentCaseMode());
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_CAPS_LOCK, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_UPPER, GboardSwiftKeyRuntime.currentCaseMode());
+
+        // Explicit CASE_LOWER releases on any normal key press.
+        GboardSwiftKeyRuntime.syncCaseModeFromStrip(GboardSwiftKeyRuntime.CASE_LOWER);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_A, "a");
+        assertEquals(GboardSwiftKeyRuntime.CASE_NONE, GboardSwiftKeyRuntime.currentCaseMode());
+    }
+
+    @Test
+    public void doubleTapLongPressAndPostChordOrphanPressBehaveCleanly() {
+        InputMethodService ims = new InputMethodService() {
+            {
+                attachBaseContext(RuntimeEnvironment.getApplication());
+            }
+        };
+        GboardSwiftKeySettings.writeEnabled(ims, true);
+        GboardSwiftKeySettings.writeShiftCaseEnabled(ims, true);
+        GboardSwiftKeyRuntime.invalidateCache();
+
+        // Tap 1 (0x7f0b23a6 action_on_down="true"): DOWN -> PRESS SHIFT_LEFT -> UP = CASE_TITLE once.
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "DOWN", ShiftDeleteSession.SHIFT_DOWN, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_SHIFT_LEFT, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "UP", ShiftDeleteSession.SHIFT_UP, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_TITLE, GboardSwiftKeyRuntime.currentCaseMode());
+
+        // Fast Tap 2: DOWN -> DOUBLE_TAP CAPS_LOCK -> UP = CASE_UPPER cleanly without extra cycling.
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "DOWN", ShiftDeleteSession.SHIFT_DOWN, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "DOUBLE_TAP", KeyEvent.KEYCODE_CAPS_LOCK, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "UP", ShiftDeleteSession.SHIFT_UP, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_UPPER, GboardSwiftKeyRuntime.currentCaseMode());
+
+        // Holding Shift during 0x7f0b23a6: PRESS fires on down, then LONG_PRESS CAPS_LOCK still locks.
+        GboardSwiftKeyRuntime.syncCaseModeFromStrip(GboardSwiftKeyRuntime.CASE_NONE);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "DOWN", ShiftDeleteSession.SHIFT_DOWN, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_SHIFT_LEFT, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_TITLE, GboardSwiftKeyRuntime.currentCaseMode());
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "LONG_PRESS", KeyEvent.KEYCODE_CAPS_LOCK, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_UPPER, GboardSwiftKeyRuntime.currentCaseMode());
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "UP", ShiftDeleteSession.SHIFT_UP, null);
+
+        // Shift+letter chord followed by an orphaned trailing PRESS SHIFT_LEFT must not toggle case!
+        GboardSwiftKeyRuntime.syncCaseModeFromStrip(GboardSwiftKeyRuntime.CASE_NONE);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "DOWN", ShiftDeleteSession.SHIFT_DOWN, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_A, "A");
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "UP", ShiftDeleteSession.SHIFT_UP, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_SHIFT_LEFT, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_NONE, GboardSwiftKeyRuntime.currentCaseMode());
+
+        // Repeating LOCK_SHIFT when already CASE_UPPER stays CASE_UPPER (never toggles off).
+        GboardSwiftKeyRuntime.syncCaseModeFromStrip(GboardSwiftKeyRuntime.CASE_UPPER);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(
+                ims, "PRESS", GboardSwiftKeyRuntime.KEYCODE_GBOARD_LOCK_SHIFT, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_UPPER, GboardSwiftKeyRuntime.currentCaseMode());
+
+        // UNLOCK_SHIFT while in CASE_TITLE unlocks to CASE_NONE instead of advancing to CASE_UPPER.
+        GboardSwiftKeyRuntime.syncCaseModeFromStrip(GboardSwiftKeyRuntime.CASE_TITLE);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(
+                ims, "PRESS", GboardSwiftKeyRuntime.KEYCODE_GBOARD_UNLOCK_SHIFT, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_NONE, GboardSwiftKeyRuntime.currentCaseMode());
+    }
+
+    @Test
+    public void autoCapStandaloneIAndPunctTrimMatchSwiftKeyBoundaries() {
+        assertEquals("", GboardSwiftKeyRuntime.autoCapStandaloneISuffix("i", ""));
+        assertEquals("", GboardSwiftKeyRuntime.autoCapStandaloneISuffix("say i", ""));
+        assertEquals("", GboardSwiftKeyRuntime.autoCapStandaloneISuffix("(i", ")"));
+        assertEquals("", GboardSwiftKeyRuntime.autoCapStandaloneISuffix("\"i", ""));
+        assertEquals("'m", GboardSwiftKeyRuntime.autoCapStandaloneISuffix("yes i'm", ""));
+        assertEquals("\u2019ll", GboardSwiftKeyRuntime.autoCapStandaloneISuffix("say i\u2019ll", ""));
+        assertEquals("'ve", GboardSwiftKeyRuntime.autoCapStandaloneISuffix("i've", ""));
+        assertEquals("'d", GboardSwiftKeyRuntime.autoCapStandaloneISuffix("i'd", ""));
+
+        assertEquals(null, GboardSwiftKeyRuntime.autoCapStandaloneISuffix("foo.i", ""));
+        assertEquals(null, GboardSwiftKeyRuntime.autoCapStandaloneISuffix("@i", ""));
+        assertEquals(null, GboardSwiftKeyRuntime.autoCapStandaloneISuffix("hi", ""));
+        assertEquals(null, GboardSwiftKeyRuntime.autoCapStandaloneISuffix("i", "n"));
+        assertEquals(null, GboardSwiftKeyRuntime.autoCapStandaloneISuffix("I", ""));
+
+        assertTrue(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("50% ", ','));
+        assertTrue(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("friend\u2019 ", '.'));
     }
 }

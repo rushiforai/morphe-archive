@@ -39,8 +39,8 @@ public final class PostSidePanelPatch {
 
     private static final Map<Object, Integer> DECISIONS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Object, Boolean> REQUESTED_SCREENS = Collections.synchronizedMap(new WeakHashMap<>());
-    private static WeakReference<View> requestedPanelView;
     private static final Map<View, Integer> OPEN_PANEL_VIEWS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static WeakReference<View> requestedPanelView;
     private static Context appContext;
 
     private static Context getApplicationContext() {
@@ -115,6 +115,21 @@ public final class PostSidePanelPatch {
         return resolveMode(screen) == MODE_SHEET;
     }
 
+    private static int openPanelMode() {
+        List<Map.Entry<View, Integer>> entries;
+        synchronized (OPEN_PANEL_VIEWS) {
+            entries = new ArrayList<>(OPEN_PANEL_VIEWS.entrySet());
+        }
+        for (Map.Entry<View, Integer> entry : entries) {
+            View panel = entry.getKey();
+            Integer mode = entry.getValue();
+            if (panel != null && mode != null && panel.isAttachedToWindow()) {
+                return mode;
+            }
+        }
+        return MODE_FULL_SCREEN;
+    }
+
     public static boolean usePanelOverOpenPanel(Object screen) {
         try {
             if (screen == null) {
@@ -124,20 +139,9 @@ public final class PostSidePanelPatch {
             if (existing != null) {
                 return existing != MODE_FULL_SCREEN;
             }
-            List<Map.Entry<View, Integer>> entries;
-            synchronized (OPEN_PANEL_VIEWS) {
-                entries = new ArrayList<>(OPEN_PANEL_VIEWS.entrySet());
-            }
-            for (Map.Entry<View, Integer> entry : entries) {
-                View panel = entry.getKey();
-                Integer mode = entry.getValue();
-                if (panel != null && mode != null && panel.isAttachedToWindow()) {
-                    DECISIONS.put(screen, mode);
-                    return true;
-                }
-            }
-            DECISIONS.put(screen, MODE_FULL_SCREEN);
-            return false;
+            int mode = openPanelMode();
+            DECISIONS.put(screen, mode);
+            return mode != MODE_FULL_SCREEN;
         } catch (Throwable ignored) {
             return false;
         }
@@ -148,12 +152,45 @@ public final class PostSidePanelPatch {
         return mode != null && mode == MODE_SHEET;
     }
 
+    private static View attachedPostPanel() {
+        View requested = requestedPanelView == null ? null : requestedPanelView.get();
+        List<Map.Entry<View, Integer>> entries;
+        synchronized (OPEN_PANEL_VIEWS) {
+            entries = new ArrayList<>(OPEN_PANEL_VIEWS.entrySet());
+        }
+        for (Map.Entry<View, Integer> entry : entries) {
+            View panel = entry.getKey();
+            Integer mode = entry.getValue();
+            if (panel != null
+                    && panel != requested
+                    && mode != null
+                    && mode != MODE_FULL_SCREEN
+                    && panel.isAttachedToWindow()) {
+                return panel;
+            }
+        }
+        return null;
+    }
+
     public static boolean pushAsMainScreen(boolean main) {
         if (!main) {
             return false;
         }
-        View panel = requestedPanelView == null ? null : requestedPanelView.get();
-        return panel == null || !panel.isAttachedToWindow();
+        try {
+            View requested = requestedPanelView == null ? null : requestedPanelView.get();
+            if (requested != null && requested.isAttachedToWindow()) {
+                return false;
+            }
+            View panel = attachedPostPanel();
+            if (panel != null) {
+                Activity activity = PostSheetDragLayout.findActivity(panel.getContext());
+                if (activity != null) {
+                    activity.onBackPressed();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return true;
     }
 
     public static void onScreenViewCreated(Object screen, View root) {

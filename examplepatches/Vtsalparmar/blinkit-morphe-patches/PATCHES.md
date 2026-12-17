@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.0.7** (`main`) · **32 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.0.8** (`main`) · **32 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -31,7 +31,7 @@
 
 ## Blinkit Lit (com.grofers.customerapp.lit)
 
-**Supported versions:** `18.43.0`
+**Supported versions:** `18.45.1`
 
 | Patch | Details |
 |---|---|

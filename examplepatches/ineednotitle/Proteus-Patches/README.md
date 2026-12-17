@@ -70,7 +70,7 @@ The catalog below is generated from `patches-list.json`. Expand an app to see it
 compatible versions, patches and options.
 
 <!-- PATCHES_START -->
-> **[v2.3.0](https://github.com/ineednotitle/Proteus-Patches/releases/tag/v2.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;229 patches total
+> **[v2.5.0](https://github.com/ineednotitle/Proteus-Patches/releases/tag/v2.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;252 patches total
 
 ### Supported apps
 
@@ -81,15 +81,15 @@ compatible versions, patches and options.
 | [Amazon Shopping](#app-com-amazon-mshop-android-shopping) | 32.18.0.100 · 32.19.0.100 | 10 |
 | [Brave Browser](#app-com-brave-browser) | 1.98.63 | 14 |
 | [ChatGPT](#app-com-openai-chatgpt) | 1.2026.293 | 3 |
-| [Claude](#app-com-anthropic-claude) | 1.261023.20 | 1 |
+| [Claude](#app-com-anthropic-claude) | 1.261023.20 | 2 |
 | [District](#app-com-application-zomato-district) | 2.76.0 | 2 |
 | [Everything Widgets](#app-com-jndapp-nothing-widgets-pack) | 2.1.014 | 3 |
 | [Excel](#app-com-microsoft-office-excel) | 16.0.20228.20090 | 1 |
-| [Firefox](#app-org-mozilla-firefox) | 158.0.2 | 2 |
+| [Firefox](#app-org-mozilla-firefox) | 158.0.2 · 160.0 | 9 |
 | [Gboard](#app-com-google-android-inputmethod-latin) | 18.5.4.993608717-release-arm64-v8a · 18.5.4.993608717-release-armeabi-v7a | 2 |
 | [Google Photos](#app-com-google-android-apps-photos) | 7.97.0.997578476 | 7 |
 | [Hindustan Times](#app-com-ht-news) | 4.9.16 | 3 |
-| [Instagram](#app-com-instagram-android) | 439.0.0.37.89 | 23 |
+| [Instagram](#app-com-instagram-android) | 439.0.0.37.89 | 24 |
 | [Inure App Manager](#app-app-simple-inure-play) | build107.2.1 | 1 |
 | [Inure App Manager (GitHub)](#app-app-simple-inure) | build107.2.4 | 1 |
 | [Malwarebytes Mobile Security](#app-org-malwarebytes-antimalware) | 5.27.0+564 | 1 |
@@ -104,6 +104,7 @@ compatible versions, patches and options.
 | [Proton VPN](#app-ch-protonvpn-android) | 5.19.78.0 | 1 |
 | [Proxyman](#app-com-proxyman-proxymanandroid) | 1.21.0 | 1 |
 | [Reddit](#app-com-reddit-frontpage) | 2026.42.0 · 2026.41.0 · 2026.40.0 · +3 more | 14 |
+| [Spotify](#app-com-spotify-music) | 9.1.94.1929 | 14 |
 | [Strava](#app-com-strava) | 480.15 · 486.9 | 3 |
 | [Table Notes](#app-vivekagarwal-playwithdb) | 20261111 | 1 |
 | [Telegram](#app-org-telegram-messenger) | 12.10.1 | 14 |
@@ -238,7 +239,7 @@ compatible versions, patches and options.
 
 <a id="app-com-anthropic-claude"></a>
 <details>
-<summary><strong>Claude</strong> · 1 patch</summary>
+<summary><strong>Claude</strong> · 2 patches</summary>
 <br>
 
 **Compatible versions**
@@ -249,6 +250,7 @@ compatible versions, patches and options.
 | Patch | Description | Options |
 | :--- | :--- | :--- |
 | [Block Sentry telemetry](#block-sentry-telemetry) | Disables Sentry crash/error/performance telemetry entirely by neutralizing the configurator that writes the DSN - with no DSN set, Sentry self-disables. Fixes nothing to break: the configurator's return is void and unused. Verified against 1.261023.20. |  |
+| [GmsCore support (MicroG RE)](#gmscore-support-microg-re) | Routes Google Play Services through microG RE so Google sign-in and push work on a re-signed install. Applies the shared GmsCore, signature and install-source patches. Does not bypass Play Integrity. Requires microG RE (or another GmsCore) on the device. |  |
 
 </details>
 
@@ -305,18 +307,25 @@ compatible versions, patches and options.
 
 <a id="app-org-mozilla-firefox"></a>
 <details>
-<summary><strong>Firefox</strong> · 2 patches</summary>
+<summary><strong>Firefox</strong> · 9 patches</summary>
 <br>
 
 **Compatible versions**
 
-| 158.0.2 |
-| :---: |
+| 158.0.2 | 160.0 |
+| :---: | :---: |
 
 | Patch | Description | Options |
 | :--- | :--- | :--- |
-| [Block Firefox telemetry](#block-firefox-telemetry) | IronFox-style hardening: never initializes Glean telemetry, Nimbus experiments, Sentry crash reporting, or Adjust attribution at startup; kills Mozilla-side server traffic during browsing (Firefox Suggest/Merino, sponsored shortcuts/Contile, Pocket feed + sponsored stories, search suggestion streaming incl. private tabs, studies previews); and makes the telemetry toggles in Settings read OFF. Browsing, Sync and add-ons keep working; local-only suggestions untouched. |  |
-| [Improve startup performance](#improve-startup-performance) | Skips two launch-time routines whose only job is metrics/experiments upkeep: the 4k-line startup-metrics coroutine (pure telemetry writes, ~64 metric writes per launch) and the forced Nimbus experiment fetch right after first render. Less launch I/O = faster, smoother open/close. Browser features unchanged. |  |
+| [Block Firefox telemetry](#block-firefox-telemetry) | IronFox-style hardening: Glean, Nimbus, Sentry and Adjust never start; Mozilla-side suggestion, sponsored and study traffic is cut while browsing; and the telemetry toggles read OFF. Browsing, Sync and add-ons keep working; local-only suggestions stay untouched. |  |
+| [DNS filter](#dns-filter) | Routes every lookup through a family-safe DNS-over-HTTPS resolver and pins the Secure DNS setting. | • DNS-over-HTTPS resolver<br>• Custom DNS-over-HTTPS resolver<br>• Mode |
+| [Disable telemetry](#disable-telemetry) | Stops Glean telemetry, usage pings, Adjust attribution, crash uploads and experiment downloads before anything leaves the device. |  |
+| [Enable about:config](#enable-about-config) | Unblocks the about:config configuration page in release builds. |  |
+| [Hide promotional prompts](#hide-promotional-prompts) | Removes the default-browser, rating and in-app promotion prompts. |  |
+| [Hide sponsored content](#hide-sponsored-content) | Removes sponsored shortcuts, stories and sponsored address-bar suggestions. |  |
+| [Improve startup performance](#improve-startup-performance) | Removes two cold-start chores that only feed metrics and experiments: the startup-metrics coroutine and the forced Nimbus fetch after first paint. Launch does less work; browser features are unchanged. |  |
+| [Keep background tabs loaded](#keep-background-tabs-loaded) | Experimental: holds background tab processes at background priority so they reload less often, at the cost of extra memory. |  |
+| [Unlock secret settings](#unlock-secret-settings) | Reveals the hidden debug menu and the developer screens it gates. |  |
 
 </details>
 
@@ -379,7 +388,7 @@ compatible versions, patches and options.
 
 <a id="app-com-instagram-android"></a>
 <details>
-<summary><strong>Instagram</strong> · 23 patches</summary>
+<summary><strong>Instagram</strong> · 24 patches</summary>
 <br>
 
 **Compatible versions**
@@ -410,6 +419,7 @@ compatible versions, patches and options.
 | [Limit feed to following profiles](#limit-feed-to-following-profiles) | Filters the home feed to display only chronological content from profiles you follow. |  |
 | [Proteus settings](#proteus-settings) | Adds settings and Ghost Mode buttons to the Instagram feed action bar. The dialog controls the runtime options of the other Instagram patches. |  |
 | [Reels double-tap seek](#reels-double-tap-seek) | Enables double-tap skip/rewind controls in Reels. The controls can be disabled at runtime from the Proteus settings button. |  |
+| [Reels flirty comment picker](#reels-flirty-comment-picker) | Adds a quick-picker button in the Reels comment section with multiple flirty comment options tailored to the current reel. |  |
 | [Reels playback speed menu](#reels-playback-speed-menu) | Adds Instagram's playback-speed menu to the Reels overflow menu. The speed can be changed at runtime from the Proteus settings button. |  |
 | [Remove build expired popup](#remove-build-expired-popup) | Removes the popup that appears after a while when the app version ages. |  |
 
@@ -459,7 +469,7 @@ compatible versions, patches and options.
 
 | Patch | Description | Options |
 | :--- | :--- | :--- |
-| [Unlock Ultimate](#unlock-ultimate) | Unlocks all Malwarebytes Ultimate features via enum singleton and feature gate patches. |  |
+| [Unlock Ultimate](#unlock-ultimate) | Opens Malwarebytes' in-app paywall gates (feature gates, plan and license enums, entitlement checks) so the Ultimate/Total rows unlock in the UI. Features that require a provisioned Malwarebytes account (identity-theft monitoring, VPN tunnel, Circle Safety) also depend on the service backend and cannot be granted client-side. |  |
 
 </details>
 
@@ -687,6 +697,35 @@ compatible versions, patches and options.
 | [Show deleted posts and comments](#show-deleted-posts-and-comments) | Shows the original text of posts and comments deleted or removed on Reddit, restored at render time from the free Arctic Shift archive (no API key; falls back to PullPush). Only the ids of deleted rows in the listings you open are sent, and restored text is prefixed with [archived]. Coverage depends on the archive; needs network. Off by default. |  |
 | [Unlock Account Entitlements](#unlock-account-entitlements) | Locally flips account-gating flags at the Account JSON adapter: can_create_subreddit, can_edit_name, password_set (kills the SSO 'set password' nag) and has_verified_email. Off by default; server entitlements still rule API actions. |  |
 | [Unlock Premium](#unlock-premium) | Flips the local isGold/has_gold_subscription account flags at the JSON adapter to enable Reddit Premium UI (custom icons, premium screens). Server-side perks cannot be unlocked. |  |
+
+</details>
+
+<a id="app-com-spotify-music"></a>
+<details>
+<summary><strong>Spotify</strong> · 14 patches</summary>
+<br>
+
+**Compatible versions**
+
+| 9.1.94.1929 |
+| :---: |
+
+| Patch | Description | Options |
+| :--- | :--- | :--- |
+| [AMOLED dark theme](#amoled-dark-theme) | Pure-black AMOLED theme for Spotify: dark surfaces, the player bar and the bottom navigation render as #000000 instead of dark gray. Only compiled resources are rewritten; surfaces the app draws from code colors stay dark gray. |  |
+| [Block popup ads](#block-popup-ads) | Blocks fullscreen promotions ("Pendragon" messages) shown when opening the app. |  |
+| [Change package name](#change-package-name) | Changes the package name and app name so the patched app can be installed alongside the original Spotify app. | • Package name<br>• App name |
+| [Diagnose Spotify client](#diagnose-spotify-client) | Logs signing-certificate queries and integrity-request outcomes without changing them. Does not log authentication tokens or account data. Experimental diagnostic, not a playback fix. |  |
+| [Disable ad breaks](#disable-ad-breaks) | Disables the ad slots that play ads between songs. Experimental. |  |
+| [Fix third party launchers widgets](#fix-third-party-launchers-widgets) | Allows the Spotify widgets to be added to third party launchers. |  |
+| [Hide Premium tab](#hide-premium-tab) | Removes the "Premium" tab from the bottom navigation bar. |  |
+| [Hide ad sections](#hide-ad-sections) | Removes brand ad sections from the home and search page. |  |
+| [Hide ad views](#hide-ad-views) | Hides ad banners, ad labels, ad overlay controls, the ad player and the audio and embedded ad layouts of the now playing view. |  |
+| [Hide context menu upsells](#hide-context-menu-upsells) | Removes "Premium" entries from the context menus of songs, albums and playlists. |  |
+| [Hide playlist ads](#hide-playlist-ads) | Removes ads embedded into playlists. |  |
+| [Hide video ads](#hide-video-ads) | Disables the video ad plugin of the now playing view. |  |
+| [Mute audio ads](#mute-audio-ads) | Mutes the music stream while an audio ad plays and restores the volume afterwards. Enabling "Device broadcast status" in the Spotify settings improves the ad detection. |  |
+| [Sanitize sharing links](#sanitize-sharing-links) | Removes the tracking parameters (si, utm_source) from shared and copied links. |  |
 
 </details>
 

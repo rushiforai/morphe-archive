@@ -57,7 +57,7 @@ actually does:
 |---|---|
 | the README | the "🎯 Supported versions" table (`generate_patches_readme.py` over `patches-list.json`) |
 | Morphe Manager | each `AppTarget`'s description, compiled into the bundle |
-| **every release's notes** | a trailing **"📱 Supported app versions"** section — "This release patches **YouTube VR 1.93.10** and **1.92.11** (Meta Quest)…" |
+| **every release's notes** | a trailing **"📱 Supported app versions"** section — "This release patches **YouTube VR 1.94.08** and **1.93.10** (Meta Quest)…" |
 
 The release section is written by `.github/scripts/supported-versions-notes.mjs`, a semantic-release
 `generateNotes` plugin, landing in the GitHub release body, `CHANGELOG.md` and `patches-bundle.json`'s

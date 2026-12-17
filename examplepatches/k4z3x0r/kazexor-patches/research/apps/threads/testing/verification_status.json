@@ -1,0 +1,11 @@
+{
+  "packageName": "com.instagram.barcelona",
+  "baselineVersion": "459.0.0.50.69",
+  "versionCode": 512908289,
+  "baseApkSha256": "d1c09211960cda3289c0e36597488d7ae806893d6651c4e2a37ff3984b260046",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

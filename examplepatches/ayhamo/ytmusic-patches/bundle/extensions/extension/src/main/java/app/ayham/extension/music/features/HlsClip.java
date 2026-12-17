@@ -251,7 +251,7 @@ final class HlsClip {
             c.disconnect();
             throw new IllegalStateException("http " + code);
         }
-        return c;
+        return ArtistHeader.landed(c);
     }
 
     private static long copy(String url, String len, String off, OutputStream o, long max) throws Exception {

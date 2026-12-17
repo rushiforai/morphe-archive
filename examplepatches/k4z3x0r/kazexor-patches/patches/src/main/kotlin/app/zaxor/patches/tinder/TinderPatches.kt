@@ -14,6 +14,7 @@ package app.zaxor.patches.tinder
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
+import app.zaxor.patches.tinder.shared.TinderConstants.CATEGORY_DECLUTTER
 import app.zaxor.patches.tinder.shared.TinderConstants.CATEGORY_PRIVACY
 import app.zaxor.patches.tinder.shared.TinderConstants.CATEGORY_SETTINGS
 import app.zaxor.patches.tinder.shared.TinderConstants.CATEGORY_SETUP
@@ -26,7 +27,15 @@ import app.zaxor.patches.tinder.shared.TinderConstants.SETTINGS_ACTIVITY_CLASS
 import app.zaxor.patches.tinder.shared.TinderFeatureId
 import app.zaxor.patches.tinder.shared.ensureTinderAdActivityHook
 import app.zaxor.patches.tinder.shared.ensureTinderAppCreateHook
+import app.zaxor.patches.tinder.shared.ensureTinderConsentAndPreconnectHook
+import app.zaxor.patches.tinder.shared.ensureTinderDistanceBlockAndRewindHook
+import app.zaxor.patches.tinder.shared.ensureTinderPaywallAndDynamicSheetHook
+import app.zaxor.patches.tinder.shared.ensureTinderRewardedVideoAndBouncerHook
 import app.zaxor.patches.tinder.shared.ensureTinderSdkTelemetryAndAdShieldHook
+import app.zaxor.patches.tinder.shared.ensureTinderShareAndProfileStudioHook
+import app.zaxor.patches.tinder.shared.ensureTinderSwipeAndActionGuardHook
+import app.zaxor.patches.tinder.shared.ensureTinderSwipeStackAdsHook
+import app.zaxor.patches.tinder.shared.ensureTinderUpsellsOffersAndBannersHook
 import app.zaxor.patches.tinder.shared.markTinderFeatureApplied
 import org.w3c.dom.Element
 
@@ -75,6 +84,7 @@ val tdCommandHubSuitePatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         ensureTinderAppCreateHook()
+        ensureTinderAdActivityHook()
         markTinderFeatureApplied(TinderFeatureId.SETTINGS_HUB)
         markTinderFeatureApplied(TinderFeatureId.AD_INTERSTITIAL_BLOCKER)
         markTinderFeatureApplied(TinderFeatureId.GOLD_PLATINUM_UPSELL_HIDER)
@@ -104,6 +114,8 @@ val tdPrivacyTelemetrySuitePatch = bytecodePatch(
     execute {
         ensureTinderAdActivityHook()
         ensureTinderSdkTelemetryAndAdShieldHook()
+        ensureTinderShareAndProfileStudioHook()
+        ensureTinderSwipeAndActionGuardHook()
         markTinderFeatureApplied(TinderFeatureId.LINK_SANITIZER)
         markTinderFeatureApplied(TinderFeatureId.ANTIPHISHING_GUARD)
         markTinderFeatureApplied(TinderFeatureId.TELEMETRY_SHIELD)
@@ -132,7 +144,9 @@ val tdMediaPowerToolsSuitePatch = bytecodePatch(
     dependsOn(tdCommandHubSuitePatch)
     extendWith(EXTENSION_FILE)
     execute {
-
+        ensureTinderSwipeAndActionGuardHook()
+        ensureTinderShareAndProfileStudioHook()
+        ensureTinderSdkTelemetryAndAdShieldHook()
         markTinderFeatureApplied(TinderFeatureId.SUPERLIKE_ACCIDENT_GUARD)
         markTinderFeatureApplied(TinderFeatureId.QUICK_BIO_TRANSLATOR)
         markTinderFeatureApplied(TinderFeatureId.DISABLE_SHAKE_AUTOPLAY)
@@ -161,6 +175,167 @@ val tdOledHardwareStudioPatch = bytecodePatch(
         markTinderFeatureApplied(TinderFeatureId.REFRESH_120HZ)
         markTinderFeatureApplied(TinderFeatureId.KEEP_SCREEN_AWAKE)
         markTinderFeatureApplied(TinderFeatureId.DOUBLE_BACK_EXIT)
+    }
+}
+
+// ── 5 / 8 · Swipe, Super-Like & Boost Safety Guard ───────────────────────────
+
+@Suppress("unused")
+val tdSwipeAndActionSafetyGuardPatch = bytecodePatch(
+    name = "Tinder Swipe, Super-Like & Boost Safety Guard",
+    description = "Prevents accidental Super Like, paid Boost, Pass/Like gamepad mis-taps, and unintended Unmatch actions with non-blocking confirmation dialogs plus Sentry rage-shake silencing.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(tdCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureTinderSwipeAndActionGuardHook()
+        ensureTinderSdkTelemetryAndAdShieldHook()
+        markTinderFeatureApplied(TinderFeatureId.SUPERLIKE_ACCIDENT_GUARD)
+        markTinderFeatureApplied(TinderFeatureId.UNMATCH_CONFIRM_SAFETY)
+        markTinderFeatureApplied(TinderFeatureId.DISABLE_SHAKE_AUTOPLAY)
+        markTinderFeatureApplied(TinderFeatureId.DOUBLE_BACK_EXIT)
+    }
+}
+
+// ── 6 / 8 · Dual-Unit Distance & Full Bio Reader ─────────────────────────────
+
+@Suppress("unused")
+val tdDualDistanceAndBioReaderPatch = bytecodePatch(
+    name = "Tinder Dual-Unit Distance & Full Bio Reader",
+    description = "Displays inline dual-unit distances (miles <-> kilometers) on profile cards, expands truncated bios with long-press quick-copy, and strips referral tracking tokens from shared profile links.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(tdCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureTinderShareAndProfileStudioHook()
+        markTinderFeatureApplied(TinderFeatureId.QUICK_BIO_TRANSLATOR)
+        markTinderFeatureApplied(TinderFeatureId.LINK_SANITIZER)
+        markTinderFeatureApplied(TinderFeatureId.CHAT_COPY_TIMESTAMP)
+    }
+}
+
+// ── 7 / 14 · Paywall Flow & Dynamic Sheet Blocker ────────────────────────────
+
+@Suppress("unused")
+val tdPaywallFlowAndDynamicSheetPatch = bytecodePatch(
+    name = "Tinder Paywall Flow & Dynamic Sheet Blocker",
+    description = "Blocks forced subscription paywall flows, dynamic server-driven paywall sheets, and headless purchase upsell activities.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_DECLUTTER)
+    dependsOn(tdCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureTinderPaywallAndDynamicSheetHook()
+        markTinderFeatureApplied(TinderFeatureId.PAYWALL_FLOW_BLOCKER)
+        markTinderFeatureApplied(TinderFeatureId.DYNAMIC_PAYWALL_SHEET_BLOCKER)
+        markTinderFeatureApplied(TinderFeatureId.HEADLESS_PURCHASE_BLOCKER)
+    }
+}
+
+// ── 8 / 14 · Rewarded Video & Ads-Bouncer Silencer ───────────────────────────
+
+@Suppress("unused")
+val tdRewardedVideoBouncerSilencerPatch = bytecodePatch(
+    name = "Tinder Rewarded Video & Ads-Bouncer Silencer",
+    description = "Silences Ads-Bouncer rewarded-video paywalls, Watch-an-Ad sheets, and rewarded video bottom-sheet modals.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_DECLUTTER)
+    dependsOn(tdCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureTinderRewardedVideoAndBouncerHook()
+        markTinderFeatureApplied(TinderFeatureId.REWARDED_VIDEO_BOUNCER_SILENCER)
+    }
+}
+
+// ── 9 / 14 · Swipe-Stack & Curated Ad Remover ────────────────────────────────
+
+@Suppress("unused")
+val tdSwipeStackAndCuratedAdsPatch = bytecodePatch(
+    name = "Tinder Swipe-Stack & Curated Ad Remover",
+    description = "Removes sponsored ad cards from both the main swipe stack and curated Explore card stacks, plus sponsored message ad activities.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_DECLUTTER)
+    dependsOn(tdCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureTinderSwipeStackAdsHook()
+        markTinderFeatureApplied(TinderFeatureId.SWIPE_STACK_ADS_REMOVER)
+        markTinderFeatureApplied(TinderFeatureId.CURATED_STACK_ADS_REMOVER)
+    }
+}
+
+// ── 10 / 14 · Upsell Modals, Offer Pills & Banners Remover ───────────────────
+
+@Suppress("unused")
+val tdUpsellsOffersAndBannersPatch = bytecodePatch(
+    name = "Tinder Upsell Modals, Offer Pills & Banners Remover",
+    description = "Removes Boost & Primetime Boost upsells, Likes You Gold / MyLikes / Platinum Likes modals, Secret Admirer dialogs, floating offer pills, and plan banners.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_DECLUTTER)
+    dependsOn(tdCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureTinderUpsellsOffersAndBannersHook()
+        ensureTinderAdActivityHook()
+        markTinderFeatureApplied(TinderFeatureId.BOOST_UPSELL_REMOVER)
+        markTinderFeatureApplied(TinderFeatureId.LIKES_YOU_MYLIKES_UPSELL_REMOVER)
+        markTinderFeatureApplied(TinderFeatureId.OFFER_PILL_PLAN_BANNER_REMOVER)
+    }
+}
+
+// ── 11 / 14 · Consent Prompt & WebView Preconnect Guard ──────────────────────
+
+@Suppress("unused")
+val tdConsentAndPreconnectGuardPatch = bytecodePatch(
+    name = "Tinder Consent Prompt & WebView Preconnect Guard",
+    description = "Automatically skips repetitive CMP/TCF consent prompts and blocks background ad-SDK WebView preconnect and CustomTabs warmup.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_PRIVACY)
+    dependsOn(tdCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureTinderConsentAndPreconnectHook()
+        markTinderFeatureApplied(TinderFeatureId.CONSENT_PROMPT_SKIPPER)
+        markTinderFeatureApplied(TinderFeatureId.WEBVIEW_PRECONNECT_BLOCKER)
+    }
+}
+
+// ── 12 / 14 · Distance First, Quick Block & Rewind Studio ────────────────────
+
+@Suppress("unused")
+val tdDistanceBlockAndRewindStudioPatch = bytecodePatch(
+    name = "Tinder Distance First, Quick Block & Rewind Studio",
+    description = "Pins profile distance first on cards, adds a one-tap Quick Block User button on profiles, and keeps the gamepad Rewind button unlocked and active.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(tdCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureTinderShareAndProfileStudioHook()
+        ensureTinderDistanceBlockAndRewindHook()
+        ensureTinderRewardedVideoAndBouncerHook()
+        markTinderFeatureApplied(TinderFeatureId.DISTANCE_FIRST_PINNER)
+        markTinderFeatureApplied(TinderFeatureId.QUICK_BLOCK_USER_BUTTON)
+        markTinderFeatureApplied(TinderFeatureId.UNLIMITED_REWIND_UNLOCKER)
     }
 }
 

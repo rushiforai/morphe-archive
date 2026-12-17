@@ -1,0 +1,125 @@
+{
+  "slug": "zalo",
+  "appName": "Zalo",
+  "packageName": "com.zing.zalo",
+  "versionName": "26.12.01",
+  "versionCode": 261201901,
+  "sha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
+  "applicationClass": "com.zing.zalo.MainApplication",
+  "launchableActivity": null,
+  "obfuscationRatio": 0.7111,
+  "topPackages": [
+    {
+      "package": "defpackage",
+      "classCount": 37845
+    },
+    {
+      "package": "com.zing.zalo",
+      "classCount": 5814
+    },
+    {
+      "package": "org.bouncycastle.jcajce",
+      "classCount": 2026
+    },
+    {
+      "package": "org.bouncycastle.pqc",
+      "classCount": 1732
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 1509
+    },
+    {
+      "package": "org.bouncycastle.crypto",
+      "classCount": 1002
+    },
+    {
+      "package": "org.bouncycastle.asn1",
+      "classCount": 772
+    },
+    {
+      "package": "kotlinx.coroutines.flow",
+      "classCount": 395
+    },
+    {
+      "package": "com.adtima.ads",
+      "classCount": 360
+    },
+    {
+      "package": "org.bouncycastle.oer",
+      "classCount": 315
+    },
+    {
+      "package": "org.bouncycastle.math",
+      "classCount": 267
+    },
+    {
+      "package": "kotlinx.coroutines",
+      "classCount": 145
+    },
+    {
+      "package": "org.bouncycastle.jce",
+      "classCount": 131
+    },
+    {
+      "package": "kotlinx.coroutines.channels",
+      "classCount": 121
+    },
+    {
+      "package": "org.bouncycastle.util",
+      "classCount": 83
+    },
+    {
+      "package": "kotlinx.coroutines.internal",
+      "classCount": 68
+    },
+    {
+      "package": "com.google.firebase",
+      "classCount": 65
+    },
+    {
+      "package": "org.chromium.support_lib_boundary",
+      "classCount": 65
+    },
+    {
+      "package": "androidx.camera.camera2",
+      "classCount": 57
+    },
+    {
+      "package": "androidx.appcompat.widget",
+      "classCount": 57
+    },
+    {
+      "package": "androidx.annotation",
+      "classCount": 55
+    },
+    {
+      "package": "androidx.media3.exoplayer",
+      "classCount": 46
+    },
+    {
+      "package": "zm.voip.widgets",
+      "classCount": 39
+    },
+    {
+      "package": "org.bouncycastle.x509",
+      "classCount": 38
+    },
+    {
+      "package": "com.zing.zalocore",
+      "classCount": 37
+    }
+  ],
+  "counts": {
+    "classes": 54030,
+    "methods": 257115,
+    "fields": 280647,
+    "strings": 6189,
+    "resources": 38828,
+    "xrefs": 120,
+    "native_libs": 44,
+    "entry_points": 105,
+    "dependencies": 182
+  },
+  "compatibilityRisk": "MEDIUM"
+}

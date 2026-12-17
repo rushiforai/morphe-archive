@@ -1,5 +1,73 @@
 # Technical diagnostics
 
+## Separate crossfade selection — December 16, 2026
+
+`Fix crossfade` is now a named public patch, enabled by default and independently deselectable. It is no longer a dependency of Enable player navigation. The bundle exposes ten public selections. A crossfade-only build applies exactly Fix crossfade; a navigation-only build applies exactly Enable player navigation and contains no `morpheSaneCpuFrequency` helper. Both isolated builds and the combined ten-patch build pass DEX reference audits with zero newly unresolved app references. The nine-patch variant without the package suffix also builds successfully.
+
+All six DEX files in the new combined APK are byte-identical to the preceding frequency-only APK whose audio overlap was verified below. This change only separates patch selection; it introduces no additional playback modification. Reports are under `.local/test/port-9.0.29.2/crossfade-separation/`, with the DEX comparison under `.android-tools/port29/crossfade-separation-dex-comparison.json`. Release metadata is generated from this bundle.
+
+## Crossfade investigation — December 16, 2026
+
+The ARM64 emulator reports maximum CPU frequency **2 kHz**, four cores and MemTotal 2,531,868 kB. Deezer's local classifier maps these to 2008, 2012 and 2014; their median 2012 fails the strict >2012 gate for its crossfade-capable engine. This emulated frequency does not describe the Mac's processor or the user's Pixel 7 Pro.
+
+The current `CrossfadePatch.kt` changes only maximum CPU frequency normalization: values below 1 MHz use the native unknown (-1) path; valid readings remain unchanged. The resulting emulator score is 2013. It does not change engine selection rules, initialization, next-track allocation, queue order or permissions. With only this frequency correction, the clean nine-patch APK passed an uninterrupted Nightvision -> Superheroes transition: the next title appeared at 94.84 seconds for a 104.515-second track, and Android audio playback configurations recorded two simultaneously started audio tracks during the overlap. This establishes emulator overlap with the original engine selection and prefetch logic. Evidence: `crossfade-frequency-only-natural.json` and `crossfade-frequency-only-audio.json` under `.android-tools/port29/`. Device audio volume remained unchanged at zero.
+
+Other hypotheses were investigated but removed from the bundle. Native engine creation depends on a positive initial duration; changing the slider after a zero-duration single-player engine is created does not replace that engine. Diagnostics also showed next index -1 in some previous-track selections. Experimental engine-selection and cleared-slot changes produced some positive diagnostic results, but final uninstrumented 0 -> 10 / previous-track tests still transitioned at ordinary track end, with only one active Android audio track. Those broader changes are retained only as local investigation material, not described as shipped fixes.
+
+An earlier instrumented build dispatched a native 10,000 ms fade during uninterrupted Nightvision -> Superheroes. That observation alone did not establish reliable crossfade in the clean APK. Device volume was preserved at zero; there has been no audible listening test or physical Pixel 7 Pro test. No entitlement or server call was found in the inspected setting/update/engine-selection path, which does not establish entitlement rules elsewhere in Deezer. Evidence is retained under `.android-tools/port29/`.
+
+## Player shuffle / repeat controls — December 16, 2026
+
+The full music player still selected the native Free-account controls subclass `LlIlIIllIlIlIII`, which hides shuffle and repeat despite the working on-demand queue. `PlaybackModesPatch.kt`, a private dependency of Enable player navigation, changes the account-policy branch in the music controls factory to its existing standard-controls branch. It retains the native buttons, listeners, state updates and repeat-mode cycle. Other player-type branches, queue execution, repeat permissions and progress drawing are unchanged. The public navigation description now includes shuffle and repeat.
+
+Runtime on Deezer 9.0.29.2 / Android 16 ARM64 with all nine patches:
+
+- Both Repeat and Shuffle are visible next to previous/play/next.
+- Repeat One restarted Digital Love at zero after its end. Native mode diagnostics confirmed the normal cycle Off (0), All (1), One (2), Off (0).
+- With Repeat All explicitly active, the last track of Discovery (Too Long) reached its end, then One More Time started and continued playing (UI elapsed four seconds; media session PLAYING). This check used the original repeat permissions and queue execution.
+- Shuffle changed the upcoming queue from album order to a different order while retaining the current title. Disabling it restored Aerodynamic, Digital Love, Harder Better Faster Stronger, etc. in album order.
+- Temporary mode diagnostics were removed from the final source and output. Repeat and shuffle were returned to Off and playback paused after testing.
+
+For the reported progress-line step, the original Android screenshot at 1080 × 2400 has both the played and remaining segments occupying exactly rows 1665–1669, with identical vertical alignment. The renderer uses common top/bottom coordinates for all bar segments. The reduced macOS screenshot has different antialiasing at some horizontal positions, consistent with emulator/display scaling. No application progress-rendering defect was reproduced, and no drawing patch was added. Evidence: `.android-tools/port29/player-progress-mid.png`, `repeat-native-policy-wrapped` UI capture, and `modes-shuffled-queue` / `modes-queue-restored` captures under `.android-tools/morphe/`.
+
+## Uploaded MP3 now-playing indicator — December 16, 2026
+
+The user's playable uploads reproduced a missing waveform and missing purple title in playlist rows, while catalogue tracks displayed both normally. Temporary local diagnostics showed the active queue entry using unique ID `1.<positive id>` and a negative origin ID; the playlist row's state helper instead registered `0.<negative origin id>`. Native equality therefore left the row Idle even during playback.
+
+`UploadedTrackIndicatorPatch.kt` is a private dependency of collection selection. In the native playing-track helper's UNIQUE mode only, an uploaded queue ID with prefix `1.` and a negative origin ID may resolve to `0.<origin id>` **only if that exact key is already registered in the current helper's row list**. Otherwise it keeps the original native key. ORIGIN mode, playback requests, actual IDs, availability checks and nonplayable private uploads are unchanged. Existing native play/pause/reset flows update the indicator; no forced permanent highlight or polling was added. Temporary diagnostic logging was removed before the final build.
+
+With all nine patches on Deezer 9.0.29.2 / Android 16 ARM64: La_Partida.mp3 displayed the native white waveform and purple title while playing; selecting Dans La Toile moved the indicator to that uploaded track and cleared the previous row; Next returned to La_Partida.mp3, then to San, with only the active row marked Playing each time. The combined build applied, rebuilt, signed and installed, and its DEX audit reported zero new unresolved app references. Evidence: `.android-tools/port29/mp3-indicator-fixed.png` and the `mp3-fix-*.json` UI captures under `.android-tools/morphe/`.
+
+## Deezer 9.0.29.2 compatibility — local bundle 1.3.1, December 16, 2026
+
+This is a port of the nine existing public patches. The original bundle failed to apply against the new obfuscated classes; it was not installed. Class, method, field and resource references were remapped, with updated instruction checks for moved native callbacks. In particular, artist selection uses a relocated converter, profile recommendations use a different merged lambda, favorites have a shifted policy branch, and mix dispatch uses relocated queue/context methods. The lyrics GraphQL call used as an injection marker now accepts an additional argument; the existing native `lyrics.getData` adapter is retained. No new public patch was added. The uploaded-track indicator follow-up below adds a focused display correction.
+
+Input: [APKPure original XAPK, Deezer 9.0.29.2](https://apkpure.net/deezer-people-android-music/deezer.android.app/download/9.0.29.2), version code **9002902**, manifest minSdk **28** (Android 9+). Input SHA-256: `a93b79d9f279a17fefbc18ee8c0a5ce1448b5847a62701b5ca718cb065dbdf74`. The original signing certificate SHA-256 is `51a891a6c5d17b4e36a6f46bab675c1cae786a5af06f51d0105dab7ec6a94516`. Compatibility metadata now requires XAPK and targets 9.0.29.2. The tested output retains ARM64 libraries.
+
+Build validation:
+
+- All nine public selections apply, rebuild and sign individually (with the package suffix for installation), and together. The eight-patch variant without the suffix also builds; it was not installed over official Deezer.
+- DEX comparison reports **zero newly unresolved app-owned references** for every individual output and both combined variants.
+- Metadata generated from the local MPP contains nine distinct public names, version 1.3.1, target 9.0.29.2, XAPK_REQUIRED and minSdk 28. Published metadata remains at the last public release until publication.
+
+Runtime checks on the Android 16 ARM64 emulator:
+
+| Area | Observed result |
+| --- | --- |
+| Track selection | Digital Love from its album, Basique from global search, Instant Crush from the compact artist list, Something About Us from the artist full list, and Alpine Echo from Library favorites started the requested full track. |
+| Navigation | Seek and pause worked; previous returned from The Game of Love to Give Life Back to Music. Ten consecutive next actions produced ten different titles without logout. |
+| Mix | Starting Digital Love's mix changed the native header and checked footer to Track mix launched while preserving the paused position at exactly 59,000 ms; upcoming tracks appeared. |
+| Queue | Play Next confirmed Aerodynamic and the next action actually played Aerodynamic. Add to queue displayed its confirmation; that added row was not separately inspected. |
+| Lyrics | Digital Love displayed real lyrics and the active line advanced during playback. With the lyrics patch alone, Harder, Better, Faster, Stronger displayed real text in the native screen. |
+| Playlist tools | Searching Alpine within Simon filtered to Alpine Echo. Alphabetical track sorting changed the first rows to 1,2,3 Soleil, À l’inverse and Accepter la défaite. The original Recently added order was restored afterwards. |
+| Offline | With Enable offline downloads alone, Random Access Memories changed from not downloaded to downloaded. WiFi and mobile data were disabled, connectivity reported no active default network, and the app was force-stopped and reopened. Selecting its second row played The Game of Love with the full 5:21 duration, progressing to seven seconds without network. |
+| Offers and ads | Combined-build Home and Library showed no trial card or Premium tab; tested album/player paths showed no banner or pre-roll. The student offer and native banner did appear during isolated tests where their removal patches were deliberately absent. |
+| Installation and restore | Official and suffixed packages coexist; replacing the patched APK preserves the signed-in account. Combined-build cold restoration retained the tested track and position. |
+
+Individual build success is not nine isolated end-to-end runtime tests. The isolated lyrics-only native Free mix briefly displayed MS0004 before playback continued; this did not reproduce in the combined playback checks. The account's empty listening profile prevented testing profile top-track playback. Other devices, architectures, casting and all account/region/catalogue combinations remain unverified. These checks do not establish higher audio bitrate or worldwide lyrics availability.
+
+The complete nine-patch build was restored after isolated tests, left paused and signed in on Home, with WiFi and mobile data enabled. The final crash buffer was empty. Local outputs: `morphe/build/deezer-local-1.3.1.mpp`, `.local/test/Deezer-9.0.29.2-morphe-1.3.1-arm64.apk`, and `.local/test/port-9.0.29.2/validation.json`; supporting reports and screenshots are under `.local/test/port-9.0.29.2/` and `.android-tools/port29/`. These checks preceded publication of version 1.3.1.
+
 ## Public release 1.3.0 — December 11, 2026
 
 The public version follows 1.2.4. The 1.3.0, 1.3.1 and 1.3.2 labels in the historical checks below refer to unpublished local development builds; their final fixes are consolidated into public release 1.3.0. Only the release manifest number changed after the final 1.3.2 source validation. Fresh release checks rebuilt all nine public patches individually, the combined nine-patch build and the eight-patch variant without the suffix. Both combined DEX audits found zero newly unresolved app-owned references.

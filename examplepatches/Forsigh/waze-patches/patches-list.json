@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.30.76",
+  "version": "0.30.77",
   "patches": [
     {
       "name": "Accept AARE as car host",
-      "description": "Lets AARE and other non-Google hosts show Waze's car screen.",
+      "description": "Allows non-Google car hosts like AARE to show Waze's car screen.",
       "default": false,
       "category": "Android Auto",
       "dependencies": [
@@ -23,14 +23,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -47,7 +47,7 @@
     },
     {
       "name": "Alert distances",
-      "description": "How early alerts sound, plus a speed-bump switch and per-alert distances. On 5.29 they can be changed inside Waze (Settings > Forsigh Patches > Alert distances); the nearest alert gets the banner, except a priority type (police by default), so early alerts do not block each other, and the banner names the other alert; new reports arrive sooner (checked every 30 s instead of 2 min). The options here are the starting values. On 5.28 the options are applied as they are; Standard changes nothing.",
+      "description": "Choose how early alerts sound. Also has a speed-bump switch.",
       "default": true,
       "category": "Map & Alerts",
       "dependencies": [
@@ -68,14 +68,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -94,7 +94,7 @@
           "title": "Alert distance level",
           "description": "Starting level, changeable inside Waze on 5.29. Moderate warns about 1.5x earlier, Heavier about 2.5x. Standard keeps Waze's own numbers.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Moderate",
           "values": {
             "Standard (1x)": "Standard",
@@ -107,7 +107,7 @@
           "title": "Speed bump (ramp) warnings",
           "description": "Waze nags about speed bumps ahead. Off silences them; stock is on.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -116,7 +116,7 @@
           "title": "Police",
           "description": "0 = keep the preset, Standard 600 m.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         },
@@ -125,7 +125,7 @@
           "title": "Hazards",
           "description": "0 = keep the preset, Standard 600 m.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         },
@@ -134,7 +134,7 @@
           "title": "Crashes",
           "description": "0 = keep the preset, Standard 600 m.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         },
@@ -143,7 +143,7 @@
           "title": "Traffic jams",
           "description": "0 = keep the preset, Standard 600 m.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         },
@@ -152,7 +152,7 @@
           "title": "Speed cams - streets",
           "description": "0 = keep the preset, Standard 500 m.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         },
@@ -161,7 +161,7 @@
           "title": "Speed cams - highways",
           "description": "0 = keep the preset, Standard 1000 m.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         },
@@ -170,7 +170,7 @@
           "title": "Speed cams - freeways",
           "description": "0 = keep the preset, Standard 2000 m.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         },
@@ -179,7 +179,7 @@
           "title": "Blocked lanes",
           "description": "0 = keep the preset, Standard 400 m.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         },
@@ -188,7 +188,7 @@
           "title": "Gap between alerts",
           "description": "0 = keep the preset, Standard 300 m.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         },
@@ -197,7 +197,7 @@
           "title": "Speed cameras - all types",
           "description": "0 = keep the preset. In most countries Waze uses this one distance for every camera type; set it if camera alerts do not move.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         },
@@ -206,7 +206,7 @@
           "title": "Enforcement zones",
           "description": "5.29 only. 0 = keep the preset. Where Waze announces a zone instead of a camera (France and similar countries), how far ahead the zone is announced. Waze's own is about 600 m.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": null
         }
@@ -231,14 +231,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -257,7 +257,7 @@
           "title": "Target refresh rate (Hz)",
           "description": "Refresh rate ceiling. 120 suits most phones; lower it if the phone gets hot.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 120,
           "values": null
         }
@@ -265,7 +265,7 @@
     },
     {
       "name": "Any audio app as a Waze audio partner",
-      "description": "Lets you add any music app to Waze's audio player from inside Waze: an \"Add app\" tile in the player opens a list of the media apps on your phone. The app only needs a media browser service, like Android Auto.",
+      "description": "Add almost any music app to Waze's audio player from inside Waze.",
       "default": false,
       "category": "Audio & Partners",
       "dependencies": [
@@ -286,14 +286,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -322,14 +322,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -348,7 +348,7 @@
           "title": "Auto-zoom mode",
           "description": "speed = zoom out progressively with speed, yes = always on, no = off.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "speed",
           "values": {
             "no": "no",
@@ -360,7 +360,7 @@
     },
     {
       "name": "Bigger alert pins",
-      "description": "Grows the alert pins on the map, phone and car screen alike, and the Speed cameras map icons with them.",
+      "description": "Makes alert pins bigger on the phone, car and map.",
       "default": false,
       "category": "Map & Alerts",
       "dependencies": [
@@ -379,14 +379,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -405,7 +405,7 @@
           "title": "Pin size",
           "description": "Stock keeps Waze's own size.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "1.5",
           "values": {
             "stock": "Stock",
@@ -438,14 +438,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -481,14 +481,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -507,7 +507,7 @@
           "title": "Average-speed zones",
           "description": "Average-speed zone feature and recommended speed. Stock: on.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -516,7 +516,7 @@
           "title": "Camera chime below the limit",
           "description": "Plays the camera sound even when you are under the limit. Stock: on.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -525,7 +525,7 @@
           "title": "The other camera types",
           "description": "Phone, bus, carpool, HOV and noise cameras. Experimental.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -534,7 +534,7 @@
           "title": "Crosswalk hazards",
           "description": "Highway and raised crosswalks drawn on the map and announced. Stock: off.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         }
@@ -590,14 +590,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -616,7 +616,7 @@
           "title": "Car map zoom",
           "description": "Map scale on the car screen.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "1.5x",
           "values": {
             "1.0x (stock)": "1.0x",
@@ -648,14 +648,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -672,7 +672,7 @@
     },
     {
       "name": "Change Waze icon",
-      "description": "Reaper artwork, the stock ghost in any colour, or your own image (square PNG/JPG/WebP, 432x432 recommended, 192x192 minimum).",
+      "description": "Swap the Waze icon for the Reaper, a recoloured ghost or your own picture.",
       "default": false,
       "category": "UI Customization",
       "dependencies": [],
@@ -689,14 +689,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -715,7 +715,7 @@
           "title": "Icon",
           "description": "Forsigh Reaper, the stock Waze ghost, or your own picture.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "reaper",
           "values": {
             "reaper": "Forsigh Reaper",
@@ -728,7 +728,7 @@
           "title": "Ghost background",
           "description": "Only used by the Waze ghost option. Stock is #FF33CCFF.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "#FF33CCFF",
           "values": null
         },
@@ -737,7 +737,7 @@
           "title": "Custom image",
           "description": "Square, 432x432 recommended, 192x192 minimum. PNG, JPG or WebP. Fills the icon.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
           "values": null
         }
@@ -764,14 +764,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -779,6 +779,45 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Driving assistant",
+      "description": "Extra driving info in one place: cameras, speed limits, weather, police and stops.",
+      "default": true,
+      "category": "Driving & Voice",
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -807,14 +846,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -831,7 +870,7 @@
     },
     {
       "name": "Extra map info",
-      "description": "Compass always shown on the phone map and toll price on routes.",
+      "description": "Keeps the compass visible and shows toll prices on routes.",
       "default": false,
       "category": "Privacy & Updates",
       "dependencies": [
@@ -850,14 +889,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -876,7 +915,7 @@
           "title": "Always show compass",
           "description": "Keeps the compass on the phone map (Waze has no compass on Android Auto). Stock: hidden.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -885,7 +924,7 @@
           "title": "Toll price on route",
           "description": "Shows what the toll costs on each route. Stock: hidden.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         }
@@ -893,7 +932,7 @@
     },
     {
       "name": "Forsigh Waze Settings",
-      "description": "Adds a Forsigh Patches entry to Waze's Settings, below Voice & sound, with switches for the patch behaviours that can be changed without re-patching.",
+      "description": "Adds the Forsigh Patches menu to Waze's own Settings.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -912,14 +951,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -936,7 +975,7 @@
     },
     {
       "name": "Hide recent destinations",
-      "description": "Keeps the places you navigated to out of every recent list. Waze still stores them.",
+      "description": "Hides your recent destinations. Waze still stores them.",
       "default": false,
       "category": "Privacy & Updates",
       "dependencies": [],
@@ -953,14 +992,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -996,14 +1035,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1022,7 +1061,7 @@
           "title": "Light-commercial-vehicle mode (LCV)",
           "description": "Forces AAOS_LCV_SUPPORT_ENABLED. It is Waze's large-commercial-vehicle support (dimension bounds in millimetres), not a cluster layout size - off by default.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         }
@@ -1049,14 +1088,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1075,7 +1114,7 @@
           "title": "Where",
           "description": "Which surface stays alive.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "everywhere",
           "values": {
             "Everywhere": "everywhere",
@@ -1089,7 +1128,7 @@
           "title": "Minutes alive",
           "description": "Phone background timeout and the Android Auto shutdown delay. Waze's own cap is 10.",
           "required": false,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 10,
           "values": null
         }
@@ -1116,14 +1155,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1140,7 +1179,7 @@
     },
     {
       "name": "Launch screen background colour",
-      "description": "Colour behind the Waze logo while the app starts. #00000000 makes it transparent.",
+      "description": "Changes the background colour behind the Waze logo while it starts.",
       "default": false,
       "category": "UI Customization",
       "dependencies": [],
@@ -1157,14 +1196,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1183,7 +1222,7 @@
           "title": "Background colour",
           "description": "Pick a colour, or choose Custom colour and type your own hex.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "AMOLED black",
           "values": {
             "AMOLED black": "AMOLED black",
@@ -1198,7 +1237,7 @@
           "title": "Custom colour",
           "description": "Only used when Launch screen is set to Custom colour.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "#FF000000",
           "values": null
         }
@@ -1225,14 +1264,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1266,14 +1305,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1290,7 +1329,7 @@
     },
     {
       "name": "No duplicate car alerts",
-      "description": "Keeps alerts on the map only, without the car alert card.",
+      "description": "Keeps alerts on the map only, without the extra car alert card.",
       "default": false,
       "category": "Android Auto",
       "dependencies": [
@@ -1310,14 +1349,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1327,7 +1366,7 @@
     },
     {
       "name": "No usage stats",
-      "description": "Stops Waze building, storing and uploading usage statistics, and turns off its background thread-responsiveness monitors. Driving, reports and alerts are unaffected.",
+      "description": "Stops Waze collecting and uploading usage stats.",
       "default": false,
       "category": "Privacy & Updates",
       "dependencies": [
@@ -1346,14 +1385,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1370,7 +1409,7 @@
     },
     {
       "name": "Picture-in-picture",
-      "description": "Floats Waze in a 9:16 window every time you leave it. Known issues: touch does not work on the floating window, and the UI does not scale down.",
+      "description": "Floats Waze in a small window when you leave the app. Touch doesn't work yet.",
       "default": false,
       "category": "Experimental",
       "dependencies": [
@@ -1390,14 +1429,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1433,14 +1472,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1459,7 +1498,7 @@
           "title": "Block beacon popups",
           "description": "Waze's promotional beacon popups. Stock: shown.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         }
@@ -1467,7 +1506,7 @@
     },
     {
       "name": "Remove telemetry",
-      "description": "Stops crash reports, usage analytics and performance data leaving the app. Traffic reporting and alerts keep working.",
+      "description": "Stops crash reports and analytics leaving the app. Traffic and alerts still work.",
       "default": false,
       "category": "Privacy & Updates",
       "dependencies": [
@@ -1486,14 +1525,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1510,7 +1549,7 @@
     },
     {
       "name": "Rename app",
-      "description": "Stock name by default. Type your own to replace what the launcher shows. The package stays com.waze.",
+      "description": "Changes the app's name in your launcher. The package stays com.waze.",
       "default": false,
       "category": "UI Customization",
       "dependencies": [],
@@ -1527,14 +1566,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1553,7 +1592,7 @@
           "title": "App name",
           "description": "Leave Waze for the stock name, or type your own (40 characters max).",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Waze",
           "values": null
         }
@@ -1581,14 +1620,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1607,7 +1646,7 @@
           "title": "When Waze offers to resume the last trip",
           "description": "Hide: the resume card never appears. Stock: Waze behaves as shipped.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "hide",
           "values": {
             "Never ask (hide the prompt)": "hide",
@@ -1618,7 +1657,7 @@
     },
     {
       "name": "Show FPS counter",
-      "description": "Shows the map's frame rate, phone and Android Auto map, in a small box at the top middle of the phone screen. Switch in Settings > Forsigh Patches.",
+      "description": "Shows the map's frame rate in a small box at the top of the screen.",
       "default": false,
       "category": "Experimental",
       "dependencies": [
@@ -1638,14 +1677,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1679,14 +1718,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1722,14 +1761,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1746,7 +1785,7 @@
     },
     {
       "name": "Speed cameras",
-      "description": "Radarbot's fixed cameras, about a kilometre ahead, as a card on the phone and as an Android Auto alert: type, your speed against the limit, position precision and distance. Cameras Waze does not show itself get a limit-sign icon on the map, phone and car alike. Country databases are fetched at runtime and refreshed weekly; the switch and the units live in Forsigh Patches.",
+      "description": "Shows fixed speed cameras from Radarbot, on the phone and Android Auto.",
       "default": true,
       "category": "Map & Alerts",
       "dependencies": [
@@ -1765,14 +1804,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1782,7 +1821,7 @@
     },
     {
       "name": "Speed limits",
-      "description": "Sign always shown, limit-drop warnings, reporting and sign style.",
+      "description": "Keeps the limit sign on screen, warns when the limit drops and lets you report it.",
       "default": true,
       "category": "Map & Alerts",
       "dependencies": [
@@ -1801,14 +1840,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1827,7 +1866,7 @@
           "title": "Sign always shown",
           "description": "Keeps the limit sign on screen when you are under the limit. Stock: hides.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -1836,7 +1875,7 @@
           "title": "Limit-drop warnings",
           "description": "Warns when the limit falls, 1000 m ahead. Stock: on.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -1845,7 +1884,7 @@
           "title": "Report the speed limit",
           "description": "Adds the report-limit option. Stock: off.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -1854,7 +1893,7 @@
           "title": "Sign style",
           "description": "Waze picks one by country; this forces it.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "stock",
           "values": {
             "Stock (by country)": "stock",
@@ -1866,7 +1905,7 @@
     },
     {
       "name": "Speedometer & limit sign",
-      "description": "Size of the speedometer and limit sign, and keeps them on screen.",
+      "description": "Changes the size of the speedometer and limit sign, and keeps them visible.",
       "default": false,
       "category": "UI Customization",
       "dependencies": [
@@ -1885,14 +1924,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1911,7 +1950,7 @@
           "title": "Always show speedometer",
           "description": "Keeps the speedometer on screen from the first drive. Stock: appears after a few sessions.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -1920,7 +1959,7 @@
           "title": "Speedometer size",
           "description": "Ring, speed number and unit.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "1.0x",
           "values": {
             "1.0 (stock)": "1.0x",
@@ -1935,7 +1974,7 @@
           "title": "Speed limit sign size",
           "description": "The limit sign next to the speedometer.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "1.0x",
           "values": {
             "1.0 (stock)": "1.0x",
@@ -1970,14 +2009,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1996,7 +2035,7 @@
           "title": "Day theme",
           "description": "The day map's theme. Stock leaves it untouched.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Stock",
           "values": {
             "Stock": "Stock",
@@ -2032,7 +2071,7 @@
           "title": "Night theme",
           "description": "The night map's theme. Stock leaves it untouched.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "AMOLED",
           "values": {
             "Stock": "Stock",
@@ -2086,14 +2125,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -2110,7 +2149,7 @@
     },
     {
       "name": "UI Themes",
-      "description": "Chrome colour themes, picked separately for light and dark mode. Stock leaves each mode untouched.",
+      "description": "Changes Waze's colours, separately for light and dark mode.",
       "default": false,
       "category": "UI Customization",
       "dependencies": [
@@ -2129,14 +2168,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -2155,7 +2194,7 @@
           "title": "Light theme",
           "description": "Applies in light mode: window, sheets, chips, text. Stock leaves light mode as Waze built it.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Stock",
           "values": {
             "Stock": "Stock",
@@ -2170,7 +2209,7 @@
           "title": "Dark theme",
           "description": "Applies in light-off mode. Pure Black is the original AMOLED row; Stock leaves dark mode untouched.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "AMOLED Pure Black",
           "values": {
             "Stock": "Stock",
@@ -2204,14 +2243,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -2230,7 +2269,7 @@
           "title": "Keep my mood after a restart",
           "description": "Puts the mood you picked back when Waze starts again.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         }
@@ -2238,7 +2277,7 @@
     },
     {
       "name": "YouTube Music as a Waze audio partner",
-      "description": "Lets Morphe YouTube Music and stock YouTube Music play through Waze's audio player.",
+      "description": "Lets Morphe and stock YouTube Music play through Waze's audio player.",
       "default": true,
       "category": "Audio & Partners",
       "dependencies": [
@@ -2258,14 +2297,14 @@
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": "5.29.0.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             },
             {

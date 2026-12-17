@@ -161,7 +161,21 @@ public final class MessengerSettings {
         if (all != null) {
             for (Map.Entry<String, ?> e : all.entrySet()) {
                 if (e.getKey() != null && e.getValue() != null) {
-                    CACHE.put(e.getKey(), e.getValue());
+                    String name = e.getKey();
+                    Object raw = e.getValue();
+                    if (raw instanceof String && MessengerPrivateValues.protects(name)) {
+                        try {
+                            String value = MessengerPrivateValues.decode(name, (String) raw);
+                            CACHE.put(name, value);
+                            if (!value.isEmpty() && !((String) raw).startsWith(MessengerPrivateValues.PREFIX)) {
+                                sp.edit().putString(name, MessengerPrivateValues.encode(name, value)).apply();
+                            }
+                        } catch (java.security.GeneralSecurityException | RuntimeException unavailable) {
+                            MessengerLogger.w("Private setting unavailable; original retained");
+                        }
+                    } else {
+                        CACHE.put(name, raw);
+                    }
                 }
             }
         }
@@ -723,43 +737,40 @@ public final class MessengerSettings {
             }
             if (sp.contains(key)) {
                 try {
-                    String v = sp.getString(key, defaultValue);
+                    String v = MessengerPrivateValues.decode(key, sp.getString(key, defaultValue));
                     if (v != null) {
                         CACHE.put(key, v);
                         return v;
                     }
-                } catch (ClassCastException ignored) {}
+                } catch (java.security.GeneralSecurityException | RuntimeException ignored) {}
             }
         }
         return defaultValue;
     }
 
     public static void putString(String key, String value) {
-        SharedPreferences sp = ensurePrefs();
-        if (value == null) {
-            CACHE.remove(key);
-        } else {
-            CACHE.put(key, value);
-        }
-        if (sp != null) {
-            sp.edit().putString(key, value).apply();
-        }
+        if (!storeString(key, value, false)) MessengerLogger.w("Private setting was not saved");
     }
 
-    /**
-     * Synchronous commit variant intended for background persistence threads so state survives
-     * immediate process termination (e.g., force-stop).
-     */
     public static boolean putStringCommit(String key, String value) {
+        return storeString(key, value, true);
+    }
+
+    private static boolean storeString(String key, String value, boolean synchronous) {
         SharedPreferences sp = ensurePrefs();
-        if (value == null) {
-            CACHE.remove(key);
-        } else {
-            CACHE.put(key, value);
-        }
         if (sp != null) {
-            return sp.edit().putString(key, value).commit();
+            try {
+                String stored = MessengerPrivateValues.encode(key, value);
+                SharedPreferences.Editor editor = sp.edit().putString(key, stored);
+                if (synchronous) {
+                    if (!editor.commit()) return false;
+                } else editor.apply();
+            } catch (java.security.GeneralSecurityException | RuntimeException unavailable) {
+                return false;
+            }
         }
+        if (value == null) CACHE.remove(key);
+        else CACHE.put(key, value);
         return true;
     }
 

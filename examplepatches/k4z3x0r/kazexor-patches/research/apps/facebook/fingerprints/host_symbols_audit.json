@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.facebook.katana",
+  "baselineVersion": "590.1.0.55.111",
+  "baselineSha256": "18739b87227485ff304bd488e54cbacd430625995182cd61ae444560c143b208",
+  "totalPatchFiles": 3,
+  "matchedReferencedClasses": 5,
+  "totalReferencedClasses": 5,
+  "missingUniqueClasses": []
+}

@@ -1,0 +1,151 @@
+{
+  "packageName": "com.google.android.apps.maps",
+  "versionName": "26.49.00.1032234246",
+  "versionCode": 1068916962,
+  "sha256": "6a1d9904b7bf92ba5007d04549bf65198bd19a16a937389d8a2de5d51f734527",
+  "totalPatchFiles": 9,
+  "totalReferencedClasses": 4,
+  "matchedReferencedClasses": 3,
+  "missingUniqueClassesCount": 1,
+  "missingUniqueClasses": [
+    "io.grpc.Metadata"
+  ],
+  "compatibilityRisk": "MEDIUM",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/maps/cockpit/MapsApexExpansionPatches.kt",
+      "patchNames": [
+        "Collapsed Search, Elevated Nav Controls & Full POI Discovery",
+        "Universal Nav Vehicle Avatar, Hybrid Theme & Freeform Status",
+        "Native Media Panel, Morphe YTM, Account Vault & Send to Car",
+        "Manifest Permission Trimmer & Android 9/10 Cert Backport",
+        "Live Online Speed Cameras (OSM/Blitzer) & ElevenLabs AI Voice",
+        "Android Auto Two-Wheeler, C5 Display & BYD DiLink EV Suite"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/maps/cockpit/MapsApexUltimateWavePatches.kt",
+      "patchNames": [
+        "Timeline Region, Ultra-Clean Canvas & Smart Auto-Recenter",
+        "Floating GPS Joystick, Ephemeral Privacy & Rain Touch Lock",
+        "Average Speed Section Control, Weather & Sun-Glare Compass",
+        "Universal OBD-II Telemetry, Odometer & Pro Survey Toolkit"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/maps/cockpit/MapsCockpitAndPrivacyPatches.kt",
+      "patchNames": [
+        "Live GPS Cockpit HUD, Speed Alert & Fatigue Guard",
+        "Fuel/EV Range Guardian, Trip Computer & Split-Fare Studio",
+        "Offline Parked-Car Saver, Meter & Digital Compass Radar",
+        "Offline GPX Recorder, Importer & Waypoint Notes Vault",
+        "VietMap Live & WYN Non-Root Alert Widget Companion",
+        "Local Saved Places Vault, Multi-Stop Optimizer & Arrival Alarm",
+        "G-Force Telemetry, Impact Guard & 1-Tap Emergency SOS",
+        "GNSS Satellite Skyplot Radar, Anti-Spoof & Tunnel Dead-Reckoning",
+        "120Hz Refresh Rate, Keep Awake & Cockpit Night-Vision",
+        "High-Contrast Turn Cards, Orientation & Font/DPI Tuner",
+        "Battery Thermal Shield, Nav Governor & GPS Saver Pill",
+        "Mute Map Touch & Navigation UI Haptics",
+        "Picture-in-Picture (PiP) Guard & Live-Update Suppressor",
+        "Navigation Audio Channel Router & System TTS Pro",
+        "Double-Back to Exit Navigation Guard",
+        "True-Black OLED Driving Power-Saver Cockpit",
+        "Zero-Permission Now-Playing Floating Media Strip",
+        "Map Region Override & Per-App HTTP/SOCKS5 Proxy Router",
+        "Windshield HUD Mirror Projection & Quick Cockpit Sheet",
+        "Biometric App Lock & Recents Privacy Shield",
+        "Tracking-Free Clean Share, Link Expander & External Maps",
+        "Virtual GPS Mask & Location Privacy Jitter Shield",
+        "Update Prompt Guard, Play Installer Spoof & Telemetry Hygiene",
+        "Multi-Touch Navigation Zoom Controls (+/-)",
+        "Ad, Ask Maps & Sign-In Prompt Declutter + Debug Export",
+        "AMOLED Black, Light Map & Mono Power-Saving Filter",
+        "Crisp Rectangular Card Corners & Blue Pin Reticle",
+        "Offline Speed Camera Radar, Waze Alerts & Flock Detour",
+        "Offline Map Cache Expiry Guard",
+        "Any Android Auto / Open Car Host & EV Telemetry",
+        "navigation",
+        "Third-Party Speed & Camera Alert Receiver",
+        "Deep Outbound Telemetry & Analytics Blocker",
+        "Hardware GPS-Only / Network Location Switcher"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/maps/settings/MapsPhenotypeLabPatch.kt",
+      "patchNames": [
+        "Maps Phenotype & Hidden Features Lab"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/maps/settings/MapsSettingsHubPatch.kt",
+      "patchNames": [
+        "Maps Aurora Control Hub & Android 18 Guard"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsConstants.kt",
+      "patchNames": [
+        "Google Maps"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsPatchKernel.kt",
+      "patchNames": [
+        "..."
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 3,
+      "missingCount": 1,
+      "missingClasses": [
+        "io.grpc.Metadata"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsDynamiteCertificatesFix.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt",
+      "patchNames": [
+        "Maps Side-by-Side Clone Package",
+        "Maps GmsCore / MicroG-RE Compatibility Bridge",
+        "Maps Custom App Name & Vector Adaptive Icon Studio",
+        "Maps Play Store Auto-Update Version Lock",
+        "Maps HTTPS Proxy & User CA Certificate Trust"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

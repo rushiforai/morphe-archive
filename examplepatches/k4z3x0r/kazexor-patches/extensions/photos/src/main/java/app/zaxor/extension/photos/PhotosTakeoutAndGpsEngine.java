@@ -522,7 +522,8 @@ public final class PhotosTakeoutAndGpsEngine {
                     long valOff = readU32(d, ep + 8, le) & 0xFFFFFFFFL;
                     long byteLen = cnt * 8L;
                     if (valOff >= 8L && tiffStart + valOff + byteLen <= tiffEnd) {
-                        for (int b = 0; b < byteLen; b++) d[tiffStart + (int) valOff + b] = 0;
+                        int start = tiffStart + (int) valOff;
+                        java.util.Arrays.fill(d, start, start + (int) byteLen, (byte) 0);
                     }
                 }
                 for (int b = 0; b < 12; b++) d[ep + b] = 0;

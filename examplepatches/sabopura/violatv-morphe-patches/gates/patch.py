@@ -6,6 +6,8 @@ Writes <out-dir>/patched.apk, result.json and patch.log. Signs with a key kept o
 (build/gates/test.keystore), which is never used for anything a user installs.
 Environment: VIOLATV_MPP (another patches file, such as the coverage build), VIOLATV_MORPHE_CLI (default violatv-tools/morphe-desktop-2.3.0-all.jar beside the repository), JAVA_HOME.
 """
+import hashlib
+import json
 import os
 import pathlib
 import shutil
@@ -54,30 +56,99 @@ def newest_mpp():
     return max(mpps, key=lambda p: p.stat().st_mtime)
 
 
+def _sha256(path):
+    p = pathlib.Path(path)
+    if not p.is_file():
+        return None
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _cache_root(temp):
+    if os.environ.get("VIOLATV_NO_PATCH_CACHE") or os.environ.get("VIOLATV_TARGETS_OUT"):
+        return None
+    return pathlib.Path(temp) / "violatv-patch-cache"
+
+
 def patch_names(mpp):
     """Names of every patch in a patches file, as Morphe lists them."""
+    temp = pathlib.Path(os.environ.get("BUILD_TEMP", ROOT / "build" / "tmp"))
+    cache = _cache_root(temp)
+    mpp_hash = _sha256(mpp) if cache else None
+    cli_hash = _sha256(CLI) if mpp_hash else None
+    names_file = cache / f"names-{mpp_hash[:16]}-{cli_hash[:16]}.json" if cli_hash else None
+    if names_file and names_file.is_file():
+        try:
+            return json.loads(names_file.read_text(encoding="utf-8"))
+        except ValueError:
+            pass
     listing = subprocess.run([str(JAVA), "-jar", CLI, "list-patches", f"--patches={mpp}"],
                              capture_output=True, text=True, check=True).stdout
-    return [line[len("Name: "):].strip() for line in listing.splitlines() if line.startswith("Name: ")]
+    names = [line[len("Name: "):].strip() for line in listing.splitlines() if line.startswith("Name: ")]
+    if names_file:
+        cache.mkdir(parents=True, exist_ok=True)
+        tmp = cache / f".{names_file.name}.{os.getpid()}"
+        tmp.write_text(json.dumps(names), encoding="utf-8")
+        try:
+            os.replace(tmp, names_file)
+        except OSError:
+            tmp.unlink(missing_ok=True)
+    return names
+
+
+def _patch_cache_dir(cache, apkm, mpp, sign_args, extra):
+    if cache is None:
+        return None
+    ks_arg = next((a[len("--keystore="):] for a in sign_args if a.startswith("--keystore=")), "")
+    digests = [_sha256(apkm), _sha256(mpp), _sha256(CLI), _sha256(ks_arg)]
+    if any(d is None for d in digests):
+        return None
+    key = hashlib.sha256("\0".join([*digests, *sign_args, *extra]).encode("utf-8")).hexdigest()[:24]
+    return cache / f"apk-{key}"
 
 
 def main(argv):
     if len(argv) < 3:
         sys.exit(__doc__)
     apkm, out, extra = pathlib.Path(argv[1]), pathlib.Path(argv[2]), argv[3:]
+    mpp = os.environ.get("VIOLATV_MPP") or str(newest_mpp())
     if "--all" in extra:  # every patch, including those Morphe Manager leaves off by default
-        mpp = os.environ.get("VIOLATV_MPP") or str(newest_mpp())
         extra = [a for a in extra if a != "--all"] + [arg for name in patch_names(mpp) for arg in ("-e", name)]
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     temp = pathlib.Path(os.environ.get("BUILD_TEMP", ROOT / "build" / "tmp"))
-    mpp = os.environ.get("VIOLATV_MPP") or str(newest_mpp())
+    sign_args = signing()
+    cache_root = _cache_root(temp)
+    cache_dir = _patch_cache_dir(cache_root, apkm, mpp, sign_args, extra)
+    if cache_dir and (cache_dir / "patched.apk").is_file() and (cache_dir / "result.json").is_file():
+        for name in ("patched.apk", "result.json", "patch.log"):
+            src = cache_dir / name
+            if src.is_file():
+                shutil.copy2(src, out / name)
+        print(f"patch exit 0: {out / 'patched.apk'} (cached)")
+        return 0
     command = [str(JAVA), "-Xmx4g", f"-Djava.io.tmpdir={temp}", "-jar", CLI, "patch", "-p", mpp,
                "--bytecode-mode=FULL", "-o", str(out / "patched.apk"), "-r", str(out / "result.json"),
-               "-t", str(out / "tmp"), *signing(), *extra, str(apkm)]
+               "-t", str(out / "tmp"), *sign_args, *extra, str(apkm)]
     with open(out / "patch.log", "w", encoding="utf-8") as log:
         code = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode
     shutil.rmtree(out / "tmp", ignore_errors=True)
+    if code == 0 and cache_dir and (out / "patched.apk").is_file() and (out / "result.json").is_file():
+        cache_root.mkdir(parents=True, exist_ok=True)
+        stage = cache_root / f".stage-{cache_dir.name}-{os.getpid()}"
+        shutil.rmtree(stage, ignore_errors=True)
+        stage.mkdir(parents=True, exist_ok=True)
+        for name in ("patched.apk", "result.json", "patch.log"):
+            src = out / name
+            if src.is_file():
+                shutil.copy2(src, stage / name)
+        try:
+            os.replace(stage, cache_dir)
+        except OSError:
+            shutil.rmtree(stage, ignore_errors=True)
     print(f"patch exit {code}: {out / 'patched.apk'}")
     return code
 

@@ -730,6 +730,13 @@ public final class SettingsBackup extends Fragment {
     public static int applyParsed(SharedPreferences prefs, ParseResult result) {
         if (prefs == null || result == null || !result.isOk() || result.entries.isEmpty()) return 0;
         SharedPreferences.Editor editor = prefs.edit();
+        int applied = stageParsed(editor, result);
+        editor.apply();
+        app.zaxor.extension.zalo.extras.ZaloRemoteConfig.invalidateCache();
+        return applied;
+    }
+
+    static int stageParsed(SharedPreferences.Editor editor, ParseResult result) {
         int applied = 0;
         for (Map.Entry<String, Object> entry : result.entries.entrySet()) {
             String key = entry.getKey();
@@ -760,8 +767,6 @@ public final class SettingsBackup extends Fragment {
             boolean orig = Boolean.TRUE.equals(result.entries.get(ZaxorPrefs.SEND_ORIGINAL_PHOTOS));
             editor.putString(ZaxorPrefs.DEFAULT_PHOTO_QUALITY, orig ? "original" : "default");
         }
-        editor.apply();
-        app.zaxor.extension.zalo.extras.ZaloRemoteConfig.invalidateCache();
         return applied;
     }
 

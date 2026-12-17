@@ -1,0 +1,21 @@
+# Messenger — Feature Research & Patch Catalog
+
+- **Active Baseline:** `590.0.0.61.199` (`versionCode=348023597`)
+- **Live Registered Patches:** `200` (source: `patches-list.json`)
+- **Patch Constants:** `patches/src/main/kotlin/app/zaxor/patches/messenger/shared/MessengerConstants.kt`
+- **Existing Project Docs Linked:** 15
+  - `docs/messenger/BUG_TRACKER.md`
+  - `docs/messenger/FEATURE_MATRIX.md`
+  - `docs/messenger/HUONG_DAN_VI.md`
+  - `docs/messenger/IMPLEMENTATION_MATRIX_590_61_199.md`
+  - `docs/messenger/NON_ROOT_COMPATIBILITY.md`
+  - `docs/messenger/PATCH_CATALOG.md`
+  - `docs/messenger/RESEARCH.md`
+  - `docs/messenger/TASK_REGISTRY.json`
+  - `docs/messenger/TEST_RESULTS.md`
+  - `engineering/2026-12-13-messenger-590-61-199-port-checkpoint.md`
+  - `engineering/2026-12-14-messenger-225-ios27-rc-call-island-device-verified.md`
+  - `engineering/2026-12-14-messenger-wave-ijk-193-patches-device-verified.md`
+  - `engineering/2026-12-14-messenger-wave-lm-214-patches-device-verified.md`
+  - `engineering/2026-12-15-messenger-200-patches-audit-ui-redesign.md`
+  - `engineering/MESSENGER_ZALO_20261215.md`

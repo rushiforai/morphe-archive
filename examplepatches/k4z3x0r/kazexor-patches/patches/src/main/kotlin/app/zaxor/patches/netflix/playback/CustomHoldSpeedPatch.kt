@@ -60,7 +60,7 @@ internal fun applyCustomHoldSpeed(holdSpeedX10: Int = 20) {
         ensurePlaybackSpeedClampRaised()
         val (speedOwnerType, speedMethodName) = getPlaybackSpeedClampOwnerMethod()
 
-        // 2. Surgically trace every call to PlayerFragment's resolved setSpeed(float) (e.g. Lo/ovI;->a(F)V):
+        // 2. Surgically trace every call to PlayerFragment's resolved setSpeed(float) method:
         //    walk backwards from each call to find the defining instruction of its float arg register;
         //    if it is literal 1.5f (CONST_HIGH16 or CONST, even when R8 hoists it), wrap ONLY that call!
         var holdHooked = 0

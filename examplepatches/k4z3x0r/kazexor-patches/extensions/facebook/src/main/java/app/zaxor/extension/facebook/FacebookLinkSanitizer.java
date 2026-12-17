@@ -17,13 +17,18 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class FacebookLinkSanitizer {
+
+    private static final Pattern HTTP_URL_PATTERN = Pattern.compile("https?://[^\\s\"'<>]+");
 
     private static final Set<String> TRACKING_PARAMS = new HashSet<>(Arrays.asList(
             "fbclid", "mibextid", "ref", "refsrc", "refid", "fref", "h", "__cft__[0]",
             "__tn__", "sfnsn", "rdid", "share_url", "utm_source", "utm_medium",
-            "utm_campaign", "utm_term", "utm_content", "utm_id", "gclid", "igshid", "si"
+            "utm_campaign", "utm_term", "utm_content", "utm_id", "gclid", "igshid", "si",
+            "igsh", "xmt", "fb_action_ids", "fb_action_types", "fb_source", "fb_ref"
     ));
 
     private FacebookLinkSanitizer() {}
@@ -95,5 +100,36 @@ public final class FacebookLinkSanitizer {
             }
         } catch (Throwable ignored) {}
         return false;
+    }
+
+    public static String sanitizeTextWithLinks(String rawText) {
+        if (rawText == null || rawText.isEmpty() || !rawText.contains("http")) return rawText;
+        Matcher matcher = HTTP_URL_PATTERN.matcher(rawText);
+        StringBuffer sb = new StringBuffer();
+        boolean changed = false;
+        while (matcher.find()) {
+            String matched = matcher.group();
+            String cleaned = sanitizeUrl(matched);
+            if (cleaned != null && !cleaned.equals(matched)) {
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(cleaned));
+                changed = true;
+            } else {
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(matched));
+            }
+        }
+        if (!changed) return rawText;
+        matcher.appendTail(sb);
+        return sb.toString();
+    }
+
+    public static String extractTargetDomain(String rawUrl) {
+        if (rawUrl == null || rawUrl.isEmpty()) return "";
+        try {
+            URI u = URI.create(sanitizeUrl(rawUrl));
+            String host = u.getHost();
+            return host != null ? host.toLowerCase(Locale.US) : "";
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 }

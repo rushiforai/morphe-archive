@@ -39,6 +39,7 @@ public class PlaylistProxyTest {
         Switches.reset();
         Switches.set(Features.CORE_SELF_REPAIR, true);
         Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, PlaylistProxy.WHEN_ALWAYS);
         Fields.proxyUnchecked();
         proxy = mockStatic(PlaylistProxy.class, CALLS_REAL_METHODS);
         proxy.when(() -> PlaylistProxy.urlOf(request)).thenReturn(USHER);
@@ -125,27 +126,67 @@ public class PlaylistProxyTest {
     @Test
     public void aReadThatFailsGoesOnToIvsOnceAndLeavesTheProxyOn() {
         IllegalStateException ivs = new IllegalStateException("ivs");
-        proxy.when(() -> PlaylistProxy.urlOf(request)).thenThrow(ivs).thenReturn(USHER);
+        AssertionError ivsErr = new AssertionError("ivs-err");
+        proxy.when(() -> PlaylistProxy.urlOf(request)).thenThrow(ivs).thenThrow(ivsErr).thenReturn(USHER);
         try {
             PlaylistProxy.url(request);
             org.junit.Assert.fail("IVS's own error is IVS's");
         } catch (IllegalStateException thrown) {
             assertTrue(thrown == ivs);
         }
-        proxy.verify(() -> PlaylistProxy.urlOf(request), times(1));
+        try {
+            PlaylistProxy.url(request);
+            org.junit.Assert.fail("IVS's own Error is IVS's");
+        } catch (AssertionError thrown) {
+            assertTrue(thrown == ivsErr);
+        }
+        proxy.verify(() -> PlaylistProxy.urlOf(request), times(2));
         assertFalse(Guard.failed(Features.ADS_PLAYLIST_PROXY));
+        // An Error thrown AFTER urlOf succeeded is caught by Guard.failed rather than propagated to IVS.
+        address("https://proxy.example/{channel}");
+        proxy.when(() -> PlaylistProxy.answers(anyString())).thenThrow(new AssertionError("proxy-err"));
+        assertEquals(USHER, PlaylistProxy.url(request));
+        assertTrue(Guard.failed(Features.ADS_PLAYLIST_PROXY));
     }
 
     @Test
-    public void aPresetIsUsedUntilTheViewerPicksTheirOwn() {
+    public void aPresetIsUsedAndFailsOverAcrossHealthyPresetsUntilTheViewerPicksTheirOwn() {
         proxyAnswers(true);
-        assertEquals("https://lb-as.cdn-perfprod.com/live/some_channel" + PlaylistProxy.QUERY, PlaylistProxy.url(request));
+        assertEquals("https://as.luminous.dev/live/some_channel" + PlaylistProxy.QUERY, PlaylistProxy.url(request));
+        assertEquals(USHER, PlaylistProxy.usherOf("https://as.luminous.dev/live/some_channel" + PlaylistProxy.QUERY));
+        assertEquals(VIDEO, PlaylistProxy.usherOf(VIDEO));
+        assertNull(PlaylistProxy.usherOf(null));
+
+        // If the viewer picked perfprod_asia and it is down, "always" mode automatically fails over to luminous_asia!
+        Fields.proxyUnchecked();
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "perfprod_asia");
+        proxy.when(() -> PlaylistProxy.answers(anyString())).thenAnswer(c -> ((String) c.getArgument(0)).contains("luminous.dev"));
+        String failedOver = PlaylistProxy.url(request);
+        assertEquals("https://as.luminous.dev/live/some_channel" + PlaylistProxy.QUERY, failedOver);
+        assertTrue(PlaylistProxy.down("https://lb-as.cdn-perfprod.com/live/some_channel", StitchedAds.now()));
+        assertFalse(PlaylistProxy.down("https://as.luminous.dev/live/some_channel", StitchedAds.now()));
+
         Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "luminous_europe");
         assertEquals("https://eu.luminous.dev/live/{channel}" + PlaylistProxy.QUERY, PlaylistProxy.address());
         // Every preset is one of the choice's options, and every option but the viewer's own is a preset.
         java.util.List<String> values = new java.util.ArrayList<>(java.util.Arrays.asList(Features.CHOICE_VALUES[Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER]));
         for (String[] preset : PlaylistProxy.PRESETS) assertTrue(preset[0], values.remove(preset[0]));
         assertEquals(java.util.List.of("custom"), values);
+
+        // Bounded caches evict the least-recently-used origin without growing unbounded.
+        PlaylistProxy.ORIGINS.clear();
+        for (int i = 0; i < 32; i++) {
+            PlaylistProxy.ORIGINS.put("https://p.example/" + i, USHER);
+            PlaylistProxy.note("https://host" + i + ".example/live", i % 2 == 0, StitchedAds.now());
+        }
+        assertEquals(USHER, PlaylistProxy.usherOf("https://p.example/0"));
+        for (int i = 32; i < 40; i++) {
+            PlaylistProxy.ORIGINS.put("https://p.example/" + i, USHER);
+            PlaylistProxy.note("https://host" + i + ".example/live", i % 2 == 0, StitchedAds.now());
+        }
+        assertTrue(PlaylistProxy.ORIGINS.size() <= 32);
+        assertEquals("recently read origin stays in the LRU cache", USHER, PlaylistProxy.usherOf("https://p.example/0"));
+        assertEquals("older untouched origin is evicted", "https://p.example/1", PlaylistProxy.usherOf("https://p.example/1"));
     }
 
     @Test
@@ -276,6 +317,77 @@ public class PlaylistProxyTest {
         assertFalse(PlaylistProxy.answers("https://127.0.0.1:9/"));
         assertFalse("not an address", PlaylistProxy.answers("no address"));
         assertFalse("not HTTP", PlaylistProxy.answers("file:///nothing"));
+    }
+
+    @Test
+    public void onlyDuringAdsKeepsStreamOpensOnTwitchAndServesBreaksWhileStitchedAdsIsOn() {
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, "ads_only");
+        address("https://proxy.example/{channel}");
+        proxyAnswers(true);
+        assertEquals("normal stream open stays direct on Twitch", USHER, PlaylistProxy.url(request));
+        proxy.verify(() -> PlaylistProxy.answers(anyString()), never());
+        assertEquals(java.util.List.of("https://proxy.example/some_channel"), PlaylistProxy.forBreakCandidates(USHER, null));
+        assertTrue("non-live address is never proxied for a break", PlaylistProxy.forBreakCandidates(VIDEO, null).isEmpty());
+
+        Fields.proxyUnchecked();
+        PlaylistProxy.note("https://proxy.example/some_channel", false, StitchedAds.now());
+        assertTrue("a proxy recently found down gives no candidates for a break without re-asking", PlaylistProxy.forBreakCandidates(USHER, null).isEmpty());
+        PlaylistProxy.note("https://proxy.example/some_channel", true, StitchedAds.now());
+        assertEquals(java.util.List.of("https://proxy.example/some_channel"), PlaylistProxy.forBreakCandidates(USHER, null));
+
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, PlaylistProxy.WHEN_ALWAYS);
+        Fields.proxyUnchecked();
+        proxyAnswers(true);
+        assertTrue("in always mode without an opened proxy, break candidates need no separate open", PlaylistProxy.forBreakCandidates(USHER, null).isEmpty());
+        assertTrue("custom URL in always mode offers no extra break candidates once already opened",
+                PlaylistProxy.forBreakCandidates(USHER, "https://proxy.example/some_channel").isEmpty());
+
+        // Built-in presets offer ordered multi-region failover candidates (excluding any down host or already-opened proxy).
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "perfprod_asia");
+        PlaylistProxy.note("https://eu.luminous.dev/live/some_channel", false, StitchedAds.now());
+        assertEquals(java.util.List.of("https://as.luminous.dev/live/some_channel" + PlaylistProxy.QUERY),
+                PlaylistProxy.forBreakCandidates(USHER, "https://lb-as.cdn-perfprod.com/live/some_channel" + PlaylistProxy.QUERY));
+        address();
+        assertTrue(PlaylistProxy.addresses().isEmpty());
+
+        // When A1 (StitchedAds) is off, mid-stream switching cannot run, so "ads_only" falls back to proxying at open.
+        address("https://proxy.example/{channel}");
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, "ads_only");
+        Switches.set(Features.ADS_STITCHED, false);
+        assertEquals("https://proxy.example/some_channel", PlaylistProxy.url(request));
+        assertTrue(PlaylistProxy.forBreakCandidates(USHER, null).isEmpty());
+
+        Switches.set(Features.ADS_STITCHED, true);
+        Switches.set(Features.ADS_PLAYLIST_PROXY, false);
+        assertTrue(PlaylistProxy.forBreakCandidates(USHER, null).isEmpty());
+
+        Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        Fields.proxyUnchecked();
+        proxy.when(() -> PlaylistProxy.address()).thenThrow(new IllegalStateException("broken"));
+        assertTrue(PlaylistProxy.forBreakCandidates(USHER, null).isEmpty());
+        assertTrue(Guard.failed(Features.ADS_PLAYLIST_PROXY));
+    }
+
+    @Test
+    public void onlyHttpsMediaPlaylistsOnTwitchOrThePickedCustomProxyHostAreAccepted() {
+        String master = "https://proxy.example:8443/live/some_channel";
+        assertNull(PlaylistProxy.variantUrl(null, master));
+        assertNull(PlaylistProxy.variantUrl("https://[::1", master));
+        assertNull(PlaylistProxy.variantUrl("http://euc11.playlist.ttvnw.net/v1/playlist/a.m3u8", master));
+        assertNull(PlaylistProxy.variantUrl("https:///v1/playlist/a.m3u8", master));
+        assertNull(PlaylistProxy.variantUrl("https://user@euc11.playlist.ttvnw.net/v1/playlist/a.m3u8", master));
+        assertNull(PlaylistProxy.variantUrl("https://euc11.playlist.ttvnw.net:8443/v1/playlist/a.m3u8", master));
+        assertEquals("https://playlist.ttvnw.net/v1/playlist/a.m3u8",
+                PlaylistProxy.variantUrl("https://playlist.ttvnw.net/v1/playlist/a.m3u8", master));
+        assertEquals("https://euc11.playlist.ttvnw.net/v1/playlist/a.m3u8",
+                PlaylistProxy.variantUrl("https://euc11.playlist.ttvnw.net/v1/playlist/a.m3u8", master));
+        assertNull("preset mode rejects non-Twitch variant hosts",
+                PlaylistProxy.variantUrl("https://proxy.example:8443/v1/playlist/a.m3u8", master));
+        address("https://proxy.example:8443/{channel}");
+        assertEquals("https://proxy.example:8443/v1/playlist/a.m3u8",
+                PlaylistProxy.variantUrl("https://proxy.example:8443/v1/playlist/a.m3u8", master));
+        assertNull(PlaylistProxy.variantUrl("https://other.example/v1/playlist/a.m3u8", master));
+        assertNull(PlaylistProxy.variantUrl("https://proxy.example:8443/v1/playlist/a.m3u8", null));
     }
 
     @Test

@@ -59,6 +59,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Python dependencies
+        run: python -m pip install --no-user numpy fonttools opencv-python-headless pillow
       - name: Tests
         working-directory: gates
         run: python -I -m unittest discover -s tests

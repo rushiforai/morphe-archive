@@ -78,11 +78,14 @@ public final class LocketAutoSaveSent {
                 LocketPatchesLogger.info("Wave14WifiGuard", "Metered cellular detected during upload (" + storageUrl + ")");
             }
         }
+        final boolean video = isVideoUpload(storageUrl, localPath);
+        if (!video && !LocketPatchesSettings.isPaused()) {
+            LocketPhotoProcessor.ensureSafeUploadPayloadFile(context, localPath);
+        }
         if (!LocketPatchesSettings.isApplied(LocketPatchFeature.AUTO_SAVE_SENT_MOMENTS)
                 || !LocketPatchesSettings.isActive(LocketPatchFeature.AUTO_SAVE_SENT_MOMENTS)) {
             return;
         }
-        final boolean video = isVideoUpload(storageUrl, localPath);
         final String scope = normalizeScope(
                 LocketPatchesSettings.getOptionString(LocketPatchOption.AUTO_SAVE_SENT_SCOPE));
         if (!shouldSaveForScope(scope, video)) {

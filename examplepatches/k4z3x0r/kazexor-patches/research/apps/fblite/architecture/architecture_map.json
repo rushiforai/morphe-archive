@@ -1,0 +1,101 @@
+{
+  "slug": "fblite",
+  "appName": "Facebook Lite",
+  "packageName": "com.facebook.lite",
+  "versionName": "542.0.0.7.103",
+  "versionCode": 517801948,
+  "sha256": "ba68aa25f2b36c6ebce33ee78c4797a63f7fe3bc5650304b95c7ad43bff4fa96",
+  "applicationClass": "com.facebook.lite.ClientApplicationSplittedShell",
+  "launchableActivity": "com.facebook.lite.MainActivity",
+  "obfuscationRatio": 0.9009,
+  "topPackages": [
+    {
+      "package": "X",
+      "classCount": 706
+    },
+    {
+      "package": "com.facebook.lite",
+      "classCount": 30
+    },
+    {
+      "package": "com.facebook.errorreporting",
+      "classCount": 10
+    },
+    {
+      "package": "com.facebook.common",
+      "classCount": 9
+    },
+    {
+      "package": "com.facebook.soloader",
+      "classCount": 8
+    },
+    {
+      "package": "com.facebook.superpack",
+      "classCount": 7
+    },
+    {
+      "package": "com.facebook.systrace",
+      "classCount": 3
+    },
+    {
+      "package": "com.facebook.perf",
+      "classCount": 2
+    },
+    {
+      "package": "com.facebook.appcomponentmanager",
+      "classCount": 2
+    },
+    {
+      "package": "kotlin.coroutines.jvm",
+      "classCount": 1
+    },
+    {
+      "package": "com.facebook.video",
+      "classCount": 1
+    },
+    {
+      "package": "com.facebook.xzdecoder",
+      "classCount": 1
+    },
+    {
+      "package": "com.facebook.analytics",
+      "classCount": 1
+    },
+    {
+      "package": "redex",
+      "classCount": 1
+    },
+    {
+      "package": "com.facebook.messaging",
+      "classCount": 1
+    },
+    {
+      "package": "kotlin.jvm.functions",
+      "classCount": 1
+    },
+    {
+      "package": "com.facebook.quicklog",
+      "classCount": 1
+    },
+    {
+      "package": "com.facebook.endtoend",
+      "classCount": 1
+    },
+    {
+      "package": "com.facebook.breakpad",
+      "classCount": 1
+    }
+  ],
+  "counts": {
+    "classes": 787,
+    "methods": 3297,
+    "fields": 3637,
+    "strings": 251,
+    "resources": 857,
+    "xrefs": 39,
+    "native_libs": 2,
+    "entry_points": 162,
+    "dependencies": 5
+  },
+  "compatibilityRisk": "LOW"
+}

@@ -85,14 +85,6 @@
       "url": "https://play.google.com/store/apps/details?id=com.facebook.katana&hl=en&gl=us"
     },
     {
-      "packageName": "com.lemon.lvoverseas",
-      "appName": "CapCut",
-      "sourceType": "google-play",
-      "country": "us",
-      "language": "en",
-      "url": "https://play.google.com/store/apps/details?id=com.lemon.lvoverseas&hl=en&gl=us"
-    },
-    {
       "packageName": "com.reddit.frontpage",
       "appName": "Reddit",
       "sourceType": "google-play",

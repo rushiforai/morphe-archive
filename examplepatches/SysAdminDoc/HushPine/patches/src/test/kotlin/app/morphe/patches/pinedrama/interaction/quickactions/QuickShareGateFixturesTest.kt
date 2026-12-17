@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The long press quick share gate, held to each declared build. 48.2.3 keeps the asking service
+ * The long press quick share gate, held to each declared build. 48.2.4 keeps the asking service
  * out of the base APK, so the key is the way in: one lambda loads it, one class wraps that lambda
  * in a lazy in its class init, and that class's static ()I reads the lazy and unwraps the int.
  * The key's other place in the app (the list of every AB key) isn't an invoke and doesn't count.

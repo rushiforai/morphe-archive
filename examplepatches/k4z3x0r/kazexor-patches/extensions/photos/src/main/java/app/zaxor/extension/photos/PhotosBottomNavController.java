@@ -98,7 +98,10 @@ public final class PhotosBottomNavController {
         String res = resEntryName != null ? resEntryName.toLowerCase(Locale.ROOT) : "";
         String txt = visibleText != null ? PhotosI18n.normalizeSearch(visibleText) : "";
 
-        // Never classify the primary Photos tab as hideable
+        // Never classify the primary Photos tab or Days/Weeks/Months grid zoom pills (#174) as hideable
+        if (PhotosWindowController.isProtectedGridZoomPillCandidate(resEntryName, visibleText, null)) {
+            return null;
+        }
         if (res.contains("tab_photos") || res.endsWith("_photos")
                 || "photos".equals(txt) || "anh".equals(txt)) {
             return null;
@@ -265,31 +268,83 @@ public final class PhotosBottomNavController {
     }
 
     private static ViewGroup findBottomNavStrip(ViewGroup root, Resources res, int screenH, int maxBarHeight, int depth) {
+        ViewGroup explicit = findExplicitBottomNavStrip(root, res, 0);
+        if (explicit != null) return explicit;
+        return findHeuristicBottomNavStrip(root, res, screenH, maxBarHeight, depth);
+    }
+
+    private static boolean isGridZoomPillSubtree(ViewGroup vg, Resources res) {
+        if (vg == null) return false;
+        String idName = safeResourceEntryName(res, vg.getId());
+        CharSequence cd = vg.getContentDescription();
+        if (PhotosWindowController.isProtectedGridZoomPillCandidate(
+                idName, cd != null ? cd.toString() : null, vg.getClass().getName())) {
+            return true;
+        }
+        int count = vg.getChildCount();
+        int zoomLabels = 0;
+        for (int i = 0; i < count; i++) {
+            View c = vg.getChildAt(i);
+            if (c == null) continue;
+            String cid = safeResourceEntryName(res, c.getId());
+            String lbl = extractTabLabel(c);
+            if (PhotosWindowController.isProtectedGridZoomPillCandidate(cid, lbl, c.getClass().getName())) {
+                zoomLabels++;
+            }
+        }
+        return zoomLabels > 0;
+    }
+
+    private static ViewGroup findExplicitBottomNavStrip(ViewGroup root, Resources res, int depth) {
         if (root == null || depth > 12) return null;
+        if (isGridZoomPillSubtree(root, res)) return null;
         String clsName = root.getClass().getName();
         String idName = safeResourceEntryName(res, root.getId());
         int count = root.getChildCount();
         if (count >= 3 && count <= 10) {
             if ("floating_tab_bar_buttons_layout".equals(idName)
+                    || "tab_bar".equals(idName)
                     || clsName.contains("TabBarButtonsLayout")
                     || clsName.contains("NavigationBarMenuView")
                     || clsName.contains("BottomNavigationMenuView")) {
                 return root;
             }
         }
+        for (int i = 0; i < count; i++) {
+            View child = root.getChildAt(i);
+            if (child instanceof ViewGroup) {
+                ViewGroup hit = findExplicitBottomNavStrip((ViewGroup) child, res, depth + 1);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    private static ViewGroup findHeuristicBottomNavStrip(ViewGroup root, Resources res, int screenH, int maxBarHeight, int depth) {
+        if (root == null || depth > 12) return null;
+        if (isGridZoomPillSubtree(root, res)) return null;
+        int count = root.getChildCount();
         if (root.getVisibility() == View.VISIBLE && root.getHeight() > 0 && root.getHeight() <= maxBarHeight
                 && count >= 3 && count <= 8) {
             int[] loc = new int[2];
             root.getLocationOnScreen(loc);
             if (loc[1] >= (int) (screenH * 0.78f)) {
                 int clickableChildren = 0;
+                int recognizedNavTabs = 0;
                 for (int i = 0; i < count; i++) {
                     View c = root.getChildAt(i);
                     if (c != null && (c.isClickable() || c.getContentDescription() != null)) {
                         clickableChildren++;
+                        String cid = safeResourceEntryName(res, c.getId());
+                        String lbl = extractTabLabel(c);
+                        if ("photos".equalsIgnoreCase(lbl) || "ảnh".equalsIgnoreCase(lbl)
+                                || cid.contains("tab_")
+                                || classifyTabKey(cid, lbl, c.getId(), null) != null) {
+                            recognizedNavTabs++;
+                        }
                     }
                 }
-                if (clickableChildren >= 3) {
+                if (clickableChildren >= 3 && recognizedNavTabs >= 1) {
                     return root;
                 }
             }
@@ -297,7 +352,7 @@ public final class PhotosBottomNavController {
         for (int i = 0; i < count; i++) {
             View child = root.getChildAt(i);
             if (child instanceof ViewGroup) {
-                ViewGroup hit = findBottomNavStrip((ViewGroup) child, res, screenH, maxBarHeight, depth + 1);
+                ViewGroup hit = findHeuristicBottomNavStrip((ViewGroup) child, res, screenH, maxBarHeight, depth + 1);
                 if (hit != null) return hit;
             }
         }

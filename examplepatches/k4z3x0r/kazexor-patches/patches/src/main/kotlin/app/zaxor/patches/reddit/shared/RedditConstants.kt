@@ -34,11 +34,11 @@ internal object RedditConstants {
     val COMPATIBILITY = Compatibility(
         name = "Reddit",
         packageName = PACKAGE_NAME,
-        description = "Reddit with KazeXor 15-patch clean-room Aurora suite: External Browser Redirect, Tracking Link Sanitizer, Promoted Feed Declutter, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
+        description = "Reddit with KazeXor 18-patch clean-room Aurora suite: External Browser Redirect, Tracking Link Sanitizer, Promoted & Read Feed Declutter, Rainbow Comment Threads, Auto-Scroll & Volume Nav, Gallery/Redgifs Saver, Mature Gate Bypass, Translator, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
         appIconColor = 0xFF4500,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(
-            AppTarget(version = "2026.49.0", minSdk = 32),
+            AppTarget(version = "2026.50.0", minSdk = 32),
         ),
     )
 }
@@ -85,4 +85,41 @@ internal object RedditFeatureId {
     const val HIDE_RECENTLY_VISITED_SIDEBAR = "rd_hide_recently_visited"
     const val DISABLE_MIDSCROLL_REFRESH = "rd_disable_midscroll_refresh"
     const val CELLULAR_GIF_VIDEO_MUTE = "rd_cellular_gif_video_mute"
+    const val COMMENT_RAINBOW_INDENT = "rd_comment_rainbow_indent"
+    const val COLLAPSE_ALL_COMMENTS = "rd_collapse_all_comments"
+    const val REMEMBER_COLLAPSED_COMMENTS = "rd_remember_collapsed_comments"
+    const val PARENT_COMMENT_JUMPER = "rd_parent_comment_jumper"
+    const val QUICK_COPY_TEXT = "rd_quick_copy_text"
+    const val DOUBLE_TAP_UPVOTE = "rd_double_tap_upvote"
+    const val VOLUME_KEY_NAV = "rd_volume_key_nav"
+    const val FEED_AUTO_SCROLL = "rd_feed_auto_scroll"
+    const val POST_DETAIL_SWIPE_GUARD = "rd_post_detail_swipe_guard"
+    const val FULLSCREEN_REPLY_COMPACT = "rd_fullscreen_reply_compact"
+    const val HIDE_READ_POSTS = "rd_hide_read_posts"
+    const val HIDE_CROSSPOSTS = "rd_hide_crossposts"
+    const val HIDE_METRICS_AND_COUNTS = "rd_hide_metrics_and_counts"
+    const val HIDE_FLAIRS_AND_BADGES = "rd_hide_flairs_and_badges"
+    const val HIDE_HIGHLIGHTS_STREAMS = "rd_hide_highlights_streams"
+    const val CUSTOMIZE_BOTTOM_NAV = "rd_customize_bottom_nav"
+    const val PIN_BOTTOM_NAV_BAR = "rd_pin_bottom_nav_bar"
+    const val DISABLE_FEED_AUTO_REFRESH = "rd_disable_feed_auto_refresh"
+    const val LAUNCH_TAB_AND_R_ALL = "rd_launch_tab_and_r_all"
+    const val HIDE_SEARCH_ASK_CLUTTER = "rd_hide_search_ask_clutter"
+    const val MEDIA_VIEWER_BLACK_LOCK = "rd_media_viewer_black_lock"
+    const val GALLERY_AND_REDGIFS_SAVER = "rd_gallery_and_redgifs_saver"
+    const val FEED_MEDIA_SIZE_CONTROL = "rd_feed_media_size_control"
+    const val DISABLE_VIDEO_AUTOPLAY = "rd_disable_video_autoplay"
+    const val SKIP_MATURE_GATE = "rd_skip_mature_gate"
+    const val STRICT_NSFW_BLOCKER = "rd_strict_nsfw_blocker"
+    const val AUTO_TRANSLATE_CONTENT = "rd_auto_translate_content"
+    const val RECOVER_DELETED_CONTENT = "rd_recover_deleted_content"
+    const val SHOW_FEED_SELFTEXT_FLAIRS = "rd_show_feed_selftext_flairs"
+    const val USER_INSIGHTS_PILLS = "rd_user_insights_pills"
+    const val SEARCH_HIDDEN_PROFILES = "rd_search_hidden_profiles"
+    const val FINER_TEXT_AND_FONT = "rd_finer_text_and_font"
+    const val TRANSPARENT_BARS_IMMERSIVE = "rd_transparent_bars_immersive"
+    const val TABLET_GRID_SIDE_PANEL = "rd_tablet_grid_side_panel"
+    const val NETWORK_PROXY_AND_QUIC = "rd_network_proxy_and_quic"
+    const val NOTIFICATION_PHONELINK_FIX = "rd_notification_phonelink_fix"
+    const val DEBUG_FLAGS_CRASH_LOG = "rd_debug_flags_crash_log"
 }

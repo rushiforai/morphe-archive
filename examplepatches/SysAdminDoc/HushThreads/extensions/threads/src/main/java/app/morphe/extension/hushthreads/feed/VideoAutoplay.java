@@ -56,8 +56,8 @@ public final class VideoAutoplay {
     }
 
     /**
-     * Called with Instagram's autoplay-off answer inside Threads' video prefetch skip test, where
-     * true means skip the prefetch. With the switch on, the answer is true, so a held video isn't
+     * Called with the answer Threads' video prefetch skip test returns, where true means skip the
+     * prefetch. With the switch on, the answer is true, so a held video isn't
      * downloaded ahead. Threads already skipping stays skipping, uncounted. Off, paused or before
      * the settings are ready, and on a failure, Threads' own answer goes back unchanged.
      */

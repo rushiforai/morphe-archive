@@ -1,0 +1,9 @@
+{
+  "packageName": "com.instagram.android",
+  "activeBaseline": "459.0.0.47.68",
+  "historicalVersions": [
+    "458.0.0.58.163"
+  ],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/instagram/shared/InstagramConstants.kt",
+  "livePatchCount": 250
+}

@@ -78,13 +78,12 @@ public abstract class BaseActivityHook extends Activity {
                 return;
             }
 
-            PreferenceFragment fragment = hook.createPreferenceFragment();
+            PreferenceFragment fragment = findRestoredSettingsFragment(activity);
+            if (fragment == null) {
+                fragment = hook.createPreferenceFragment();
+                addSettingsFragment(activity, fragment);
+            }
             hook.createToolbar(activity, fragment);
-
-            activity.getFragmentManager()
-                    .beginTransaction()
-                    .replace(ID_REVANCED_SETTINGS_FRAGMENTS, fragment)
-                    .commit();
         } catch (Exception ex) {
             Logger.printException(() -> "initialize failure", ex);
         }
@@ -118,7 +117,7 @@ public abstract class BaseActivityHook extends Activity {
         toolbar.setBackgroundColor(getToolbarBackgroundColor());
         toolbar.setNavigationIcon(getNavigationIcon());
         toolbar.setNavigationContentDescription(str("revanced_settings_navigate_up"));
-        toolbar.setNavigationOnClickListener(getNavigationClickListener(activity));
+        toolbar.setNavigationOnClickListener(view -> closeSettings(activity));
         toolbar.setTitle(SettingsNamePatch.getSettingsName());
 
         final int margin = Utils.dipToPixels(16);
@@ -131,9 +130,10 @@ public abstract class BaseActivityHook extends Activity {
         }
         setToolbarLayoutParams(toolbar);
 
-        onPostToolbarSetup(activity, toolbar, fragment);
-
         toolBarParent.addView(toolbar, 0);
+        if (fragment instanceof ToolbarPreferenceFragment settingsFragment) {
+            settingsFragment.attachSettingsSearch(activity, toolbar);
+        }
     }
 
     /**
@@ -157,25 +157,29 @@ public abstract class BaseActivityHook extends Activity {
     protected abstract Drawable getNavigationIcon();
 
     /**
-     * Returns the click listener for the toolbar's navigation icon.
-     */
-    protected abstract View.OnClickListener getNavigationClickListener(Activity activity);
-
-    /**
      * Creates the PreferenceFragment to be injected into the activity.
      */
     protected PreferenceFragment createPreferenceFragment() {
         return new ToolbarPreferenceFragment();
     }
 
-    /**
-     * Performs additional setup after the toolbar is configured.
-     *
-     * @param activity The activity hosting the toolbar.
-     * @param toolbar  The configured toolbar.
-     * @param fragment The PreferenceFragment associated with the activity.
-     */
-    protected void onPostToolbarSetup(Activity activity, Toolbar toolbar, PreferenceFragment fragment) {}
+    static PreferenceFragment findRestoredSettingsFragment(Activity activity) {
+        return activity.getFragmentManager().findFragmentById(ID_REVANCED_SETTINGS_FRAGMENTS)
+                instanceof ToolbarPreferenceFragment fragment ? fragment : null;
+    }
+
+    static void addSettingsFragment(Activity activity, PreferenceFragment fragment) {
+        activity.getFragmentManager().beginTransaction()
+                .replace(ID_REVANCED_SETTINGS_FRAGMENTS, fragment)
+                .commit();
+    }
+
+    /** Only the settings fragment belonging to this activity may consume its Back action. */
+    public static boolean handleSettingsSearchBack(Activity activity) {
+        return activity.getFragmentManager().findFragmentById(ID_REVANCED_SETTINGS_FRAGMENTS)
+                instanceof ToolbarPreferenceFragment fragment && fragment.handleSettingsSearchBack();
+    }
+
     /**
      * Closes the settings, after first showing the restart dialog if a changed setting requires it.
      */

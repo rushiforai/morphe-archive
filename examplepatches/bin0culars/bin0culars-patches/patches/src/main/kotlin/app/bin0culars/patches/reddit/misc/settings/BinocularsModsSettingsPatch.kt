@@ -51,6 +51,10 @@ val binocularsModsSettingsPatch =
                     setAttribute("name", "bin0culars_back")
                     text = "Back"
                 }
+                strings.root.appendChild("string") {
+                    setAttribute("name", "bin0culars_nav_bar_preview")
+                    text = "Preview of the navigation bar"
+                }
             }
 
             StartUrlActivityFingerprint.let {

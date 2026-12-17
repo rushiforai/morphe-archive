@@ -39,6 +39,21 @@ def _make_passing_report():
             "idempotent_violations": 0,
         },
         "latency_ms": {"samples": 3000, "mean": 0.42, "p95": 1.15, "max": 8.4},
+        "error_metrics": {
+            "scored_cases": 300,
+            "raw_word_errors": 0,
+            "raw_ref_words": 2400,
+            "raw_wer": 0.0,
+            "raw_char_errors": 0,
+            "raw_ref_chars": 14000,
+            "raw_cer": 0.0,
+            "norm_word_errors": 0,
+            "norm_ref_words": 2400,
+            "norm_wer": 0.0,
+            "norm_char_errors": 0,
+            "norm_ref_chars": 13900,
+            "norm_cer": 0.0,
+        },
         "failures": [],
     }
 
@@ -168,6 +183,14 @@ class TestScoreProductionBenchmarkV40(unittest.TestCase):
             self.assertEqual(payload["schema_errors"], [])
             self.assertEqual(len(payload["gates"]), 10)
             self.assertTrue(all(g["passed"] for g in payload["gates"]))
+            self.assertIn("error_metrics", payload)
+            self.assertEqual(payload["error_metrics"]["scored_cases"], 300)
+
+            text_buf = io.StringIO()
+            with contextlib.redirect_stdout(text_buf):
+                rc_text = scorer.main(["--report", str(rp)])
+            self.assertEqual(rc_text, 0)
+            self.assertIn("ERROR METRICS (300 exact-reference cases):", text_buf.getvalue())
 
     def test_cli_failing_report_exits_nonzero(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -423,10 +423,10 @@ public final class GboardRamblerLoanSpell {
       }
       long t0 = System.nanoTime();
       try {
-        CompactUtf8Map loanMap = CompactUtf8Map.fromGzipTsvChunks(
-            GboardRamblerLoanTableData.gzipBase64Chunks(), 20700, 620000);
-        CompactUtf8Map bnMap = CompactUtf8Map.fromGzipTsvChunks(
-            GboardRamblerBanglishData.gzipBase64Chunks(), 25200, 700000);
+        CompactUtf8Map loanMap = CompactUtf8Map.fromGzipTsvAsset(
+            GboardRamblerLoanTableData.assetName(), 20700, 620000);
+        CompactUtf8Map bnMap = CompactUtf8Map.fromGzipTsvAsset(
+            GboardRamblerBanglishData.assetName(), 25200, 700000);
         snapshot = new Snapshot(loanMap, loanMap.buildValueSet(), bnMap);
         loadMs = (System.nanoTime() - t0) / 1000000L;
         lastLoadFailureMs = 0L;

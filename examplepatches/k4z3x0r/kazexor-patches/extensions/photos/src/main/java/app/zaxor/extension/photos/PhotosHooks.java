@@ -1083,7 +1083,24 @@ public final class PhotosHooks {
 
     private static void hideDockTextLabels(View view, int depth) {
         if (view == null || depth > 5) return;
+        String resName = "";
+        int id = view.getId();
+        if (id != View.NO_ID && id != 0) {
+            try {
+                resName = view.getResources().getResourceEntryName(id);
+            } catch (Throwable ignored) {}
+        }
+        CharSequence cd = view.getContentDescription();
+        if (PhotosWindowController.isProtectedGridZoomPillCandidate(
+                resName, cd != null ? cd.toString() : null, view.getClass().getName())) {
+            return;
+        }
         if (view instanceof TextView) {
+            CharSequence txt = ((TextView) view).getText();
+            if (PhotosWindowController.isProtectedGridZoomPillCandidate(
+                    resName, txt != null ? txt.toString() : null, view.getClass().getName())) {
+                return;
+            }
             view.setVisibility(View.GONE);
             return;
         }

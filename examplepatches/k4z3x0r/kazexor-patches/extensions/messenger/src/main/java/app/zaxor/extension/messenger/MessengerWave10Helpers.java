@@ -39,10 +39,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -50,9 +52,12 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.Iterator;
+import java.util.WeakHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -167,8 +172,12 @@ public final class MessengerWave10Helpers {
         MessengerSettings.setWave10MacrosJson(encodeStringMapJson(next));
     }
 
+    private static final Map<EditText, Boolean> ATTACHED_MACRO_WATCHERS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
     /**
-     * Evaluates a slash command or quick macro trigger (e.g. {@code /stk}, {@code /calc 250000*4}).
+     * Evaluates a slash command or quick macro trigger (e.g. {@code /stk}, {@code /calc 250000*4},
+     * {@code /time}, {@code /date}, {@code /now}).
      * Returns the expanded text if matched, or {@code null} if not a macro/command.
      */
     public static String expandSlashCommand(String input) {
@@ -179,11 +188,20 @@ public final class MessengerWave10Helpers {
         if (lower.startsWith("/calc ")) {
             String expr = trimmed.substring(6).trim();
             Double res = evaluateSimpleArithmetic(expr);
-            if (res != null) {
+            if (res != null && Double.isFinite(res)) {
                 DecimalFormat df = new DecimalFormat("#,###.####");
                 return expr + " = " + df.format(res);
             }
             return null;
+        }
+        if ("/time".equals(lower)) {
+            return new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
+        }
+        if ("/date".equals(lower)) {
+            return new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new Date());
+        }
+        if ("/now".equals(lower)) {
+            return new SimpleDateFormat("HH:mm · dd/MM/yyyy", Locale.getDefault()).format(new Date());
         }
         return getMacros().get(lower);
     }
@@ -229,9 +247,9 @@ public final class MessengerWave10Helpers {
         boolean needWatcher = MessengerSettings.isActive(MessengerPatchFeature.X0R_QUICK_MACROS)
                 || MessengerSettings.isActive(MessengerPatchFeature.X0R_SENSITIVE_LEAK_GUARD);
         if (!needWatcher) return;
-        if (MACRO_WATCHER_TAG.equals(editText.getTag(0x7F0A1021))) return;
+        if (Boolean.TRUE.equals(ATTACHED_MACRO_WATCHERS.get(editText))) return;
         try {
-            editText.setTag(0x7F0A1021, MACRO_WATCHER_TAG);
+            ATTACHED_MACRO_WATCHERS.put(editText, Boolean.TRUE);
             editText.addTextChangedListener(new TextWatcher() {
                 private boolean selfEdit = false;
 
@@ -263,64 +281,201 @@ public final class MessengerWave10Helpers {
     }
 
     public static void showQuickMacrosGlassSheet(final Activity act) {
-        if (act == null || act.isFinishing()) return;
-        final LinearLayout content = new LinearLayout(act);
-        content.setOrientation(LinearLayout.VERTICAL);
+        if (act == null || act.isFinishing() || act.isDestroyed()) return;
+        final MessengerSettingsUi ui = new MessengerSettingsUi(act, MessengerSettings.resolveUiLight(act));
+        final ScrollView scroller = new ScrollView(act);
+        scroller.setVerticalScrollBarEnabled(false);
+        final LinearLayout content = ui.column();
+        scroller.addView(content, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final Dialog[] dlgRef = new Dialog[1];
-        for (final Map.Entry<String, String> entry : getMacros().entrySet()) {
-            View card = buildGlassOptionRow(act, entry.getKey(), entry.getValue(),
-                    MessengerI18n.t("Chép", "Copy"), true, v -> {
-                        ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cm != null) {
-                            cm.setPrimaryClip(ClipData.newPlainText("x0r_macro", entry.getValue()));
-                        }
-                        Toast.makeText(act, MessengerI18n.t(
-                                "📋 Đã sao chép mẫu " + entry.getKey() + " — dán vào ô chat ngay!",
-                                "📋 Copied macro " + entry.getKey() + " to clipboard!"), Toast.LENGTH_SHORT).show();
-                        if (dlgRef[0] != null) dlgRef[0].dismiss();
-                    });
-            content.addView(card);
+
+        // 1) Built-in Dynamic Slash Commands Strip (/calc, /time, /date, /now)
+        ui.add(content, ui.text(MessengerI18n.t("Lệnh hệ thống tích hợp sẵn (chạm để thử)", "Built-in live slash commands (tap to copy)"),
+                12.5f, ui.muted, true), 0);
+        MessengerSettingsUi.WrapFlowLayout cmdChips = new MessengerSettingsUi.WrapFlowLayout(act, ui.dp(6), ui.dp(6));
+        String[][] builtIns = {
+                {"/calc 250000*4", MessengerI18n.t("/calc Tính nhẩm", "/calc Calculator")},
+                {"/time", MessengerI18n.t("/time Giờ hiện tại", "/time Current time")},
+                {"/date", MessengerI18n.t("/date Ngày hôm nay", "/date Today's date")},
+                {"/now", MessengerI18n.t("/now Ngày + giờ", "/now Full timestamp")}
+        };
+        for (final String[] item : builtIns) {
+            Button chip = ui.pillChip(item[1], false);
+            chip.setOnClickListener(v -> {
+                String out = expandSlashCommand(item[0]);
+                if (out != null) {
+                    ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("x0r_cmd", out));
+                    Toast.makeText(act, MessengerI18n.t("⚡ Đã chạy & sao chép: " + out, "⚡ Evaluated & copied: " + out),
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+            cmdChips.addView(chip);
+        }
+        ui.add(content, cmdChips, 6);
+
+        // 2) Interactive /calc Live Tester Card
+        LinearLayout calcCard = ui.card();
+        calcCard.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
+        ui.add(calcCard, ui.text(MessengerI18n.t("🧮 Thử nhanh lệnh /calc", "🧮 Live /calc evaluator"), 13f, ui.accent, true), 0);
+        LinearLayout calcRow = ui.row();
+        final EditText calcInput = ui.pillField("250000*4 + 50000", 64, true);
+        calcRow.addView(calcInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView calcResult = ui.text("= ...", 13.5f, ui.success, true);
+        calcResult.setPadding(ui.dp(10), 0, 0, 0);
+        calcRow.addView(calcResult);
+        calcInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                Double number = evaluateSimpleArithmetic(s == null ? null : s.toString());
+                calcResult.setText(number != null && Double.isFinite(number)
+                        ? "= " + new DecimalFormat("#,###.####").format(number) : "= ...");
+            }
+        });
+        ui.add(calcCard, calcRow, 8);
+        ui.add(content, calcCard, 12);
+
+        // 3) User Custom Slash Macros List (Copy / Edit / Delete)
+        Map<String, String> macros = getMacros();
+        ui.add(content, ui.text(MessengerI18n.t(
+                "Danh sách lệnh gõ tắt (" + macros.size() + " mẫu)",
+                "Saved slash commands (" + macros.size() + ")"), 12.5f, ui.muted, true), 14);
+
+        for (final Map.Entry<String, String> entry : macros.entrySet()) {
+            LinearLayout card = ui.card();
+            card.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
+
+            LinearLayout topRow = ui.row();
+            TextView keyBadge = ui.text(entry.getKey(), 13f, ui.onAccent, true);
+            keyBadge.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            keyBadge.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
+            keyBadge.setBackground(ui.cobaltGradientBg(10));
+            topRow.addView(keyBadge);
+
+            View spacer = new View(act);
+            topRow.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+            Button copyBtn = ui.pillChip(MessengerI18n.t("Chép", "Copy"), true);
+            copyBtn.setOnClickListener(v -> {
+                ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("x0r_macro", entry.getValue()));
+                }
+                Toast.makeText(act, MessengerI18n.t(
+                        "📋 Đã sao chép mẫu " + entry.getKey() + " — dán vào ô chat ngay!",
+                        "📋 Copied macro " + entry.getKey() + " to clipboard!"), Toast.LENGTH_SHORT).show();
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+            topRow.addView(copyBtn);
+
+            Button editBtn = ui.pillChip(MessengerI18n.t("Sửa", "Edit"), false);
+            LinearLayout.LayoutParams ebLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ebLp.setMarginStart(ui.dp(6));
+            editBtn.setOnClickListener(v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+                showMacroEditorSheet(act, entry.getKey(), entry.getValue());
+            });
+            topRow.addView(editBtn, ebLp);
+
+            Button delBtn = ui.pillChip(MessengerI18n.t("Xóa", "Del"), false);
+            delBtn.setTextColor(ui.error);
+            LinearLayout.LayoutParams dbLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dbLp.setMarginStart(ui.dp(6));
+            delBtn.setOnClickListener(v -> {
+                removeMacro(entry.getKey());
+                Toast.makeText(act, MessengerI18n.t("🗑️ Đã xóa lệnh " + entry.getKey(), "🗑️ Deleted " + entry.getKey()),
+                        Toast.LENGTH_SHORT).show();
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+                showQuickMacrosGlassSheet(act);
+            });
+            topRow.addView(delBtn, dbLp);
+
+            ui.add(card, topRow, 0);
+            TextView valTv = ui.text(MessengerI18n.t("Đã ẩn nội dung mẫu", "Saved text hidden"), 13f, ui.muted, false);
+            valTv.setMaxLines(3);
+            ui.add(card, valTv, 8);
+            ui.add(content, card, 8);
         }
 
-        View addBtn = buildGlassOptionRow(act,
-                MessengerI18n.t("+ Thêm mẫu tin nhắn nhanh mới", "+ Add new quick macro"),
-                MessengerI18n.t("Hỗ trợ gõ tắt /stk, /dc + tính nhẩm /calc 250000*4 ",
-                        "Supports /stk, /dc triggers + inline /calc 250000*4 "),
-                "+", false, v -> {
-                    if (dlgRef[0] != null) dlgRef[0].dismiss();
-                    showAddMacroDialog(act);
-                });
-        content.addView(addBtn);
+        Button addBtn = ui.primaryButton(MessengerI18n.t("+ Thêm lệnh gõ tắt mới", "+ Add new slash command"));
+        addBtn.setOnClickListener(v -> {
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+            showMacroEditorSheet(act, "", "");
+        });
+        ui.add(content, addBtn, 14);
 
-        dlgRef[0] = showLiquidGlassBottomSheet(act,
-                MessengerI18n.t("⚡ Tin Nhắn Mẫu Nhanh", "⚡ Quick Macros & Slash"),
-                MessengerI18n.t("Gõ lệnh + dấu cách trong khung chat hoặc chạm để sao chép",
-                        "Type /command + space in chat or tap to copy"),
-                content);
+        dlgRef[0] = MessengerSettingsDialog.showAuroraSheetDialog(
+                act, ui,
+                MessengerI18n.t("⚡ Studio Lệnh Gõ Tắt & /calc", "⚡ Slash Commands & Quick Macros"),
+                MessengerI18n.t("Gõ /lệnh + dấu cách trong khung chat để tự động bung nội dung",
+                        "Type /command + space in any chat composer to auto-expand"),
+                scroller,
+                null, null,
+                MessengerI18n.t("Đóng", "Close"));
     }
 
-    private static void showAddMacroDialog(final Activity act) {
-        LinearLayout box = new LinearLayout(act);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int p = dp(act, 16);
-        box.setPadding(p, p / 2, p, 0);
-        final EditText keyEt = new EditText(act);
-        keyEt.setHint(MessengerI18n.t("Lệnh tắt (VD: /stk)", "Trigger (e.g. /bank)"));
-        final EditText valEt = new EditText(act);
-        valEt.setHint(MessengerI18n.t("Nội dung đầy đủ...", "Full expansion text..."));
-        box.addView(keyEt);
-        box.addView(valEt);
-        new android.app.AlertDialog.Builder(act)
-                .setTitle(MessengerI18n.t("Thêm mẫu tin nhắn (X0R)", "Add Quick Macro (X0R)"))
-                .setView(box)
-                .setPositiveButton(MessengerI18n.t("Lưu", "Save"), (d, w) -> {
-                    putMacro(keyEt.getText().toString(), valEt.getText().toString());
-                    Toast.makeText(act, MessengerI18n.t("✅ Đã lưu mẫu tin nhắn nhanh!", "✅ Quick macro saved!"),
-                            Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton(MessengerI18n.t("Hủy", "Cancel"), null)
-                .show();
+    private static void showMacroEditorSheet(final Activity act, final String existingKey, final String existingVal) {
+        if (act == null || act.isFinishing() || act.isDestroyed()) return;
+        final MessengerSettingsUi ui = new MessengerSettingsUi(act, MessengerSettings.resolveUiLight(act));
+        LinearLayout body = ui.column();
+        boolean editing = existingKey != null && !existingKey.isEmpty();
+
+        ui.add(body, ui.text(MessengerI18n.t("Tên lệnh bắt đầu bằng dấu / (VD: /stk, /dc, /ship)",
+                "Command trigger starting with / (e.g. /bank, /addr)"), 12.5f, ui.muted, true), 0);
+        final EditText keyEt = ui.pillField(MessengerI18n.t("VD: /stk", "e.g. /bank"), 32, true);
+        if (editing) keyEt.setHint(MessengerI18n.t("Để trống để giữ tên cũ", "Leave blank to keep the name"));
+        keyEt.setSaveEnabled(false);
+        keyEt.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        ui.add(body, keyEt, 6);
+
+        ui.add(body, ui.text(MessengerI18n.t("Nội dung tự động bung ra khi gõ lệnh:",
+                "Full text expanded when trigger is typed:"), 12.5f, ui.muted, true), 12);
+        final EditText valEt = ui.pillField(MessengerI18n.t("Nhập nội dung tin nhắn mẫu...", "Enter full expansion text..."), 1000, false);
+        valEt.setMinLines(3);
+        valEt.setGravity(Gravity.TOP | Gravity.START);
+        if (editing) valEt.setHint(MessengerI18n.t("Để trống để giữ nội dung cũ", "Leave blank to keep saved text"));
+        valEt.setSaveEnabled(false);
+        valEt.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        ui.add(body, valEt, 6);
+
+        MessengerSettingsDialog.showAuroraSheetDialog(
+                act, ui,
+                editing ? MessengerI18n.t("✏️ Sửa lệnh gõ tắt", "✏️ Edit Slash Command")
+                        : MessengerI18n.t("✨ Tạo lệnh gõ tắt mới", "✨ New Slash Command"),
+                MessengerI18n.t("Hỗ trợ dùng ngay trong mọi cuộc trò chuyện Messenger",
+                        "Available immediately in every Messenger chat composer"),
+                body,
+                MessengerI18n.t("Lưu lệnh", "Save command"),
+                () -> {
+                    String k = keyEt.getText().toString().trim();
+                    String v = valEt.getText().toString().trim();
+                    if (editing && k.isEmpty()) k = existingKey;
+                    if (editing && v.isEmpty()) v = existingVal;
+                    if (k.isEmpty() || v.isEmpty()) {
+                        Toast.makeText(act, MessengerI18n.t("Vui lòng nhập cả tên lệnh và nội dung.",
+                                "Please enter both command trigger and text."), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String normalized = (k.startsWith("/") ? k : "/" + k).toLowerCase(Locale.ROOT);
+                    if (editing && !normalized.equalsIgnoreCase(existingKey)) {
+                        if (getMacros().containsKey(normalized)) {
+                            Toast.makeText(act, MessengerI18n.t("Tên lệnh đã được dùng.", "Command already exists."),
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        removeMacro(existingKey);
+                    }
+                    putMacro(k, v);
+                    Toast.makeText(act, MessengerI18n.t("✅ Đã lưu lệnh " + (k.startsWith("/") ? k : "/" + k),
+                            "✅ Saved command " + (k.startsWith("/") ? k : "/" + k)), Toast.LENGTH_SHORT).show();
+                    showQuickMacrosGlassSheet(act);
+                },
+                MessengerI18n.t("Quay lại", "Back"));
     }
 
     // ── 3. Free Voice Playback Speed Studio (0.75x – 3.0x) ──────────────────

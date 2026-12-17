@@ -324,6 +324,7 @@ public final class LocketPatchesSettings {
             LocketPatchesLogger.warn("Settings", "Unknown feature id in markApplied: " + featureId);
             return;
         }
+        if (!feature.hasRuntimeControl()) return;
         synchronized (APPLIED) {
             APPLIED.add(feature);
         }
@@ -1379,6 +1380,56 @@ public final class LocketPatchesSettings {
         LocketPatchesEntry.refreshLauncherShortcuts(appContext != null ? appContext : LocketPatchesEntry.getCurrentActivity());
         markPendingRestart();
         LocketPatchesLogger.info("Settings", "Reset all toggles to defaults");
+    }
+
+    /**
+     * Enables every applied runtime feature in {@link LocketPatchFeature} except lock/panic
+     * shields ({@link LocketPatchFeature#APP_CHAT_LOCK}, {@link LocketPatchFeature#PANIC_PRIVACY_SHIELD})
+     * so users and testers can activate the full suite in one tap without triggering an immediate
+     * biometric/panic lockout.
+     *
+     * @return number of applied features enabled.
+     */
+    public static int enableAllAppliedFeatures(Context context) {
+        init(context);
+        SharedPreferences prefs = preferences();
+        int enabledCount = 0;
+        if (prefs != null) {
+            SharedPreferences.Editor ed = prefs.edit();
+            ed.putBoolean(KEY_PAUSED, false);
+            for (LocketPatchFeature feature : LocketPatchFeature.values()) {
+                if (!isApplied(feature)) {
+                    continue;
+                }
+                if (feature == LocketPatchFeature.APP_CHAT_LOCK
+                        || feature == LocketPatchFeature.PANIC_PRIVACY_SHIELD) {
+                    continue;
+                }
+                ed.putBoolean(feature.prefKey, true);
+                enabledCount++;
+            }
+            if (!ed.commit()) {
+                LocketPatchesLogger.warn("Settings", "Failed to persist enableAllAppliedFeatures");
+            }
+        }
+        LocketPatchesLogger.applyMode(getLogMode());
+        LocketPatchesEntry.applyWindowPreferences(LocketPatchesEntry.getCurrentActivity());
+        LocketPhotoProcessor.syncPreviewImplementationMode();
+        LocketGridDrawable.refreshAll();
+        LocketWidgetController.rescheduleNow(appContext);
+        LocketCleanWidget.requestWidgetRefresh(appContext);
+        LocketBridgeDispatcher.pushTimerConfigFromSettings();
+        LocketCameraProController.applyCurrentExposureBiasLive();
+        LocketCameraHardwarePro.applyLiveOpticalConfig();
+        LocketCameraGestures.refreshRegistration();
+        LocketComposeThemeEngine.invalidateCache();
+        LocketBackdropTheme.refreshAttachedViews();
+        LocketComposeThemeEngine.refreshLiveHostUi(null);
+        LocketCustomFontManager.invalidateCache();
+        LocketPatchesEntry.refreshLauncherShortcuts(appContext != null ? appContext : LocketPatchesEntry.getCurrentActivity());
+        markPendingRestart();
+        LocketPatchesLogger.info("Settings", "Enabled all applied features (" + enabledCount + ")");
+        return enabledCount;
     }
 
     /** Package-private accessor used by {@link LocketBackupManager} for atomic backup restore. */

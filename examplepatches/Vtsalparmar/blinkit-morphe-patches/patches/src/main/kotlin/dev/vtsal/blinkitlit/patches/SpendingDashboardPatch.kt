@@ -21,10 +21,10 @@ private const val INSIGHTS_BAR = "Lcom/blinkit/consumerapp/ui/bottomnavbar/Botto
 private const val INSIGHTS_CONFIG = "Lcom/blinkit/quickdelivery/config/models/PrimaryConfigData\$BottomNavBarData;"
 private const val INSIGHTS_EXT = "Ldev/vtsal/blinkitlit/extension/InsightsNavigation;"
 
-private object InsightsBind : Fingerprint(definingClass = INSIGHTS_BAR, name = "d", returnType = "V",
+private object InsightsBind : Fingerprint(definingClass = INSIGHTS_BAR, name = "f", returnType = "V",
     parameters = listOf("Landroidx/fragment/app/FragmentActivity;", INSIGHTS_CONFIG,
-        "Lcom/blinkit/consumerapp/ui/bottomnavbar/g;"))
-private object InsightsNativeClick : Fingerprint(definingClass = INSIGHTS_BAR, name = "c", returnType = "V",
+        "Lcom/blinkit/consumerapp/ui/bottomnavbar/j;"))
+private object InsightsNativeClick : Fingerprint(definingClass = INSIGHTS_BAR, name = "e", returnType = "V",
     parameters = listOf(INSIGHTS_BAR,"Landroid/content/Context;",
         "Lcom/blinkit/quickdelivery/config/models/PrimaryConfigData\$BottomNavBarData\$TabData;","Z","I"))
 private object InsightsLegacyBack : Fingerprint(definingClass = "Landroidx/navigationevent/g;", name = "a",
@@ -32,12 +32,19 @@ private object InsightsLegacyBack : Fingerprint(definingClass = "Landroidx/navig
 private const val INSIGHTS_INDICATOR = "Lcom/blinkit/consumerapp/ui/bottomnavbar/indicators/BottomNavBarIndicator;"
 private object InsightsDraw : Fingerprint(definingClass = INSIGHTS_INDICATOR, name = "onDraw",
     parameters = listOf("Landroid/graphics/Canvas;"), returnType = "V")
+private object FloatingBarDraw : Fingerprint(definingClass = INSIGHTS_BAR, name = "onDraw",
+    parameters = listOf("Landroid/graphics/Canvas;"), returnType = "V")
+private object InsightsCollapse : Fingerprint(definingClass = INSIGHTS_BAR, name = "setCollapseProgress",
+    parameters = listOf("F"), returnType = "V")
+private object InsightsIntercept : Fingerprint(definingClass = INSIGHTS_BAR, name = "dispatchTouchEvent",
+    parameters = listOf("Landroid/view/MotionEvent;"), returnType = "Z")
+
 private const val REQUEST_TYPE = "Lcom/blinkit/commons/core/loadingoverlays/ApiRequestType;"
 private const val HISTORY_VM = "Lcom/blinkit/commonwidgetized/compose/screens/viewmodel/ComposeCwViewModel;"
 private const val LEGACY_VM = "Lcom/blinkit/commonwidgetized/ui/ui/viewmodel/CwViewModel;"
-private object ComposeHistoryResponse : Fingerprint(definingClass = HISTORY_VM, name = "zz",
+private object ComposeHistoryResponse : Fingerprint(definingClass = HISTORY_VM, name = "Fz",
     parameters = listOf("Ljava/lang/Object;", REQUEST_TYPE, "Lkotlin/coroutines/d;"), returnType = "Ljava/lang/Object;")
-private object LegacyHistoryResponse : Fingerprint(definingClass = LEGACY_VM, name = "zz",
+private object LegacyHistoryResponse : Fingerprint(definingClass = LEGACY_VM, name = "Fz",
     parameters = listOf("Ljava/lang/Object;", REQUEST_TYPE, "Lkotlin/coroutines/d;"), returnType = "Ljava/lang/Object;")
 
 @Suppress("unused")
@@ -48,8 +55,8 @@ val spendingDashboard = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit Lit", packageName = "com.grofers.customerapp.lit",
         apkFileType = ApkFileType.APK, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.43.0",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180430), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.45.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
     dependsOn(hideDistrictShortcut)
     extendWith("extensions/extension.mpe")
     execute {
@@ -58,7 +65,7 @@ val spendingDashboard = patch(
         // Add a local child after native binding. Never add fake IDs to the
         // controller's native fragment map or native BottomNavTabView array.
         val bind = InsightsBind.method
-        check(bind.accessFlags == 17 && bind.implementation?.registerCount == 4)
+        check(bind.accessFlags == 17 && bind.implementation?.registerCount == 5)
         val code = checkNotNull(bind.implementation).instructions.toList()
         val end = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }.single()
         val prev = (code[end-1] as? ReferenceInstruction)?.reference as? MethodReference
@@ -116,6 +123,54 @@ val spendingDashboard = patch(
                 listOf("Landroid/view/View;", "Landroid/graphics/Canvas;", "Landroid/graphics/Path;", "Landroid/graphics/Paint;"), "V")
         ))
         draw.addInstructions(paintOwnerIndex, "move-object v9, p0")
+        val floating = FloatingBarDraw.method
+        check(floating.accessFlags == 17 && floating.implementation?.registerCount == 13)
+        val floatingCode = checkNotNull(floating.implementation).instructions.toList()
+        val paintIndex = floatingCode.indices.single { i ->
+            val paint = (floatingCode[i] as? ReferenceInstruction)?.reference as? FieldReference
+            floatingCode[i].opcode == Opcode.IGET_OBJECT && paint?.definingClass == INSIGHTS_BAR &&
+                paint.name == "y" && paint.type == "Landroid/graphics/Paint;"
+        }
+        val paintLoad = floatingCode[paintIndex] as TwoRegisterInstruction
+        check(paintLoad.registerA == 11 && paintLoad.registerB == 11)
+        val pillDraw = floatingCode[paintIndex + 1] as FiveRegisterInstruction
+        val pillMethod = (pillDraw as ReferenceInstruction).reference as MethodReference
+        check(pillDraw.opcode == Opcode.INVOKE_VIRTUAL && pillMethod.definingClass == "Landroid/graphics/Canvas;" &&
+            pillMethod.name == "drawRoundRect" && pillMethod.parameterTypes.map { it.toString() } ==
+            listOf("Landroid/graphics/RectF;", "F", "F", "Landroid/graphics/Paint;"))
+        check(pillDraw.registerCount == 5 &&
+            listOf(pillDraw.registerC, pillDraw.registerD, pillDraw.registerE, pillDraw.registerF, pillDraw.registerG) ==
+            listOf(12, 5, 0, 2, 11) && floatingCode[paintIndex + 2].opcode == Opcode.RETURN_VOID)
+        val boundsLoad = floatingCode.single { ins ->
+            val bounds = (ins as? ReferenceInstruction)?.reference as? FieldReference
+            ins.opcode == Opcode.IGET_OBJECT && bounds?.definingClass == INSIGHTS_BAR &&
+                bounds.name == "V0" && bounds.type == "Landroid/graphics/RectF;"
+        } as TwoRegisterInstruction
+        check(boundsLoad.registerA == 5 && boundsLoad.registerB == 11)
+        floating.addInstructions(paintIndex, """
+            invoke-static {p0, v5}, $INSIGHTS_EXT->floatingIndicatorBounds(Landroid/view/View;Landroid/graphics/RectF;)Landroid/graphics/RectF;
+            move-result-object v5
+        """.trimIndent())
+        val collapse = InsightsCollapse.method
+        check(collapse.accessFlags == 17 && collapse.implementation?.registerCount == 14)
+        val collapseCode = checkNotNull(collapse.implementation).instructions.toList()
+        val collapseEnd = collapseCode.indices.filter { collapseCode[it].opcode == Opcode.RETURN_VOID }.single()
+        collapse.addInstructions(collapseEnd, "invoke-static {p0}, $INSIGHTS_EXT->collapse(Landroid/view/ViewGroup;)V")
+        // Handle only the local child before the verified stock dispatch shape gate.
+        // v0 is a local register, overwritten by the stock body.
+        val touch = InsightsIntercept.method
+        check(touch.accessFlags == 17 && touch.implementation?.registerCount == 5)
+        val touchCode = checkNotNull(touch.implementation).instructions.toList()
+        check(touchCode.first().opcode == Opcode.INVOKE_VIRTUAL)
+        touch.addInstructions(0, """
+            invoke-static {p0, p1}, $INSIGHTS_EXT->dispatchLocal(Landroid/view/ViewGroup;Landroid/view/MotionEvent;)Z
+            move-result v0
+            if-eqz v0, :stock_intercept
+            const/4 v0, 0x1
+            return v0
+            :stock_intercept
+            nop
+        """.trimIndent())
         // Exact four-register bridges accept the native response in p1 and
         // request mode in p2 before casting and delegating to the stock VM.
         listOf(ComposeHistoryResponse.method to 0x11, LegacyHistoryResponse.method to 0x1041).forEach { (m, flags) ->

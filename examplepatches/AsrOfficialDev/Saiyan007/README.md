@@ -18,7 +18,7 @@ https://github.com/AsrOfficialDev/Saiyan007
 
 | App | Package | Patch | Features | Versions |
 | --- | --- | --- | --- | --- |
-| Shima: Dynamic Island | `com.piyush.island` | **Saiyan007** | Pro features and Google Play installer-source fix | Any version with matching bytecode; verified on `0.4.0` |
+| Shima: Dynamic Island | `com.piyush.island` | **Saiyan007** | Pro features and Google Play installer-source fix | Any version with matching bytecode; verified on `0.4.0` and `0.7.0` |
 | SevenGrid: Calm Habit Tracker | `app.sevengrid` | **SevenGrid Pro** | Pro habits, themes, history, statistics, and reminders | Any version with matching Hermes v96 bytecode; verified on `1.5.2` |
 | Sensu | `com.piyush.pie` | **Sensu Pro** | Pro, all themes, and overlay feature gates | Any version with matching bytecode; verified on `0.1.1` |
 
@@ -90,9 +90,9 @@ Morphe reads this feed when checking for source updates; users keep the same
 ## Verification
 
 Build, patch application, APK signature, bytecode, and resource checks passed
-using **Shima 0.4.0 (7)**, **SevenGrid 1.5.2 (80)**, and **Sensu 0.1.1 (3)**.
-SevenGrid's Hermes checksum, instruction boundaries, and isolated entitlement
-flows were also checked. See [the 1.2.0 verification report](docs/verification-1.2.0.md).
+using **Shima 0.7.0 (18)**, **Shima 0.4.0 (7)**, **SevenGrid 1.5.2 (80)**, and **Sensu 0.1.1 (3)**.
+See [the 1.2.1 verification report](docs/verification-1.2.1.md) and
+[the 1.2.0 verification report](docs/verification-1.2.0.md).
 
 App-version selection is unrestricted. Other app versions have not been
 verified; incompatible bytecode layouts produce a patching error. On-device

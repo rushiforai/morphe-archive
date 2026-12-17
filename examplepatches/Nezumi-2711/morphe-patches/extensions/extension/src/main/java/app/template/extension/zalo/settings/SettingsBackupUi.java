@@ -40,11 +40,11 @@ final class SettingsBackupUi {
     static void addRows(LinearLayout list, Context context, boolean darkMode, boolean vi) {
         ZaloUi.addGroup(list, context, vi ? "Sao lưu & khôi phục" : "Backup & restore", darkMode);
         addRow(list, context, SearchIndex.of("backup_export_file"), "download", darkMode,
-            () -> askExport(context, darkMode, vi, sensitive -> exportToFile(context, darkMode, vi, sensitive)));
+            () -> askExport(context, darkMode, vi, (sensitive, notes) -> exportToFile(context, darkMode, vi, sensitive, notes)));
         addRow(list, context, SearchIndex.of("backup_import_file"), "folder_open", darkMode,
             () -> importFromFile(context, darkMode, vi));
         addRow(list, context, SearchIndex.of("backup_copy_clipboard"), "my_documents", darkMode,
-            () -> askExport(context, darkMode, vi, sensitive -> copyToClipboard(context, vi, sensitive)));
+            () -> askExport(context, darkMode, vi, (sensitive, notes) -> copyToClipboard(context, vi, sensitive, notes)));
         addRow(list, context, SearchIndex.of("backup_paste_clipboard"), "edit_text", darkMode,
             () -> importFromClipboard(context, darkMode, vi));
     }
@@ -63,10 +63,10 @@ final class SettingsBackupUi {
     }
 
     private interface SensitiveChoice {
-        void chosen(boolean sensitive);
+        void chosen(boolean sensitive, boolean notes);
     }
 
-    /** Export options: the "include sensitive info" checkbox, off by default and never remembered. */
+    /** Export options: "include notes" (on by default) and "include sensitive info" (off by default); neither is remembered. */
     private static void askExport(Context context, boolean darkMode, boolean vi, SensitiveChoice choice) {
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -77,6 +77,11 @@ final class SettingsBackupUi {
             : "Includes Nezumi settings and ZVault configuration. Custom font, icon and sound files are not included.", darkMode);
         body.setTextColor(ZaloUi.secondaryText(darkMode));
         box.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        CheckBox includeNotes = new CheckBox(context);
+        includeNotes.setText(vi ? "Bao gồm ghi chú" : "Include notes");
+        includeNotes.setTextColor(ZaloUi.primaryText(context, darkMode));
+        includeNotes.setChecked(true);
+        box.addView(includeNotes);
         CheckBox include = new CheckBox(context);
         include.setText(vi ? "Gồm thông tin nhạy cảm" : "Include sensitive info");
         include.setTextColor(ZaloUi.primaryText(context, darkMode));
@@ -105,7 +110,7 @@ final class SettingsBackupUi {
         cancel.setOnClickListener(view -> dialog.dismiss());
         export.setOnClickListener(view -> {
             dialog.dismiss();
-            choice.chosen(include.isChecked());
+            choice.chosen(include.isChecked(), includeNotes.isChecked());
         });
         ZaloForm.showDialog(dialog, box, context);
     }
@@ -114,10 +119,10 @@ final class SettingsBackupUi {
         return new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date());
     }
 
-    private static void exportToFile(Context context, boolean darkMode, boolean vi, boolean sensitive) {
+    private static void exportToFile(Context context, boolean darkMode, boolean vi, boolean sensitive, boolean notes) {
         boolean started = DocumentPicker.create(context, "nezumi-settings-" + stamp() + ".json", "application/json", uri ->
             runAsync(() -> {
-                String json = SettingsBackup.export(context, sensitive);
+                String json = SettingsBackup.export(context, sensitive, notes);
                 try (OutputStream out = context.getContentResolver().openOutputStream(uri, "wt")) {
                     if (out == null) throw new java.io.IOException("no output stream");
                     out.write(json.getBytes(StandardCharsets.UTF_8));
@@ -130,8 +135,8 @@ final class SettingsBackupUi {
         if (!started) toast(context, null, vi ? "Không thể mở trình chọn tệp" : "Cannot open the file picker");
     }
 
-    private static void copyToClipboard(Context context, boolean vi, boolean sensitive) {
-        runAsync(() -> SettingsBackup.export(context, sensitive), json -> {
+    private static void copyToClipboard(Context context, boolean vi, boolean sensitive, boolean notes) {
+        runAsync(() -> SettingsBackup.export(context, sensitive, notes), json -> {
             ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard == null) {
                 toast(context, null, vi ? "Không truy cập được bộ nhớ tạm" : "Clipboard unavailable");
@@ -195,11 +200,14 @@ final class SettingsBackupUi {
             return;
         }
         SettingsBackup.Backup parsed = backup;
+        int notes = parsed.noteCount();
         String message = vi
             ? "Áp dụng " + parsed.accepted + " cài đặt từ bản sao lưu (phiên bản " + parsed.patchVersion
                 + ") vào máy này? Cài đặt có trong bản sao lưu sẽ ghi đè cài đặt hiện tại; các cài đặt khác giữ nguyên."
+                + (notes > 0 ? "\n\nBản sao lưu có " + notes + " ghi chú. Với mỗi cuộc trò chuyện, ghi chú mới hơn được giữ; ghi chú chỉ có ở một bên cũng được giữ lại." : "")
             : "Apply " + parsed.accepted + " settings from this backup (version " + parsed.patchVersion
-                + ")? Settings in the backup overwrite the current ones; everything else is kept.";
+                + ")? Settings in the backup overwrite the current ones; everything else is kept."
+                + (notes > 0 ? "\n\nThe backup has " + notes + " notes. For each chat the newer note wins; notes found on one side only are kept." : "");
         ZaloUi.confirm(context, darkMode, vi ? "Khôi phục cài đặt?" : "Restore settings?", message,
             vi ? "Hủy" : "Cancel", vi ? "Khôi phục" : "Restore", null, () -> runAsync(
                 () -> SettingsBackup.apply(context, parsed), result -> showRestored(context, darkMode, vi, result), failure -> {
@@ -210,10 +218,12 @@ final class SettingsBackupUi {
 
     private static void showRestored(Context context, boolean darkMode, boolean vi, SettingsBackup.Result result) {
         String message = vi
-            ? "Đã khôi phục " + result.applied + " cài đặt" + (result.skipped > 0 ? ", bỏ qua " + result.skipped + " mục không hợp lệ" : "")
+            ? "Đã khôi phục " + result.applied + " cài đặt" + (result.notes > 0 ? " và " + result.notes + " ghi chú" : "")
+                + (result.skipped > 0 ? ", bỏ qua " + result.skipped + " mục không hợp lệ" : "")
                 + ".\n\nCần chọn lại: phông chữ, biểu tượng và âm thanh tùy chỉnh, thư mục ghi âm cuộc gọi."
                 + "\n\nKhởi động lại Zalo để áp dụng đầy đủ?"
-            : "Restored " + result.applied + " settings" + (result.skipped > 0 ? ", skipped " + result.skipped + " invalid entries" : "")
+            : "Restored " + result.applied + " settings" + (result.notes > 0 ? " and " + result.notes + " notes" : "")
+                + (result.skipped > 0 ? ", skipped " + result.skipped + " invalid entries" : "")
                 + ".\n\nTo pick again: custom font, icon and sounds, the call recording folder."
                 + "\n\nRestart Zalo to apply everything?";
         ZaloUi.confirm(context, darkMode, vi ? "Đã khôi phục" : "Settings restored", message,

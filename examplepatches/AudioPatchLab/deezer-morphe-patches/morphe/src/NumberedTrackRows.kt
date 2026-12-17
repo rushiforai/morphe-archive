@@ -17,12 +17,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-internal const val NUMBERED_TITLE = "LIIlIllIllIIIlll;->morpheNumberedTitle(ILjava/lang/String;)Ljava/lang/String;"
+internal const val NUMBERED_TITLE = "LIIllIIlIlllIIll;->morpheNumberedTitle(ILjava/lang/String;)Ljava/lang/String;"
 
 internal val numberedTrackTitleSupport = patch {
     compatibleWith(deezerCompatibility)
     execute {
-        val track = "LIIlIllIllIIIlll;"
+        val track = "LIIllIIlIlllIIll;"
         check(mutableClassDefBy(track).methods.add(numberedRowMethod(
             track, "morpheNumberedTitle", listOf("I", "Ljava/lang/String;"), "Ljava/lang/String;", 4,
             """
@@ -40,16 +40,16 @@ internal val numberedTrackTitleSupport = patch {
     }
 }
 
-private const val SIZE = "LIlIlIlIlIlIIIlll;"
+private const val SIZE = "LIlIIIlIIlllIlllI;"
 private const val RANK = "$SIZE->morpheArtistRank:I"
 private const val RANKED_SIZE = "$SIZE->morpheWithArtistRank(${SIZE}I)$SIZE"
-private const val SWIPE_CELL = "LIIIlIIIllllll;"
-private const val TRACK_CELL = "LIlIIIIIlIllllllI;"
-private const val SWIPE_OPTIONS = "LIIIIlIlIIllllII;"
-private const val TRACK_CELL_FLAGS = "LIIlIIlIlIllIIlI;LIllIlllllIllllIl;LIIlllllIIIlIIIII;" +
-    "LIIlllIllIIlII;LllIllllIIlllIII;LllIllllIIlllIII;LllIllllIIlllIII;I"
-private const val CELL_TEXT = "LIlIlIlIIllIlI;"
-private const val ARTIST_ROW = "LIIlllllIlIlIlll;->IIllIIllIlllIlII(Ljava/lang/String;$SIZE"
+private const val SWIPE_CELL = "LllIIllIllIlIlI;"
+private const val TRACK_CELL = "LIIIlIlIlIIlIllII;"
+private const val SWIPE_OPTIONS = "LlllIlIIIIIlIIII;"
+private const val TRACK_CELL_FLAGS = "LIlIIIllIIIIlIIIl;LlIIIllIllllIlIl;LIIlIIIIl;" +
+    "LlIIIIIIlllIIIllI;LIIllIlllIllIIlII;LIIllIlllIllIIlII;LIIllIlllIllIIlII;I"
+private const val CELL_TEXT = "LIlIIlllIIIlIIl;"
+private const val ARTIST_ROW = "LIlllllIllIllllIl;->IIIlIIIIllIIlIl(Ljava/lang/String;$SIZE"
 
 internal val artistTrackNumberDisplaySupport = patch {
     compatibleWith(deezerCompatibility)
@@ -63,8 +63,8 @@ internal val artistTrackNumberDisplaySupport = patch {
         check(size.methods.add(numberedRowMethod(
             SIZE, "morpheWithArtistRank", listOf(SIZE, "I"), SIZE, 5,
             """
-                iget v1, p0, LIlIlIlIlIlIIIlll;->lIIlllIllIll:I
-                iget v2, p0, LIlIlIlIlIlIIIlll;->lIIIIIlIllIIlIll:F
+                iget v1, p0, LIlIIIlIIlllIlllI;->IlllIlIllIIIlIII:I
+                iget v2, p0, LIlIIIlIIlllIlllI;->IllllIlIIlIllIll:F
                 new-instance v0, $SIZE
                 invoke-direct {v0, v1, v2}, $SIZE-><init>(IF)V
                 iput p1, v0, $RANK
@@ -87,12 +87,12 @@ internal val artistTrackNumberDisplaySupport = patch {
             nop
         """.trimIndent())
 
-        val abbreviated = mutableClassDefBy("LIllIlIllIIlllllI;").methods.single {
+        val abbreviated = mutableClassDefBy("LIIIlIIIllIIIIll;").methods.single {
             it.name == "invoke" && it.parameterTypes.size == 2
         }
         abbreviated.numberArtistSection()
 
-        val full = mutableClassDefBy("LlIIIlIllllIllIl;").methods.single {
+        val full = mutableClassDefBy("LIlllIlIlIlIlll;").methods.single {
             it.name == "invoke" && it.parameterTypes.size == 4
         }
         val fullRender = full.findReference(Opcode.INVOKE_STATIC_RANGE, ARTIST_ROW)
@@ -105,11 +105,11 @@ internal val artistTrackNumberDisplaySupport = patch {
 
         val cellClass = mutableClassDefBy(SWIPE_CELL)
         check(cellClass.methods.add(artistDisplayCell()))
-        val renderer = mutableClassDefBy("LIllIIlIIlIlII;").methods.single {
+        val renderer = mutableClassDefBy("LlllIllllI;").methods.single {
             it.name == "invoke" && it.parameterTypes.size == 3
         }
         val render = renderer.findReference(Opcode.INVOKE_STATIC_RANGE,
-            "Landroidx/glance/appwidget/protobuf/IIIlIIIlllIlllll;->IIlllllIIIII(${SWIPE_CELL}LIIIIIIllllIlIlI;")
+            "Landroidx/glance/appwidget/protobuf/IllllIllIIIllII;->llIlllIlllllII(${SWIPE_CELL}LlIIlIlIllIIllIl;")
         val input = (checkNotNull(renderer.implementation).instructions[render] as RegisterRangeInstruction).startRegister
         renderer.addInstructions(render, """
             invoke-static/range {v$input .. v${input + 1}}, $SWIPE_CELL->morpheNumberedArtistCell($SWIPE_CELL$SIZE)$SWIPE_CELL
@@ -121,7 +121,7 @@ internal val artistTrackNumberDisplaySupport = patch {
 private fun MutableMethod.numberArtistSection() {
     val instructions = checkNotNull(implementation).instructions
     val take = findReference(Opcode.INVOKE_STATIC,
-        "LIIllllIllIIIll;->llIIIlllIIIlll(Ljava/lang/Iterable;I)Ljava/util/List;")
+        "LIIIlIllIlIIlllII;->IllIIIIIlIIl(Ljava/lang/Iterable;I)Ljava/util/List;")
     check(instructions[take + 2].opcode == Opcode.CHECK_CAST &&
         (instructions[take + 2] as ReferenceInstruction).reference.toString() == "Ljava/lang/Iterable;")
     check((instructions[take + 3] as? ReferenceInstruction)?.reference.toString() ==
@@ -144,33 +144,33 @@ private fun artistDisplayCell() = numberedRowMethod(
     """
         iget v0, p1, $RANK
         if-lez v0, :original
-        iget-object v12, p0, LIIIlIIIllllll;->lIIIIIlIllIIlIll:$TRACK_CELL
-        iget-object v11, v12, LIlIIIIIlIllllllI;->llIllIIlIlI:$CELL_TEXT
-        iget-object v1, v11, LIlIlIlIIllIlI;->lIIIIIlIllIIlIll:Ljava/lang/String;
+        iget-object v12, p0, LllIIllIllIlIlI;->IllllIlIIlIllIll:$TRACK_CELL
+        iget-object v11, v12, LIIIlIlIlIIlIllII;->IIIlIIIIllIIlIl:$CELL_TEXT
+        iget-object v1, v11, LIlIIlllIIIlIIl;->IllllIlIIlIllIll:Ljava/lang/String;
         if-eqz v1, :original
         invoke-static {v0, v1}, $NUMBERED_TITLE
         move-result-object v1
         new-instance v0, $CELL_TEXT
-        iget-object v2, v11, LIlIlIlIIllIlI;->lIIlllIllIll:Ljava/lang/String;
-        iget-boolean v3, v11, LIlIlIlIIllIlI;->llIllIIlIlI:Z
-        iget-object v4, v11, LIlIlIlIIllIlI;->IIllIIllIlllIlII:LllllIIlIllIll;
-        iget-object v5, v11, LIlIlIlIIllIlI;->IIlllllIIIII:LIllIlIIIIlIIIl;
-        iget-boolean v6, v11, LIlIlIlIIllIlI;->lIlIIIIllllII:Z
-        invoke-direct/range {v0 .. v6}, $CELL_TEXT-><init>(Ljava/lang/String;Ljava/lang/String;ZLllllIIlIllIll;LIllIlIIIIlIIIl;Z)V
+        iget-object v2, v11, LIlIIlllIIIlIIl;->IlllIlIllIIIlIII:Ljava/lang/String;
+        iget-boolean v3, v11, LIlIIlllIIIlIIl;->IIIlIIIIllIIlIl:Z
+        iget-object v4, v11, LIlIIlllIIIlIIl;->IIlIIllIllIlII:LIlIIIIIllIlIII;
+        iget-object v5, v11, LIlIIlllIIIlIIl;->llIlllIlllllII:LIlIllIIIIIIIIII;
+        iget-boolean v6, v11, LIlIIlllIIIlIIl;->IlllllIlIllIIll:Z
+        invoke-direct/range {v0 .. v6}, $CELL_TEXT-><init>(Ljava/lang/String;Ljava/lang/String;ZLIlIIIIIllIlIII;LIlIllIIIIIIIIII;Z)V
         move-object v3, v0
         new-instance v0, $TRACK_CELL
-        iget-object v1, v12, LIlIIIIIlIllllllI;->lIIIIIlIllIIlIll:LIlIlIllllIIlIIIl;
-        iget-object v2, v12, LIlIIIIIlIllllllI;->lIIlllIllIll:LIlllIllIllIlIl;
-        iget-object v4, v12, LIlIIIIIlIllllllI;->IIllIIllIlllIlII:LIIlIIlIlIllIIlI;
-        iget-object v5, v12, LIlIIIIIlIllllllI;->IIlllllIIIII:LIllIlllllIllllIl;
-        iget-object v6, v12, LIlIIIIIlIllllllI;->lIlIIIIllllII:LIIlllllIIIlIIIII;
-        iget-object v7, v12, LIlIIIIIlIllllllI;->IIlIlIIIlIlIllIl:LIIlllIllIIlII;
-        iget-object v8, v12, LIlIIIIIlIllllllI;->IlIIlIlllIlIlIl:LllIllllIIlllIII;
-        iget-object v9, v12, LIlIIIIIlIllllllI;->IIllIlllIlIIlIIl:LllIllllIIlllIII;
-        iget-object v10, v12, LIlIIIIIlIllllllI;->IIllllIIIlIllll:LllIllllIIlllIII;
+        iget-object v1, v12, LIIIlIlIlIIlIllII;->IllllIlIIlIllIll:LlIlIIllllIIIlIl;
+        iget-object v2, v12, LIIIlIlIlIIlIllII;->IlllIlIllIIIlIII:LlIIIIIIIIlllIIlI;
+        iget-object v4, v12, LIIIlIlIlIIlIllII;->IIlIIllIllIlII:LIlIIIllIIIIlIIIl;
+        iget-object v5, v12, LIIIlIlIlIIlIllII;->llIlllIlllllII:LlIIIllIllllIlIl;
+        iget-object v6, v12, LIIIlIlIlIIlIllII;->IlllllIlIllIIll:LIIlIIIIl;
+        iget-object v7, v12, LIIIlIlIlIIlIllII;->IIlIlIIIIIlIl:LlIIIIIIlllIIIllI;
+        iget-object v8, v12, LIIIlIlIlIIlIllII;->IIIIlIlIllIllIlI:LIIllIlllIllIIlII;
+        iget-object v9, v12, LIIIlIlIlIIlIllII;->lIlllllIIIllII:LIIllIlllIllIIlII;
+        iget-object v10, v12, LIIIlIlIlIIlIllII;->lIIIIlIIIlIlIlII:LIIllIlllIllIIlII;
         const/16 v11, 0x0
-        invoke-direct/range {v0 .. v11}, $TRACK_CELL-><init>(LIlIlIllllIIlIIIl;LIlllIllIllIlIl;$CELL_TEXT$TRACK_CELL_FLAGS)V
-        iget-object v2, p0, LIIIlIIIllllll;->lIIlllIllIll:$SWIPE_OPTIONS
+        invoke-direct/range {v0 .. v11}, $TRACK_CELL-><init>(LlIlIIllllIIIlIl;LlIIIIIIIIlllIIlI;$CELL_TEXT$TRACK_CELL_FLAGS)V
+        iget-object v2, p0, LllIIllIllIlIlI;->IlllIlIllIIIlIII:$SWIPE_OPTIONS
         new-instance v1, $SWIPE_CELL
         invoke-direct {v1, v0, v2}, $SWIPE_CELL-><init>($TRACK_CELL$SWIPE_OPTIONS)V
         return-object v1

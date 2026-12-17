@@ -34,14 +34,14 @@ Gboard Patches / GboardWu (jasonwu1994/Gboard-patches)
   Author:   Jason Wu (@jasonwu1994)
   Snapshot: v4.6.0 (ac288df) through v4.7.0 + v5.0 Emoji Kitchen Browse (2026-12-07)
   License:  GNU General Public License v3.0 (with Morphe Section 7c notice)
-  Modified: 2026-11-27 to 2026-12-16 by muhib-karim (Rambler Bangla v30.0.0–v40.17.0) —
+  Modified: 2026-11-27 to 2026-12-17 by muhib-karim (Rambler Bangla v30.0.0–v40.22.0) —
             integrated all 49 Gboard 18.5.4 patches (including Second Toolbar Row,
             Snippets & Scripts QuickJS-NG v0.18.0, and Hide Long-Press Accents),
             target-binding compiler, and extensions into the unified Rambler Bangla
             bundle; upgraded Patches settings UI with live status badges, named
             subsections, and 1-tap App Updates; set enable_agentic_dictation
             unconditionally true in GboardRamblerStockPolicy; ported Rambler
-            battery/rotation fixes, SwiftKey strip Shift session sync, and SBG
+            battery/rotation fixes, full SwiftKey strip Shift/Spacebar/undo suite, and SBG
             coalescing; hardened Calculator 2.0; defaulted Package Rename to
             "Rambler Bangla" / com.aidev2024.ramblerbangla; updated in-app package
             metadata.
@@ -51,7 +51,7 @@ Gboard Rambler Enhancements (abotmaker/gboard-rambler-enhancements)
   Author:   @abotmaker
   Snapshot: v1.3.8 (e1e7406) through v1.3.9–v2.0.0-dev.2 (2026-12-07)
   License:  GNU General Public License v3.0 (incorporating Hex by Anomaly, MIT)
-  Modified: 2026-11-27 to 2026-12-16 by muhib-karim (Rambler Bangla v30.0.0–v40.17.0) —
+  Modified: 2026-11-27 to 2026-12-17 by muhib-karim (Rambler Bangla v30.0.0–v40.22.0) —
             integrated all 7 Rambler enhancement patches, dynamic bytecode
             resolver, and settings hub; added procedural 44.1 kHz Dictation Sounds,
             Strict Name Guard, Dual-Stream Phonetic Arbitration, Per-Language Custom
@@ -93,8 +93,6 @@ PixelBoard (Akshayykadam/PixelBoard)
 The following Apache License, Version 2.0 libraries are bundled in Rambler Bangla
 extensions (gboard-patches.rve) or patch tooling (patches-*.mpp):
 
-- org.apache.ftpserver:ftpserver-core:1.2.1 (Apache FtpServer Core — LAN FTP server runtime)
-- org.apache.mina:mina-core:2.2.9 (Apache MINA Core — LAN FTP network I/O runtime)
 - org.lsposed.hiddenapibypass:hiddenapibypass:4.3 (LSPosed AndroidHiddenApiBypass — Frosted Glass runtime)
 - com.google.code.gson:gson:2.14.0 (Google Gson — patch JSON runtime & binding compiler)
 
@@ -104,24 +102,9 @@ the License at:
 
   https://www.apache.org/licenses/LICENSE-2.0
 
-In accordance with Apache License 2.0 Section 4(d), the following Apache Software
-Foundation NOTICE attributions are preserved:
-
-  Apache FtpServer
-  Copyright 2003-2022 The Apache Software Foundation
-
-  This product includes software developed at
-  The Apache Software Foundation (https://www.apache.org/).
-
-  Apache MINA
-  Copyright 2004-2024 The Apache Software Foundation
-
-  This product includes software developed at
-  The Apache Software Foundation (https://www.apache.org/).
-
 
 Full third-party license texts and notices (including Apache-2.0 notices for
-Apache FtpServer, Apache MINA, LSPosed AndroidHiddenApiBypass, and Google Gson,
+LSPosed AndroidHiddenApiBypass and Google Gson,
 MIT notices for Hex by Anomaly and QuickJS-NG, Apache-2.0 build-time calibration
 credit for csebuetnlp/banglabert_generator, MPL-2.0 for Avro Keyboard, CC-BY-4.0 /
 CC-BY-SA-4.0 linguistic corpus credits, and BSD for CMUdict and smali/baksmali)

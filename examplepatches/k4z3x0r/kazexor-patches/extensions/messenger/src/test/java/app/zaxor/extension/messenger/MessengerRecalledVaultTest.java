@@ -240,4 +240,35 @@ public class MessengerRecalledVaultTest {
         assertFalse(MessengerRecalledMessageKeeper.isTombstoneTextPayload("Nội dung gốc\n[Đã thu hồi]"));
         assertFalse(MessengerRecalledMessageKeeper.isTombstoneTextPayload("Hôm nay trời đẹp quá"));
     }
+
+    @Test public void ambiguousThreadKeysNeverSharePreviews() {
+        String prefix = new String(new char[180]).replace('\0', '7');
+        MessengerRecalledVaultStore.recordLiveThreadSnippet(prefix + "A", "A");
+        assertEquals("", MessengerRecalledVaultStore.getLastLiveThreadSnippet(prefix + "B"));
+        assertEquals("", MessengerRecalledVaultStore.getLastLiveThreadSnippet(prefix));
+        MessengerRecalledVaultStore.recordLiveThreadSnippet("null", "unknown");
+        assertEquals("", MessengerRecalledVaultStore.getLastLiveThreadSnippet("null"));
+        MessengerRecalledVaultStore.recordLiveThreadSnippet("GROUP:123", "first");
+        assertEquals("", MessengerRecalledVaultStore.getLastLiveThreadSnippet("GROUP:124"));
+        assertEquals("first", MessengerRecalledVaultStore.getLastLiveThreadSnippet("GROUP:123"));
+    }
+
+    @Test public void inboxCapturedRecallClaimsIntoRealMessageIdOnce() {
+        String threadKey = "ONE_TO_ONE:99887766:11223344";
+        String synthId = "inbox:" + threadKey + ":12345";
+        MessengerRecalledVaultStore.recordRecalled(new MessengerRecalledVaultStore.VaultEntry(
+                synthId, "", threadKey, "", "Alice", false,
+                MessengerRecalledVaultStore.TYPE_TEXT, "Tin nhắn bí mật ngoài inbox",
+                "", "", "", 0L, 1000L, 2000L, "inbox_snippet"));
+
+        MessengerRecalledVaultStore.VaultEntry claimed =
+                MessengerRecalledVaultStore.claimInboxFallbackForThread(threadKey, "mid.$real_msg_01");
+        assertNotNull(claimed);
+        assertEquals("mid.$real_msg_01", claimed.messageId);
+        assertEquals("Tin nhắn bí mật ngoài inbox", claimed.text);
+        assertEquals("inbox_claimed", claimed.sourceLayer);
+
+        // Must not be claimed a second time by an unrelated tombstone in the same thread
+        assertNull(MessengerRecalledVaultStore.claimInboxFallbackForThread(threadKey, "mid.$other_msg_02"));
+    }
 }

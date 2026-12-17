@@ -66,6 +66,8 @@ import io.github.sabopura.violatv.core.Trace;
 import io.github.sabopura.violatv.core.Update;
 import io.github.sabopura.violatv.fix.NotificationCheck;
 import io.github.sabopura.violatv.layout.AppShortcuts;
+import io.github.sabopura.violatv.playback.AsrModels;
+import io.github.sabopura.violatv.playback.LiveCaptions;
 import io.github.sabopura.violatv.watch.Watch;
 
 /**
@@ -80,6 +82,7 @@ import io.github.sabopura.violatv.watch.Watch;
  */
 public final class SettingsActivity extends Activity {
     private static final String EXTRA_GROUP = "io.github.sabopura.violatv.group";
+    private static final String EXTRA_FEATURE = "io.github.sabopura.violatv.feature";
     private static final String EXTRA_SEARCH = "io.github.sabopura.violatv.search";
     private static final String EXTRA_SCREEN = "io.github.sabopura.violatv.screen";
     private static final String DESTINATIONS = "destinations";
@@ -115,6 +118,7 @@ public final class SettingsActivity extends Activity {
     private ScrollView scroll;
     private LinearLayout page;
     private int scrollTo;
+    private int focusFeature = -1;
     /** The band that offers a restart while a change waits for one, or null. */
     private View band;
     /**
@@ -372,8 +376,11 @@ public final class SettingsActivity extends Activity {
     }
 
     private void showGroup(int group) {
+        int focused = getIntent().getIntExtra(EXTRA_FEATURE, -1);
+        getIntent().removeExtra(EXTRA_FEATURE);
         PreviewFrame pinned = preview(group);
         LinearLayout page = pinned == null ? newPage() : newPage(bar(groupTitle(group), null), pinned);
+        focusFeature = focused;
         if (pinned == null) page.addView(bar(groupTitle(group), null));
         for (int preset = 0; preset < Features.PRESET_COUNT; preset++) {
             if (Features.PRESET_GROUP[preset] == group && Presets.features(patched, preset) > 0) page.addView(presetRow(preset, () -> showGroup(group)));
@@ -705,6 +712,14 @@ public final class SettingsActivity extends Activity {
         context.startActivity(new Intent(context, SettingsActivity.class).putExtra(EXTRA_GROUP, group));
     }
 
+    /** Opens the page holding [feature], scrolled to and highlighting its row. */
+    public static void openFeature(Context context, int feature) {
+        int group = Features.SWITCH[feature] ? Features.GROUP[feature] : Features.GROUP_CORE;
+        Intent intent = new Intent(context, SettingsActivity.class).putExtra(EXTRA_GROUP, group).putExtra(EXTRA_FEATURE, feature);
+        if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        context.startActivity(intent);
+    }
+
     private void openScreen(String screen) {
         startActivity(new Intent(this, SettingsActivity.class).putExtra(EXTRA_SCREEN, screen));
     }
@@ -843,7 +858,7 @@ public final class SettingsActivity extends Activity {
         report.setVisibility(why == null ? View.GONE : View.VISIBLE);
         row.addView(report);
         // Plumbing has no page of its own to open.
-        if (!Features.INTERNAL[feature]) row.setOnClickListener(v -> open(EXTRA_GROUP, Features.SWITCH[feature] ? Features.GROUP[feature] : Features.GROUP_CORE));
+        if (!Features.INTERNAL[feature]) row.setOnClickListener(v -> openFeature(this, feature));
         return row;
     }
 
@@ -927,6 +942,10 @@ public final class SettingsActivity extends Activity {
     private View featureRow(int feature) {
         boolean available = !patched.skipped(feature);
         LinearLayout block = vertical();
+        if (feature == focusFeature) {
+            block.setBackgroundColor(palette.mastTop);
+            scrollAfterLayout(block::getTop);
+        }
         LinearLayout row = horizontal(dp(18), dp(12));
         block.addView(row);
         LinearLayout words = vertical();
@@ -945,7 +964,16 @@ public final class SettingsActivity extends Activity {
             choices.addView(buttons, matchWidth());
             preview = buttons;
         }
+        CaptionPreview captionPreview = null;
+        if (feature == Features.PLAYBACK_LIVE_CAPTIONS && available) {
+            captionPreview = new CaptionPreview(this, palette, style, japanese);
+            choices.addView(captionPreview, matchWidth());
+        }
         java.util.List<Runnable> shows = new java.util.ArrayList<>();
+        if (captionPreview != null) {
+            final CaptionPreview cp = captionPreview;
+            shows.add(cp::invalidate);
+        }
         Runnable showLists = () -> {
             for (Runnable show : shows) show.run();
             changed();
@@ -958,6 +986,42 @@ public final class SettingsActivity extends Activity {
             String when = Features.CHOICE_SHOWN_WHEN[choice];
             if (by >= 0) shows.add(() -> picker.setVisibility(when.equals(Settings.choice(by)) ? View.VISIBLE : View.GONE));
             if (choice == Features.CHOICE_CHAT_TRANSLATE_STYLE) choices.addView(translateSample(shows));
+            if (choice == Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_MODEL) {
+                // On-device model download/delete & cloud API key readiness right under model choice.
+                TextView status = label("", TwitchStyle.BODY, palette.secondary);
+                status.setPadding(dp(18), dp(2), dp(18), dp(8));
+                choices.addView(status);
+
+                TextView action = label("", TwitchStyle.BODY, palette.text);
+                action.setTypeface(style.semibold);
+                action.setGravity(Gravity.CENTER);
+                action.setMinHeight(dp(48));
+                action.setPadding(dp(16), dp(10), dp(16), dp(10));
+                GradientDrawable btnBg = new GradientDrawable();
+                btnBg.setColor(palette.field);
+                btnBg.setStroke(dp(1), palette.accent);
+                btnBg.setCornerRadius(dp(10));
+                action.setBackground(btnBg);
+                LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                actionLp.setMargins(dp(18), 0, dp(18), dp(12));
+                choices.addView(action, actionLp);
+
+                Runnable refreshStatus = () -> LiveCaptions.status(this, japanese, status, action);
+                shows.add(refreshStatus);
+                status.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    @Override
+                    public void onViewAttachedToWindow(View v) {
+                        AsrModels.addListener(refreshStatus);
+                        refreshStatus.run();
+                    }
+
+                    @Override
+                    public void onViewDetachedFromWindow(View v) {
+                        AsrModels.removeListener(refreshStatus);
+                    }
+                });
+            }
         }
         for (int check = 0; check < Features.CHECK_COUNT; check++) {
             if (Features.CHECK_FEATURE[check] == feature && available) choices.addView(checkRow(check));

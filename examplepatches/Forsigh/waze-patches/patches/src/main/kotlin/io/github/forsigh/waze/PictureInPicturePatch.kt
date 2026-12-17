@@ -31,7 +31,6 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 private const val FREE_MAP_ACTIVITY = "Lcom/waze/FreeMapAppActivity;"
 // FREE_MAP_SUPER used to be hardcoded here; the superclass is read from the class def instead.
 private const val UID_ACTIVITY = "Lcom/waze/uid/activities/UidFragmentActivity;"
-private const val UID_SUPER = "Lcom/waze/sharedui/a/f;"
 private const val ACTIVITY_TYPE = "Landroid/app/Activity;"
 private const val PIP_HELPER_NAME = "primePip"
 
@@ -55,8 +54,7 @@ internal val MainActivityResumeFingerprint = Fingerprint(
 @Suppress("unused")
 val pictureInPicturePatch = bytecodePatch(
     name = "Picture-in-picture",
-    description = "Floats Waze in a 9:16 window every time you leave it. Known issues: touch does not " +
-        "work on the floating window, and the UI does not scale down.",
+    description = "Floats Waze in a small window when you leave the app. Touch doesn't work yet.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
@@ -72,6 +70,8 @@ val pictureInPicturePatch = bytecodePatch(
         val gate = "const/4 v1, 0x1"
 
         val uid = mutableClassDefBy(UID_ACTIVITY)
+        val uidSuper = uid.superclass
+            ?: throw PatchException("pictureInPicturePatch: $UID_ACTIVITY has no superclass")
         if (uid.methods.any { it.name == PIP_HELPER_NAME }) {
             throw PatchException("pictureInPicturePatch: primePip already exists - refusing to add it twice")
         }
@@ -178,7 +178,7 @@ val pictureInPicturePatch = bytecodePatch(
             leaveHint.addInstructions(
                 0,
                 """
-                invoke-super {p0}, $UID_SUPER->onUserLeaveHint()V
+                invoke-super {p0}, $uidSuper->onUserLeaveHint()V
                 $call
                 return-void
                 """.trimIndent(),
@@ -228,7 +228,7 @@ val pictureInPicturePatch = bytecodePatch(
                 const/4 v1, 0x1
                 return v1
                 :pipPassThrough
-                invoke-super {p0, p1}, $UID_SUPER->dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+                invoke-super {p0, p1}, $uidSuper->dispatchTouchEvent(Landroid/view/MotionEvent;)Z
                 move-result v1
                 return v1
                 """.trimIndent(),

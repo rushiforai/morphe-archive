@@ -1,6 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Modified by lavin33, 2026-12-04. -->
 <resources>
+    <string name="rvx_cast_screen_title">Casting</string>
+    <string name="rvx_cast_screen_summary">Manage casting to your TV</string>
+    <string name="rvx_restore_old_cast_behavior_title">Restore old Cast behavior</string>
+    <string name="rvx_restore_old_cast_behavior_summary"
+        >Keep the TV playing when you select a different video or close the player</string>
+    <string name="rvx_restore_old_cast_behavior_summary_video_select"
+        >Keep the Cast session connected when you select a different video</string>
+    <string name="rvx_restore_old_cast_behavior_summary_player_close"
+        >Keep the TV playing when you close the player</string>
+    <string name="rvx_restore_old_cast_behavior_summary_swipe"
+        >Minimize the player instead of closing it when you swipe down during a Cast session</string>
+    <string name="rvx_cast_ad_free_cast_menu_title">Show Cast devices without ads in the Cast menu</string>
+    <string name="rvx_cast_ad_free_cast_menu_summary"
+        >Lists each device twice. Choose the \"(no ads)\" entry to cast from this phone without ads</string>
+    <string name="rvx_cast_ad_free_device_suffix">" (no ads)"</string>
+    <string name="rvx_cast_ad_free_quality_title">Video quality</string>
+    <string name="rvx_cast_ad_free_quality_summary"
+        >Highest quality sent to the Cast device. It plays lower qualities when the network is slow</string>
+    <string name="rvx_cast_ad_free_codecs_title">Video codecs</string>
+    <string name="rvx_cast_ad_free_codecs_summary"
+        >Newer codecs offer higher quality, but older Cast devices may not support them</string>
+    <string name="rvx_cast_ad_free_codecs_entry_h264">H.264 (all devices, up to 1080p)</string>
+    <string name="rvx_cast_ad_free_codecs_entry_vp9">H.264 and VP9</string>
+    <string name="rvx_cast_ad_free_codecs_entry_av1">H.264, VP9 and AV1</string>
+    <string name="rvx_cast_ad_free_casting">Casting to %s</string>
+    <string name="rvx_cast_ad_free_failed">Could not cast to %s</string>
+    <string name="rvx_cast_ad_free_no_streams"
+        >This video cannot be cast without ads. Live streams are not supported</string>
+    <string name="rvx_cast_ad_free_notification_channel">Cast without ads</string>
+    <string name="rvx_cast_ad_free_pause">Pause</string>
+    <string name="rvx_cast_ad_free_play">Play</string>
+    <string name="rvx_cast_ad_free_preparing">Preparing video for %s</string>
+    <string name="rvx_cast_ad_free_stop">Stop casting</string>
+
     <string name="morphe_glass_menus_screen_title">Glass menus</string>
     <string name="morphe_glass_menus_title">Enable glass menus</string>
     <string name="morphe_glass_menus_summary">Show frosted menus on Android 12+ devices. The system blurs the picture behind a menu in real time when window blur is on, and the app blurs a copy of it when window blur is off. With Battery saver on, menus keep a plain, readable tint without blur.</string>
@@ -1582,20 +1616,9 @@ Limitations:
 This can be used when testing something on the MainThread"</string>
     <string name="revanced_enable_wide_search_bar_glass_summary">Let the header color show through.</string>
     <string name="revanced_enable_wide_search_bar_glass_title">Glass wide search bar</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Enabling this setting will disable the Settings button in the You tab
-
-In this case, please use the following path to access the settings:
-You tab → View channel → Menu → Settings"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">Wide search bar is disabled in You tab</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Wide search bar is enabled in You tab
-
-To access settings, please use the following path:
-You tab → View channel → Menu → Settings"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Wide search bar is enabled in You tab"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Enable wide search bar in You tab</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Enabling this setting will disable the Settings button in You tab
-
-In this case, you may need to use the following path to access the settings:
-You tab → View channel → Menu → Settings"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">Wide search bar is disabled</string>
     <string name="revanced_enable_wide_search_bar_summary_on">Wide search bar is enabled</string>
     <string name="revanced_enable_wide_search_bar_title">Enable wide search bar</string>
@@ -3664,11 +3687,12 @@ This may not work if:
     <string name="revanced_settings_search_recent_searches">Recent searches</string>
     <string name="revanced_settings_search_remove">Remove from search history</string>
     <string name="revanced_settings_search_remove_message">Remove from search history?</string>
-    <string name="revanced_settings_search_tips_summary">"• Tap a path to navigate to it
-• Long-press a setting to navigate to it
+    <string name="revanced_settings_search_tips_summary">"• Matches within the current subpage appear first
+• Tap a result to find it in Settings or a path to open that page
+• Use a switch or slider directly to change its setting
 • Press Enter to save a search query to history
 • Search ignores casing and punctuation
-• Parent settings appear above disabled child settings"</string>
+• Search also shows settings that can enable disabled results"</string>
     <string name="revanced_settings_search_tips_title">Search Tips</string>
     <string name="revanced_settings_search_title">Search %s</string>
     <string name="revanced_settings_show_slider_summaries_summary_off">Summaries below slider settings are hidden</string>

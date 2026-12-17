@@ -82,7 +82,11 @@ public final class VaultConfig {
 
     static String endpoint(Context context) {
         String value = prefs(context).getString(ENDPOINT, DEFAULT_ENDPOINT);
-        value = value == null ? "" : value.trim();
+        return normalizeEndpoint(value);
+    }
+
+    static String normalizeEndpoint(String raw) {
+        String value = raw == null ? "" : raw.trim();
         while (value.endsWith("/")) value = value.substring(0, value.length() - 1);
         return value;
     }
@@ -97,14 +101,31 @@ public final class VaultConfig {
         return value == null || value.trim().isEmpty() ? DEFAULT_BUCKET : value.trim();
     }
 
+    private static final app.zaxor.aurora.AuroraSealedValues SECRETS =
+        new app.zaxor.aurora.AuroraSealedValues("app.zaxor.zalo.vault.v1");
+
+    private static String readSecret(SharedPreferences prefs, String name, String binding) {
+        try {
+            String stored = prefs.getString(name, "");
+            String value = SECRETS.decode(name + "|" + binding, stored);
+            return value == null ? "" : value.trim();
+        } catch (java.security.GeneralSecurityException | RuntimeException unavailable) {
+            return "";
+        }
+    }
+
     static String accessKey(Context context) {
-        String value = prefs(context).getString(ACCESS_KEY, "");
-        return value == null ? "" : value.trim();
+        return readSecret(prefs(context), ACCESS_KEY, target(context));
     }
 
     static String secretKey(Context context) {
-        String value = prefs(context).getString(SECRET_KEY, "");
-        return value == null ? "" : value.trim();
+        return readSecret(prefs(context), SECRET_KEY, target(context));
+    }
+
+    static void writeCredentials(SharedPreferences.Editor editor, String target, String access, String secret)
+            throws java.security.GeneralSecurityException {
+        editor.putString(ACCESS_KEY, SECRETS.encode(ACCESS_KEY + "|" + target, access))
+            .putString(SECRET_KEY, SECRETS.encode(SECRET_KEY + "|" + target, secret));
     }
 
     static boolean hasCredentials(Context context) {
@@ -272,7 +293,7 @@ public final class VaultConfig {
     static byte[] vaultKey(Context context) {
         SharedPreferences prefs = prefs(context);
         if (!target(context).equals(prefs.getString(VAULT_TARGET, null))) return null;
-        return decode(prefs.getString(VAULT_KEY, null), 32);
+        return decode(readSecret(prefs, VAULT_KEY, target(context)), 32);
     }
 
     static byte[] vaultSalt(Context context) {
@@ -281,11 +302,13 @@ public final class VaultConfig {
         return decode(prefs.getString(VAULT_SALT, null), 16);
     }
 
-    static void storeVaultKey(Context context, byte[] key, byte[] salt) {
+    static void storeVaultKey(Context context, byte[] key, byte[] salt) throws java.security.GeneralSecurityException {
+        String binding = target(context);
+        String stored = SECRETS.encode(VAULT_KEY + "|" + binding, Base64.encodeToString(key, Base64.NO_WRAP));
         prefs(context).edit()
-            .putString(VAULT_KEY, Base64.encodeToString(key, Base64.NO_WRAP))
+            .putString(VAULT_KEY, stored)
             .putString(VAULT_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
-            .putString(VAULT_TARGET, target(context))
+            .putString(VAULT_TARGET, binding)
             .apply();
     }
 

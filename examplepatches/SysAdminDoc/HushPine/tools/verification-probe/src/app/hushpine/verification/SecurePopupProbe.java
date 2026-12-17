@@ -111,11 +111,11 @@ final class SecurePopupProbe {
     }
 
     /**
-     * Compose's PopupProperties, Density, PopupPositionProvider and PopupLayout as PineDrama 48.2.3's
+     * Compose's PopupProperties, Density, PopupPositionProvider and PopupLayout as PineDrama 48.2.4's
      * R8 named them. PopupLayout keeps getParams$ui_release, and its constructor names the other three:
-     * (Function0, X.0F5V, String, View, X.0EZw, X.0FI6, UUID). X.0F5V takes (ZZZI).
+     * (Function0, X.0F59, String, View, X.0EZa, X.0FHk, UUID). X.0F59 takes (ZZZI).
      */
-    private static final String[] COMPOSE_NAMES = {"X.0F5V", "X.0EZw", "X.0FI6", "X.0FI8"};
+    private static final String[] COMPOSE_NAMES = {"X.0F59", "X.0EZa", "X.0FHk", "X.0FHm"};
 
     private static int dp(Activity activity, int value) {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);
@@ -130,7 +130,7 @@ final class SecurePopupProbe {
         if (type == float.class) {
             float value = args != null && args.length > 0 && args[0] instanceof Number
                     ? ((Number) args[0]).floatValue() : 0f;
-            // 48.2.3: Dp.toPx is LJJJJJL (PopupLayout's constructor sets its elevation with it), Float.toDp LLIIII.
+            // 48.2.4: Dp.toPx is LJJJJJL (PopupLayout's constructor sets its elevation with it), Float.toDp LLIIII.
             if ("LJJJJJL".equals(name)) return value * density;
             if ("LLIIII".equals(name)) return value / density;
             if ("getDensity".equals(name)) return density;

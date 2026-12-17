@@ -351,7 +351,10 @@ public final class FeedbackDialog {
                 ? "Đã gửi thành công! Mã báo cáo: " + id + ". Nhà phát triển đã nhận được thông báo."
                 : "Sent successfully! Report ID: " + id + ". The maintainer has been notified.");
 
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context)
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(
+                context, app.zaxor.extension.zalo.ui.ZaloUi.dialogTheme(
+                        app.zaxor.extension.zalo.ui.ZaloUi.auroraPalette(context,
+                                app.zaxor.extension.zalo.ui.ZaloUi.isDarkMode(context)).dark))
             .setTitle(vietnamese ? "Đã gửi báo cáo" : "Report sent")
             .setMessage(body)
             .setPositiveButton(vietnamese ? "Đóng" : "Close", null);
@@ -381,7 +384,10 @@ public final class FeedbackDialog {
             : "2 easy ways to send your clean log for a fast fix:\n"
                 + "1. Tap [Copy Log + Open GitHub]: copies the redacted log to Clipboard & opens a pre-filled GitHub Issue (just Paste).\n"
                 + "2. Or tap [Save & Share Log File]: exports zaxor-log-*.txt to Download/Zaxor/ so you can attach it on GitHub or Telegram.");
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context)
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(
+                context, app.zaxor.extension.zalo.ui.ZaloUi.dialogTheme(
+                        app.zaxor.extension.zalo.ui.ZaloUi.auroraPalette(context,
+                                app.zaxor.extension.zalo.ui.ZaloUi.isDarkMode(context)).dark))
             .setTitle(vietnamese ? "G\u1eedi qua GitHub / T\u1ec7p Log (C\u1ed5ng 1 ch\u1ea1m t\u1ea1m ngh\u1ec9)" : "Send via GitHub / Log File")
             .setMessage(body)
             .setPositiveButton(vietnamese ? "Ch\u00e9p Log + M\u1edf GitHub" : "Copy Log + Open GitHub", (d, w) -> {

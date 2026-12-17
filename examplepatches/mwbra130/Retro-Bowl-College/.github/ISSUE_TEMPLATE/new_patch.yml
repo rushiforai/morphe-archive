@@ -1,0 +1,44 @@
+name: Missing Patch for an App
+description: Request a patch that an app does not currently have.
+title: "new-patch: "
+labels: [new-patch]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this when the app is already supported but the patch you want is missing.
+  - type: input
+    id: app
+    attributes:
+      label: App name
+      placeholder: Google Maps
+    validations:
+      required: true
+  - type: input
+    id: app_url
+    attributes:
+      label: App URL
+      description: Link to the app's Google Play listing or official page.
+      placeholder: https://play.google.com/store/apps/details?id=...
+    validations:
+      required: true
+  - type: textarea
+    id: patch
+    attributes:
+      label: Patch wanted
+      description: Explain what the missing patch should change.
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: Android package name
+      description: Optional if you know it.
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional details
+    validations:
+      required: false

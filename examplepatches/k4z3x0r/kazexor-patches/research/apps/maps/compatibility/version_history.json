@@ -1,0 +1,7 @@
+{
+  "packageName": "com.google.android.apps.maps",
+  "activeBaseline": "26.49.00.1032234246",
+  "historicalVersions": [],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsConstants.kt",
+  "livePatchCount": 50
+}

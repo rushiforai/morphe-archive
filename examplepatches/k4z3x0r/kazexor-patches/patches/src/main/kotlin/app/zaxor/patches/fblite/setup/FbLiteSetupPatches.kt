@@ -35,14 +35,44 @@ private val fbLiteCloneManifestPatch = resourcePatch {
         val targetPkg = clonePackageOption.value?.trim().takeUnless { it.isNullOrEmpty() } ?: CLONE_PACKAGE_FBLITE
         document("AndroidManifest.xml").use { doc ->
             val manifest = doc.documentElement
+            val oldPkg = manifest.getAttribute("package").takeIf { it.isNotEmpty() } ?: PACKAGE_FBLITE
             manifest.setAttribute("package", targetPkg)
             manifest.removeAttribute("android:isSplitRequired")
             manifest.removeAttribute("android:requiredSplitTypes")
             manifest.removeAttribute("android:splitTypes")
+            val componentTags = setOf("application", "activity", "activity-alias", "service", "receiver", "provider")
             val allNodes = doc.getElementsByTagName("*")
             val toRemove = mutableListOf<Element>()
             for (i in 0 until allNodes.length) {
                 val el = allNodes.item(i) as? Element ?: continue
+                // Issue #240: Qualify relative component class names before/after package rename so
+                // internal activities/services/receivers never throw ClassNotFoundException after login.
+                if (el.tagName in componentTags) {
+                    val rawName = el.getAttribute("android:name")
+                    if (rawName.isNotEmpty()) {
+                        val qualified = when {
+                            rawName.startsWith(".") -> "$oldPkg$rawName"
+                            !rawName.contains('.') -> "$oldPkg.$rawName"
+                            else -> rawName
+                        }
+                        if (qualified != rawName) {
+                            el.setAttribute("android:name", qualified)
+                        }
+                    }
+                    if (el.tagName == "activity-alias") {
+                        val rawTarget = el.getAttribute("android:targetActivity")
+                        if (rawTarget.isNotEmpty()) {
+                            val qTarget = when {
+                                rawTarget.startsWith(".") -> "$oldPkg$rawTarget"
+                                !rawTarget.contains('.') -> "$oldPkg.$rawTarget"
+                                else -> rawTarget
+                            }
+                            if (qTarget != rawTarget) {
+                                el.setAttribute("android:targetActivity", qTarget)
+                            }
+                        }
+                    }
+                }
                 if (el.tagName == "application") {
                     el.setAttribute("android:label", "Facebook Lite X0R")
                     el.removeAttribute("android:isSplitRequired")
@@ -71,6 +101,25 @@ private val fbLiteCloneManifestPatch = resourcePatch {
                     if (perm.startsWith("$PACKAGE_FBLITE.")) {
                         el.setAttribute("android:name", perm.replaceFirst(PACKAGE_FBLITE, targetPkg))
                     }
+                }
+                // Issue #240: Relocate component permission & process attributes scoped to com.facebook.lite.*
+                // (including Android 13/14 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) to avoid SecurityException after login.
+                for (attr in listOf("android:permission", "android:readPermission", "android:writePermission")) {
+                    val pVal = el.getAttribute(attr)
+                    if (pVal.startsWith("$PACKAGE_FBLITE.")) {
+                        el.setAttribute(attr, pVal.replaceFirst(PACKAGE_FBLITE, targetPkg))
+                    }
+                }
+                val proc = el.getAttribute("android:process")
+                if (proc.startsWith("$PACKAGE_FBLITE:") || proc == PACKAGE_FBLITE) {
+                    el.setAttribute("android:process", proc.replaceFirst(PACKAGE_FBLITE, targetPkg))
+                }
+                val affinity = el.getAttribute("android:taskAffinity")
+                if (affinity.startsWith("$PACKAGE_FBLITE.") || affinity == PACKAGE_FBLITE) {
+                    el.setAttribute("android:taskAffinity", affinity.replaceFirst(PACKAGE_FBLITE, targetPkg))
+                }
+                if (el.tagName == "category" && el.getAttribute("android:name") == PACKAGE_FBLITE) {
+                    el.setAttribute("android:name", targetPkg)
                 }
             }
             for (el in toRemove) {

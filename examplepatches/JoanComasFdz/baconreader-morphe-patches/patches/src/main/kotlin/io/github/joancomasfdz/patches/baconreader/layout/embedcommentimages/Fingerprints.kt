@@ -57,6 +57,30 @@ internal object PostMediaHandlerConstructorFingerprint : Fingerprint(
     filters = listOf(setText(textViewClass = "Lcom/onelouder/baconreader/ExpandableTextView;")),
 )
 
+/** A Reddit gallery's viewer offers to download the image it shows on a long press ("Download this media file?"). */
+internal object RedditGalleryViewerHandleCurrentItemSavingFingerprint : Fingerprint(
+    definingClass = "Lcom/onelouder/baconreader/reddit_gallery/RedditGalleryViewer;",
+    name = "handleCurrentItemSaving",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(setOnLongClickListener()),
+)
+
+/** An Imgur album's viewer offers to download the image or video it shows on a long press. */
+internal object ImgurGalleryViewerHandleCurrentItemSavingFingerprint : Fingerprint(
+    definingClass = "Lcom/onelouder/baconreader/imgur_gallery/ImgurGalleryViewer;",
+    name = "handleCurrentItemSaving",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Landroid/view/View;"),
+    filters = listOf(setOnLongClickListener()),
+)
+
+private fun setOnLongClickListener() = methodCall(
+    opcode = Opcode.INVOKE_VIRTUAL,
+    name = "setOnLongClickListener",
+    parameters = listOf("Landroid/view/View\$OnLongClickListener;"),
+)
+
 /**
  * TextView.setText(CharSequence[, BufferType]).
  *

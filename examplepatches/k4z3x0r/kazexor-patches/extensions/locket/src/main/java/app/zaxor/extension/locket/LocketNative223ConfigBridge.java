@@ -84,6 +84,11 @@ public final class LocketNative223ConfigBridge {
         rules.put("android_gold_subscription_override", new StaticRule(LocketPatchFeature.UNLOCK_LOCKET_GOLD, "true"));
         rules.put("gold_badge_enabled", new StaticRule(LocketPatchFeature.UNLOCK_LOCKET_GOLD, "true"));
         rules.put("max_friends_count", new StaticRule(LocketPatchFeature.UNLOCK_LOCKET_GOLD, "999"));
+        rules.put("max_friends", new StaticRule(LocketPatchFeature.UNLOCK_LOCKET_GOLD, "999"));
+        rules.put("celebrity_max_friends", new StaticRule(LocketPatchFeature.CELEBRITY_STAR_BADGE, LocketPatchFeature.UNLOCK_LOCKET_GOLD, "9999"));
+        rules.put("hit_friend_limit", new StaticRule(LocketPatchFeature.UNLOCK_LOCKET_GOLD, "false"));
+        rules.put("camera_theme", new StaticRule(LocketPatchFeature.CAMERA_FILM_STYLES, LocketPatchFeature.UNLOCK_LOCKET_GOLD, "enabled"));
+        rules.put("android_widget_refresh", new StaticRule(LocketPatchFeature.WIDGET_CONTROL, "true"));
         // Boolean flag: when true, Native 2.2.3 ignores feature_gates and marks longer_video DISABLED; keep false so feature_gates takes effect.
         rules.put("android_feature_gates_override", new StaticRule(LocketPatchFeature.UNLOCK_LOCKET_GOLD, "false"));
         rules.put("feature_gates", new StaticRule(LocketPatchFeature.UNLOCK_LOCKET_GOLD, ALL_ENABLED_FEATURE_GATES_JSON));
@@ -140,6 +145,8 @@ public final class LocketNative223ConfigBridge {
         rules.put("android_orientation_rotation_enabled", new StaticRule(LocketPatchFeature.CAMERA_ORIENTATION_ROTATION, "true"));
         rules.put("android_standalone_ultrawide_enabled",
                 new StaticRule(LocketPatchFeature.ALWAYS_SHOW_ZOOM_BUTTON, LocketPatchFeature.INTERACTIVE_ZOOM_PICKER, "true"));
+        rules.put("android_standalone_ultrawide",
+                new StaticRule(LocketPatchFeature.ALWAYS_SHOW_ZOOM_BUTTON, LocketPatchFeature.INTERACTIVE_ZOOM_PICKER, "true"));
         rules.put("android_user_data_export_enabled", new StaticRule(LocketPatchFeature.ACCOUNT_EXPORT_LINK, "true"));
         rules.put("android_username_suggestions_enabled", new StaticRule(LocketPatchFeature.SHOW_USERNAMES, "true"));
         rules.put("android_username_tip_enabled", new StaticRule(LocketPatchFeature.SHOW_USERNAMES, "true"));
@@ -154,6 +161,8 @@ public final class LocketNative223ConfigBridge {
                         "{\"sign_in_auth_type_config\":\"email_primary_phone_secondary\",\"create_account_auth_type_config\":\"email_primary_phone_secondary\"}"
                 ));
         rules.put("android_store_review_send", new StaticRule(LocketPatchFeature.BYPASS_UPDATES, "false"));
+        rules.put("force_upgrade_version_pattern_android", new StaticRule(LocketPatchFeature.BYPASS_UPDATES, "^$"));
+        rules.put("recommend_upgrade_version_pattern_android", new StaticRule(LocketPatchFeature.BYPASS_UPDATES, "^$"));
 
         // Haptics, Privacy Choices & Zero-Telemetry
         rules.put("android_haptics_enabled", new StaticRule(LocketPatchFeature.DISABLE_HAPTICS, "false"));
@@ -209,7 +218,7 @@ public final class LocketNative223ConfigBridge {
         rules.put("android_view_count_enabled",
                 new StaticRule(LocketPatchFeature.UNLOCK_LOCKET_GOLD, "true"));
         rules.put("android_video_gallery_upload_enabled",
-                new StaticRule(LocketPatchFeature.UNLOCK_LOCKET_GOLD, LocketPatchFeature.VIDEO_PASSTHROUGH, "true"));
+                new StaticRule(LocketPatchFeature.CAMERA_ROLL_VIDEO_UPLOAD, LocketPatchFeature.UNLOCK_LOCKET_GOLD, "true"));
         rules.put("android_private_posting_enabled",
                 new StaticRule(LocketPatchFeature.UNLOCK_LOCKET_GOLD, "true"));
         rules.put("custom_widget_frame_upload_enabled",
@@ -229,8 +238,8 @@ public final class LocketNative223ConfigBridge {
                 new StaticRule(LocketPatchFeature.IOS_SMOOTH_HISTORY_BOOST, LocketPatchFeature.HISTORY_CACHE_AND_EVENTS, "true"));
         rules.put("android_history_manager_v4_page_size", new StaticRule(LocketPatchFeature.IOS_SMOOTH_HISTORY_BOOST, "60"));
         rules.put("android_history_manager_v4_min_results", new StaticRule(LocketPatchFeature.IOS_SMOOTH_HISTORY_BOOST, "30"));
-        rules.put("android_friends_cache_threshold_ms", new StaticRule(LocketPatchFeature.IOS_SMOOTH_HISTORY_BOOST, "300000"));
-        rules.put("android_profile_cache_max_stale_ms", new StaticRule(LocketPatchFeature.IOS_SMOOTH_HISTORY_BOOST, "3600000"));
+        rules.put("android_friends_cache_threshold_ms", new StaticRule(LocketPatchFeature.IOS_SMOOTH_HISTORY_BOOST, "604800000"));
+        rules.put("android_profile_cache_max_stale_ms", new StaticRule(LocketPatchFeature.IOS_SMOOTH_HISTORY_BOOST, "604800000"));
         rules.put("android_fetch_users_batch_size", new StaticRule(LocketPatchFeature.IOS_SMOOTH_HISTORY_BOOST, "100"));
         rules.put("android_camera_settle_wait", new StaticRule(LocketPatchFeature.IOS_SMOOTH_HISTORY_BOOST, "0"));
         rules.put("android_home_trip_top_refresh", new StaticRule(LocketPatchFeature.IOS_SMOOTH_HISTORY_BOOST, "true"));
@@ -326,6 +335,9 @@ public final class LocketNative223ConfigBridge {
             }
             return "{\"enabled\":true,\"max_friends_count\":999}";
         }
+        if ("streak_config".equals(key) && gate.isActive(LocketPatchFeature.STREAK_COUNTER_SPOOFER)) {
+            return LocketWave15NativeEngine.buildSpoofedStreakConfigJson();
+        }
         if ("overlay_items".equals(key) || "android_overlay_items".equals(key)) {
             boolean unlockAll = gate.isActive(LocketPatchFeature.UNLOCK_OVERLAYS);
             boolean vnActive = gate.isActive(LocketPatchFeature.VIETNAMESE_CAPTION_PRESETS);
@@ -378,6 +390,9 @@ public final class LocketNative223ConfigBridge {
         if ("android_rollcall_rendition_config".equals(key) && gate.isActive(LocketPatchFeature.HIGH_QUALITY_MEDIA)) {
             return patchRollcallRenditionConfig(stockValue);
         }
+        if ("widget_rewind_monthly_schedule".equals(key) && gate.isActive(LocketPatchFeature.MONTHLY_REWIND_247)) {
+            return LocketCaptionPresets.buildMonthlyRewindScheduleJsonNow();
+        }
         if ("widget_rewind_event".equals(key) && gate.isActive(LocketPatchFeature.MONTHLY_REWIND_247)) {
             return patchWidgetRewindEvent(stockValue);
         }
@@ -423,11 +438,22 @@ public final class LocketNative223ConfigBridge {
         }
         try {
             JSONObject root = new JSONObject(stockValue);
+            boolean modified = false;
             if (root.has("enabled") && !root.optBoolean("enabled", true)) {
                 root.put("enabled", true);
-                return root.toString();
+                modified = true;
             }
-            return stockValue;
+            long nowSec = System.currentTimeMillis() / 1000L;
+            long futureSec = nowSec + 7L * 24L * 3600L;
+            if (root.has("end") && root.optLong("end", 0L) > 0L && root.optLong("end", 0L) < nowSec) {
+                root.put("end", futureSec);
+                modified = true;
+            }
+            if (root.has("banner_end") && root.optLong("banner_end", 0L) > 0L && root.optLong("banner_end", 0L) < nowSec) {
+                root.put("banner_end", futureSec);
+                modified = true;
+            }
+            return modified ? root.toString() : stockValue;
         } catch (Throwable ignored) {
             return stockValue;
         }
@@ -571,6 +597,22 @@ public final class LocketNative223ConfigBridge {
     }
 
     /**
+     * Resolves {@code GoldAccess.entitled} and {@code GoldAccess.confirmed} on Native 2.2.3+
+     * so callers reading those fields directly (such as Camera Roll / gallery upload after
+     * server subscription sync) honor {@link LocketPatchFeature#UNLOCK_LOCKET_GOLD} live.
+     */
+    public static boolean resolveGoldEntitled(boolean stockValue) {
+        return resolveGoldEntitledWithGate(stockValue, LIVE_GATE);
+    }
+
+    static boolean resolveGoldEntitledWithGate(boolean stockValue, FeatureGate gate) {
+        if (gate.isActive(LocketPatchFeature.UNLOCK_LOCKET_GOLD)) {
+            return true;
+        }
+        return stockValue;
+    }
+
+    /**
      * Resolves {@code AccountMenuProfile.goldBadgeEnabled} on Native 2.2.3+ from the persisted local
      * Gold Badge toggle when {@link LocketPatchFeature#UNLOCK_LOCKET_GOLD} is active (#116).
      */
@@ -621,5 +663,20 @@ public final class LocketNative223ConfigBridge {
 
     private static boolean isActive(LocketPatchFeature feature) {
         return LocketPatchesSettings.isApplied(feature) && LocketPatchesSettings.isActive(feature);
+    }
+
+    /** Structural hook for Locket 2.5.1 CaptureState recordingDurationMs parameter (default 60s). */
+    public static long resolveEffectiveRecordingDurationMs(long stockDurationMs) {
+        if (!isActive(LocketPatchFeature.UNLOCK_LOCKET_GOLD)
+                && !isActive(LocketPatchFeature.HIGH_QUALITY_MEDIA)
+                && !isActive(LocketPatchFeature.VIDEO_PASSTHROUGH)) {
+            return stockDurationMs;
+        }
+        int maxSec = LocketPatchesSettings.getOptionInt(LocketPatchOption.HQ_MAX_RECORDING_SEC);
+        if (maxSec < 3 || maxSec > 60) {
+            maxSec = 60;
+        }
+        long targetMs = Math.min(maxSec * 1000L, MAX_NATIVE_223_VIDEO_DURATION_MS);
+        return Math.max(stockDurationMs, targetMs);
     }
 }

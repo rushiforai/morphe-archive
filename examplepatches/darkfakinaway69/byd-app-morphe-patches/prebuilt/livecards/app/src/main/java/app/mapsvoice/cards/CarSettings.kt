@@ -96,7 +96,7 @@ private fun Car(own: Bundle, dark: Boolean, action: (String) -> Unit, modifier: 
     val colour = own.getString("colour")
     val sunroof = own.getBoolean("sunroof")
     Surface(shape = RoundedCornerShape(OUTER), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), Alignment.Center) {
+        Box(Modifier.fillMaxWidth().background(destroyer05Ground(dark)).padding(vertical = 8.dp), Alignment.Center) {
             Destroyer05Drawing(colour, sunroof, dark, null, null, Modifier.height(270.dp).aspectRatio(DESTROYER_05_ASPECT))
         }
     }

@@ -195,6 +195,7 @@ public final class AddonDownloads {
                 retry = true;
             }
             synchronized (AddonDownloads.class) {
+                reusing.clear();   // its .json is written (or it failed): sharedBy sees it from now on
                 working = null;
                 int n = tries.containsKey(id) ? tries.get(id) + 1 : 1;
                 if (retry && n < TRIES) {
@@ -272,7 +273,10 @@ public final class AddonDownloads {
     }
 
     /** A file of this recording (ISRC) already downloaded, Atmos or stereo as asked, else null. */
-    static File byIsrc(String isrc, Boolean atmos) {
+    /** Download files a download is reusing (byIsrc) before its own .json names them: not deleted meanwhile (audit B4-07). */
+    private static final java.util.Set<String> reusing = new java.util.HashSet<>();
+
+    static synchronized File byIsrc(String isrc, Boolean atmos) {
         if (isrc == null || isrc.isEmpty() || ctx == null) return null;
         File[] fs = dir(ctx).listFiles((d, n) -> n.endsWith(".json"));
         if (fs != null) for (File m : fs) {
@@ -280,7 +284,10 @@ public final class AddonDownloads {
                 JSONObject j = new JSONObject(read(m));
                 if (isrc.equalsIgnoreCase(j.optString("isrc")) && j.optBoolean("atmos", false) == Boolean.TRUE.equals(atmos)) {
                     File f = new File(j.getString("file"));
-                    if (f.length() > 0) return f;
+                    if (f.length() > 0) {
+                        reusing.add(f.getAbsolutePath());
+                        return f;
+                    }
                 }
             } catch (Exception ignored) {
             }
@@ -343,7 +350,7 @@ public final class AddonDownloads {
             // Dolby Atmos plays from our decode of it (AtmosWav), a WAV in the cache deleted with the song
             // the same boost as for playback, toward YouTube's loudness under the limiter
             double db = AtmosWav.boostDb(p.gainDb, j.optDouble("want", p.gainDb));
-            p.wav = AtmosWav.decode(p.file, new File(AddonPrep.dir(c), id + ".atmos.wav"), db);
+            p.wav = AtmosWav.decode(p.file, AddonPrep.atmosWav(AddonPrep.dir(c), id), db);
             p.gainDb = db;
             p.file = p.wav;
             p.bakedDb = p.gainDb;
@@ -428,6 +435,7 @@ public final class AddonDownloads {
     }
 
     private static boolean sharedBy(Context c, File f) {
+        if (reusing.contains(f.getAbsolutePath())) return true;
         File[] fs = dir(c).listFiles((d, n) -> n.endsWith(".json"));
         if (fs != null) for (File m : fs) {
             try {

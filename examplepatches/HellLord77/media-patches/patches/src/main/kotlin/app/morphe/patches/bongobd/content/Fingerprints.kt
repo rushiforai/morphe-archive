@@ -2,6 +2,7 @@ package app.morphe.patches.bongobd.content
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patches.bongobd.shared.moprhe.com.bongo.bongobd.view.network.ApiServiceSaas
 import app.morphe.patches.shared.Type
 import app.morphe.patches.shared.isNotExtension
@@ -18,7 +19,6 @@ import app.morphe.patches.shared.morphe.kotlin.Function1
 import app.morphe.patches.shared.morphe.kotlin.Lazy
 import app.morphe.patches.shared.morphe.kotlin.LazyJVM
 import app.morphe.patches.shared.morphe.kotlin.collections.Collections
-import app.morphe.patches.shared.morphe.kotlin.collections.CollectionsKt
 import app.morphe.patches.shared.morphe.kotlin.collections.Iterables
 import app.morphe.patches.shared.morphe.kotlin.collections.Sets
 import app.morphe.patches.shared.morphe.kotlin.collections._ArraysKt
@@ -70,15 +70,7 @@ object ListOfFingerprint :
         accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.VARARGS),
         returnType = List.toString(),
         parameters = listOf("[$Object"),
-        filters =
-            listOf(
-                methodCall(
-                    definingClass = CollectionsKt.toString(),
-                    parameters = emptyList(),
-                    returnType = List.toString(),
-                    opcode = Opcode.INVOKE_STATIC,
-                ),
-            ),
+        filters = listOf(opcode(Opcode.IF_LEZ)),
     )
 
 object CollectionSizeOrDefault :

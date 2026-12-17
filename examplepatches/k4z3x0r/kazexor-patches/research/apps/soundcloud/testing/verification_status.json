@@ -1,0 +1,11 @@
+{
+  "packageName": "com.soundcloud.android",
+  "baselineVersion": "2026.12.04-release",
+  "versionCode": 384070,
+  "baseApkSha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

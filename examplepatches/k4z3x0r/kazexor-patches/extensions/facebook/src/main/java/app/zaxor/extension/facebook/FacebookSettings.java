@@ -34,6 +34,7 @@ public final class FacebookSettings {
     private static volatile Context appContext;
     private static volatile SharedPreferences prefs;
     private static final Set<String> APPLIED_PATCHES = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentHashMap<String, Boolean> IN_MEMORY_OVERRIDES = new ConcurrentHashMap<>();
 
     private FacebookSettings() {}
 
@@ -91,12 +92,16 @@ public final class FacebookSettings {
     public static boolean getFeatureEnabled(FacebookPatchFeature feature) {
         if (feature == null) return false;
         SharedPreferences p = prefs;
-        if (p == null) return feature.defaultEnabled;
+        if (p == null) {
+            Boolean mem = IN_MEMORY_OVERRIDES.get(feature.prefKey);
+            return mem != null ? mem : feature.defaultEnabled;
+        }
         return p.getBoolean(feature.prefKey, feature.defaultEnabled);
     }
 
     public static void setFeatureEnabled(FacebookPatchFeature feature, boolean enabled) {
         if (feature == null) return;
+        IN_MEMORY_OVERRIDES.put(feature.prefKey, enabled);
         SharedPreferences p = prefs;
         if (p != null) p.edit().putBoolean(feature.prefKey, enabled).apply();
     }
@@ -153,6 +158,7 @@ public final class FacebookSettings {
 
     static void clearTestState() {
         APPLIED_PATCHES.clear();
+        IN_MEMORY_OVERRIDES.clear();
         prefs = null;
         appContext = null;
     }

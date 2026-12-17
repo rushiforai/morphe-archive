@@ -17,7 +17,7 @@ object Constants {
         signatures = setOf("8cde06147a5084f1aec989298e788574d6a341bb46ad108c0ed5167291045c55"),
         apkFileType = ApkFileType.APK,
         appIconColor = 0xFFFF64,
-        targets = listOf(AppTarget(version = "8.2.3.5414", versionCode = 80230)),
+        targets = listOf(AppTarget(version = "8.3.0.5506", versionCode = 80301)),
     )
 
     val MATERIAL_YOU = Feature("fakh_material_you", "Material You", "Appearance")

@@ -1,0 +1,28 @@
+{
+  "classification": "Historical Research",
+  "slug": "photos",
+  "appName": "Google Photos",
+  "packageName": "com.google.android.apps.photos",
+  "versionName": "8.3.0.1035852144",
+  "supersededBy": "8.4.0.1038368332",
+  "status": "ARCHIVED_HISTORICAL_REFERENCE",
+  "note": "Preserved historical compatibility & research reference. Active patch targets have moved to the current baseline.",
+  "relatedDocs": [
+    "docs/photos/BUG_TRACKER.md",
+    "docs/photos/FEATURE_MATRIX.md",
+    "docs/photos/NON_ROOT_COMPATIBILITY.md",
+    "docs/photos/PATCH_CATALOG.md",
+    "docs/photos/RESEARCH.md",
+    "docs/photos/TASK_REGISTRY.json",
+    "docs/photos/TEST_RESULTS.md",
+    "docs/photos/THIRD_PARTY_NOTICES.md",
+    "engineering/2026-12-10-issue66-photos-device-profile-spoof-checkpoint.md",
+    "engineering/2026-12-10-photos-zero-bloat-4k-smoothness-checkpoint.md",
+    "engineering/2026-12-11-photos-22-cleanroom-features-verified-checkpoint.md",
+    "engineering/2026-12-11-photos-26-studios-device-verified-checkpoint.md",
+    "engineering/2026-12-11-photos-curated-19-flagship-suite-checkpoint.md",
+    "engineering/2026-12-11-photos-dual-clone-4k-plus-pixel10-ai-checkpoint.md",
+    "engineering/2026-12-11-photos-single-app-hybrid-4k-plus-pixel10-ai-checkpoint.md"
+  ],
+  "archivedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

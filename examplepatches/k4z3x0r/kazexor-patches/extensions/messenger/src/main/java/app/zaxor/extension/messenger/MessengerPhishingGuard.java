@@ -301,26 +301,34 @@ public final class MessengerPhishingGuard {
                     "Không nhập mật khẩu, mã OTP ngân hàng hoặc tải tệp APK từ liên kết lạ.",
                     "Never enter passwords, bank OTP codes, or install APKs from untrusted links."));
 
-            new AlertDialog.Builder(activity,
-                    light ? android.R.style.Theme_Material_Light_Dialog_Alert : android.R.style.Theme_Material_Dialog_Alert)
-                    .setTitle(MessengerI18n.t(
-                            "⚠ Cảnh báo liên kết đáng ngờ (X0R)",
-                            "⚠ Suspicious Link Warning (X0R)"))
-                    .setMessage(body.toString())
-                    .setPositiveButton(MessengerI18n.t("Đóng (An toàn)", "Block (Safe)"), null)
-                    .setNegativeButton(MessengerI18n.t("Vẫn mở liên kết", "Open anyway"), (d, w) -> {
-                        allowOnceUrl = report.normalizedUrl;
-                        allowOnceExpiresMs = System.currentTimeMillis() + 6_000L;
-                        try {
-                            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(report.normalizedUrl));
-                            view.addCategory(Intent.CATEGORY_BROWSABLE);
-                            view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            activity.startActivity(view);
-                        } catch (Throwable err) {
-                            MessengerLogger.w("PhishingLinkGuard override open failed: " + err.getMessage());
-                        }
-                    })
-                    .show();
+            final MessengerSettingsUi ui = new MessengerSettingsUi(activity, light);
+            android.widget.ScrollView scroller = new android.widget.ScrollView(activity);
+            scroller.setVerticalScrollBarEnabled(false);
+            android.widget.LinearLayout col = ui.column();
+            ui.add(col, ui.notice(body.toString(), true), 0);
+            final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
+            android.widget.Button openAnywayBtn = ui.destructiveButton(
+                    MessengerI18n.t("Vẫn mở liên kết", "Open anyway"));
+            openAnywayBtn.setOnClickListener(v -> {
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+                allowOnceUrl = report.normalizedUrl;
+                allowOnceExpiresMs = System.currentTimeMillis() + 6_000L;
+                try {
+                    Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(report.normalizedUrl));
+                    view.addCategory(Intent.CATEGORY_BROWSABLE);
+                    view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    activity.startActivity(view);
+                } catch (Throwable err) {
+                    MessengerLogger.w("PhishingLinkGuard override open failed: " + err.getMessage());
+                }
+            });
+            ui.add(col, openAnywayBtn, 10);
+            scroller.addView(col);
+            dlgRef[0] = MessengerSettingsDialog.showAuroraSheetDialog(
+                    activity, ui,
+                    MessengerI18n.t("⚠ Cảnh báo liên kết đáng ngờ", "⚠ Suspicious Link Warning"),
+                    null, scroller,
+                    MessengerI18n.t("Đóng (An toàn)", "Block (Safe)"), null, null);
         } catch (Throwable t) {
             MessengerLogger.w("showWarningDialog failed: " + t.getMessage());
         }

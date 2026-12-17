@@ -1,0 +1,50 @@
+{
+  "classification": "Active Baseline",
+  "slug": "maps",
+  "appName": "Google Maps",
+  "packageName": "com.google.android.apps.maps",
+  "versionName": "26.49.00.1032234246",
+  "versionCode": 1068916962,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "6a1d9904b7bf92ba5007d04549bf65198bd19a16a937389d8a2de5d51f734527",
+  "splitCount": 3,
+  "totalDexCount": 10,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053",
+      "sha1": "bd32424203e0fb25f36b57e5aa356f9bdd1da998"
+    },
+    {
+      "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83",
+      "sha1": "38918a453d07199354f8b19af05ec6562ced5788"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 72696,
+    "methods": 369303,
+    "fields": 346354,
+    "strings": 5269,
+    "resources": 24682,
+    "xrefs": 99,
+    "native_libs": 19,
+    "entry_points": 220,
+    "dependencies": 131
+  },
+  "obfuscationRatio": 0.9582,
+  "compatibilityRisk": "MEDIUM",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

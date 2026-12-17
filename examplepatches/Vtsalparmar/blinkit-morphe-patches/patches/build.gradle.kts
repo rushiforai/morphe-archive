@@ -15,7 +15,7 @@ group = "dev.vtsal.blinkit"
 patches {
     about {
         name = "vts:) patches"
-        description = "Unofficial maps, shopping, appearance and privacy patches for Blinkit 18.45.1 and Blinkit Lit 18.43.0, compatible with Morphe"
+        description = "Unofficial maps, shopping, appearance and privacy patches for Blinkit 18.45.1 and Blinkit Lit 18.45.1, compatible with Morphe"
         source = "https://github.com/Vtsalparmar/blinkit-morphe-patches"
         author = "Vtsalparmar"
         contact = "https://t.me/vtspatches"

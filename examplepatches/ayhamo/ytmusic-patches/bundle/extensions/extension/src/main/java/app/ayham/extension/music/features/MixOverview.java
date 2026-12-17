@@ -1009,7 +1009,9 @@ final class MixOverview {
         Planner.Plan m = s.plan;
         boolean beat = !"crossfade".equals(m.style) && m.barSec > 0;
         Ctx c = new Ctx();
-        c.beatSec = beat ? m.barSec / 4 : s.outGrid != null && s.outGrid[1] > 0 ? s.outGrid[1] : 0.5;
+        // (without beat match: the planner's own drawing beat, the file's gridBpm, A's grid or 0.5 s over A's
+        // playlist speed; editor.md §10 rule 4, PC audit 2026-12-16)
+        c.beatSec = beat ? m.barSec / 4 : m.drawBeatSec > 0 ? m.drawBeatSec : s.outGrid != null && s.outGrid[1] > 0 ? s.outGrid[1] : 0.5;
         c.glide = beat ? m.glide : null;
         c.unit = "crossfade".equals(m.style) ? "sec" : "beat";
         return c;

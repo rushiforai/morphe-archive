@@ -3,7 +3,6 @@ package dev.custom.gboardpatches.ui;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -11,54 +10,53 @@ import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.preference.PreferenceManager;
-import android.util.DisplayMetrics;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.view.ViewParent;
+import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import java.lang.reflect.Method;
 
 /**
- * Self-contained Color Wheel Picker Dialog for Gboard glide typing trail.
- * Renders an HSV color wheel disc, brightness slider, preview swatch, hex code,
- * and quick-selection presets.
+ * Interactive HSV Color Wheel Picker Dialog for Gboard glide typing trail.
+ * Features Light/Dark adaptive styling, live tapered trail preview, tap-to-edit hex input,
+ * brightness slider, and quick-selection presets.
  */
 public class ColorWheelDialog {
 
-    private static final String PREF_KEY_CUSTOM_COLOR = "pref_key_glide_trail_custom_color";
+    private static final String PREF_KEY_CUSTOM_COLOR = GlideTrailPreferences.PREF_CUSTOM_COLOR;
 
     public static void show(final Context context, final Object preference) {
         if (context == null) return;
 
-        final SharedPreferences prefs = GlideTrailPreferences.getPrefs(context);
-        int initialColor = prefs != null ? prefs.getInt(PREF_KEY_CUSTOM_COLOR, 0) : 0;
+        int initialColor = GlideTrailPreferences.getPrefInt(context, PREF_KEY_CUSTOM_COLOR, 0);
         if (initialColor == 0) {
-            // Default vibrant cyan if no color previously saved
-            initialColor = 0xFF00E5FF;
+            initialColor = 0xFF00E5FF; // Default vibrant cyan
         }
+        final int currentOpacityPct = GlideTrailPreferences.getPrefInt(context, GlideTrailPreferences.PREF_OPACITY, 98);
+        final int currentWidthDp = GlideTrailPreferences.getPrefInt(context, GlideTrailPreferences.PREF_WIDTH_DP, 13);
 
         final float[] hsv = new float[3];
         Color.colorToHSV(initialColor, hsv);
 
-        // Main layout container
         ScrollView scrollView = new ScrollView(context);
         final LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
-        int padding = dpToPx(context, 16);
+        int padding = UiThemeHelper.dpToPx(context, 16);
         layout.setPadding(padding, padding, padding, padding);
         layout.setGravity(Gravity.CENTER_HORIZONTAL);
         scrollView.addView(layout);
 
-        // 1. Preview Row: Color Swatch + Hex Display
+        // 1. Preview Row: Color Swatch + Clickable Hex Badge
         final LinearLayout previewRow = new LinearLayout(context);
         previewRow.setOrientation(LinearLayout.HORIZONTAL);
         previewRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -66,27 +64,56 @@ public class ColorWheelDialog {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final View colorSwatch = new View(context);
-        int swatchSize = dpToPx(context, 44);
+        int swatchSize = UiThemeHelper.dpToPx(context, 42);
         LinearLayout.LayoutParams swatchLp = new LinearLayout.LayoutParams(swatchSize, swatchSize);
-        swatchLp.rightMargin = dpToPx(context, 14);
+        swatchLp.rightMargin = UiThemeHelper.dpToPx(context, 12);
         colorSwatch.setLayoutParams(swatchLp);
-        updateSwatch(colorSwatch, initialColor);
+        updateSwatch(context, colorSwatch, initialColor);
 
         final TextView hexText = new TextView(context);
-        hexText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        hexText.setTextColor(Color.WHITE);
+        hexText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        hexText.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        hexText.setTextColor(UiThemeHelper.primaryText(context));
         hexText.setText(formatHex(initialColor));
 
+        final TextView hexHint = new TextView(context);
+        hexHint.setText("Tap to edit hex");
+        hexHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        hexHint.setTextColor(UiThemeHelper.mutedText(context));
+
+        LinearLayout hexCol = new LinearLayout(context);
+        hexCol.setOrientation(LinearLayout.VERTICAL);
+        hexCol.setPadding(
+            UiThemeHelper.dpToPx(context, 12),
+            UiThemeHelper.dpToPx(context, 6),
+            UiThemeHelper.dpToPx(context, 12),
+            UiThemeHelper.dpToPx(context, 6)
+        );
+        hexCol.setBackground(UiThemeHelper.makePillDrawable(context, false, 10));
+        hexCol.setClickable(true);
+        hexCol.addView(hexText);
+        hexCol.addView(hexHint);
+        LinearLayout.LayoutParams hexLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        hexCol.setLayoutParams(hexLp);
+
         previewRow.addView(colorSwatch);
-        previewRow.addView(hexText);
+        previewRow.addView(hexCol);
         layout.addView(previewRow);
 
+        // 1b. Live Tapered Trail Preview Card
+        final TrailPreviewView trailPreview = new TrailPreviewView(context, initialColor, currentOpacityPct, currentWidthDp);
+        LinearLayout.LayoutParams tpLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, UiThemeHelper.dpToPx(context, 52));
+        tpLp.topMargin = UiThemeHelper.dpToPx(context, 10);
+        trailPreview.setLayoutParams(tpLp);
+        layout.addView(trailPreview);
+
         // 2. Interactive HSV Color Wheel View
-        int wheelSize = dpToPx(context, 240);
+        int wheelSize = UiThemeHelper.dpToPx(context, 224);
         final ColorWheelView wheelView = new ColorWheelView(context, wheelSize, hsv[0], hsv[1]);
         LinearLayout.LayoutParams wheelLp = new LinearLayout.LayoutParams(wheelSize, wheelSize);
-        wheelLp.topMargin = dpToPx(context, 12);
-        wheelLp.bottomMargin = dpToPx(context, 12);
+        wheelLp.topMargin = UiThemeHelper.dpToPx(context, 12);
+        wheelLp.bottomMargin = UiThemeHelper.dpToPx(context, 10);
         wheelView.setLayoutParams(wheelLp);
         layout.addView(wheelView);
 
@@ -94,7 +121,7 @@ public class ColorWheelDialog {
         final TextView valLabel = new TextView(context);
         valLabel.setText("Brightness: " + Math.round(hsv[2] * 100) + "%");
         valLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        valLabel.setTextColor(0xFFCCCCCC);
+        valLabel.setTextColor(UiThemeHelper.secondaryText(context));
         layout.addView(valLabel);
 
         final SeekBar valSeekBar = new SeekBar(context);
@@ -102,12 +129,11 @@ public class ColorWheelDialog {
         valSeekBar.setProgress(Math.round(hsv[2] * 100));
         LinearLayout.LayoutParams seekLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        seekLp.topMargin = dpToPx(context, 4);
-        seekLp.bottomMargin = dpToPx(context, 12);
+        seekLp.topMargin = UiThemeHelper.dpToPx(context, 4);
+        seekLp.bottomMargin = UiThemeHelper.dpToPx(context, 10);
         valSeekBar.setLayoutParams(seekLp);
         layout.addView(valSeekBar);
 
-        // Listener for color updates
         final Runnable colorUpdater = new Runnable() {
             @Override
             public void run() {
@@ -115,9 +141,10 @@ public class ColorWheelDialog {
                 hsv[1] = wheelView.getSaturation();
                 hsv[2] = valSeekBar.getProgress() / 100.0f;
                 int chosen = Color.HSVToColor(hsv);
-                updateSwatch(colorSwatch, chosen);
+                updateSwatch(context, colorSwatch, chosen);
                 hexText.setText(formatHex(chosen));
                 valLabel.setText("Brightness: " + valSeekBar.getProgress() + "%");
+                trailPreview.setTrailColor(chosen);
             }
         };
 
@@ -131,15 +158,31 @@ public class ColorWheelDialog {
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
+        // Tap-to-edit Hex dialog
+        hexCol.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showHexInputDialog(context, hexText.getText().toString(), new HexColorCallback() {
+                    @Override
+                    public void onColorParsed(int parsedColor) {
+                        Color.colorToHSV(parsedColor, hsv);
+                        wheelView.setHueAndSaturation(hsv[0], hsv[1]);
+                        valSeekBar.setProgress(Math.round(hsv[2] * 100));
+                        colorUpdater.run();
+                    }
+                });
+            }
+        });
+
         // 4. Quick Preset Chips
         TextView presetLabel = new TextView(context);
         presetLabel.setText("Quick presets:");
         presetLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        presetLabel.setTextColor(0xFF999999);
+        presetLabel.setTextColor(UiThemeHelper.mutedText(context));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        plp.topMargin = dpToPx(context, 4);
-        plp.bottomMargin = dpToPx(context, 6);
+        plp.topMargin = UiThemeHelper.dpToPx(context, 4);
+        plp.bottomMargin = UiThemeHelper.dpToPx(context, 6);
         presetLabel.setLayoutParams(plp);
         layout.addView(presetLabel);
 
@@ -151,22 +194,23 @@ public class ColorWheelDialog {
 
         final int[] presets = new int[] {
             0xFF00E5FF, // Neon Cyan
+            0xFF2979FF, // Electric Blue
             0xFFD500F9, // Electric Purple
             0xFFFF4081, // Hot Pink
             0xFFFF1744, // Vibrant Red
             0xFFFF6D00, // Neon Orange
-            0xFF00E676, // Electric Green
             0xFFFFD600, // Golden Yellow
+            0xFF00E676, // Electric Green
             0xFFFFFFFF  // Pure White
         };
 
         for (final int pColor : presets) {
             View chip = new View(context);
-            int chipSize = dpToPx(context, 32);
+            int chipSize = UiThemeHelper.dpToPx(context, 32);
             LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(chipSize, chipSize);
-            chipLp.rightMargin = dpToPx(context, 10);
+            chipLp.rightMargin = UiThemeHelper.dpToPx(context, 10);
             chip.setLayoutParams(chipLp);
-            updateSwatch(chip, pColor);
+            updateSwatch(context, chip, pColor);
             chip.setClickable(true);
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -193,39 +237,98 @@ public class ColorWheelDialog {
                 hsv[1] = wheelView.getSaturation();
                 hsv[2] = valSeekBar.getProgress() / 100.0f;
                 int finalColor = Color.HSVToColor(hsv);
-                GlideTrailPreferences.saveCustomColor(context, finalColor);
-                updatePreferenceSummary(context, preference, finalColor);
+                GlideTrailPreferences.saveCustomColor(context, preference, finalColor);
+                updatePreferenceSummary(preference, finalColor);
             }
         });
 
         builder.setNeutralButton("Reset to Theme", new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                GlideTrailPreferences.saveCustomColor(context, 0); // 0 = Stock Theme Default
-                updatePreferenceSummary(context, preference, 0);
+                GlideTrailPreferences.saveCustomColor(context, preference, 0);
+                updatePreferenceSummary(preference, 0);
             }
         });
 
         builder.setNegativeButton("Cancel", null);
+        builder.create().show();
+    }
 
-        AlertDialog dialog = builder.create();
-        dialog.show();
+    private interface HexColorCallback {
+        void onColorParsed(int color);
+    }
+
+    private static void showHexInputDialog(final Context context, String currentHex, final HexColorCallback callback) {
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = UiThemeHelper.dpToPx(context, 18);
+        container.setPadding(pad, UiThemeHelper.dpToPx(context, 10), pad, 0);
+
+        final EditText input = new EditText(context);
+        input.setText(currentHex);
+        input.setHint("#00E5FF");
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setTypeface(Typeface.MONOSPACE);
+        input.setSelection(input.getText().length());
+        container.addView(input);
+
+        final TextView errorText = new TextView(context);
+        errorText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        errorText.setTextColor(0xFFEF5350);
+        errorText.setVisibility(View.GONE);
+        container.addView(errorText);
+
+        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        b.setTitle("Enter Hex Color");
+        b.setView(container);
+        b.setPositiveButton("Set", null);
+        b.setNegativeButton("Cancel", null);
+
+        final AlertDialog d = b.create();
+        d.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface dialogInterface) {
+                d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        String raw = input.getText().toString().trim().replace("#", "");
+                        if (raw.length() == 3) {
+                            raw = "" + raw.charAt(0) + raw.charAt(0)
+                                + raw.charAt(1) + raw.charAt(1)
+                                + raw.charAt(2) + raw.charAt(2);
+                        }
+                        if (raw.length() == 6 || raw.length() == 8) {
+                            try {
+                                int parsed = Color.parseColor("#" + raw);
+                                // Always store opaque RGB; opacity is controlled separately
+                                callback.onColorParsed(0xFF000000 | (parsed & 0x00FFFFFF));
+                                d.dismiss();
+                                return;
+                            } catch (IllegalArgumentException ignored) {}
+                        }
+                        errorText.setText("Enter a valid 6-digit hex code (e.g. #FF4081)");
+                        errorText.setVisibility(View.VISIBLE);
+                    }
+                });
+            }
+        });
+        d.show();
     }
 
     public static void updateSummary(Context context, Object preference) {
         if (context == null || preference == null) return;
-        SharedPreferences prefs = GlideTrailPreferences.getPrefs(context);
-        int color = prefs != null ? prefs.getInt(PREF_KEY_CUSTOM_COLOR, 0) : 0;
-        updatePreferenceSummary(context, preference, color);
+        int color = GlideTrailPreferences.getPrefInt(context, PREF_KEY_CUSTOM_COLOR, 0);
+        updatePreferenceSummary(preference, color);
     }
 
-    private static void updatePreferenceSummary(Context context, Object preference, int color) {
+    private static void updatePreferenceSummary(Object preference, int color) {
         if (preference == null) return;
         String summary;
         if (color != 0) {
             summary = "Active color: " + formatHex(color) + " (Tap to change)";
         } else {
-            summary = "Using Gboard stock dynamic theme color (Tap to set custom)";
+            summary = "Using Gboard stock theme color (Tap to pick custom)";
         }
         GlideTrailPreferences.setSummary(preference, summary);
     }
@@ -234,17 +337,84 @@ public class ColorWheelDialog {
         return String.format("#%06X", (0xFFFFFF & color));
     }
 
-    private static void updateSwatch(View view, int color) {
+    private static void updateSwatch(Context context, View view, int color) {
         GradientDrawable gd = new GradientDrawable();
         gd.setColor(color);
-        gd.setCornerRadius(14f);
-        gd.setStroke(2, 0xFF888888);
+        gd.setCornerRadius(UiThemeHelper.dpToPx(context, 8));
+        gd.setStroke(UiThemeHelper.dpToPx(context, 1), UiThemeHelper.chipStroke(context, false));
         view.setBackground(gd);
     }
 
-    private static int dpToPx(Context context, int dp) {
-        DisplayMetrics dm = context.getResources().getDisplayMetrics();
-        return Math.round(dp * dm.density);
+    /**
+     * Renders a miniature tapered glide trail stroke preview using the selected color, width, and opacity.
+     */
+    public static class TrailPreviewView extends View {
+        private int trailColor;
+        private int opacityPct;
+        private int widthDp;
+        private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        public TrailPreviewView(Context context, int color, int opacityPct, int widthDp) {
+            super(context);
+            this.trailColor = color;
+            this.opacityPct = opacityPct;
+            this.widthDp = widthDp;
+            bgPaint.setColor(UiThemeHelper.previewSurface(context));
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeCap(Paint.Cap.ROUND);
+            strokePaint.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        public void setTrailColor(int color) {
+            this.trailColor = color;
+            invalidate();
+        }
+
+        public void setOpacityPct(int opacityPct) {
+            this.opacityPct = opacityPct;
+            invalidate();
+        }
+
+        public void setWidthDp(int widthDp) {
+            this.widthDp = widthDp;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth();
+            float h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            float radius = UiThemeHelper.dpToPx(getContext(), 12);
+            canvas.drawRoundRect(new android.graphics.RectF(0, 0, w, h), radius, radius, bgPaint);
+
+            float maxStroke = Math.min(h * 0.62f, UiThemeHelper.dpToPx(getContext(), Math.max(2, widthDp)));
+            int maxAlpha = Math.max(25, Math.min(255, (opacityPct * 255) / 100));
+            int rgb = trailColor & 0x00FFFFFF;
+
+            int segments = 28;
+            float padX = w * 0.12f;
+            float spanX = w - (2f * padX);
+            float ampY = h * 0.22f;
+            float midY = h * 0.5f;
+
+            float prevX = padX;
+            float prevY = midY;
+            for (int i = 1; i <= segments; i++) {
+                float t = i / (float) segments; // 0 = faded tail, 1 = fingertip head
+                float x = padX + spanX * t;
+                float y = midY - (float) Math.sin(t * Math.PI * 1.65) * ampY;
+
+                strokePaint.setStrokeWidth(Math.max(1.5f, maxStroke * t));
+                strokePaint.setColor((Math.round(maxAlpha * t) << 24) | rgb);
+                canvas.drawLine(prevX, prevY, x, y, strokePaint);
+                prevX = x;
+                prevY = y;
+            }
+        }
     }
 
     /**
@@ -313,7 +483,6 @@ public class ColorWheelDialog {
             float cy = h / 2f;
             float r = Math.min(cx, cy) - 10f;
 
-            // 1. SweepGradient for 360° Hue
             int[] colors = new int[] {
                 Color.RED, Color.YELLOW, Color.GREEN,
                 Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED
@@ -322,7 +491,6 @@ public class ColorWheelDialog {
             wheelPaint.setShader(sweep);
             c.drawCircle(cx, cy, r, wheelPaint);
 
-            // 2. RadialGradient for Saturation (white center -> transparent edge)
             RadialGradient radial = new RadialGradient(cx, cy, r, Color.WHITE, 0x00FFFFFF, Shader.TileMode.CLAMP);
             Paint satPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             satPaint.setShader(radial);
@@ -340,7 +508,6 @@ public class ColorWheelDialog {
             float cy = getHeight() / 2f;
             float r = Math.min(cx, cy) - 10f;
 
-            // Reticle position
             double rad = Math.toRadians(hue);
             float dist = saturation * r;
             float rx = cx + (float) (dist * Math.cos(rad));
@@ -352,6 +519,16 @@ public class ColorWheelDialog {
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            ViewParent parent = getParent();
+            if (parent != null) {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                    parent.requestDisallowInterceptTouchEvent(true);
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    parent.requestDisallowInterceptTouchEvent(false);
+                }
+            }
+
             float cx = getWidth() / 2f;
             float cy = getHeight() / 2f;
             float r = Math.min(cx, cy) - 10f;

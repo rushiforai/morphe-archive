@@ -39,7 +39,7 @@ import java.io.File
 /**
  * Hide the Activity badge on each declared build: every tab item's badge getter hands its answer
  * and the item to the extension right before returning it, and the extension's two reads are
- * written in, the item's first tab name and Threads' "no badge". What 512708508 holds was read off
+ * written in, the item's first tab name and Threads' "no badge". What 512908289 holds was read off
  * by hand; every build is also checked apart from the patch's own search.
  */
 class HideActivityBadgeFixtureTest {
@@ -219,14 +219,14 @@ class HideActivityBadgeFixtureTest {
     private class Hand(val tab: String, val nameField: String, val badge: String, val none: String, val items: List<String>)
 
     private companion object {
-        /** What 512708508 holds, read off by hand: tabs LX/0hd, the tab item interface LX/0hZ and its five kinds. */
+        /** What 512908289 holds, read off by hand: tabs LX/0bT, the tab item interface LX/0bR and its five kinds. */
         val BY_HAND = mapOf(
-            "512708508" to Hand(
-                tab = "LX/0hZ;",
-                nameField = "LX/0iB;->A00:Ljava/lang/String;",
-                badge = "LX/0iJ;",
-                none = "LX/0iI;->A00:LX/0iI;",
-                items = listOf("LX/0hY;", "LX/0hb;", "LX/0iK;", "LX/1oD;", "LX/1oE;"),
+            "512908289" to Hand(
+                tab = "LX/0bR;",
+                nameField = "LX/0bV;->A00:Ljava/lang/String;",
+                badge = "LX/0cC;",
+                none = "LX/0cB;->A00:LX/0cB;",
+                items = listOf("LX/0bQ;", "LX/0bS;", "LX/0cD;", "LX/1eV;", "LX/1eW;"),
             ),
         )
 

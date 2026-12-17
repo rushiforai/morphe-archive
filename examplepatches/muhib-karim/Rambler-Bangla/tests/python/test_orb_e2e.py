@@ -102,6 +102,25 @@ class OrbE2eHelperTests(unittest.TestCase):
         self.assertFalse(res_other["fatal"])
         self.assertEqual(res_other["art_errors"], [])
 
+        cross_pid_noise = (
+            "12-16 18:04:40.000   562   592 I ActivityManager: Start proc 2461:com.aidev2024.ramblerbangla/u0a200\n"
+            "12-16 18:04:42.589  4652  4652 W Binder  : Caused by: java.lang.ClassNotFoundException: gen_binder.root.RootFragmentModule$Generated$Factory\n"
+            "12-16 18:04:42.600   562   592 W system_server: InputMethodManagerService$MyPackageMonitor.onFinishPackageChangesInternal\n"
+            "12-16 18:04:52.596  1081  1141 D PrefCtrlListHelper: com.android.settings.inputmethod.TouchGesturesButtonPreferenceController\n"
+            "12-16 18:04:52.596  1081  1141 W SliceDataConverter: Caused by: java.lang.ClassNotFoundException: com.android.settings.development.DevelopmentMemtagFooterPreferenceController\n"
+            "12-16 18:04:52.597  3771  3771 I AccessibilityNodeInfoDumper: packageName: com.aidev2024.ramblerbangla\n"
+        )
+        res_noise = orb_e2e.scan_logcat_errors(cross_pid_noise)
+        self.assertFalse(res_noise["fatal"])
+        self.assertEqual(res_noise["art_errors"], [])
+
+        own_pid_obfuscated = (
+            "12-16 18:04:40.000   562   592 I ActivityManager: Start proc 2461:com.aidev2024.ramblerbangla/u0a200\n"
+            "12-16 18:04:45.100  2461  2461 E AndroidRuntime: Caused by: java.lang.ClassNotFoundException: xyz.ObfuscatedHelper\n"
+        )
+        res_own = orb_e2e.scan_logcat_errors(own_pid_obfuscated)
+        self.assertEqual(len(res_own["art_errors"]), 1)
+
     def test_emulator_workflows_support_release_tag_and_fail_closed_sha256(self):
         for wf_name in ("android-smoke.yml", "orb-e2e.yml"):
             with open(os.path.join(ROOT, ".github", "workflows", wf_name), encoding="utf-8") as fh:

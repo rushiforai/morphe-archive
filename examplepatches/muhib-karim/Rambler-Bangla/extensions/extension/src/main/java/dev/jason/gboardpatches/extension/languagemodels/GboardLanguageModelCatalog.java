@@ -68,6 +68,12 @@ public final class GboardLanguageModelCatalog {
         return null;
     }
 
+    public static String defaultChoice(Family family) {
+        if (family == Family.NWP) return NWP_2023;
+        if (family == Family.KEY_CORRECTION) return S25;
+        return PIXEL;
+    }
+
     public static List<String> choices(Family family) {
         if (family == Family.HMM) return List.of(APK, PREVIOUS, PIXEL);
         if (family == Family.NWP) return List.of(APK, NWP_2023, PIXEL);

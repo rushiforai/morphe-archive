@@ -499,7 +499,23 @@ public final class ChatBubbleGlass {
 
         @Override
         public boolean getPadding(Rect padding) {
-            return original.getPadding(padding);
+            boolean hasPad = original.getPadding(padding);
+            if (padding != null) {
+                ensureCornerSafePadding(padding, radiusPx);
+            }
+            return hasPad || radiusPx > 0f;
+        }
+
+        static void ensureCornerSafePadding(Rect padding, float cornerRadiusPx) {
+            if (padding == null || cornerRadiusPx <= 0f) return;
+            // For rounded capsules/bars, ensure text stays inside the inscribed safe rectangle:
+            // r * (1 - cos(45°)) ≈ 0.293 * r, plus comfortable horizontal breathing room (0.42 * r).
+            int minHoriz = Math.round(cornerRadiusPx * 0.42f);
+            int minVert = Math.round(cornerRadiusPx * 0.22f);
+            if (padding.left < minHoriz) padding.left = minHoriz;
+            if (padding.right < minHoriz) padding.right = minHoriz;
+            if (padding.top < minVert) padding.top = minVert;
+            if (padding.bottom < minVert) padding.bottom = minVert;
         }
 
         @Override

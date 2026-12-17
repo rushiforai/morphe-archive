@@ -28,7 +28,7 @@ final class LogRedactor {
     private static final Pattern GOOGLE_TOKEN = Pattern.compile("\\b(ya29\\.[A-Za-z0-9._-]+|1//[A-Za-z0-9._-]{10,})");
     /** Long opaque base64/hex-like blobs (JWT pieces, keys). */
     private static final Pattern BLOB = Pattern.compile("\\b[A-Za-z0-9_-]{32,}\\.[A-Za-z0-9_-]{8,}(\\.[A-Za-z0-9_-]+)?\\b");
-    private static final Pattern EMAIL = Pattern.compile("\\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\\.[A-Za-z]{2,})\\b");
+    private static final Pattern EMAIL = Pattern.compile("\\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{0,253}@([A-Za-z0-9.-]{1,253}\\.[A-Za-z]{2,63})\\b");
     /** Vietnamese phone numbers: +84 / 84 / 0 followed by 9 digits (spaces, dots or dashes allowed). */
     private static final Pattern PHONE = Pattern.compile("(?<![\\d.])(\\+?84|0)([\\s.-]?\\d){9}(?![\\d.])");
     /** Zalo uids and other long numeric ids (9+ digits). Keeps the last three digits for correlation. */

@@ -1,0 +1,44 @@
+{
+  "classification": "Active Baseline",
+  "slug": "waze",
+  "appName": "Waze",
+  "packageName": "com.waze",
+  "versionName": "5.30.0.0",
+  "versionCode": 1030761,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "3036155ecbab6c8c2aac938ad1ca50b6328b08a1f729f999c049fc822b7bca44",
+  "splitCount": 4,
+  "totalDexCount": 10,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "CN=Alex Agranovich, OU=Waze, O=Waze, L=Raanana, ST=Israel, C=Israel",
+      "sha256": "03637f6c5d8f604e6fdb79a6ffbfa578de4e318f8da22fc6106665247f8807d7",
+      "sha1": "35b438fe1bc69d975dc8702dc16ab69ebf65f26f"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 62603,
+    "methods": 481034,
+    "fields": 260143,
+    "strings": 7086,
+    "resources": 15037,
+    "xrefs": 95,
+    "native_libs": 8,
+    "entry_points": 103,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.4252,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

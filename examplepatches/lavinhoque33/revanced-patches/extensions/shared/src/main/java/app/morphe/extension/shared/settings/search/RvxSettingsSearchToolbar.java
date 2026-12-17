@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
@@ -14,11 +15,15 @@ import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.SearchView;
 import android.widget.Toolbar;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** The idle search affordance is a button; only the existing search overlay edits text. */
 final class RvxSettingsSearchToolbar {
@@ -29,6 +34,7 @@ final class RvxSettingsSearchToolbar {
 
     private final Toolbar toolbar;
     private final Button pill;
+    private List<MenuItem> hiddenShortcuts;
 
     RvxSettingsSearchToolbar(Toolbar toolbar, CharSequence name, CharSequence searchDescription,
                              int foreground, Drawable icon, Runnable openSearch) {
@@ -47,7 +53,7 @@ final class RvxSettingsSearchToolbar {
         int horizontalPadding = dp(16);
         pill.setPaddingRelative(horizontalPadding, 0, horizontalPadding, 0);
         pill.setCompoundDrawablePadding(dp(8));
-        pill.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
+        setIcon(icon);
 
         int rgb = foreground & 0x00ffffff;
         // Tonal overlay against the actual toolbar, including pure black and custom themes.
@@ -67,9 +73,28 @@ final class RvxSettingsSearchToolbar {
         toolbar.addView(pill, params);
     }
 
+    void setIcon(Drawable icon) {
+        pill.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
+    }
+
     void setSearching(boolean searching) {
         pill.setVisibility(searching ? View.GONE : View.VISIBLE);
-        toolbar.getMenu().setGroupVisible(Menu.NONE, !searching);
+        Menu menu = toolbar.getMenu();
+        if (searching) {
+            for (int index = 0, count = menu.size(); index < count; index++) {
+                MenuItem item = menu.getItem(index);
+                if (item.isVisible()) {
+                    if (hiddenShortcuts == null) hiddenShortcuts = new ArrayList<>(count);
+                    hiddenShortcuts.add(item);
+                    item.setVisible(false);
+                }
+            }
+        } else if (hiddenShortcuts != null) {
+            for (MenuItem item : hiddenShortcuts) {
+                item.setVisible(true);
+            }
+            hiddenShortcuts.clear();
+        }
     }
 
     /**

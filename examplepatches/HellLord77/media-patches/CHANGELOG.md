@@ -1,3 +1,33 @@
+## [1.7.0](https://github.com/HellLord77/media-patches/compare/v1.6.0...v1.7.0) (2026-12-16)
+
+### ✨ New Features
+
+* **DocuBay:** Access premium content ([3074d79](https://github.com/HellLord77/media-patches/commit/3074d79f4c7288afc85b3f3c11d9bf596e09279b))
+* **DOCUBAY:** Port patches to TV ([b968761](https://github.com/HellLord77/media-patches/commit/b9687612dd148b8940d0cbd925b73780b70394ea))
+
+### 🐛 Bug Fixes
+
+* **Bongo:** Partially restore contents ([34526fc](https://github.com/HellLord77/media-patches/commit/34526fc0991f43110230273e8d2aad59c26f4859))
+
+### 🚀 Updated App Support
+
+* **EpicOn:** Update to latest version ([91dc4e3](https://github.com/HellLord77/media-patches/commit/91dc4e3161a5b2695871505e5cf63de0bd576b55))
+
+## [1.7.0-dev.1](https://github.com/HellLord77/media-patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-16)
+
+### ✨ New Features
+
+* **DocuBay:** Access premium content ([3074d79](https://github.com/HellLord77/media-patches/commit/3074d79f4c7288afc85b3f3c11d9bf596e09279b))
+* **DOCUBAY:** Port patches to TV ([b968761](https://github.com/HellLord77/media-patches/commit/b9687612dd148b8940d0cbd925b73780b70394ea))
+
+### 🐛 Bug Fixes
+
+* **Bongo:** Partially restore contents ([34526fc](https://github.com/HellLord77/media-patches/commit/34526fc0991f43110230273e8d2aad59c26f4859))
+
+### 🚀 Updated App Support
+
+* **EpicOn:** Update to latest version ([91dc4e3](https://github.com/HellLord77/media-patches/commit/91dc4e3161a5b2695871505e5cf63de0bd576b55))
+
 ## [1.6.0](https://github.com/HellLord77/media-patches/compare/v1.5.0...v1.6.0) (2026-12-04)
 
 ### ✨ New Features

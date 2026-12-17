@@ -92,7 +92,7 @@ public final class Curves {
             // B: a blend's rate glides back to its own speed after the mix, as the engine plays it
             // (Mix's home), even from x1 (automix.js blendCurves, extension audit 2026-11-27 L2)
             double sIn = m.speedIn, r = m.rate;
-            if (style.equals("blend") && Math.abs(r - sIn) > 1e-9) c.in.put("rate", new double[][]{{0, r}, {D, r}, {D + glideSec(r, sIn), sIn}});
+            if (style.equals("blend") && Math.abs(r - sIn) > 1e-9) c.in.put("rate", new double[][]{{0, r}, {D, r}, {D + glideSec(r, sIn, m.glideBackPerSec), sIn}});
             else if (Math.abs(r - 1) > 1e-9) c.in.put("rate", new double[][]{{0, r}, {D, r}});
             return c;
         }
@@ -107,15 +107,19 @@ public final class Curves {
             c.out.put("rate", o.toArray(new double[0][]));
             c.in.put("rate", i.toArray(new double[0][]));
         } else if (Math.abs(rate - 1) > 1e-9) {
-            c.in.put("rate", new double[][]{{0, rate}, {D, rate}, {D + glideSec(rate, 1), 1}});
+            c.in.put("rate", new double[][]{{0, rate}, {D, rate}, {D + glideSec(rate, 1, m.glideBackPerSec), 1}});
         }
         return c;
     }
 
-    /** The glide back from [from] to [to] after a blend: 0 (a step) under 0.2%, else GLIDE_STEP every GLIDE_STEP_SEC. */
-    private static double glideSec(double from, double to) {
+    /**
+     * The glide back from [from] to [to] after a blend: 0 (a step) under 0.2%, else [perSec] a second
+     * (Sync's), or GLIDE_STEP, every GLIDE_STEP_SEC, as Mix plays it (PC audit 2026-12-16).
+     */
+    static double glideSec(double from, double to, double perSec) {
         double d = Math.abs(from - to);
-        return d < 0.002 ? 0 : Math.ceil(d / Mix.GLIDE_STEP) * Mix.GLIDE_STEP_SEC;
+        double step = perSec > 0 ? perSec * Mix.GLIDE_STEP_SEC : Mix.GLIDE_STEP;
+        return d < 0.002 ? 0 : Math.ceil(d / step) * Mix.GLIDE_STEP_SEC;
     }
 
     private static List<double[]> rateSteps(double[] rates, double[] at) {

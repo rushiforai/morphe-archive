@@ -11,10 +11,10 @@ import java.util.Collections;
 import app.ayham.extension.music.addons.StreamCache;
 
 /**
- * media3's DataSource for YT Music 9.30.53 (obfuscated names, read from its dex), reading an addon's
+ * media3's DataSource for YT Music 9.35.54 (obfuscated names, read from its dex), reading an addon's
  * audio through {@link StreamCache}: the player streams it in ranges, and what it has read stays
- * on disk. cmj = DataSource.Factory (a: create), cmk = DataSource (b: open(DataSpec) -> length,
- * c: getUri, d: getResponseHeaders, e: addTransferListener, f: close) extending cdf = DataReader
+ * on disk. bsz = DataSource.Factory (a: create), bta = DataSource (b: open(DataSpec) -> length,
+ * c: getUri, d: getResponseHeaders, e: addTransferListener, f: close) extending bms = DataReader
  * (a: read(byte[], int, int), -1 at the end), cmp = DataSpec (a: uri, g: position, h: length, -1 unset).
  */
 final class CachedDataSource {
@@ -22,7 +22,7 @@ final class CachedDataSource {
     }
 
     static Object factory(ClassLoader cl, StreamCache.Entry e) throws Exception {
-        final Class<?> cmj = cl.loadClass("cmj"), cmk = cl.loadClass("cmk"), cmp = cl.loadClass("cmp");
+        final Class<?> cmj = cl.loadClass("bsz"), cmk = cl.loadClass("bta"), cmp = cl.loadClass("bte");
         final Field uriF = cmp.getField("a"), posF = cmp.getField("g"), lenF = cmp.getField("h");
         return Proxy.newProxyInstance(cl, new Class<?>[]{cmj}, (proxy, m, a) -> {
             Object o = objectMethod(proxy, m.getName(), a);

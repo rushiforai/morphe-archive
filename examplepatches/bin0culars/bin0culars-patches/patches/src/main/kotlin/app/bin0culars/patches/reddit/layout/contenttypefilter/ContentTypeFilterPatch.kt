@@ -19,7 +19,24 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 
 private const val HOME_FEED_SCREEN_CLASS = "Lcom/reddit/feeds/home/impl/ui/HomeFeedScreen;"
 private const val POPULAR_FEED_SCREEN_CLASS = "Lcom/reddit/feeds/popular/impl/ui/PopularFeedScreen;"
+private const val FOLLOWING_FEED_SCREEN_CLASS = "Lcom/reddit/feeds/following/impl/ui/FollowingFeedScreen;"
 private const val REDDIT_FEED_VIEW_MODEL_CLASS = "Lcom/reddit/feeds/impl/ui/RedditFeedViewModel;"
+
+internal val feedPageFilterPatch =
+    patch(
+        description = "Hooks Reddit feed pages for filtering.",
+    ) {
+        compatibleWith(COMPATIBILITY_REDDIT)
+        extendWith("extensions/extension.mpe")
+
+        execute {
+            val dataSourceType = hookFeedPages()
+            hookFeedScreenConstructors()
+            fillClassifierBridges()
+            fillFeedTypeBridge(dataSourceType)
+            fillFeedViewModelBridge()
+        }
+    }
 
 @Suppress("unused")
 val contentTypeFilterPatch =
@@ -30,16 +47,11 @@ val contentTypeFilterPatch =
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
         category(PatchCategory.FEED)
-        dependsOn(binocularsModsSettingsPatch)
+        dependsOn(binocularsModsSettingsPatch, feedPageFilterPatch)
         extendWith("extensions/extension.mpe")
 
         execute {
             registerSettings()
-            val dataSourceType = hookFeedPages()
-            hookFeedScreenConstructors()
-            fillClassifierBridges()
-            fillFeedTypeBridge(dataSourceType)
-            fillFeedViewModelBridge()
         }
     }
 
@@ -153,4 +165,5 @@ private fun hookScreenConstructors(screenType: String) {
 private fun hookFeedScreenConstructors() {
     hookScreenConstructors(HOME_FEED_SCREEN_CLASS)
     hookScreenConstructors(POPULAR_FEED_SCREEN_CLASS)
+    hookScreenConstructors(FOLLOWING_FEED_SCREEN_CLASS)
 }

@@ -61,8 +61,8 @@ val instagramRefresh120HzPatch = bytecodePatch(
 @Suppress("unused")
 val instagramCustomFontScalePatch = bytecodePatch(
     name = "Instagram Custom Font Scale & Typography Studio",
-    description = "Allows independent in-app typography scaling (75%–140%) inside Instagram X0R.",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)

@@ -121,6 +121,31 @@ public final class RichTextToolbar {
         }
     }
 
+    /**
+     * Binds an always-open formatting toolbar to any {@code edit} outside the chat input bar (the conversation
+     * notes editor). {@code bar} is a wrap-content FrameLayout that holds {@code inputRow}, a placeholder child
+     * of height 0 with margin layout params: the toolbar row is added behind it and grows the bar by moving the
+     * placeholder's bottom margin, so put the bar right under the EditText. There is no Aa button, the
+     * "Rich text formatting" toggle in Nezumi's Settings does not apply, and the open state is not saved.
+     * Returns the editor (for {@link RichTextEditor#applyRuns}), or null when the toolbar could not be set up.
+     */
+    public static RichTextEditor attach(FrameLayout bar, ViewGroup inputRow, EditText edit) {
+        try {
+            if (bar == null || inputRow == null || edit == null || inputRow.getParent() != bar) {
+                NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "standalone toolbar: skipped (bad views)");
+                return null;
+            }
+            Controller controller = new Controller(bar, inputRow, edit, true);
+            bar.setTag(CONTROLLER_KEY, controller);
+            controller.composerSource = "standalone EditText";
+            controller.install();
+            return controller.editor;
+        } catch (RuntimeException | LinkageError failure) {
+            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "standalone toolbar setup failed", failure);
+            return null;
+        }
+    }
+
     private static final RichTextLog.Latch RIGHT_FUNCTIONS = new RichTextLog.Latch();
     /** Both hooks look the composer up again while it is missing: sampled. */
     private static final RichTextLog.Sampler NO_COMPOSER = new RichTextLog.Sampler();
@@ -131,6 +156,8 @@ public final class RichTextToolbar {
         private final FrameLayout bar;
         private final ViewGroup inputRow;
         private final EditText edit;
+        /** Bound by {@link #attach}: always open, independent of the chat composer's toggle. */
+        private final boolean standalone;
         private final Context context;
         private final float density;
         private final boolean dark;
@@ -215,9 +242,14 @@ public final class RichTextToolbar {
         }
 
         private Controller(FrameLayout bar, EditText edit) {
+            this(bar, (ViewGroup) edit.getParent(), edit, false);
+        }
+
+        private Controller(FrameLayout bar, ViewGroup inputRow, EditText edit, boolean standalone) {
             this.bar = bar;
             this.edit = edit;
-            this.inputRow = (ViewGroup) edit.getParent();
+            this.standalone = standalone;
+            this.inputRow = inputRow;
             this.context = bar.getContext();
             this.density = context.getResources().getDisplayMetrics().density;
             this.dark = isDarkTheme(context);
@@ -231,7 +263,7 @@ public final class RichTextToolbar {
             this.textColor = attrColor(context, "text_01", dark ? 0xFFE6E8EA : 0xFF081C36);
             this.popoverColor = dark ? 0xFF2B2D31 : 0xFFFFFFFF;
             this.rowHeight = dp(ROW_HEIGHT_DP);
-            this.open = NezumiPrefs.bool(context, NezumiPrefs.RICH_TEXT_TOOLBAR_OPEN, false);
+            this.open = standalone || NezumiPrefs.bool(context, NezumiPrefs.RICH_TEXT_TOOLBAR_OPEN, false);
         }
 
         private int dp(float value) {
@@ -240,6 +272,11 @@ public final class RichTextToolbar {
 
         private String text(String vi, String en) {
             return vietnamese ? vi : en;
+        }
+
+        /** The "Rich text formatting" toggle for the chat input bar; a standalone toolbar is always on. */
+        private boolean enabled() {
+            return standalone || RichTextSend.isEnabled();
         }
 
         // ---- Aa button ----
@@ -285,7 +322,7 @@ public final class RichTextToolbar {
 
         private void onToggleClicked() {
             try {
-                if (!RichTextSend.isEnabled()) {
+                if (!enabled()) {
                     NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "Aa: tapped while the feature is off, hiding");
                     onFeatureDisabled();
                     return;
@@ -299,7 +336,7 @@ public final class RichTextToolbar {
 
         /** Installs the toolbar if {@link #onInputBarCreated} skipped it because the feature was off then. */
         private void ensureInstalled(String reason) {
-            if (installed || !RichTextSend.isEnabled()) return;
+            if (installed || !enabled()) return;
             NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: lazy install (" + reason + ")");
             install();
         }
@@ -456,14 +493,14 @@ public final class RichTextToolbar {
             NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "toolbar " + (value ? "opened" : "closed")
                 + " inputRowVisible=" + (inputRow.getVisibility() == View.VISIBLE));
             open = value;
-            NezumiPrefs.of(context).edit().putBoolean(NezumiPrefs.RICH_TEXT_TOOLBAR_OPEN, value).apply();
+            if (!standalone) NezumiPrefs.of(context).edit().putBoolean(NezumiPrefs.RICH_TEXT_TOOLBAR_OPEN, value).apply();
             if (toggle != null) toggle.setActive(value);
             if (!value) closePopover(true);
             sync(animate);
         }
 
         private boolean shouldShow() {
-            return installed && open && inputRow.getVisibility() == View.VISIBLE && RichTextSend.isEnabled();
+            return installed && open && inputRow.getVisibility() == View.VISIBLE && enabled();
         }
 
         /** Moves the toolbar towards its open or closed height, animated or at once. */
@@ -532,7 +569,7 @@ public final class RichTextToolbar {
             try {
                 // Zalo swaps the input row for other panels (photo quality, blocked notice): follow it.
                 if (installed && animator == null) sync(false);
-                if (popover != null && popover.isShowing() && !RichTextSend.isEnabled()) closePopover(false);
+                if (popover != null && popover.isShowing() && !enabled()) closePopover(false);
                 if (popover != null && popover.isShowing()) {
                     if (!host.isShown()) closePopover(false);
                     else positionPopover(false);
@@ -550,7 +587,7 @@ public final class RichTextToolbar {
          */
         private void logVisibility() {
             if (!installed) return;
-            String row = !open ? "closed" : !RichTextSend.isEnabled() ? "hidden (feature disabled)"
+            String row = !open ? "closed" : !enabled() ? "hidden (feature disabled)"
                 : inputRow.getVisibility() != View.VISIBLE ? "hidden (input row not visible)" : "open";
             String aa = toggle == null ? "none" : toggle.isShown() ? "shown" : "hidden";
             String state = "toolbar=" + row + " aa=" + aa;

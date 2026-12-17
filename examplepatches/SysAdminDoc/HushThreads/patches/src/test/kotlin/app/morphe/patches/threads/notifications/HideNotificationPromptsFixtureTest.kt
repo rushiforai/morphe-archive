@@ -223,11 +223,11 @@ class HideNotificationPromptsFixtureTest {
     ).toMutable()
 
     private companion object {
-        /** The pacer, Activity's check and the filter on 512814873, read off by hand. */
-        val BY_HAND = mapOf("512814873" to Triple("LX/03Mj;->AQD", "LX/05EE;->EDu", "LX/03Mi;->ENA"))
+        /** The pacer, Activity's check and the filter on 512908289, read off by hand. */
+        val BY_HAND = mapOf("512908289" to Triple("LX/2x8;->AOk", "LX/5Lp;->E5f", "LX/2x7;->EEs"))
 
-        /** 512814873's check is reached by one goto from the cooldown path, read off by hand. */
-        val COOLDOWN_BRANCHES = mapOf("512814873" to 1)
+        /** 512908289's check is reached by one goto from the cooldown path, read off by hand. */
+        val COOLDOWN_BRANCHES = mapOf("512908289" to 1)
 
         /** One read of each build serves every test; each test patches its own copy. */
         val fixtures = PerBuild<Fixture>()

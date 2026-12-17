@@ -22,7 +22,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.10.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.10.0)** · `main` · 32 patches across 10 apps
+> **[v1.11.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.11.0)** · `main` · 31 patches across 10 apps
 
 | App | Supported Versions | Patches |
 | :--- | :--- | :---: |
@@ -33,8 +33,8 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | **Prime Video Android TV** | `6.23.23+v15.5.0.70-armv7a`, `6.24.5+v16.0.0.231-allAbis`, `6.24.8+v16.0.0.361-allAbis` | 7 |
 | **INDmoney** | `9.9.92` | 2 |
 | **CRED** | `6.2.1.214`, `6.1.9.205`, `6.1.6.170`, `6.1.4.157`, `6.1.2.144` | 2 |
-| **ZEE5 Android TV** | `5.83.2` | 4 |
 | **Coloring and Learn** | `2.28` | 2 |
+| **ZEE5 Android TV** | `5.83.2`, `5.92.4` | 3 |
 | **Monect PC Link TV** | `8.3.4` | 1 |
 
 <details open>
@@ -128,19 +128,6 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
-<summary><b>ZEE5 Android TV</b> — 4 patches (<code>5.83.2</code>)</summary>
-<br>
-
-| Patch | Description |
-| :--- | :--- |
-| **Disable ads** | Removes Google IMA ad insertion (client-side and server-side DAI) from the ZEE5 player. The media source factory is returned DRM-configured but with ad-insertion components never attached, so content and DRM playback are unaffected. |
-| **Disable analytics** | Disables all third-party analytics (CleverTap, Firebase, Mixpanel, videoanalytics) by short-circuiting the central analytics dispatch method. No tracking data is sent. |
-| **Disable CleverTap** | Prevents the CleverTap analytics SDK from initializing, stopping behavioral tracking and advertising-id (GAID) collection. |
-| **Disable Firebase analytics** | Prevents Firebase Analytics from initializing, stopping event and user-property reporting to Google. |
-
-</details>
-
-<details open>
 <summary><b>Coloring and Learn</b> — 2 patches (<code>2.28</code>)</summary>
 <br>
 
@@ -148,6 +135,18 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | :--- | :--- |
 | **Disable ads** | Removes all AdMob ads (banner, interstitial, rewarded, rewarded interstitial, app open) by intercepting the Corona SDK AdMob plugin bridge before any ad is initialised, loaded, or shown. |
 | **Unlock ad-free** | Hooks CoronaRuntime.onWillLoadMain() to execute a Lua bootstrap script that stubs in-app purchases (Tienda.ProductoComprado returning 'S'), hides promo/ad UI buttons, and stubs libads. |
+
+</details>
+
+<details open>
+<summary><b>ZEE5 Android TV</b> — 3 patches (<code>5.83.2</code>, <code>5.92.4</code>)</summary>
+<br>
+
+| Patch | Description | Versions |
+| :--- | :--- | :--- |
+| **Disable ads** | Removes Google IMA ad insertion (client-side and server-side DAI) from the ZEE5 player. The media source factory is returned DRM-configured but with ad-insertion components never attached, so content and DRM playback are unaffected. | All |
+| **Disable analytics** | Disables third-party analytics (CleverTap, Firebase, Mixpanel, and videoanalytics) by short-circuiting central event dispatch and preventing CleverTap and Firebase Analytics SDKs from initializing. No tracking data or advertising ID (GAID) is sent. | All |
+| **Fix Next Episode timing** | Delays the Up Next / Next Episode overlay so it only appears during the last 10 seconds of an episode, preventing bad end-credit markers or UP_NEXT_TIMER_MILLI values from showing the button early, stealing remote focus, and auto-skipping episodes. | `5.92.4` |
 
 </details>
 

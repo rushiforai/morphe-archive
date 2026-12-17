@@ -248,7 +248,7 @@ public final class MapsMicroG {
                     Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY
                 );
                 remoteCtx.getClassLoader().loadClass(MAPS_CREATOR_CLASS);
-                if (!verifyNativeMapsBackendReady(remoteCtx, info, pkg)) {
+                if (!verifyNativeMapsBackendReady(host, remoteCtx, info, pkg)) {
                     continue;
                 }
                 return remoteCtx;
@@ -263,12 +263,26 @@ public final class MapsMicroG {
         return null;
     }
 
+    private static final String MAPBOX_STYLES_CLASS = "org.microg.gms.maps.mapbox.StylesKt";
+    private static final String MAPBOX_STYLE_ASSET = "style-microg-normal-mapbox.json";
+    private static final String[] MAP_CONTEXT_CLASSES = {
+        "org.microg.gms.maps.mapbox.MapContext",
+        "org.microg.gms.maps.MapContext",
+    };
+
     /**
      * Preflight-verifies that MicroG's Mapbox/MapLibre native library is both ELF-aligned for this
      * device's runtime memory page size (prevents 4KB-vs-16KB {@link UnsatisfiedLinkError} crashes
-     * on Android 15/16/17 devices) and actually loads inside {@code remoteCtx}'s classloader.
+     * on Android 15/16/17 devices), actually loads inside {@code remoteCtx}'s classloader, and
+     * exposes required Mapbox style assets (prevents {@code LiteGoogleMapImpl} main-thread
+     * {@code FileNotFoundException: style-microg-normal-mapbox.json} crashes).
      */
-    private static boolean verifyNativeMapsBackendReady(Context remoteCtx, ApplicationInfo info, String pkg) {
+    private static boolean verifyNativeMapsBackendReady(
+            Context hostCtx,
+            Context remoteCtx,
+            ApplicationInfo info,
+            String pkg
+    ) {
         ClassLoader remoteLoader = remoteCtx.getClassLoader();
         if (remoteLoader == null) return false;
 
@@ -317,7 +331,67 @@ public final class MapsMicroG {
                 return false;
             }
         }
+        return verifyMapboxStyleAssetsReady(hostCtx, remoteCtx, remoteLoader, pkg);
+    }
+
+    static boolean verifyMapboxStyleAssetsReady(
+            Context hostCtx,
+            Context remoteCtx,
+            ClassLoader remoteLoader,
+            String pkg
+    ) {
+        if (remoteLoader == null) return true;
+        try {
+            remoteLoader.loadClass(MAPBOX_STYLES_CLASS);
+        } catch (ClassNotFoundException ignored) {
+            return true;
+        } catch (Throwable err) {
+            ZaxorLog.w(Patch.GOOGLE_MAPS_VIA_MICROG, TAG,
+                "Provider " + pkg + " failed inspecting " + MAPBOX_STYLES_CLASS + "; falling back to stock GMS", err);
+            return false;
+        }
+
+        if (!canOpenAsset(remoteCtx, MAPBOX_STYLE_ASSET)) {
+            ZaxorLog.w(Patch.GOOGLE_MAPS_VIA_MICROG, TAG,
+                "Provider " + pkg + " skipped: missing " + MAPBOX_STYLE_ASSET
+                    + " in provider assets; falling back to stock GMS");
+            return false;
+        }
+
+        if (!hasMapContextAssetsOverride(remoteLoader) && !canOpenAsset(hostCtx, MAPBOX_STYLE_ASSET)) {
+            ZaxorLog.w(Patch.GOOGLE_MAPS_VIA_MICROG, TAG,
+                "Provider " + pkg + " skipped: MapContext does not override getAssets() for "
+                    + MAPBOX_STYLE_ASSET + "; falling back to stock GMS");
+            return false;
+        }
         return true;
+    }
+
+    static boolean hasMapContextAssetsOverride(ClassLoader remoteLoader) {
+        if (remoteLoader == null) return false;
+        for (String clsName : MAP_CONTEXT_CLASSES) {
+            try {
+                Class<?> cls = remoteLoader.loadClass(clsName);
+                cls.getDeclaredMethod("getAssets");
+                return true;
+            } catch (Throwable ignored) {
+                // Probe next candidate MapContext class
+            }
+        }
+        return false;
+    }
+
+    private static boolean canOpenAsset(Context ctx, String assetName) {
+        if (ctx == null || assetName == null) return false;
+        try {
+            android.content.res.AssetManager assets = ctx.getAssets();
+            if (assets == null) return false;
+            try (InputStream in = assets.open(assetName)) {
+                return in != null;
+            }
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     static long resolveRuntimePageSize() {

@@ -56,10 +56,10 @@ public final class SafeMode {
             BYD_NAVIGATION_VOLUME = "byd_navigation_volume", NAVIGATION_SPEECH = "navigation_speech", TTS_WARMUP = "tts_warmup",
             WINDOW_REFRESH = "window_refresh", SETTINGS_ROWS = "settings_rows", SMOOTH_ARROW = "smooth_arrow", TUNNEL_ARROW = "tunnel_arrow",
             TUNNEL_RHYTHM = "tunnel_rhythm", PIPELINE_PRIORITY = "pipeline_priority", LOCATION_KEEPER = "location_keeper",
-            MAPS_ACCOUNT = "maps_account";
+            MAPS_ACCOUNT = "maps_account", TRAFFIC_DELAY = "traffic_delay", DC_CHARGING = "dc_charging", ARRIVAL_BAND = "arrival_band";
     /** Every switchable feature, in the report screen's order. */
     static final String[] FEATURES = {UI_DENSITY, LANGUAGE, DRIVER_SIDE, COLOR_SCHEME, CLUSTER_SATELLITE, BUILDINGS_3D, SPEED_LIMITS, HOME_WORK,
-            SEARCH_CARD_COLLAPSED, FLOATING_MAPS, BYD_BATTERY, BATTERY_ICON, SEND_TO_CAR, MAPS_ACCOUNT, LOCATION_LOCKOUT_DELAY, GPS_INTERVAL, MOTION_SENSORS, WHEEL_SPEED,
+            SEARCH_CARD_COLLAPSED, TRAFFIC_DELAY, FLOATING_MAPS, BYD_BATTERY, DC_CHARGING, ARRIVAL_BAND, BATTERY_ICON, SEND_TO_CAR, MAPS_ACCOUNT, LOCATION_LOCKOUT_DELAY, GPS_INTERVAL, MOTION_SENSORS, WHEEL_SPEED,
             SMOOTH_ARROW, TUNNEL_ARROW, TUNNEL_RHYTHM, PIPELINE_PRIORITY, LOCATION_KEEPER, BYD_NAVIGATION_VOLUME, NAVIGATION_SPEECH,
             TTS_WARMUP, WINDOW_REFRESH, SETTINGS_ROWS};
     /** In the core patch; the others are in the APK only when their own patch was included. */
@@ -196,6 +196,7 @@ public final class SafeMode {
         if (included(SPEED_LIMITS)) names.add("Speed limits");
         if (included(HOME_WORK)) names.add("Home and Work shortcuts");
         if (included(SEARCH_CARD_COLLAPSED)) names.add("Search card starts collapsed");
+        if (included(TRAFFIC_DELAY)) names.add("Traffic delay and trip bar");
         if (included(FLOATING_MAPS)) names.add("Floating Maps window");
         if (included(BYD_BATTERY)) names.add("BYD battery (EV)");
         if (included(BATTERY_ICON)) names.add("Battery icon");
@@ -239,6 +240,8 @@ public final class SafeMode {
 
     static boolean on(String feature) {
         if (isReportProcess() || !included(feature)) return false;
+        // Part of BYD battery: runs only with it.
+        if ((DC_CHARGING.equals(feature) || ARRIVAL_BAND.equals(feature)) && !on(BYD_BATTERY)) return false;
         State current = state;
         if (current == null) {
             if (!Utils.isContextSet()) return true;

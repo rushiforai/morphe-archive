@@ -294,6 +294,22 @@ class Dump(unittest.TestCase):
             self.assertEqual([], os.listdir(temp))
         self.assertNotEqual(read[0], read[1])
 
+    def test_system_fallback_cache_reuses_instantiated_bytes_by_hash_and_weight(self):
+        from fontTools.varLib import instancer
+        folder = inter_fit.system_folder(None)
+        if folder is None or not (folder / "NotoSansDevanagari-VF.ttf").exists():
+            raise unittest.SkipTest("needs Android fallback fonts")
+        raw = (folder / "NotoSansDevanagari-VF.ttf").read_bytes()
+        with tempfile.TemporaryDirectory() as cache:
+            system = inter_fit.System(folder, cache_dir=cache)
+            with mock.patch.object(instancer, "instantiateVariableFont", wraps=instancer.instantiateVariableFont) as inst:
+                first = system._instantiated_bytes(raw, 600)
+                second = system._instantiated_bytes(raw, 600)
+                other = system._instantiated_bytes(raw, 400)
+            self.assertEqual(first, second)
+            self.assertNotEqual(first, other)
+            self.assertEqual(2, inst.call_count)
+
 
 if __name__ == "__main__":
     unittest.main()

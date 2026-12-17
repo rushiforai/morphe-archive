@@ -7,8 +7,15 @@ import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Locale;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 @SuppressWarnings("unused")
 public final class QuickIptvPlaybackResilience {
@@ -20,27 +27,36 @@ public final class QuickIptvPlaybackResilience {
     private static final String DEFAULT_USER_AGENT = "QuickIPTVPlayer/1.0";
 
     private static final long WATCHDOG_INTERVAL_MS = 2000L;
-    private static final int STALL_TICKS_THRESHOLD = 4; // 8s of 0 B/s buffering
+    private static final int STALL_TICKS_THRESHOLD = 2; // 4s (2 ticks) without playback position advancing
     private static final long STABLE_PLAYBACK_RESET_MS = 10000L;
     private static final long MIN_RECONNECT_GAP_MS = 2500L;
-    private static final int MAX_RECONNECT_ATTEMPTS = 25;
-    private static final long[] BACKOFF_MS = {1000L, 2000L, 4000L, 8000L, 12000L, 15000L};
+    private static final int MAX_RECONNECT_ATTEMPTS = 4;
+    private static final long[] BACKOFF_MS = {1000L, 2000L, 4000L, 8000L};
 
     private static final int STATE_IDLE = 1;
     private static final int STATE_BUFFERING = 2;
     private static final int STATE_READY = 3;
     private static final int STATE_ENDED = 4;
 
+    private static final long TIME_UNSET = Long.MIN_VALUE + 1L; // C.TIME_UNSET (0x8000000000000001L)
+
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final Object LOCK = new Object();
     private static final WeakHashMap<Object, PlayerState> STATES = new WeakHashMap<>();
+    private static final WeakHashMap<Object, WeakReference<Object>> PLAYER_TO_C33 = new WeakHashMap<>();
+    private static final ConcurrentHashMap<String, String[]> STREAM_HEADERS = new ConcurrentHashMap<>();
+    private static final ThreadLocal<String[]> PENDING_EXTVLCOPT = new ThreadLocal<>();
+    private static volatile String activeStreamUrl = null;
 
     private static volatile boolean reflectionReady = false;
     private static Field fC33Player;
     private static Field fC33Url;
-    private static Field fC33Active;
+    private static Field fC33RetryCount;
+    private static Field fC33SeekCount;
+    private static Field fC33PausedInBg;
     private static Field fC33Released;
     private static Method mC33CancelRetry;
+    private static Method mC33PlayUrl;
     private static Method mC33Reconnect;
 
     private static Method mPlayerGetState;
@@ -60,6 +76,9 @@ public final class QuickIptvPlaybackResilience {
         long lastReconnectAtMs = 0L;
         boolean watchdogScheduled = false;
         boolean reconnectScheduled = false;
+        boolean userPaused = false;
+        boolean wasFrozen = false;
+        boolean hasStartedPlayback = false;
         Runnable watchdogRunnable;
         Runnable reconnectRunnable;
         Runnable stableResetRunnable;
@@ -98,27 +117,165 @@ public final class QuickIptvPlaybackResilience {
         }
     }
 
-    public static void onPlayerControllerCreated(Object c33Obj) {
+    public static void onPlayerControllerCreated(final Object c33Obj) {
         if (c33Obj == null) {
             return;
         }
         ensureReflection(c33Obj);
         getOrCreateState(c33Obj);
+        attachPlayerLookupAndProxy(c33Obj);
         Log.i(TAG, "Playback resilience attached to player controller");
     }
 
-    public static void onPlayUrl(Object c33Obj, String url) {
-        if (c33Obj == null) {
+    public static void onM3uLine(String line) {
+        if (line == null || line.isEmpty()) {
             return;
+        }
+        String lower = line.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("#extinf:")) {
+            PENDING_EXTVLCOPT.remove();
+            return;
+        }
+        if (lower.startsWith("#extvlcopt:")) {
+            String opt = line.substring("#EXTVLCOPT:".length()).trim();
+            String optLower = opt.toLowerCase(Locale.ROOT);
+            String[] pending = PENDING_EXTVLCOPT.get();
+            if (pending == null) {
+                pending = new String[2];
+                PENDING_EXTVLCOPT.set(pending);
+            }
+            if (optLower.startsWith("http-user-agent=")) {
+                String ua = opt.substring("http-user-agent=".length()).trim();
+                if (!ua.isEmpty()) {
+                    pending[0] = ua;
+                }
+            } else if (optLower.startsWith("http-cookie=")) {
+                String cookie = opt.substring("http-cookie=".length()).trim();
+                if (!cookie.isEmpty()) {
+                    pending[1] = cookie;
+                }
+            }
+            return;
+        }
+        if (lower.startsWith("http://") || lower.startsWith("https://")) {
+            String[] pending = PENDING_EXTVLCOPT.get();
+            if (pending != null) {
+                PENDING_EXTVLCOPT.remove();
+                if (pending[0] != null || pending[1] != null) {
+                    STREAM_HEADERS.put(line, pending);
+                }
+            }
+        }
+    }
+
+    static String[] getStreamHeaders(String url) {
+        if (url == null) {
+            return null;
+        }
+        String[] headers = STREAM_HEADERS.get(url);
+        if (headers == null) {
+            String active = activeStreamUrl;
+            if (active != null && isSameHost(url, active)) {
+                headers = STREAM_HEADERS.get(active);
+            }
+        }
+        return headers;
+    }
+
+    public static void applyStreamHeaders(HttpURLConnection conn) {
+        if (conn == null) {
+            return;
+        }
+        URL urlObj = conn.getURL();
+        if (urlObj == null) {
+            return;
+        }
+        String reqUrl = urlObj.toString();
+        String[] headers = STREAM_HEADERS.get(reqUrl);
+        if (headers == null) {
+            String active = activeStreamUrl;
+            if (active != null && isSameHost(reqUrl, active)) {
+                headers = STREAM_HEADERS.get(active);
+            }
+        }
+        if (headers == null) {
+            return;
+        }
+        if (headers[0] != null && !headers[0].isEmpty()) {
+            conn.setRequestProperty("User-Agent", headers[0]);
+        }
+        if (headers[1] != null && !headers[1].isEmpty()) {
+            conn.setRequestProperty("Cookie", headers[1]);
+        }
+    }
+
+    private static boolean isSameHost(String urlA, String urlB) {
+        try {
+            String hostA = new URL(urlA).getHost();
+            String hostB = new URL(urlB).getHost();
+            return hostA != null && hostA.equalsIgnoreCase(hostB);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static void onChannelOpen(Object n43Obj, Object vu1Obj) {
+        if (n43Obj == null) {
+            return;
+        }
+        try {
+            Object c33Obj = n43Obj.getClass().getField("c").get(n43Obj);
+            if (c33Obj == null) {
+                return;
+            }
+            ensureReflection(c33Obj);
+            PlayerState state = getOrCreateState(c33Obj);
+            String url = null;
+            if (vu1Obj != null) {
+                Object rawUrl = vu1Obj.getClass().getField("c").get(vu1Obj);
+                if (rawUrl instanceof String) {
+                    url = (String) rawUrl;
+                }
+            }
+            synchronized (LOCK) {
+                if (url != null) {
+                    state.lastUrl = url;
+                    activeStreamUrl = url;
+                }
+                state.lastPosMs = -1L;
+                state.lastBufPosMs = -1L;
+                state.stallTicks = 0;
+                state.reconnectAttempts = 0;
+                state.userPaused = false;
+                state.wasFrozen = false;
+                state.hasStartedPlayback = false;
+                state.reconnectScheduled = false;
+                if (state.reconnectRunnable != null) {
+                    MAIN_HANDLER.removeCallbacks(state.reconnectRunnable);
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "onChannelOpen failed: " + t.getMessage());
+        }
+    }
+
+    public static String onPlayUrl(Object c33Obj, String url) {
+        if (c33Obj == null) {
+            return url;
         }
         ensureReflection(c33Obj);
         PlayerState state = getOrCreateState(c33Obj);
+        if (url != null) {
+            activeStreamUrl = url;
+        }
         synchronized (LOCK) {
             boolean urlChanged = url != null && !url.equals(state.lastUrl);
             state.lastUrl = url;
             state.lastPosMs = -1L;
             state.lastBufPosMs = -1L;
             state.stallTicks = 0;
+            state.userPaused = false;
+            state.wasFrozen = false;
             state.reconnectScheduled = false;
             if (state.reconnectRunnable != null) {
                 MAIN_HANDLER.removeCallbacks(state.reconnectRunnable);
@@ -127,6 +284,7 @@ public final class QuickIptvPlaybackResilience {
                 state.reconnectAttempts = 0;
             }
         }
+        return QuickIptvStreamProxy.maybeProxyUrl(url);
     }
 
     public static void onPlaybackStateChanged(Object c33Obj, int playbackState) {
@@ -136,13 +294,12 @@ public final class QuickIptvPlaybackResilience {
         ensureReflection(c33Obj);
         PlayerState state = getOrCreateState(c33Obj);
 
-        if (playbackState == STATE_READY) {
-            cancelWatchdog(state);
-            return;
-        }
-
-        if (playbackState == STATE_BUFFERING) {
-            if (isActivePlayback(c33Obj)) {
+        if (playbackState == STATE_READY || playbackState == STATE_BUFFERING) {
+            boolean shouldWatch;
+            synchronized (LOCK) {
+                shouldWatch = !state.userPaused && (isPlayWhenReady(c33Obj) || state.hasStartedPlayback);
+            }
+            if (isActivePlayback(c33Obj) && shouldWatch) {
                 startWatchdog(state);
             } else {
                 cancelWatchdog(state);
@@ -152,7 +309,7 @@ public final class QuickIptvPlaybackResilience {
 
         if (playbackState == STATE_ENDED) {
             cancelWatchdog(state);
-            if (isActivePlayback(c33Obj) && isPlayWhenReady(c33Obj)) {
+            if (isActivePlayback(c33Obj) && !isUserPaused(state)) {
                 scheduleReconnect(state, "unexpected STATE_ENDED");
             }
             return;
@@ -160,6 +317,13 @@ public final class QuickIptvPlaybackResilience {
 
         if (playbackState == STATE_IDLE) {
             cancelWatchdog(state);
+            boolean shouldRecoverIdle;
+            synchronized (LOCK) {
+                shouldRecoverIdle = state.hasStartedPlayback && !state.userPaused;
+            }
+            if (shouldRecoverIdle && isActivePlayback(c33Obj)) {
+                scheduleReconnect(state, "unexpected STATE_IDLE");
+            }
         }
     }
 
@@ -175,11 +339,9 @@ public final class QuickIptvPlaybackResilience {
                 MAIN_HANDLER.removeCallbacks(state.stableResetRunnable);
             }
             if (isPlaying) {
+                state.userPaused = false;
+                state.hasStartedPlayback = true;
                 state.stallTicks = 0;
-                if (state.watchdogRunnable != null && state.watchdogScheduled) {
-                    MAIN_HANDLER.removeCallbacks(state.watchdogRunnable);
-                    state.watchdogScheduled = false;
-                }
                 if (state.reconnectAttempts > 0) {
                     if (state.stableResetRunnable == null) {
                         state.stableResetRunnable = new Runnable() {
@@ -194,6 +356,83 @@ public final class QuickIptvPlaybackResilience {
                     }
                     MAIN_HANDLER.postDelayed(state.stableResetRunnable, STABLE_PLAYBACK_RESET_MS);
                 }
+            }
+        }
+
+        if (isPlaying) {
+            if (isActivePlayback(c33Obj)) {
+                startWatchdog(state);
+            }
+        } else if (isUserPaused(state)) {
+            cancelWatchdog(state);
+        } else if (isActivePlayback(c33Obj)) {
+            int pbState = getPlaybackState(c33Obj);
+            if (pbState == STATE_BUFFERING || pbState == STATE_READY) {
+                startWatchdog(state);
+            }
+        }
+    }
+
+    public static void onSetPlayWhenReady(Object playerObj, boolean playWhenReady) {
+        if (playerObj == null) {
+            return;
+        }
+        Object c33Obj = findControllerForPlayer(playerObj);
+        if (c33Obj == null) {
+            return;
+        }
+        ensureReflection(c33Obj);
+        PlayerState state = getOrCreateState(c33Obj);
+
+        if (!playWhenReady) {
+            if (!isPausedInBackground(c33Obj)) {
+                synchronized (LOCK) {
+                    state.userPaused = true;
+                }
+            } else {
+                QuickIptvStreamProxy.cancelActiveSession();
+            }
+            cancelWatchdog(state);
+            return;
+        }
+
+        boolean shouldRecoverNow = false;
+        synchronized (LOCK) {
+            state.userPaused = false;
+            boolean posStalled = state.lastPosMs >= 0L && getCurrentPosition(c33Obj) <= state.lastPosMs;
+            boolean frozen = state.wasFrozen
+                || state.stallTicks > 0
+                || posStalled
+                || state.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS;
+            if (frozen && isActivePlayback(c33Obj)) {
+                state.wasFrozen = false;
+                state.stallTicks = 0;
+                state.reconnectAttempts = 0;
+                state.reconnectScheduled = false;
+                if (state.reconnectRunnable != null) {
+                    MAIN_HANDLER.removeCallbacks(state.reconnectRunnable);
+                }
+                shouldRecoverNow = true;
+            }
+        }
+
+        if (!shouldRecoverNow && isActivePlayback(c33Obj)) {
+            int pbState = getPlaybackState(c33Obj);
+            if (pbState == STATE_ENDED || pbState == STATE_IDLE) {
+                shouldRecoverNow = true;
+            }
+        }
+
+        if (shouldRecoverNow) {
+            Log.i(TAG, "Manual Play pressed while frozen -> reconnecting stream immediately");
+            performReconnectNow(c33Obj);
+            return;
+        }
+
+        if (isActivePlayback(c33Obj)) {
+            int pbState = getPlaybackState(c33Obj);
+            if (pbState == STATE_BUFFERING || pbState == STATE_READY) {
+                startWatchdog(state);
             }
         }
     }
@@ -263,13 +502,21 @@ public final class QuickIptvPlaybackResilience {
 
     private static void onWatchdogTick(PlayerState state) {
         Object c33Obj = state.c33Ref.get();
-        if (c33Obj == null || !isActivePlayback(c33Obj) || !isPlayWhenReady(c33Obj)) {
+        if (c33Obj == null || !isActivePlayback(c33Obj) || isUserPaused(state)) {
+            cancelWatchdog(state);
+            return;
+        }
+        boolean allowWatch;
+        synchronized (LOCK) {
+            allowWatch = isPlayWhenReady(c33Obj) || state.hasStartedPlayback;
+        }
+        if (!allowWatch) {
             cancelWatchdog(state);
             return;
         }
 
         int pbState = getPlaybackState(c33Obj);
-        if (pbState != STATE_BUFFERING) {
+        if (pbState != STATE_BUFFERING && pbState != STATE_READY) {
             cancelWatchdog(state);
             return;
         }
@@ -279,14 +526,21 @@ public final class QuickIptvPlaybackResilience {
         boolean triggerReconnect = false;
 
         synchronized (LOCK) {
-            if (state.lastPosMs >= 0L && bufPos <= state.lastBufPosMs && pos <= state.lastPosMs) {
+            if (state.lastPosMs >= 0L && pos <= state.lastPosMs) {
                 state.stallTicks++;
+                state.wasFrozen = true;
+                if (state.stableResetRunnable != null) {
+                    MAIN_HANDLER.removeCallbacks(state.stableResetRunnable);
+                }
                 if (state.stallTicks >= STALL_TICKS_THRESHOLD) {
                     triggerReconnect = true;
                     state.stallTicks = 0;
                 }
             } else {
                 state.stallTicks = 0;
+                if (state.lastPosMs >= 0L && pos > state.lastPosMs) {
+                    state.wasFrozen = false;
+                }
             }
             state.lastPosMs = pos;
             state.lastBufPosMs = bufPos;
@@ -294,7 +548,7 @@ public final class QuickIptvPlaybackResilience {
         }
 
         if (triggerReconnect) {
-            scheduleReconnect(state, "0 B/s buffering stall (" + (STALL_TICKS_THRESHOLD * WATCHDOG_INTERVAL_MS) + "ms)");
+            scheduleReconnect(state, "playback position stalled for " + (STALL_TICKS_THRESHOLD * WATCHDOG_INTERVAL_MS) + "ms (state=" + pbState + ")");
             return;
         }
 
@@ -324,9 +578,13 @@ public final class QuickIptvPlaybackResilience {
             long now = SystemClock.uptimeMillis();
             long elapsedSinceLast = now - state.lastReconnectAtMs;
             int idx = Math.min(state.reconnectAttempts, BACKOFF_MS.length - 1);
-            delayMs = BACKOFF_MS[idx];
-            if (elapsedSinceLast < MIN_RECONNECT_GAP_MS) {
-                delayMs = Math.max(delayMs, MIN_RECONNECT_GAP_MS - elapsedSinceLast);
+            if (state.reconnectAttempts == 0 && "unexpected STATE_ENDED".equals(reason) && elapsedSinceLast >= MIN_RECONNECT_GAP_MS) {
+                delayMs = 0L;
+            } else {
+                delayMs = BACKOFF_MS[idx];
+                if (elapsedSinceLast < MIN_RECONNECT_GAP_MS) {
+                    delayMs = Math.max(delayMs, MIN_RECONNECT_GAP_MS - elapsedSinceLast);
+                }
             }
             state.reconnectAttempts++;
             attempt = state.reconnectAttempts;
@@ -354,16 +612,84 @@ public final class QuickIptvPlaybackResilience {
         if (c33Obj == null || !isActivePlayback(c33Obj)) {
             return;
         }
+        performReconnectNow(c33Obj);
+    }
+
+    private static void performReconnectNow(Object c33Obj) {
         try {
             if (mC33CancelRetry != null) {
                 mC33CancelRetry.invoke(c33Obj);
             }
-            if (mC33Reconnect != null) {
+            if (fC33RetryCount != null) {
+                fC33RetryCount.setInt(c33Obj, 0);
+            }
+            if (fC33SeekCount != null) {
+                fC33SeekCount.setInt(c33Obj, 0);
+            }
+            Object urlObj = fC33Url != null ? fC33Url.get(c33Obj) : null;
+            if (urlObj instanceof String && !((String) urlObj).isEmpty() && mC33PlayUrl != null) {
+                Log.i(TAG, "Executing full stream reload with TIME_UNSET");
+                mC33PlayUrl.invoke(c33Obj, (String) urlObj, TIME_UNSET);
+            } else if (mC33Reconnect != null) {
                 Log.i(TAG, "Executing stream reconnect now");
                 mC33Reconnect.invoke(c33Obj);
             }
         } catch (Throwable t) {
             Log.w(TAG, "performReconnect failed: " + t.getMessage());
+        }
+    }
+
+    private static void attachPlayerLookupAndProxy(Object c33Obj) {
+        try {
+            if (fC33Player == null) {
+                return;
+            }
+            final Object player = fC33Player.get(c33Obj);
+            if (player == null) {
+                return;
+            }
+            synchronized (LOCK) {
+                PLAYER_TO_C33.put(player, new WeakReference<>(c33Obj));
+            }
+            Class<?> fieldType = fC33Player.getType();
+            if (fieldType.isInterface() && !Proxy.isProxyClass(player.getClass())) {
+                Object proxy = Proxy.newProxyInstance(
+                    player.getClass().getClassLoader(),
+                    new Class<?>[]{fieldType},
+                    new InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxyObj, Method method, Object[] args) throws Throwable {
+                            if ("P".equals(method.getName()) && args != null && args.length == 1 && args[0] instanceof Boolean) {
+                                onSetPlayWhenReady(proxyObj, (Boolean) args[0]);
+                            }
+                            try {
+                                return method.invoke(player, args);
+                            } catch (InvocationTargetException e) {
+                                throw e.getCause();
+                            }
+                        }
+                    }
+                );
+                fC33Player.set(c33Obj, proxy);
+                synchronized (LOCK) {
+                    PLAYER_TO_C33.put(proxy, new WeakReference<>(c33Obj));
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "attachPlayerLookupAndProxy failed: " + t.getMessage());
+        }
+    }
+
+    private static Object findControllerForPlayer(Object playerObj) {
+        synchronized (LOCK) {
+            WeakReference<Object> ref = PLAYER_TO_C33.get(playerObj);
+            return ref != null ? ref.get() : null;
+        }
+    }
+
+    private static boolean isUserPaused(PlayerState state) {
+        synchronized (LOCK) {
+            return state.userPaused;
         }
     }
 
@@ -390,9 +716,12 @@ public final class QuickIptvPlaybackResilience {
                 Class<?> c33Cls = c33Obj.getClass();
                 fC33Player = c33Cls.getField("c");
                 fC33Url = c33Cls.getField("h");
-                fC33Active = c33Cls.getField("l");
+                fC33RetryCount = c33Cls.getField("i");
+                fC33SeekCount = c33Cls.getField("j");
+                fC33PausedInBg = c33Cls.getField("l");
                 fC33Released = c33Cls.getField("n");
                 mC33CancelRetry = c33Cls.getMethod("a");
+                mC33PlayUrl = c33Cls.getMethod("b", String.class, long.class);
                 mC33Reconnect = c33Cls.getMethod("c");
 
                 Object player = fC33Player.get(c33Obj);
@@ -410,15 +739,23 @@ public final class QuickIptvPlaybackResilience {
         }
     }
 
+    private static boolean isPausedInBackground(Object c33Obj) {
+        try {
+            return fC33PausedInBg != null && fC33PausedInBg.getBoolean(c33Obj);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static boolean isActivePlayback(Object c33Obj) {
         try {
-            if (fC33Url == null || fC33Active == null || fC33Released == null) {
+            if (fC33Url == null || fC33PausedInBg == null || fC33Released == null) {
                 return false;
             }
             Object url = fC33Url.get(c33Obj);
-            boolean active = fC33Active.getBoolean(c33Obj);
+            boolean pausedInBg = fC33PausedInBg.getBoolean(c33Obj);
             boolean released = fC33Released.getBoolean(c33Obj);
-            return url != null && active && !released;
+            return url != null && !pausedInBg && !released;
         } catch (Throwable t) {
             return false;
         }

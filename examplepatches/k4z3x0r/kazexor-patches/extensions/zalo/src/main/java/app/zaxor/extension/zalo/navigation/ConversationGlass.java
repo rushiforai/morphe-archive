@@ -19,6 +19,7 @@ import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -70,7 +71,9 @@ public final class ConversationGlass {
             cardBg.setStroke(Math.max(1, Math.round(density)), cardStroke);
             card.setBackground(cardBg);
             card.setClipToOutline(true);
-            card.setElevation((m3Style ? 8f : 12f) * density);
+            // Issue #204: Avoid rectangular system elevation shadow on Samsung OneUI PopupWindow containers
+            card.setElevation(0f);
+            clearPopupContainerShadow(parent);
 
             int index = parent.indexOfChild(content);
             ViewGroup.LayoutParams placement = content.getLayoutParams();
@@ -137,6 +140,24 @@ public final class ConversationGlass {
      * rows (plus dynamically bound RecyclerView rows via {@link ViewGroup.OnHierarchyChangeListener})
      * so the real GPU Liquid Glass blur shines cleanly through the entire menu interior (Issue #107).
      */
+    private static void clearPopupContainerShadow(ViewGroup container) {
+        if (container == null) return;
+        View cur = container;
+        for (int i = 0; i < 3 && cur != null; i++) {
+            try {
+                cur.setBackground(null);
+                cur.setElevation(0f);
+                if (cur instanceof ViewGroup) {
+                    ViewGroup vg = (ViewGroup) cur;
+                    vg.setClipChildren(false);
+                    vg.setClipToPadding(false);
+                }
+            } catch (Throwable ignored) {}
+            ViewParent vp = cur.getParent();
+            cur = vp instanceof View ? (View) vp : null;
+        }
+    }
+
     private static void makePopoverTreeTranslucent(View node, boolean dark) {
         if (node == null || node instanceof LiquidGlassView) return;
         String cls = node.getClass().getName();

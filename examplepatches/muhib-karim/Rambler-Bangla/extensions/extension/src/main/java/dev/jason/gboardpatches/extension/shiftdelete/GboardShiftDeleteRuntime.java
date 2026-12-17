@@ -34,19 +34,24 @@ public final class GboardShiftDeleteRuntime {
     public static Object remapInput(Object service, Object event) {
         if (event == null || failure != null || !(service instanceof Context context)) return event;
         try {
-            boolean swiftKeyActive = GboardSwiftKeyRuntime.shouldObserveSoftKeys(service);
+            boolean swiftKeyActive = false;
+            try {
+                swiftKeyActive = GboardSwiftKeyRuntime.shouldObserveSoftKeys(service);
+            } catch (Throwable ignored) {}
             boolean shiftDeleteEnabled = isEnabled(context);
             if (!swiftKeyActive && !shiftDeleteEnabled) return event;
             GboardShiftDeleteEventBinding resolved = bindingFor(event.getClass());
             Object current = event;
             if (swiftKeyActive) {
-                current = resolved.observeSoftKey(
-                        event,
-                        (action, code, payload) -> GboardSwiftKeyRuntime.onSoftKeyEvent(
-                                service, action, code, payload));
-                if (current == null || current.getClass() != event.getClass()) {
-                    current = event;
-                }
+                try {
+                    Object observed = resolved.observeSoftKey(
+                            event,
+                            (action, code, payload) -> GboardSwiftKeyRuntime.onSoftKeyEvent(
+                                    service, action, code, payload));
+                    if (observed != null && observed.getClass() == event.getClass()) {
+                        current = observed;
+                    }
+                } catch (Throwable ignored) {}
             }
             if (!shiftDeleteEnabled) return current;
             Object mapped = resolved.remap(current, SESSION_MAPPER);
@@ -62,8 +67,10 @@ public final class GboardShiftDeleteRuntime {
         if (event == null || failure != null) return;
         try {
             int actionMasked = event.getActionMasked();
+            try {
+                GboardSwiftKeyRuntime.onTouch(actionMasked);
+            } catch (Throwable ignored) {}
             onTouch(actionMasked);
-            GboardSwiftKeyRuntime.onTouch(actionMasked);
         } catch (Throwable error) {
             disable(error);
         }

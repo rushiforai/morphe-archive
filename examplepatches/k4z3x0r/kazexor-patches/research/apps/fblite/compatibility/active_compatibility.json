@@ -1,0 +1,154 @@
+{
+  "packageName": "com.facebook.lite",
+  "versionName": "542.0.0.7.103",
+  "versionCode": 517801948,
+  "sha256": "ba68aa25f2b36c6ebce33ee78c4797a63f7fe3bc5650304b95c7ad43bff4fa96",
+  "totalPatchFiles": 10,
+  "totalReferencedClasses": 2,
+  "matchedReferencedClasses": 2,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/fblite/feed/FbLiteFeedAndAppearancePatches.kt",
+      "patchNames": [
+        "Facebook Lite Sponsored Surface Filter",
+        "Facebook Lite Meta AI Surface Purge",
+        "Facebook Lite PYMK And Suggestions Hider",
+        "Facebook Lite Keyword Content Filter",
+        "Facebook Lite Upsell And Backup Nudge Blocker",
+        "Facebook Lite Pure Black OLED Surface",
+        "Facebook Lite Night Bedtime Dimmer",
+        "Facebook Lite High Refresh Rate Lock",
+        "Facebook Lite Custom Typography Scale",
+        "Facebook Lite Keep Screen Awake",
+        "Facebook Lite Reels And Video Auto-Mute",
+        "Facebook Lite Ear Safety Volume Ceiling",
+        "Facebook Lite Double-Back Exit Guard",
+        "Facebook Lite Cold-Start Developer Lab"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/fblite/feed/FbLiteWave4ApexPatches.kt",
+      "patchNames": [
+        "Facebook Lite Anti-Unsend And Recalled Message Vault",
+        "Facebook Lite Force SDR Anti-HDR Brightness",
+        "Facebook Lite Stories And Reels Shelf Hider",
+        "Facebook Lite Anti-Phishing Punycode Guard",
+        "Facebook Lite Flip-to-Hide Panic Shield"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/fblite/media/FbLiteWave2MediaAndFontPatches.kt",
+      "patchNames": [
+        "Facebook Lite Reels Double-Tap Time Skip",
+        "Facebook Lite Short Video Scrubber Bar",
+        "Facebook Lite Media Downloader And Auto-Advance",
+        "Facebook Lite Direct Creator Profile Router",
+        "Facebook Lite Native System Font Override",
+        "Facebook Lite Exclusive Text Copy Studio",
+        "Facebook Lite Doomscroll Focus Guard"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/fblite/privacy/FbLitePrivacyAndBrowserPatches.kt",
+      "patchNames": [
+        "Facebook Lite External Browser Redirect",
+        "Facebook Lite Link Tracking Stripper",
+        "Facebook Lite Telemetry And Oxygen Shield",
+        "Facebook Lite Zero-Rated And Silent Guard",
+        "Facebook Lite Biometric App Lock",
+        "Facebook Lite Recents Privacy Veil"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/fblite/privacy/FbLiteTier2SecondaryDexPatches.kt",
+      "patchNames": [
+        "Facebook Lite Protocol Ghost Read And Typing Shield",
+        "Facebook Lite Protocol Reels And Feed Ad Shield",
+        "Facebook Lite C2PA GenAI Provenance Stripper",
+        "Facebook Lite Protocol PYMK And Upsell Blocker",
+        "Facebook Lite Protocol Meta AI Consent Blocker",
+        "Facebook Lite Protocol Impression Telemetry Shield"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/fblite/privacy/FbLiteWave3UtilityPatches.kt",
+      "patchNames": [
+        "Facebook Lite Call Confirmation Shield",
+        "Facebook Lite Navigation Bar Declutter",
+        "Facebook Lite Update And Consent Silencer",
+        "Facebook Lite Badge And Promo Notif Killer",
+        "Facebook Lite Auto Cache Eco Cleaner",
+        "Facebook Lite Screencast Reporter Guard",
+        "Facebook Lite Strict Permission Stripper"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/fblite/settings/FbLiteSettingsHubPatch.kt",
+      "patchNames": [
+        "Facebook Lite Aurora Control Hub"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/fblite/setup/FbLiteSetupPatches.kt",
+      "patchNames": [
+        "Facebook Lite Side-by-Side Clone Package",
+        "Facebook Lite Custom Launcher Label",
+        "Facebook Lite Play Store Update Shield",
+        "Facebook Lite Meta Ecosystem Coexistence"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/fblite/shared/FbLiteConstants.kt",
+      "patchNames": [
+        "Facebook Lite"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/fblite/shared/FbLiteHookEngine.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

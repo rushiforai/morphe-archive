@@ -1,0 +1,125 @@
+{
+  "slug": "booking",
+  "appName": "Booking",
+  "packageName": "com.booking",
+  "versionName": "71.8",
+  "versionCode": 32253,
+  "sha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
+  "applicationClass": "com.booking.BookingApplication",
+  "launchableActivity": "com.booking.startup.HomeActivity",
+  "obfuscationRatio": 0.0225,
+  "topPackages": [
+    {
+      "package": "com.google.android",
+      "classCount": 14523
+    },
+    {
+      "package": "com.booking.apollo",
+      "classCount": 10756
+    },
+    {
+      "package": "com.stripe.android",
+      "classCount": 8708
+    },
+    {
+      "package": "com.booking.flights",
+      "classCount": 6898
+    },
+    {
+      "package": "com.booking.type",
+      "classCount": 6056
+    },
+    {
+      "package": "com.booking.cars",
+      "classCount": 5369
+    },
+    {
+      "package": "com.booking.identity",
+      "classCount": 5241
+    },
+    {
+      "package": "com.booking.attractions",
+      "classCount": 4709
+    },
+    {
+      "package": "com.booking.rides",
+      "classCount": 4681
+    },
+    {
+      "package": "com.booking.saba",
+      "classCount": 3961
+    },
+    {
+      "package": "com.booking.bookingprocess",
+      "classCount": 3309
+    },
+    {
+      "package": "com.booking.payment",
+      "classCount": 2693
+    },
+    {
+      "package": "com.booking.android",
+      "classCount": 2371
+    },
+    {
+      "package": "com.booking.postbooking",
+      "classCount": 2208
+    },
+    {
+      "package": "kotlin.reflect.jvm",
+      "classCount": 2176
+    },
+    {
+      "package": "com.booking.bui",
+      "classCount": 2065
+    },
+    {
+      "package": "androidx.compose.ui",
+      "classCount": 2037
+    },
+    {
+      "package": "com.booking.trips",
+      "classCount": 1873
+    },
+    {
+      "package": "org.bouncycastle.jcajce",
+      "classCount": 1810
+    },
+    {
+      "package": "androidx.compose.foundation",
+      "classCount": 1804
+    },
+    {
+      "package": "com.booking.flightspostbooking",
+      "classCount": 1803
+    },
+    {
+      "package": "com.booking.convui",
+      "classCount": 1743
+    },
+    {
+      "package": "io.embrace.android",
+      "classCount": 1720
+    },
+    {
+      "package": "com.booking.helpcenter",
+      "classCount": 1679
+    },
+    {
+      "package": "com.booking.ugc",
+      "classCount": 1584
+    }
+  ],
+  "counts": {
+    "classes": 177580,
+    "methods": 683921,
+    "fields": 876504,
+    "strings": 23955,
+    "resources": 34533,
+    "xrefs": 120,
+    "native_libs": 12,
+    "entry_points": 383,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

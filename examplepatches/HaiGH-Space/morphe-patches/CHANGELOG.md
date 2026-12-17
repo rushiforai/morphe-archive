@@ -1,3 +1,26 @@
+## [1.13.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-16)
+
+### ✨ New Features
+
+* **Chess Patterns:** Add Chess Patterns support and update MicroG availability fingerprints ([a1715e8](https://github.com/HaiGH-Space/morphe-patches/commit/a1715e8e4c0063a22b287d5aafbf9acfcd83d8c7))
+* **Chess Patterns:** Unlocks Chess Patterns Pro features ([5e6b547](https://github.com/HaiGH-Space/morphe-patches/commit/5e6b54784bdf37882711365045adbb90b2db898e))
+* **Chill Wallpaper:** Unlock permanent Ultimate Chill Pass ([01a1cec](https://github.com/HaiGH-Space/morphe-patches/commit/01a1cec649a39b0d2c74b532e145ed2600ab8313))
+* **MicroG RE:** add obfuscated GooglePlayServicesUtil check fingerprints ([092d0a1](https://github.com/HaiGH-Space/morphe-patches/commit/092d0a1915e4834729d4d8cf9b0d781247a87b0f))
+
+## [1.13.0-dev.2](https://github.com/HaiGH-Space/morphe-patches/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-16)
+
+### ✨ New Features
+
+* **Chill Wallpaper:** Unlock permanent Ultimate Chill Pass ([01a1cec](https://github.com/HaiGH-Space/morphe-patches/commit/01a1cec649a39b0d2c74b532e145ed2600ab8313))
+
+## [1.13.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.12.0...v1.13.0-dev.1) (2026-12-16)
+
+### ✨ New Features
+
+* **Chess Patterns:** Add Chess Patterns support and update MicroG availability fingerprints ([a1715e8](https://github.com/HaiGH-Space/morphe-patches/commit/a1715e8e4c0063a22b287d5aafbf9acfcd83d8c7))
+* **Chess Patterns:** Unlocks Chess Patterns Pro features ([5e6b547](https://github.com/HaiGH-Space/morphe-patches/commit/5e6b54784bdf37882711365045adbb90b2db898e))
+* **MicroG RE:** add obfuscated GooglePlayServicesUtil check fingerprints ([092d0a1](https://github.com/HaiGH-Space/morphe-patches/commit/092d0a1915e4834729d4d8cf9b0d781247a87b0f))
+
 ## [1.12.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-16)
 
 ### ✨ New Features

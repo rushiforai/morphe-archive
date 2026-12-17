@@ -4,16 +4,91 @@ updates:
     directory: /
     target-branch: main
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Phoenix
+    open-pull-requests-limit: 10
+    groups:
+      github-actions-minor-patch:
+        update-types:
+          - minor
+          - patch
 
+  # Gradle build files are in these modules, not the repository root.
   - package-ecosystem: gradle
-    directory: /
+    directory: /patches
     target-branch: main
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "09:15"
+      timezone: America/Phoenix
+    open-pull-requests-limit: 10
+    ignore:
+      # gradle/actions v6 moves caching into a separately licensed component.
+      - dependency-name: gradle/actions
+        update-types:
+          - version-update:semver-major
+    groups:
+      gradle-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: gradle
+    directory: /extensions/extension
+    target-branch: main
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:20"
+      timezone: America/Phoenix
+    open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: gradle/actions
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: gradle
+    directory: /extensions/gamesinone
+    target-branch: main
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:25"
+      timezone: America/Phoenix
+    open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: gradle/actions
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: gradle
+    directory: /extensions/gamesinone/stub
+    target-branch: main
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:30"
+      timezone: America/Phoenix
+    open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: gradle/actions
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: pip
     directory: /
     target-branch: main
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "09:40"
+      timezone: America/Phoenix
+    open-pull-requests-limit: 10
+    groups:
+      python-minor-patch:
+        update-types:
+          - minor
+          - patch

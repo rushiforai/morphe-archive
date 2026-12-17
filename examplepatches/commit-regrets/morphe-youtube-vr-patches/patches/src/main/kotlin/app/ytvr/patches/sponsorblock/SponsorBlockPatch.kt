@@ -11,9 +11,11 @@ import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.ytvr.patches.shared.Constants.COMPATIBILITY_YOUTUBE_VR
+import app.ytvr.patches.shared.LOAD_VIDEO_LITERAL
 import app.ytvr.patches.shared.applicationOnCreateFingerprint
 import app.ytvr.patches.shared.callsMethodOn
 import app.ytvr.patches.shared.holdsStringLiteral
+import app.ytvr.patches.shared.loadVideoFingerprint
 import app.ytvr.patches.shared.skipAdCountdownFingerprints
 import app.ytvr.patches.shared.videoStreamingDataCtorFingerprint
 import app.ytvr.patches.storedChoice
@@ -41,14 +43,9 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
-/**
- * The loadVideo log literal, unique to the player wrapper's `j` (measured: 1
- * method). String anchors compare the whole dex string (this repo's
- * `holdsStringLiteral` is exact equality), so this is the literal in full.
- */
-private const val LOAD_VIDEO_LITERAL =
-    "MedialibPlayer.loadVideo(cpn=%s playWhenReady=%b positionMs=%s playerEvents=[%d] " +
-        "videoId=%s volume=%s pauseOnLastFrame=%b)"
+// The loadVideo log literal now lives in ExtensionPatch as LOAD_VIDEO_LITERAL: the URL-cache
+// owner injects the same method this patch mines (the fast-forward fix of 2026-12-16), so one
+// constant serves both.
 
 /** The seekTo log literal, unique to the same wrapper's seek (measured: 1 method). */
 private const val SEEK_LITERAL = "MedialibPlayer.seekTo(positionMillis=%d)"
@@ -97,14 +94,15 @@ internal class SeekbarIds(
 
 @Suppress("MagicNumber")
 internal val SEEKBAR_SETS = listOf(
+    // 1.94.08 (public.xml: seekbar=0x7f0b0aa9, bg=0x7f0b0aaa, buffered=0x7f0b0aab,
+    // container=0x7f0b0aac, position=0x7f0b0aaf, thumb=0x7f0b0ab0; the binder is
+    // Lguo;-><init>, 7 parameters (a trailing BooleanSupplier joined), and its ctor holds all
+    // five code-referenced ids plus the new seekbar_hover_thumb)
+    SeekbarIds(0x7f0b0aa9, 0x7f0b0aaa, 0x7f0b0aab, 0x7f0b0aac, 0x7f0b0aaf, 0x7f0b0ab0),
     // 1.93.10 (public.xml: seekbar=0x7f0b0a4a, bg=0x7f0b0a4b, buffered=0x7f0b0a4c,
     // container=0x7f0b0a4d, position=0x7f0b0a50, thumb=0x7f0b0a51; the binder is
     // Lgrq;-><init>, 6 parameters, and its ctor holds all five code-referenced ids)
     SeekbarIds(0x7f0b0a4a, 0x7f0b0a4b, 0x7f0b0a4c, 0x7f0b0a4d, 0x7f0b0a50, 0x7f0b0a51),
-    // 1.92.11 (public.xml: seekbar=0x7f0b0a1f, bg=0x7f0b0a20, buffered=0x7f0b0a21,
-    // container=0x7f0b0a22, position=0x7f0b0a25, thumb=0x7f0b0a26; the binder is
-    // Lgxl;-><init>, and its ctor holds all five code-referenced ids)
-    SeekbarIds(0x7f0b0a1f, 0x7f0b0a20, 0x7f0b0a21, 0x7f0b0a22, 0x7f0b0a25, 0x7f0b0a26),
 )
 
 /**
@@ -174,8 +172,8 @@ private fun Method.matchedSeekbarIds(): SeekbarIds? = matchingSeekbarSets().firs
  * one id (1.90.05's seekbar was 1.89.09's seekbar_buffered) and 1.91.10 and 1.90.05 shared two
  * ids (between those builds `0x7f0b0a3e` changed role from container to seekbar and
  * `0x7f0b0a41` from position to container); 1.90.05 was dropped with the 2026-11-22 flip and
- * 1.91.10 with the 2026-12-14 flip. The two supported sets today share none: 1.92.11's window
- * moved down ~0x1f from 1.91.10's and 1.93.10's moved up ~0x2b. A denser overlap could make
+ * 1.91.10 with the 2026-12-14 flip. The two supported sets today share none: 1.94.08's window
+ * moved up ~0x5f from 1.93.10's. A denser overlap could make
  * two sets match one method; the
  * bake site throws in that case instead of baking the first set's ids into the wrong build.
  */
@@ -193,6 +191,10 @@ private fun Method.matchingSeekbarSets(): List<SeekbarIds> {
 /** True when [this] references every seek-bar resource id in any supported set (they are inlined ints). */
 private fun Method.referencesSeekbarIds(): Boolean = matchedSeekbarIds() != null
 
+/** The constructor shapes of the supported binder families (see the comments in [SEEKBAR_SETS]). */
+@Suppress("MagicNumber")
+private val SEEKBAR_CTOR_PARAM_COUNTS = setOf(7, 6)
+
 /**
  * The class whose constructor binds the seek-bar views. Structural, not name-bound:
  * the anchor is the set of inlined resource ids plus the constructor's shape
@@ -200,10 +202,12 @@ private fun Method.referencesSeekbarIds(): Boolean = matchedSeekbarIds() != null
  */
 private fun ClassDef.isSeekbarController(): Boolean = methods.any { method ->
     method.name == "<init>" &&
-        // 1.92.11 and older carry an 8-parameter constructor; 1.93.10 slimmed it to 6
-        // (`Lgrq;-><init>(View, Lgqp;, Lipf;, Z, Lgjo;, Lfvz;)`). The id set below is the real
-        // discriminator -- the count is a shape sanity bound per supported family.
-        (method.parameterTypes.size == 8 || method.parameterTypes.size == 6) &&
+        // 1.93.10 carries a 6-parameter constructor
+        // (`Lgrq;-><init>(View, Lgqp;, Lipf;, Z, Lgjo;, Lfvz;)`); 1.94.08 grew it to 7
+        // (`Lguo;-><init>(View, Lgto;, Lisl;, Z, Lgmp;, Lfxm;, BooleanSupplier)`). The id set
+        // below is the real discriminator -- the count is a shape sanity bound per supported
+        // family. The 8-parameter bound (1.92.11 and older) retired with that flip.
+        method.parameterTypes.size in SEEKBAR_CTOR_PARAM_COUNTS &&
         method.parameterTypes.firstOrNull()?.toString() == "Landroid/view/View;" &&
         method.referencesSeekbarIds()
 }
@@ -885,18 +889,6 @@ private fun BytecodePatchContext.relabelParallelStack(target: String) {
 }
 
 /**
- * The player wrapper's loadVideo (its one-parameter method carrying the
- * `MedialibPlayer.loadVideo(cpn=` log literal; measured: 1 method). This is the
- * player handover: the extension captures the instance here, resets per-video
- * state and starts the fetch.
- */
-private val loadVideoFingerprint = Fingerprint(
-    returnType = "V",
-    strings = listOf(LOAD_VIDEO_LITERAL),
-    custom = { method, _ -> method.parameterTypes.size == 1 },
-)
-
-/**
  * The time-info snapshot: the method that builds the player's `MedialibPlayerTimeInfo`
  * (`pwe.A` in 1.88.10) out of eight backend accessors.
  *
@@ -1374,9 +1366,9 @@ val sponsorBlockPatch = bytecodePatch(
         // everything else lives in the extension.
         // ------------------------------------------------------------------
 
-        // Bake the option values into the app once, at start: the baked defaults first,
-        // then the overlay's ids, then the settings store — which reads the user's own
-        // choices over those defaults, so the order inside this one block matters.
+        // Bake the option values into the app once, at start. The order (defaults first, then
+        // the overlay's ids, then the settings store, which reads the user's own choices over
+        // those defaults) lives inside SponsorBlockSettings.installDefaults now.
         val seekbarMatches = seekbarControllerFingerprint.method.matchingSeekbarSets()
         if (seekbarMatches.size > 1) {
             throw PatchException(
@@ -1391,22 +1383,34 @@ val sponsorBlockPatch = bytecodePatch(
                     "were present -- refusing to bake a guessed version's ids",
             )
 
+        // Every instruction below names only `v0` (the one local any frame has) or `p0` (the
+        // receiver, nameable in any frame). The values ride into the extension as const+sput
+        // pairs and `installDefaults` fans them out. Measured 2026-12-16: 1.94.08 slimmed
+        // Application.onCreate to a two-register frame (one local + this), and the previous
+        // block's `const-string v1` clobbered `this` while `const v2..v6` named registers the
+        // frame did not have -- `VerifyError: ... register index out of range (2 >= 2)`, the
+        // class rejected at load, the app unable to open at all. 1.93.10 and older carried a
+        // ten-register onCreate, which is why the shape ever worked.
         applicationOnCreateFingerprint.method.addInstructions(
             0,
             """
                 const-string v0, "$apiBaseValue"
-                const-string v1, "${behaviours.entries.joinToString(";") { "${it.key}=${it.value}" }}"
-                invoke-static {v0, v1}, Lapp/ytvr/extension/SponsorBlockSettings;->configure(Ljava/lang/String;Ljava/lang/String;)V
-                const v2, ${seekbarIds.seekbar}
-                const v3, ${seekbarIds.seekbarPosition}
-                const v4, ${seekbarIds.seekbarContainer}
-                const v5, ${seekbarIds.seekbarBuffered}
-                const v6, ${seekbarIds.seekbarThumb}
-                invoke-static {v2, v3, v4, v5, v6}, Lapp/ytvr/extension/SponsorBlockOverlay;->configure(IIIII)V
-                const v2, ${seekbarIds.seekbarBg}
-                invoke-static {v2}, Lapp/ytvr/extension/SponsorBlockOverlay;->setBackgroundId(I)V
-                move-object/from16 v0, p0
-                invoke-static {v0}, Lapp/ytvr/extension/SponsorBlockSettings;->initContext(Landroid/content/Context;)V
+                sput-object v0, Lapp/ytvr/extension/SponsorBlockSettings;->patchApiBase:Ljava/lang/String;
+                const-string v0, "${behaviours.entries.joinToString(";") { "${it.key}=${it.value}" }}"
+                sput-object v0, Lapp/ytvr/extension/SponsorBlockSettings;->patchBehaviours:Ljava/lang/String;
+                const v0, ${seekbarIds.seekbar}
+                sput v0, Lapp/ytvr/extension/SponsorBlockSettings;->patchSeekbarTrackId:I
+                const v0, ${seekbarIds.seekbarPosition}
+                sput v0, Lapp/ytvr/extension/SponsorBlockSettings;->patchSeekbarPositionId:I
+                const v0, ${seekbarIds.seekbarContainer}
+                sput v0, Lapp/ytvr/extension/SponsorBlockSettings;->patchSeekbarContainerId:I
+                const v0, ${seekbarIds.seekbarBuffered}
+                sput v0, Lapp/ytvr/extension/SponsorBlockSettings;->patchSeekbarBufferedId:I
+                const v0, ${seekbarIds.seekbarThumb}
+                sput v0, Lapp/ytvr/extension/SponsorBlockSettings;->patchSeekbarThumbId:I
+                const v0, ${seekbarIds.seekbarBg}
+                sput v0, Lapp/ytvr/extension/SponsorBlockSettings;->patchSeekbarBgId:I
+                invoke-static {p0}, Lapp/ytvr/extension/SponsorBlockSettings;->installDefaults(Landroid/content/Context;)V
             """,
         )
 

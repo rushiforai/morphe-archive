@@ -38,8 +38,8 @@ val instagramSaveDmVoiceNotesPatch = bytecodePatch(
 @Suppress("unused")
 val instagramBoostDmVoiceSpeedPatch = bytecodePatch(
     name = "Instagram Boost DM Voice Playback Speed",
-    description = "Adds 1.25x, 1.5x, and 2.0x playback speed controls for DM voice notes. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -83,8 +83,8 @@ val instagramSaveCommentPhotosGifsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramZoomCommentPhotosFullPatch = bytecodePatch(
     name = "Instagram Zoom Comment Photos Fullscreen",
-    description = "Enables pinch-to-zoom inspection on photos posted inside comments. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -98,8 +98,8 @@ val instagramZoomCommentPhotosFullPatch = bytecodePatch(
 @Suppress("unused")
 val instagramOpenCommentGifsFullPatch = bytecodePatch(
     name = "Instagram Open Comment GIFs Fullscreen",
-    description = "Expands comment GIF attachments into a full-screen viewer. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -113,8 +113,8 @@ val instagramOpenCommentGifsFullPatch = bytecodePatch(
 @Suppress("unused")
 val instagramBackClosesCommentMediaPatch = bytecodePatch(
     name = "Instagram Back Closes Comment Media",
-    description = "Uses the system Back gesture to cleanly dismiss full-screen comment media. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -128,8 +128,8 @@ val instagramBackClosesCommentMediaPatch = bytecodePatch(
 @Suppress("unused")
 val instagramLongPressMediaZoomPatch = bytecodePatch(
     name = "Instagram Long-Press Media Zoom Viewer",
-    description = "Enables long-press zoom inspection on feed photos and carousels. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -143,8 +143,8 @@ val instagramLongPressMediaZoomPatch = bytecodePatch(
 @Suppress("unused")
 val instagramFullscreenAvatarViewerPatch = bytecodePatch(
     name = "Instagram Full-Screen Profile Avatar Viewer",
-    description = "Opens high-resolution profile avatars in a full-screen viewer with 1-tap save. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -158,8 +158,8 @@ val instagramFullscreenAvatarViewerPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHighestResPhotoLoaderPatch = bytecodePatch(
     name = "Instagram Highest-Resolution Photo Loader",
-    description = "Requests maximum available photo resolution across feed and profile grids. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -173,8 +173,8 @@ val instagramHighestResPhotoLoaderPatch = bytecodePatch(
 @Suppress("unused")
 val instagramExternalDownloaderHandoffPatch = bytecodePatch(
     name = "Instagram External Media Downloader Handoff",
-    description = "Forwards clean media URLs directly to external downloaders such as Seal or yt-dlp. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -188,8 +188,8 @@ val instagramExternalDownloaderHandoffPatch = bytecodePatch(
 @Suppress("unused")
 val instagramPreserveExifOnDownloadPatch = bytecodePatch(
     name = "Instagram Preserve EXIF GPS on Downloads",
-    description = "Retains original EXIF metadata when archiving downloaded photos locally. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -263,8 +263,8 @@ val instagramUploadInstantsFromGalleryPatch = bytecodePatch(
 @Suppress("unused")
 val instagramKeepHdrPhotoUploadsPatch = bytecodePatch(
     name = "Instagram Keep HDR on Photo Uploads",
-    description = "Preserves HDR gain maps and wide color gamut when uploading photos. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -278,8 +278,8 @@ val instagramKeepHdrPhotoUploadsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramKeepHdrVideoUploadsPatch = bytecodePatch(
     name = "Instagram Keep HDR on Video Uploads",
-    description = "Preserves 10-bit HDR color metadata when uploading Reels and Stories. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -293,8 +293,8 @@ val instagramKeepHdrVideoUploadsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramOfflineGridPlanner3x3Patch = bytecodePatch(
     name = "Instagram Offline 3x3 Profile Grid Planner",
-    description = "Previews up to 9 local photos on an offline 3-column profile grid before publishing. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -308,8 +308,8 @@ val instagramOfflineGridPlanner3x3Patch = bytecodePatch(
 @Suppress("unused")
 val instagramExtractReelsAudioM4aPatch = bytecodePatch(
     name = "Instagram Extract Reels Audio to M4A",
-    description = "Extracts standalone audio tracks from Reels into Music/InstagramX0R. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -323,8 +323,8 @@ val instagramExtractReelsAudioM4aPatch = bytecodePatch(
 @Suppress("unused")
 val instagramCopyReelsClosedCaptionsPatch = bytecodePatch(
     name = "Instagram Copy Reels Closed Captions",
-    description = "Copies live Closed Captions text from Reels to the clipboard in 1 tap. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -338,8 +338,8 @@ val instagramCopyReelsClosedCaptionsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramUnlimitedLocalDmPinningPatch = bytecodePatch(
     name = "Instagram Unlimited Local DM Chat Pinning",
-    description = "Maintains an unlimited local pinned-threads list inside Aurora Hub. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -353,8 +353,8 @@ val instagramUnlimitedLocalDmPinningPatch = bytecodePatch(
 @Suppress("unused")
 val instagramDmMessageBookmarkVaultPatch = bytecodePatch(
     name = "Instagram DM Message Bookmark Vault",
-    description = "Bookmarks important DM snippets locally for instant offline lookup. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -368,8 +368,8 @@ val instagramDmMessageBookmarkVaultPatch = bytecodePatch(
 @Suppress("unused")
 val instagramLocalDmRemindersSchedulerPatch = bytecodePatch(
     name = "Instagram Local DM Reminders Scheduler",
-    description = "Schedules local Android reminder notifications for follow-up DMs and posts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -383,8 +383,8 @@ val instagramLocalDmRemindersSchedulerPatch = bytecodePatch(
 @Suppress("unused")
 val instagramExportSavedPostsMdPatch = bytecodePatch(
     name = "Instagram Export Saved Posts to Markdown",
-    description = "Exports saved post links and captions to clean offline JSON/Markdown backups. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)
@@ -398,8 +398,8 @@ val instagramExportSavedPostsMdPatch = bytecodePatch(
 @Suppress("unused")
 val instagramCenterChatHeaderNamesPatch = bytecodePatch(
     name = "Instagram Center Contact Names in Chats",
-    description = "Centers conversation titles cleanly inside Direct Message headers. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)
@@ -413,8 +413,8 @@ val instagramCenterChatHeaderNamesPatch = bytecodePatch(
 @Suppress("unused")
 val instagramCompactActiveNowStripPatch = bytecodePatch(
     name = "Instagram Compact Active Now Strip",
-    description = "Compacts the Active Now avatar row in Direct Messages for cleaner vertical space. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)
@@ -428,8 +428,8 @@ val instagramCompactActiveNowStripPatch = bytecodePatch(
 @Suppress("unused")
 val instagramMarkViewOnceBadgesPatch = bytecodePatch(
     name = "Instagram Mark View-Once Media Badges",
-    description = "Highlights one-time photos and videos clearly inside Direct Message threads. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)
@@ -443,8 +443,8 @@ val instagramMarkViewOnceBadgesPatch = bytecodePatch(
 @Suppress("unused")
 val instagramCopyLinksFromChatButtonsPatch = bytecodePatch(
     name = "Instagram Copy Direct Links From Chat Buttons",
-    description = "Adds quick clean-link copying directly from shared chat card buttons. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)

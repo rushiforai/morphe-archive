@@ -1,0 +1,11 @@
+{
+  "packageName": "com.spotify.music",
+  "baselineVersion": "9.2.8.2987",
+  "versionCode": 149442989,
+  "baseApkSha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

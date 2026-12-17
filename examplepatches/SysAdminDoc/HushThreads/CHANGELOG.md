@@ -4,8 +4,12 @@ Changes in the source build, then released versions.
 
 ## Unreleased
 
+* HushThreads now patches Threads 459.0.0.50.69 only, on all nine APKMirror variants (arm64-v8a, armeabi-v7a, x86_64 and x86). Update Threads to 459 before you patch. v0.0.20 is the last release for 458.0.0.54.164.
+* **Tooling:** The register check (DexDiff and its contracts) reads Threads 459. Hold to repost's menu model is now built through its factory's constructor, since 459 made the factory's fields final, and the check follows the copy 459's sheet makes before that call. Disable video autoplay's prefetch hook sits before each return of the skip test, which asks the data saver setting now that 459 dropped Instagram's autoplay-off check. The opened post's replies are parsed in RepliesListLoader. Share to Instagram's link hook waits for the cast of its post, which 459 makes a few instructions after the read, and the check expects it there.
+* **Tooling:** `patch-for-device.ps1` can build twice in one PowerShell session again. Putting back an unset keystore password left it set but empty, so the second build signed as if the store had no password and failed. The release driver puts back unset variables the same way now.
 * **Tooling:** The device scripts no longer wait for a quiet phone before they tap, install or start Threads. A live call, a ringing phone or an audio mode other than normal used to hold every input on a leased phone and then stop the run, so a phone with a work line got in the way. A tap, swipe or key still needs Threads in front.
 * **Tooling:** The sources ledger cites the v0.0.20 release receipt as the fixture evidence for the code ported from KazeXor Patches (Disable video looping) and HushGram, which now proves it on all ten Threads 458 builds.
+* **Tooling:** The build runs on Morphe's 2.3.1 Gradle plugin, which keeps 2.3.0's Android Gradle Plugin 9.5.3 and Kotlin 2.4.21 and only lets its tasks run under Gradle's configuration cache. Maven's version comparator for the release advisory check moved to 3.10.3. Both new checksums are recorded.
 * **Tooling:** Each unit test run empties its temporary folder first. The test JVMs left unpacked class files there on every run (6,350 had piled up here), and Morphe's settings plugin walks that folder before every build, so builds took longer to start the more piled up.
 
 ## 0.0.20 (2026-12-12)

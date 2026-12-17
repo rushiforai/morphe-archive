@@ -29,6 +29,17 @@ public final class AppRuntime {
     }
 
     /**
+     * The package the app runs as, which differs from the stock one in a clone.
+     *
+     * @param stock the package of the stock app, returned while the process has no Application yet
+     * @return the package of the running app
+     */
+    public static String packageName(String stock) {
+        Application application = application();
+        return application == null ? stock : application.getPackageName();
+    }
+
+    /**
      * Starts the app over in a fresh process.
      *
      * @param context any context of the app

@@ -71,7 +71,7 @@ Verify a downloaded patch bundle before use:
 sha256sum -c SHA256SUMS
 
 # 2. Verify GitHub SLSA build provenance (requires GitHub CLI)
-gh attestation verify patches-1.0.0.mpp --repo mjyoke1111/gphotos-ultimate
+gh attestation verify patches-1.2.1.mpp --repo mjyoke1111/gphotos-ultimate
 ```
 
 ---

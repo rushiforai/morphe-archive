@@ -31,6 +31,17 @@ private object LocketCropResultFingerprint : Fingerprint(
 )
 
 private val OVERLAY_FRAME_FILES = listOf(
+    // Locket.vn & Viral Cute 1-Slot Frames
+    "locket_gold_1.webp",
+    "locket_news.webp",
+    "dom_dom.webp",
+    "hello_kitty_1.webp",
+    "sweet_cute_1.webp",
+    "seal_cute.webp",
+    "polaroid_lidi.webp",
+    "loopy_1.webp",
+    "my_melody_1.webp",
+    "cinnamoroll_1.webp",
     // iOS & Viral Trend Frames
     "ios_camera.webp",
     "macos_y2k.webp",

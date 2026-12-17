@@ -1,0 +1,125 @@
+{
+  "slug": "tinder",
+  "appName": "Tinder",
+  "packageName": "com.tinder",
+  "versionName": "17.47.0",
+  "versionCode": 17470025,
+  "sha256": "264b4d8503c8f6c3b02859362c888300451f9223f802b022b37e017adb2d5be0",
+  "applicationClass": "com.tinder.application.ReleaseTinderApplication",
+  "launchableActivity": null,
+  "obfuscationRatio": 0.6948,
+  "topPackages": [
+    {
+      "package": "defpackage",
+      "classCount": 51295
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 3677
+    },
+    {
+      "package": "com.facebook.ads",
+      "classCount": 3445
+    },
+    {
+      "package": "com.tinder.generated",
+      "classCount": 2414
+    },
+    {
+      "package": "com.tinder.library",
+      "classCount": 2242
+    },
+    {
+      "package": "ads_mobile_sdk",
+      "classCount": 2026
+    },
+    {
+      "package": "kotlin.reflect.jvm",
+      "classCount": 1575
+    },
+    {
+      "package": "com.tinder.api",
+      "classCount": 1574
+    },
+    {
+      "package": "com.mtch.coe",
+      "classCount": 1448
+    },
+    {
+      "package": "com.facetec.sdk",
+      "classCount": 1046
+    },
+    {
+      "package": "com.tinder.feature",
+      "classCount": 888
+    },
+    {
+      "package": "com.tinder.profile",
+      "classCount": 695
+    },
+    {
+      "package": "com.appsflyer.internal",
+      "classCount": 359
+    },
+    {
+      "package": "com.tinder.proto",
+      "classCount": 314
+    },
+    {
+      "package": "app.rive.runtime",
+      "classCount": 288
+    },
+    {
+      "package": "io.sentry.android",
+      "classCount": 269
+    },
+    {
+      "package": "io.sentry",
+      "classCount": 232
+    },
+    {
+      "package": "app.rive.core",
+      "classCount": 219
+    },
+    {
+      "package": "com.esotericsoftware.kryo",
+      "classCount": 214
+    },
+    {
+      "package": "org.chromium.net",
+      "classCount": 160
+    },
+    {
+      "package": "app.rive",
+      "classCount": 159
+    },
+    {
+      "package": "com.tinder.paywallsmodel",
+      "classCount": 151
+    },
+    {
+      "package": "com.tinder.recs",
+      "classCount": 135
+    },
+    {
+      "package": "com.tinder.navigation",
+      "classCount": 128
+    },
+    {
+      "package": "com.tinder.paywall",
+      "classCount": 125
+    }
+  ],
+  "counts": {
+    "classes": 80374,
+    "methods": 361182,
+    "fields": 296488,
+    "strings": 13139,
+    "resources": 25641,
+    "xrefs": 114,
+    "native_libs": 17,
+    "entry_points": 273,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

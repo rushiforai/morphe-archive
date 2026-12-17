@@ -1649,6 +1649,105 @@ final class LocketPatchesDialog extends Dialog {
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.MOMENT_SEARCH_VAULT)
                     );
                 }
+                if (feature == LocketPatchFeature.CAMERA_FILM_STYLES) {
+                    final TextView[] styleSubRef = new TextView[1];
+                    styleSubRef[0] = ui.addActionRow(
+                            card,
+                            "ic_camera",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎞️ Đổi Phong Cách Màu Phim Camera", "🎞️ Cycle Camera Film Style"),
+                            LocketI18n.tr("Đang chọn: ", "Active: ") + LocketWave15NativeEngine.getActiveCameraStyle(),
+                            LocketTheme.COLOR_WHITE,
+                            () -> {
+                                String next = LocketWave15NativeEngine.cycleCameraStyle();
+                                if (styleSubRef[0] != null) {
+                                    styleSubRef[0].setText(LocketI18n.tr("Đang chọn: ", "Active: ") + next);
+                                }
+                            }
+                    );
+                    View styleRow = (View) styleSubRef[0].getParent().getParent();
+                    registerSearchEntry(
+                            styleRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " camera film style classic cinestill noir pastel",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.CAMERA_FILM_STYLES)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.CAMERA_FILM_STYLES)
+                    );
+                }
+                if (feature == LocketPatchFeature.STREAK_COUNTER_SPOOFER) {
+                    final TextView[] streakSubRef = new TextView[1];
+                    streakSubRef[0] = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🔥 Chỉnh Số Đếm Chuỗi Lửa (Streak)", "🔥 Set Custom Streak Count"),
+                            LocketI18n.tr("Chuỗi hiện tại: ", "Current spoof: ") + LocketWave15NativeEngine.getSpoofedStreakCount(),
+                            LocketTheme.COLOR_WHITE,
+                            () -> showStreakSpooferDialog(streakSubRef[0])
+                    );
+                    View streakRow = (View) streakSubRef[0].getParent().getParent();
+                    registerSearchEntry(
+                            streakRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " streak spoofer chuoi lua count",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.STREAK_COUNTER_SPOOFER)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.STREAK_COUNTER_SPOOFER)
+                    );
+                }
+                if (feature == LocketPatchFeature.MOMENT_TIME_SPOOFER) {
+                    final TextView[] timeSubRef = new TextView[1];
+                    String pinned = LocketWave15NativeEngine.getPinnedTimeLabel();
+                    String timeLabel = pinned.isEmpty()
+                            ? LocketI18n.tr("Giờ thực tế (bấm để ghim HH:mm)", "Live clock (tap to pin HH:mm)")
+                            : LocketI18n.tr("Đã ghim giờ: ", "Pinned time: ") + pinned;
+                    timeSubRef[0] = ui.addActionRow(
+                            card,
+                            "ic_clock",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🕒 Ghim Giờ Đóng Dấu Khoảnh Khắc", "🕒 Pin Moment Capture Time"),
+                            timeLabel,
+                            LocketTheme.COLOR_WHITE,
+                            () -> showTimeSpooferDialog(timeSubRef[0])
+                    );
+                    View timeRow = (View) timeSubRef[0].getParent().getParent();
+                    registerSearchEntry(
+                            timeRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " time spoofer clock hh:mm timestamp",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.MOMENT_TIME_SPOOFER)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.MOMENT_TIME_SPOOFER)
+                    );
+                }
+                if (feature == LocketPatchFeature.CAMERA_ROLL_VIDEO_UPLOAD) {
+                    TextView vrSub = ui.addActionRow(
+                            card,
+                            "ic_video",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎬 Chọn Video / Motion Photo Từ Thư Viện", "🎬 Pick Gallery Video / Motion Photo"),
+                            LocketI18n.tr(
+                                    "Mở trình chọn thư viện hỗ trợ video MP4 tới 60s hoặc ảnh Motion Photo",
+                                    "Opens system picker for MP4 videos up to 60s or Motion Photos"
+                            ),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketGalleryPhotoUploader.openPhotoPicker(hostActivity)
+                    );
+                    View vrRow = (View) vrSub.getParent().getParent();
+                    registerSearchEntry(
+                            vrRow,
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " video roll upload gallery motion photo mp4",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.CAMERA_ROLL_VIDEO_UPLOAD)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.CAMERA_ROLL_VIDEO_UPLOAD)
+                    );
+                }
                 if (feature == LocketPatchFeature.HALF_FRAME_DIPTYCH) {
                     TextView hfSub = ui.addActionRow(
                             card,
@@ -1920,6 +2019,40 @@ final class LocketPatchesDialog extends Dialog {
                 (View) restartSubtitle.getParent().getParent(),
                 null,
                 "thao tac khoi dong lai actions restart locket apply pending toggle changes",
+                ""
+        );
+        TextView enableAllSubtitle = ui.addActionRow(
+                actionsCard,
+                "ic_sparkle",
+                LocketTheme.COLOR_GOLD,
+                LocketTheme.COLOR_GOLD_TINT,
+                LocketI18n.tr("Bật tất cả tính năng", "Enable all features"),
+                LocketI18n.tr(
+                        "Kích hoạt toàn bộ tính năng đã vá trong một chạm (trừ Khóa & Màn che)",
+                        "Activate every patched feature in one tap (excludes Lock & Panic Shield)"
+                ),
+                LocketTheme.COLOR_GOLD,
+                () -> {
+                    if (hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+                        return;
+                    }
+                    int count = LocketPatchesSettings.enableAllAppliedFeatures(hostActivity);
+                    android.widget.Toast.makeText(
+                            hostActivity,
+                            LocketI18n.tr(
+                                    "Đã bật " + count + " tính năng Locket X0R",
+                                    "Enabled " + count + " Locket X0R features"
+                            ),
+                            android.widget.Toast.LENGTH_SHORT
+                    ).show();
+                    dismiss();
+                    LocketPatchesEntry.show(hostActivity);
+                }
+        );
+        registerSearchEntry(
+                (View) enableAllSubtitle.getParent().getParent(),
+                null,
+                "thao tac bat tat ca tinh nang enable all features full suite",
                 ""
         );
         TextView resetSubtitle = ui.addActionRow(
@@ -3077,5 +3210,66 @@ final class LocketPatchesDialog extends Dialog {
                     return false;
             }
         });
+    }
+
+    private void showStreakSpooferDialog(final TextView subtitleView) {
+        final EditText input = new EditText(hostActivity);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setText(String.valueOf(LocketWave15NativeEngine.getSpoofedStreakCount()));
+        input.setHint("365");
+        input.setTextColor(LocketTheme.COLOR_WHITE);
+        input.setHintTextColor(LocketTheme.COLOR_WHITE_50);
+        int pad = theme.dp(16);
+        LinearLayout box = new LinearLayout(hostActivity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, theme.dp(8), pad, 0);
+        box.addView(input);
+
+        new AlertDialog.Builder(hostActivity)
+                .setTitle(LocketI18n.tr("Số Đếm Chuỗi Lửa (Streak)", "Custom Streak Count"))
+                .setView(box)
+                .setPositiveButton(LocketI18n.tr("Lưu", "Save"), (d, w) -> {
+                    try {
+                        int val = Integer.parseInt(input.getText().toString().trim());
+                        LocketWave15NativeEngine.setSpoofedStreakCount(val);
+                        if (subtitleView != null) {
+                            subtitleView.setText(LocketI18n.tr("Chuỗi hiện tại: ", "Current spoof: ")
+                                    + LocketWave15NativeEngine.getSpoofedStreakCount());
+                        }
+                    } catch (NumberFormatException ignored) {
+                        // Ignore invalid input.
+                    }
+                })
+                .setNegativeButton(LocketI18n.tr("Hủy", "Cancel"), null)
+                .show();
+    }
+
+    private void showTimeSpooferDialog(final TextView subtitleView) {
+        final EditText input = new EditText(hostActivity);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
+        input.setText(LocketWave15NativeEngine.getPinnedTimeLabel());
+        input.setHint("02:14");
+        input.setTextColor(LocketTheme.COLOR_WHITE);
+        input.setHintTextColor(LocketTheme.COLOR_WHITE_50);
+        int pad = theme.dp(16);
+        LinearLayout box = new LinearLayout(hostActivity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, theme.dp(8), pad, 0);
+        box.addView(input);
+
+        new AlertDialog.Builder(hostActivity)
+                .setTitle(LocketI18n.tr("Ghim Giờ (HH:mm) · Để trống = Giờ thực", "Pin Time (HH:mm) · Blank = Live"))
+                .setView(box)
+                .setPositiveButton(LocketI18n.tr("Lưu", "Save"), (d, w) -> {
+                    LocketWave15NativeEngine.setPinnedTimeLabel(input.getText().toString());
+                    String pinned = LocketWave15NativeEngine.getPinnedTimeLabel();
+                    if (subtitleView != null) {
+                        subtitleView.setText(pinned.isEmpty()
+                                ? LocketI18n.tr("Giờ thực tế (bấm để ghim HH:mm)", "Live clock (tap to pin HH:mm)")
+                                : LocketI18n.tr("Đã ghim giờ: ", "Pinned time: ") + pinned);
+                    }
+                })
+                .setNegativeButton(LocketI18n.tr("Hủy", "Cancel"), null)
+                .show();
     }
 }

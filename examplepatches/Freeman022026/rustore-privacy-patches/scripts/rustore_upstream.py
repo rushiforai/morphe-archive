@@ -98,9 +98,9 @@ DISABLED_COMPONENT_PREFIXES = {
 }
 
 DEVICE_IDENTIFIER_STUBS = {
-    "f23.m": "b()Ljava/lang/String;",
-    "e71.q1": "a()Ljava/lang/String;",
-    "s30.b": "a(Landroid/content/Context;)Ljava/lang/String;",
+    "ev2.f": "b()Ljava/lang/String;",
+    "t01.m1": "a()Ljava/lang/String;",
+    "gx.c": "a(Landroid/content/Context;)Ljava/lang/String;",
 }
 
 AUTO_UPDATE_CONTROLLER = (
@@ -110,7 +110,7 @@ AUTO_UPDATE_CONTROLLER_DESCRIPTOR = "L" + AUTO_UPDATE_CONTROLLER.replace(".", "/
 # Entry instructions that the stubs insert; the unit, empty-list and empty-map objects are R8 names.
 FALSE_STUB = ["sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;", "return-object v0"]
 TRUE_STUB = ["sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;", "return-object v0"]
-EMPTY_MAP_STUB = ["sget-object v0, Lwv0/w;->a:Lwv0/w;", "return-object v0"]
+EMPTY_MAP_STUB = ["sget-object v0, Llp0/a0;->a:Llp0/a0;", "return-object v0"]
 ADVERTISEMENT_REMOTE_CONFIG = "ru.vk.store.feature.advertisement.api.domain.AdvertisementRemoteConfig"
 WEB_GAME_REMOTE_CONFIG = "ru.vk.store.feature.games.webgame.api.domain.WebGameRemoteConfig"
 INVALID_COMPONENT_PREFIXES = ("xav.", "xid.", "xo.", "xom.", "xu.")
@@ -343,22 +343,22 @@ def audit_patched(args: argparse.Namespace) -> None:
         str(args.apk),
     )
     verify_google_ad_id_stub(ad_code)
-    unit_stub = ["sget-object v0, Lvv0/f0;->a:Lvv0/f0;", "return-object v0"]
+    unit_stub = ["sget-object v0, Lkp0/e0;->a:Lkp0/e0;", "return-object v0"]
     false_stub = FALSE_STUB
     true_stub = TRUE_STUB
     empty_map_stub = EMPTY_MAP_STUB
-    empty_list_stub = ["sget-object v0, Lwv0/v;->a:Lwv0/v;", "return-object v0"]
+    empty_list_stub = ["sget-object v0, Llp0/z;->a:Llp0/z;", "return-object v0"]
     telemetry_stubs = {
-        "c71.b1": ("invoke()Ljava/lang/Object;", unit_stub),
-        "c71.i1": ("a(Ljava/util/List;)V", ["return-void"]),
-        "or1.d": ("a(Lbw0/d;)Ljava/lang/Object;", unit_stub),
-        "xw2.j": ("c(Lbw0/d;)Ljava/lang/Object;", unit_stub),
-        "dd0.i": ("a(Lxc0/c;)V", ["return-void"]),
-        "de0.b": ("a(Ljava/util/List;)V", ["return-void"]),
-        "i52.j": ("a(Ljava/lang/String;Lbw0/d;)Ljava/lang/Object;", unit_stub),
+        "r01.c1": ("invoke()Ljava/lang/Object;", unit_stub),
+        "r01.j1": ("a(Ljava/util/List;)V", ["return-void"]),
+        "cl1.d": ("a(Lqp0/d;)Ljava/lang/Object;", unit_stub),
+        "wp2.j": ("c(Lqp0/d;)Ljava/lang/Object;", unit_stub),
+        "s60.i": ("a(Lm60/c;)V", ["return-void"]),
+        "s70.b": ("a(Ljava/util/List;)V", ["return-void"]),
+        "ly1.k": ("a(Ljava/lang/String;Lqp0/d;)Ljava/lang/Object;", unit_stub),
         # AltCraft sender and the analytics dispatcher (event path).
-        "i03.a": ("b(ZLjava/lang/String;Ljava/lang/String;Ljava/util/Map;)V", ["return-void"]),
-        "d03.g": ("d(Ljava/lang/String;Ljava/util/Map;Z)V", ["return-void"]),
+        "ht2.a": ("b(ZLjava/lang/String;Ljava/lang/String;Ljava/util/Map;)V", ["return-void"]),
+        "ct2.f": ("d(Ljava/lang/String;Ljava/util/Map;Z)V", ["return-void"]),
     }
     for class_name, (method, expected) in telemetry_stubs.items():
         code = run(str(args.apkanalyzer), "dex", "code", "--class", class_name,
@@ -370,84 +370,84 @@ def audit_patched(args: argparse.Namespace) -> None:
         verify_device_identifier_stub(code, class_name)
     # Both the download and cached/legacy policy restoration must be blocked.
     policy_code = run(
-        str(args.apkanalyzer), "dex", "code", "--class", "er0.l",
+        str(args.apkanalyzer), "dex", "code", "--class", "tk0.k",
         "--method", "a(Landroid/content/Context;)Ljava/lang/String;", str(args.apk),
     )
     verify_instruction_prefix(policy_code, ["const/4 v0, 0x0", "return-object v0"],
                               "Remote network policy loader")
-    policy_class = run(str(args.apkanalyzer), "dex", "code", "--class", "er0.n", str(args.apk))
+    policy_class = run(str(args.apkanalyzer), "dex", "code", "--class", "tk0.m", str(args.apk))
     constructor = re.search(
-        r"(?ms)^\.method [^\n]* <init>\(Landroid/content/Context;Ler0/d;Z\)V\n.*?^\.end method",
+        r"(?ms)^\.method [^\n]* <init>\(Landroid/content/Context;Ltk0/d;Z\)V\n.*?^\.end method",
         policy_class,
     )
     if constructor is None:
         raise RuntimeError("Network policy constructor not found")
     verify_instruction_prefix(constructor.group(), [
-        "invoke-static {}, Ler0/o;->a()Ler0/d;", "move-result-object p2",
+        "invoke-static {}, Ltk0/n;->a()Ltk0/d;", "move-result-object p2",
     ], "Embedded network policy")
     guard_code = run(str(args.apkanalyzer), "dex", "code", "--class", AUTO_UPDATE_CONTROLLER,
-                     "--method", "b(Lzn1/c;)Z", str(args.apk))
+                     "--method", "b(Lnh1/c;)Z", str(args.apk))
     verify_auto_update_guard(guard_code)
     entry_stubs = {
-        "na1.i0": (
-            "a(Ljava/util/List;Lia1/c;Ljava/util/List;Lfa1/d;Ljava/util/UUID;ZZLjava/lang/Boolean;Lru/vk/store/lib/benchmark/score/PerformanceRating;Lbw0/d;)Ljava/lang/Object;",
+        "b41.v0": (
+            "a(Ljava/util/List;Lw31/c;Ljava/util/List;Lt31/d;Ljava/util/UUID;ZZLjava/lang/Boolean;Lru/vk/store/lib/benchmark/score/PerformanceRating;Lqp0/d;)Ljava/lang/Object;",
             empty_list_stub,
         ),
-        "w51.b": ("b(Lm51/d;Lw51/a;Lo51/c;)Lw51/e;",
-                  ["sget-object v0, Lw51/e;->ERROR:Lw51/e;", "return-object v0"]),
+        "lz0.b": ("b(Lbz0/d;Llz0/a;Ldz0/d;)Llz0/e;",
+                  ["sget-object v0, Llz0/e;->ERROR:Llz0/e;", "return-object v0"]),
         "ru.ok.tracer.disk.usage.DiskUsage": (
             "initialize$tracer_disk_usage_release(Landroid/content/Context;)V", ["return-void"],
         ),
         "ru.vk.store.feature.about.impl.domain.AboutRemoteConfig": (
-            "isSendLogsSampleEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub,
+            "isSendLogsSampleEnabled(Lop0/e;)Ljava/lang/Object;", false_stub,
         ),
         "ru.vk.store.lib.analytics.system.power.domain.PowerRemoteConfig": (
-            "isEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub,
+            "isEnabled(Lop0/e;)Ljava/lang/Object;", false_stub,
         ),
-        "eq1.k": ("b(Lbw0/d;)Ljava/lang/Object;", unit_stub),
+        "sj1.k": ("b(Lqp0/d;)Ljava/lang/Object;", unit_stub),
         "ru.vk.store.feature.install.identifier.impl.presentation.b": (
-            "a(Lbw0/d;)Ljava/lang/Object;", unit_stub,
+            "a(Lqp0/d;)Ljava/lang/Object;", unit_stub,
         ),
         "ru.vk.store.feature.storeapp.analytics.remote.impl.presentation.b": (
-            "b(Lbw0/d;)Ljava/lang/Object;", unit_stub,
+            "b(Lqp0/d;)Ljava/lang/Object;", unit_stub,
         ),
         "ru.vk.store.lib.analytics.system.altcraft.presentation.AltCraftFlushEventsWorker$a": (
-            "b(Lsb/h0;)V",
+            "b(Lrb/k0;)V",
             ['const-string v0, "AltCraftFlushEventsWorker"',
-             "invoke-virtual {p0, v0}, Lsb/h0;->a(Ljava/lang/String;)Lsb/y;", "return-void"],
+             "invoke-virtual {p0, v0}, Lrb/k0;->a(Ljava/lang/String;)Lrb/b0;", "return-void"],
         ),
-        "bt1.w5": ("g1()V", ["return-void"]),
-        "yk1.i": (
-            "d(Lkotlin/jvm/functions/Function0;Lk2/j;Lyk1/l;Landroidx/compose/runtime/a;I)V",
+        "pm1.f5": ("a1()V", ["return-void"]),
+        "me1.k": (
+            "d(Lkotlin/jvm/functions/Function0;Lk2/j;Lme1/n;Landroidx/compose/runtime/a;I)V",
             ["return-void"],
         ),
         "ru.vk.store.feature.storeapp.review.prompt.impl.domain.ReviewPromptRemoteConfig": (
-            "placements(Lzv0/e;)Ljava/lang/Object;", empty_list_stub,
+            "placements(Lop0/e;)Ljava/lang/Object;", empty_list_stub,
         ),
         "ru.vk.store.feature.onboarding.benefits.api.domain.OnboardingBenefitsRemoteConfig": (
-            "isBenefitsEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub,
+            "isBenefitsEnabled(Lop0/e;)Ljava/lang/Object;", false_stub,
         ),
         "ru.vk.store.feature.onboarding.interests.api.domain.OnboardingInterestsRemoteConfig": (
-            "isInterestsEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub,
+            "isInterestsEnabled(Lop0/e;)Ljava/lang/Object;", false_stub,
         ),
         "ru.vk.store.feature.storeapp.details.direct.impl.domain.StoreAppDetailsDirectRemoteConfig": (
-            "isAutoInstallEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub,
+            "isAutoInstallEnabled(Lop0/e;)Ljava/lang/Object;", false_stub,
         ),
         "ru.vk.store.feature.payments.promotion.api.domain.PaymentsPromotionRemoteConfig": (
-            "isPromotionsEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub,
+            "isPromotionsEnabled(Lop0/e;)Ljava/lang/Object;", false_stub,
         ),
         "ru.vk.store.feature.rustore.tv.install.api.RemoteTvInstallRemoteConfig": (
-            "featureEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub,
+            "featureEnabled(Lop0/e;)Ljava/lang/Object;", false_stub,
         ),
-        "t82.m": ("w9()V", ["return-void"]),
+        "w12.k": ("w9()V", ["return-void"]),
         # Post-view ad requests (installed-app list and device IDs).
-        "za1.f": ("a(Ljava/lang/String;Ljava/util/UUID;Lbw0/d;)Ljava/io/Serializable;", empty_map_stub),
-        "za1.m": ("a(Ljava/lang/String;Ljava/lang/String;Ljava/util/UUID;Lbw0/d;)Ljava/io/Serializable;",
+        "n41.f": ("a(Ljava/lang/String;Ljava/util/UUID;Lqp0/d;)Ljava/io/Serializable;", empty_map_stub),
+        "n41.m": ("a(Ljava/lang/String;Ljava/lang/String;Ljava/util/UUID;Lqp0/d;)Ljava/io/Serializable;",
                   empty_map_stub),
         # Web game installed-apps upload and tracking-URL pixel sender.
-        "ml1.i": ("a(Lbw0/d;)Ljava/lang/Object;", unit_stub),
-        "il1.a": (
-            "b(Ljava/lang/String;Lru/vk/store/feature/games/webgame/app/impl/domain/WebGameTrackingUrlType;Lbw0/d;)Ljava/lang/Object;",
+        "af1.i": ("a(Lqp0/d;)Ljava/lang/Object;", unit_stub),
+        "we1.a": (
+            "b(Ljava/lang/String;Lru/vk/store/feature/games/webgame/app/impl/domain/WebGameTrackingUrlType;Lqp0/d;)Ljava/lang/Object;",
             unit_stub,
         ),
     }
@@ -456,12 +456,12 @@ def audit_patched(args: argparse.Namespace) -> None:
                    "--method", method, str(args.apk))
         verify_instruction_prefix(code, expected, class_name)
     remote_config_flags = [
-        (ADVERTISEMENT_REMOTE_CONFIG, "areAdvertisementRequestsDisabled(Lzv0/e;)Ljava/lang/Object;", true_stub),
-        (ADVERTISEMENT_REMOTE_CONFIG, "isAdminAdEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub),
-        (ADVERTISEMENT_REMOTE_CONFIG, "isTunnelStateSendingEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub),
-        (WEB_GAME_REMOTE_CONFIG, "isEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub),
-        (WEB_GAME_REMOTE_CONFIG, "isWebGameBannerEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub),
-        (WEB_GAME_REMOTE_CONFIG, "isWebGameAppEnabled(Lzv0/e;)Ljava/lang/Object;", false_stub),
+        (ADVERTISEMENT_REMOTE_CONFIG, "areAdvertisementRequestsDisabled(Lop0/e;)Ljava/lang/Object;", true_stub),
+        (ADVERTISEMENT_REMOTE_CONFIG, "isAdminAdEnabled(Lop0/e;)Ljava/lang/Object;", false_stub),
+        (ADVERTISEMENT_REMOTE_CONFIG, "isTunnelStateSendingEnabled(Lop0/e;)Ljava/lang/Object;", false_stub),
+        (WEB_GAME_REMOTE_CONFIG, "isEnabled(Lop0/e;)Ljava/lang/Object;", false_stub),
+        (WEB_GAME_REMOTE_CONFIG, "isWebGameBannerEnabled(Lop0/e;)Ljava/lang/Object;", false_stub),
+        (WEB_GAME_REMOTE_CONFIG, "isWebGameAppEnabled(Lop0/e;)Ljava/lang/Object;", false_stub),
     ]
     for class_name, method, expected in remote_config_flags:
         code = run(str(args.apkanalyzer), "dex", "code", "--class", class_name,
@@ -470,22 +470,22 @@ def audit_patched(args: argparse.Namespace) -> None:
     altcraft = "ru.vk.store.lib.analytics.system.altcraft.presentation.AltCraftFlushEventsWorker$a"
     radar = "ru.vk.store.lib.analytics.system.radar.presentation.RadarFlushSnapshotWorker$a"
     remote_analytics = "ru.vk.store.feature.storeapp.analytics.remote.impl.presentation.b"
-    cancel_stub = "invoke-virtual {p0, v0}, Lsb/h0;->a(Ljava/lang/String;)Lsb/y;"
+    cancel_stub = "invoke-virtual {p0, v0}, Lrb/k0;->a(Ljava/lang/String;)Lrb/b0;"
     scheduler_stubs = [
-        ("ru.vk.store.feature.usagestats.impl.presentation.a", "a(Lbw0/d;)Ljava/lang/Object;", unit_stub),
-        (remote_analytics, "a(Lbw0/d;)Ljava/lang/Object;", unit_stub),
-        ("xb2.f", "a(JLez0/c;Lbw0/d;)Ljava/lang/Object;", unit_stub),
-        ("dc2.i", "b(Lbw0/d;)Ljava/lang/Object;", unit_stub),
+        ("ru.vk.store.feature.usagestats.impl.presentation.a", "a(Lqp0/d;)Ljava/lang/Object;", unit_stub),
+        (remote_analytics, "a(Lqp0/d;)Ljava/lang/Object;", unit_stub),
+        ("a52.f", "a(JLts0/c;Lqp0/d;)Ljava/lang/Object;", unit_stub),
+        ("g52.i", "b(Lqp0/d;)Ljava/lang/Object;", unit_stub),
         ("ru.vk.store.feature.storeapp.recommendation.start.trackingUrl.impl.data.a",
-         "a(Ljava/lang/String;Ljava/lang/String;Lbw0/d;)Ljava/lang/Object;", unit_stub),
-        (altcraft, "a(Lsb/h0;J)V",
+         "a(Ljava/lang/String;Ljava/lang/String;Lqp0/d;)Ljava/lang/Object;", unit_stub),
+        (altcraft, "a(Lrb/k0;J)V",
          ['const-string v0, "AltCraftFlushEventsWorker"', cancel_stub, "return-void"]),
-        (radar, "a(Lsb/h0;J)V",
+        (radar, "a(Lrb/k0;J)V",
          ['const-string v0, "RadarFlushSnapshotsWorker"', cancel_stub, "return-void"]),
-        ("ef0.f", "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;", unit_stub),
-        ("nc0.k", "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;", unit_stub),
+        ("t80.f", "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;", unit_stub),
+        ("c60.l", "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;", unit_stub),
         # Analytics dispatcher user-id path (the event path is audited with the telemetry stubs).
-        ("d03.g", "b(J)V", ["return-void"]),
+        ("ct2.f", "b(J)V", ["return-void"]),
     ]
     for class_name, method, expected in scheduler_stubs:
         code = run(str(args.apkanalyzer), "dex", "code", "--class", class_name,
@@ -642,14 +642,14 @@ def verify_auto_update_guard(code: str) -> None:
         raise RuntimeError("Auto-update status branches changed")
     code = code.replace(targets[0], ":blocked")
     verify_instruction_prefix(code, [
-        f"invoke-static {{p1}}, {AUTO_UPDATE_CONTROLLER_DESCRIPTOR}->a(Lzn1/c;)Z",
+        f"invoke-static {{p1}}, {AUTO_UPDATE_CONTROLLER_DESCRIPTOR}->a(Lnh1/c;)Z",
         "move-result v0",
         "if-eqz v0, :blocked",
-        "iget-boolean v0, p1, Lzn1/c;->f:Z",
+        "iget-boolean v0, p1, Lnh1/c;->f:Z",
         "if-eqz v0, :blocked",
-        "iget-boolean p1, p1, Lzn1/c;->g:Z",
+        "iget-boolean p1, p1, Lnh1/c;->g:Z",
         "if-eqz p1, :blocked",
-        f"iget-object p1, p0, {AUTO_UPDATE_CONTROLLER_DESCRIPTOR}->v:Le13/b;",
+        f"iget-object p1, p0, {AUTO_UPDATE_CONTROLLER_DESCRIPTOR}->v:Ldu2/c;",
         "const/4 p1, 0x0",
         "if-nez p1, :blocked",
         "const/4 p1, 0x1",
@@ -690,17 +690,17 @@ CANCELLED_UNIQUE_WORK_NAMES = (
     "PeriodicUpdateStartDestination",
     "NavigationTabsOrderUpdate",
 )
-APPLICATION_SUPER_ON_CREATE = "invoke-super {p0}, Lc91/p;->onCreate()V"
+APPLICATION_SUPER_ON_CREATE = "invoke-super {p0}, Lq21/m;->onCreate()V"
 APP_OPEN_REPORT = "Lio/appmetrica/analytics/AppMetrica;->reportAppOpen("
 PUSH_METRICS_JOB_ID_HEX = "0x546aab5"
 
 
 def startup_cancellation_blocks() -> list[list[str]]:
-    work = ["invoke-static {p0}, Ltb/u0;->l(Landroid/content/Context;)Ltb/u0;", "move-result-object v0"]
+    work = ["invoke-static {p0}, Lsb/v0;->l(Landroid/content/Context;)Lsb/v0;", "move-result-object v0"]
     for name in CANCELLED_UNIQUE_WORK_NAMES:
         work.extend([
             f'const-string v1, "{name}"',
-            "invoke-virtual {v0, v1}, Lsb/h0;->a(Ljava/lang/String;)Lsb/y;",
+            "invoke-virtual {v0, v1}, Lrb/k0;->a(Ljava/lang/String;)Lrb/b0;",
         ])
     push_metrics_job = [
         'const-string v1, "jobscheduler"',

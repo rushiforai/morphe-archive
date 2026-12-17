@@ -933,20 +933,9 @@ Mistral Nemo هو الخيار الأرخص، بينما توفر Gemma 4 أعل
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"يفرض هذا الإعداد تأخيرًا قبل تحميل واجهة المستخدم
 
 يمكن استخدامه عند اختبار شيء ما على MainThread"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"سيؤدي تمكين هذا الإعداد إلى تعطيل زر الإعدادات في علامة التبويب أنت
-
-في هذه الحالة، يرجى استخدام المسار التالي للوصول إلى الإعدادات:
-علامة التبويب أنت ← عرض القناة ← القائمة ← الإعدادات"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">تم تعطيل شريط البحث العريض في علامة التبويب \'أنت\'</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"تم تمكين شريط البحث العريض في علامة التبويب'أنت'
-
-للوصول إلى الإعدادات، يرجى استخدام المسار التالي:
-علامة التبويب 'أنت' ← عرض القناة ← القائمة ← الإعدادات"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"تم تمكين شريط البحث العريض في علامة التبويب'أنت'"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">تمكين شريط البحث العريض في علامة التبويب أنت</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"سيؤدي تمكين هذا الإعداد إلى تعطيل زر الإعدادات في علامة التبويب 'أنت'
-
-في هذه الحالة، قد تحتاج إلى استخدام المسار التالي للوصول إلى الإعدادات:
-علامة التبويب 'أنت' ← عرض القناة ← القائمة ← الإعدادات"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">تم تعطيل شريط البحث العريض</string>
     <string name="revanced_enable_wide_search_bar_summary_on">تم تمكين شريط البحث العريض</string>
     <string name="revanced_enable_wide_search_bar_title">تمكين شريط البحث العريض</string>
@@ -2504,11 +2493,6 @@ Mistral Nemo هو الخيار الأرخص، بينما توفر Gemma 4 أعل
     <string name="revanced_settings_search_recent_searches">عمليات البحث الأخيرة</string>
     <string name="revanced_settings_search_remove">إزالة من سجل البحث</string>
     <string name="revanced_settings_search_remove_message">إزالة من سجل البحث؟</string>
-    <string name="revanced_settings_search_tips_summary">"• انقر على مسار للانتقال إليه
-• اضغط مطولًا على إعداد للانتقال إليه
-• اضغط على Enter لحفظ استعلام البحث في السجل
-• يتجاهل البحث حالة الأحرف وعلامات الترقيم
-• تظهر الإعدادات الرئيسية فوق الإعدادات الفرعية المعطلة"</string>
     <string name="revanced_settings_search_tips_title">نصائح البحث</string>
     <string name="revanced_settings_search_title">بحث %s</string>
     <string name="revanced_share_copy_timestamp_success">تم نسخ الطابع الزمني إلى الحافظة (%s)</string>

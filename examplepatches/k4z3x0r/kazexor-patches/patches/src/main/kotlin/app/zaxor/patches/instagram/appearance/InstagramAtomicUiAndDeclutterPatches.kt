@@ -53,8 +53,8 @@ val instagramHideNotesOnAvatarsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramSplitNotesTrayRowsPatch = bytecodePatch(
     name = "Instagram Split Notes Tray Into Rows",
-    description = "Separates the Notes row cleanly from the Active Now inbox bar. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)
@@ -83,8 +83,8 @@ val instagramHideInstantsShelfPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideHiddenDmRequestsPatch = bytecodePatch(
     name = "Instagram Hide Hidden DM Requests",
-    description = "Hides the Hidden Requests entry inside the Direct Messages inbox. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -98,8 +98,8 @@ val instagramHideHiddenDmRequestsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideNewMsgSuggestionsPatch = bytecodePatch(
     name = "Instagram Hide New Message Suggestions",
-    description = "Hides the floating New Message button and suggested DM contact cards. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -128,8 +128,8 @@ val instagramHideStoriesTrayHomePatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideHomeFeedPostsPatch = bytecodePatch(
     name = "Instagram Hide Home Feed Posts",
-    description = "Hides algorithmic Home feed posts for distraction-free messaging and search. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -143,8 +143,8 @@ val instagramHideHomeFeedPostsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideExploreMediaGridPatch = bytecodePatch(
     name = "Instagram Hide Explore Media Grid",
-    description = "Hides the Explore discovery grid while keeping the Search bar functional. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -173,8 +173,8 @@ val instagramHideProfileHighlightsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHidePostCommentsSectionPatch = bytecodePatch(
     name = "Instagram Hide Post Comments Section",
-    description = "Hides the comments preview and comment drawer entry on posts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -188,8 +188,8 @@ val instagramHidePostCommentsSectionPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHidePostCaptionsOverlayPatch = bytecodePatch(
     name = "Instagram Hide Post Captions Overlay",
-    description = "Hides caption text overlays on Reels and feed posts for clean media viewing. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -218,8 +218,8 @@ val instagramHideProfileFollowerCountsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideProfileBannersTabsPatch = bytecodePatch(
     name = "Instagram Hide Profile Banners & Tabs",
-    description = "Hides promotional profile banners and unused secondary profile tabs. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -233,8 +233,8 @@ val instagramHideProfileBannersTabsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideSubtitleUnderNamesPatch = bytecodePatch(
     name = "Instagram Hide Subtitle Line Under Names",
-    description = "Hides location, paid-partnership, and secondary subtitle lines under usernames. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)
@@ -248,8 +248,8 @@ val instagramHideSubtitleUnderNamesPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideActivityBubblesPatch = bytecodePatch(
     name = "Instagram Hide Floating Activity Bubbles",
-    description = "Hides floating friend-activity bubbles overlaid on Reels and posts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -338,8 +338,8 @@ val instagramHidePostRepostButtonPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideSharesheetGroupBtnPatch = bytecodePatch(
     name = "Instagram Hide Group Button on Sharesheet",
-    description = "Hides the Create Group shortcut inside the Instagram sharesheet. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)
@@ -353,8 +353,8 @@ val instagramHideSharesheetGroupBtnPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHidePostAudioIconPatch = bytecodePatch(
     name = "Instagram Hide Audio Icon on Posts",
-    description = "Hides the floating audio mute/unmute icon overlay on feed posts. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)
@@ -368,8 +368,8 @@ val instagramHidePostAudioIconPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideReels2xPopupPatch = bytecodePatch(
     name = "Instagram Hide Reels 2x Speed Popup",
-    description = "Hides the floating 2x speed indicator popup while fast-forwarding Reels. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)
@@ -383,8 +383,8 @@ val instagramHideReels2xPopupPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHideCommentGifsEmojiRowPatch = bytecodePatch(
     name = "Instagram Hide Comment GIFs & Emoji Row",
-    description = "Hides the quick-emoji bar and GIF attachments inside comment sections. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_ADS_FEED)

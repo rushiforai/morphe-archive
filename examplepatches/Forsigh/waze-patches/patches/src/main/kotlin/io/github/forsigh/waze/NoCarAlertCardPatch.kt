@@ -15,7 +15,7 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE_529
  * one on display (`CarRuntime.alertChanged` lifts it to a heads-up notice for `com.waze`), which is
  * the one that covers the screen while driving from the dashboard.
  *
- * Marked experimental on purpose: the row encodes a trade-off (no alert card anywhere) that has
+ * Marked experimental on purpose: the row encodes a trade-off (no Waze alert card anywhere) that has
  * been verified in the dex but not yet on the road.
  *
  * This row removes the second one at its source: `showAlert` returns immediately, so the app never
@@ -26,11 +26,16 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE_529
  * arrives while Waze is not on screen only lives in Waze's own UI (the map bubble). That is why this
  * is opt-in and off by default: it is the right trade on AARE, a worse one on a head unit where the
  * banner is the only thing the driver sees from another app.
+ *
+ * Only Waze's own alerts are stopped. The mod's radar card and the driving assistant's notices go
+ * through the same API but are not a duplicate of anything (Waze draws no radar countdown of its
+ * own), so `CarCard.isOwnAlert` lets them through: without it the radar alert would vanish from the
+ * car screen entirely.
  */
 @Suppress("unused")
 val noCarAlertCardPatch = bytecodePatch(
     name = "No duplicate car alerts",
-    description = "Keeps alerts on the map only, without the car alert card.",
+    description = "Keeps alerts on the map only, without the extra car alert card.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE_529)
@@ -61,17 +66,31 @@ val noCarAlertCardPatch = bytecodePatch(
                 "noCarAlertCardPatch: showAlert has no room for a local register - refusing to gate it"
             )
         }
+        val alreadyWrapped = showAlert.implementation!!.instructions.any { instruction ->
+            (instruction as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference?.toString()?.contains("CarCard;->alertShown") == true
+        }
+        val wrap = if (alreadyWrapped) {
+            ""
+        } else {
+            """
+                invoke-static {p1}, Lio/github/forsigh/waze/extension/audioapps/radars/CarCard;->alertShown(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object p1
+                check-cast p1, Landroidx/car/app/model/Alert;
+            """.trimIndent()
+        }
         showAlert.addInstructions(
             0,
             """
                 invoke-static {}, Lio/github/forsigh/waze/extension/audioapps/settings/ForsighSettings;->noCarAlertCardEnabled()Z
                 move-result v0
                 if-eqz v0, :keep
+                invoke-static {p1}, Lio/github/forsigh/waze/extension/audioapps/radars/CarCard;->isOwnAlert(Ljava/lang/Object;)Z
+                move-result v0
+                if-nez v0, :keep
                 return-void
                 :keep
-                invoke-static {p1}, Lio/github/forsigh/waze/extension/audioapps/radars/CarCard;->alertShown(Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object p1
-                check-cast p1, Landroidx/car/app/model/Alert;
+                $wrap
             """.trimIndent(),
         )
                 println(

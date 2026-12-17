@@ -28,9 +28,12 @@ queue").
 3. **[all] One at a time, in its own slot.** One song is downloaded, then analysed, then the next.
    Its download has a slot of its own on the page (one song), apart from the mix's own three, so it
    never pushes out the file of the song playing or the next one; when the mix's own copy of the
-   song is already there, that one is used. The slot is emptied once the analysis has the bytes.
+   song is already there, that one is used, as is a copy an earlier run left in the slot (stopped
+   before its analysis). The slot is emptied once the analysis has the bytes.
    A download waits 2 minutes at most and an analysis 5 minutes; then the song counts as failed and
-   the next one starts. A failed song is not retried in the same run.
+   the next one starts. A failed song is not retried in the same run; a new run downloads it again
+   (until 2026-12-16 a song failed or left in the slot by the run before got no answer on the PC, and
+   waited out its 2 minutes).
 
 4. **[all] A short rest.** 2 s between two songs that were downloaded.
 
@@ -41,8 +44,12 @@ queue").
 6. **[all] Start and stop.** Only from the button "Analyse the queue" in the Automix overview,
    never on its own. Not while Automix is off ("Automix is off"), and it stops if Automix is
    turned off. While it runs the same button reads "Stop analysing"; a stop takes effect before
-   the next song (the song being analysed finishes). One run at a time.
+   the next song (the song being analysed finishes). One run at a time, from the press on: while the queue
+   and its playlist are still being read, a second press (from an overview opened again) is
+   refused ("already analysing"). A stop or Automix turned off during that read ends it before any
+   song. (Until 2026-12-16 the run counted only once the read was done.)
 
 7. **[all] Progress.** The queue row's note shows "checked / total" and, when not zero, how many
    were analysed now, analysed before, failed, and too long; then "Queue analysed" or "Analysis
-   stopped" with the same counts. Reopening the overview during a run shows it again.
+   stopped" with the same counts ("Analysis stopped" also when Automix was turned off, rule 6;
+   until 2026-12-16 that showed "Queue analysed"). Reopening the overview during a run shows it again.

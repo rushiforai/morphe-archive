@@ -1,0 +1,12 @@
+{
+  "classification": "Historical Research",
+  "slug": "tinder",
+  "appName": "Tinder",
+  "packageName": "com.tinder",
+  "versionName": "17.46.1",
+  "supersededBy": "17.47.0",
+  "status": "ARCHIVED_HISTORICAL_REFERENCE",
+  "note": "Preserved historical compatibility & research reference. Active patch targets have moved to the current baseline.",
+  "relatedDocs": [],
+  "archivedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

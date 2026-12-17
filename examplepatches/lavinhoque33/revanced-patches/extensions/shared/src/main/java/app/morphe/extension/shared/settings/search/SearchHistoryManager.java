@@ -6,7 +6,6 @@ import static app.morphe.extension.shared.utils.ResourceUtils.getIdIdentifier;
 import static app.morphe.extension.shared.utils.ResourceUtils.getLayoutIdentifier;
 import static app.morphe.extension.shared.utils.StringRef.str;
 
-import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.util.Pair;
@@ -18,6 +17,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -26,7 +27,6 @@ import java.util.LinkedList;
 
 import app.morphe.extension.shared.settings.preference.BulletPointPreference;
 import app.morphe.extension.shared.ui.CustomDialog;
-import app.morphe.extension.shared.utils.Logger;
 
 /**
  * Manager for search history functionality.
@@ -59,10 +59,12 @@ public class SearchHistoryManager {
             "search_history_list");
 
     private final Deque<String> searchHistory;
-    private final Activity activity;
+    private final Context context;
     private final SearchHistoryAdapter searchHistoryAdapter;
-    private final boolean showSettingsSearchHistory;
-    private final FrameLayout searchHistoryContainer;
+    private final LinearLayout searchHistoryContainer;
+    private final View historyView;
+    @Nullable
+    private View assistantHeader;
 
     public interface OnSelectHistoryItemListener {
         void onSelectHistoryItem(String query);
@@ -71,37 +73,24 @@ public class SearchHistoryManager {
     /**
      * Constructor for SearchHistoryManager.
      *
-     * @param activity                  The parent activity.
+     * @param context                   The context of the search window.
      * @param overlayContainer          The overlay container to hold the search history container.
      * @param onSelectHistoryItemAction Callback for when a history item is selected.
      */
-    SearchHistoryManager(Activity activity, FrameLayout overlayContainer,
+    SearchHistoryManager(Context context, FrameLayout overlayContainer,
                          OnSelectHistoryItemListener onSelectHistoryItemAction) {
-        this.activity = activity;
-        this.showSettingsSearchHistory = SETTINGS_SEARCH_HISTORY.get();
+        this.context = context;
         this.searchHistory = new LinkedList<>();
 
-        // Initialize search history from settings.
-        if (showSettingsSearchHistory) {
-            String entries = SETTINGS_SEARCH_ENTRIES.get();
-            if (!entries.isBlank()) {
-                searchHistory.addAll(Arrays.asList(entries.split("\n")));
-            }
-        } else {
-            // Clear old saved history if the feature is disabled.
-            SETTINGS_SEARCH_ENTRIES.resetToDefault();
-        }
-
         // Create search history container.
-        this.searchHistoryContainer = new FrameLayout(activity);
+        this.searchHistoryContainer = new LinearLayout(context);
+        searchHistoryContainer.setOrientation(LinearLayout.VERTICAL);
         searchHistoryContainer.setVisibility(View.GONE);
 
-        // Inflate search history layout.
-        LayoutInflater inflater = LayoutInflater.from(activity);
-        View historyView = inflater.inflate(LAYOUT_REVANCED_PREFERENCE_SEARCH_HISTORY_SCREEN, searchHistoryContainer, false);
-        searchHistoryContainer.addView(historyView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
+        LayoutInflater inflater = LayoutInflater.from(context);
+        historyView = inflater.inflate(LAYOUT_REVANCED_PREFERENCE_SEARCH_HISTORY_SCREEN, searchHistoryContainer, false);
+        searchHistoryContainer.addView(historyView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
         // Add history container to overlay.
         FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(
@@ -116,9 +105,8 @@ public class SearchHistoryManager {
             throw new IllegalStateException("Search history list view not found in container");
         }
 
-        // Set up history adapter. Use a copy of the search history.
-        this.searchHistoryAdapter = new SearchHistoryAdapter(activity, searchHistoryListView,
-                new ArrayList<>(searchHistory), onSelectHistoryItemAction);
+        this.searchHistoryAdapter = new SearchHistoryAdapter(context, searchHistoryListView,
+                new ArrayList<>(), onSelectHistoryItemAction);
 
         // Set up clear history button.
         TextView clearHistoryButton = searchHistoryContainer.findViewById(ID_CLEAR_HISTORY_BUTTON);
@@ -135,13 +123,33 @@ public class SearchHistoryManager {
         tipsSummary.setText(text);
     }
 
-    /**
-     * Shows search history screen - either with history items or empty history message.
-     */
-    public void showSearchHistory() {
-        if (!showSettingsSearchHistory) {
-            return;
+    /** Shows the recent searches and, independently of history being enabled, the assistant guide. */
+    boolean showSearchHistory(@Nullable View header) {
+        setAssistantHeader(header);
+        boolean historyEnabled = isSearchHistoryEnabled();
+        boolean historyWasVisible = searchHistoryContainer.getVisibility() == View.VISIBLE
+                && historyView.getVisibility() == View.VISIBLE;
+        historyView.setVisibility(historyEnabled ? View.VISIBLE : View.GONE);
+        if (historyEnabled && !historyWasVisible) refreshSearchHistory();
+
+        boolean show = historyEnabled || header != null;
+        searchHistoryContainer.setVisibility(show ? View.VISIBLE : View.GONE);
+        return show;
+    }
+
+    private void setAssistantHeader(@Nullable View header) {
+        if (assistantHeader == header) return;
+
+        if (assistantHeader != null) searchHistoryContainer.removeView(assistantHeader);
+        assistantHeader = header;
+        if (header != null) {
+            searchHistoryContainer.addView(header, 0, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
+    }
+
+    private void refreshSearchHistory() {
+        loadSharedHistory();
 
         // Find all view elements.
         TextView emptyHistoryTitle = searchHistoryContainer.findViewById(ID_EMPTY_HISTORY_TITLE);
@@ -162,36 +170,40 @@ public class SearchHistoryManager {
             // Update adapter with current history.
             searchHistoryAdapter.clear();
             searchHistoryAdapter.addAll(searchHistory);
-            searchHistoryAdapter.notifyDataSetChanged();
         }
-
-        // Show the search history container.
-        showSearchHistoryContainer();
     }
 
     /**
      * Saves a search query to the history, maintaining the size limit.
      */
     public void saveSearchQuery(String query) {
-        if (!showSettingsSearchHistory) return;
+        if (!isSearchHistoryEnabled()) return;
 
+        loadSharedHistory();
         searchHistory.remove(query); // Remove if already exists to update position.
         searchHistory.addFirst(query); // Add to the most recent.
 
         // Remove extra old entries.
         while (searchHistory.size() > MAX_HISTORY_SIZE) {
-            String last = searchHistory.removeLast();
-            Logger.printDebug(() -> "Removing search history query: " + last);
+            searchHistory.removeLast();
         }
 
         saveSearchHistory();
+    }
+
+    /** Other settings pages may have searched since this window last displayed its history. */
+    private void loadSharedHistory() {
+        searchHistory.clear();
+        String entries = SETTINGS_SEARCH_ENTRIES.get();
+        if (!entries.isBlank()) {
+            searchHistory.addAll(Arrays.asList(entries.split("\n")));
+        }
     }
 
     /**
      * Saves the search history to shared preferences.
      */
     protected void saveSearchHistory() {
-        Logger.printDebug(() -> "Saving search history: " + searchHistory);
         SETTINGS_SEARCH_ENTRIES.save(String.join("\n", searchHistory));
     }
 
@@ -199,6 +211,7 @@ public class SearchHistoryManager {
      * Removes a search query from the history.
      */
     public void removeSearchQuery(String query) {
+        loadSharedHistory();
         searchHistory.remove(query);
         saveSearchHistory();
     }
@@ -211,21 +224,17 @@ public class SearchHistoryManager {
         saveSearchHistory();
         searchHistoryAdapter.clear();
         searchHistoryAdapter.notifyDataSetChanged();
-        showSearchHistory();
+        refreshSearchHistory();
     }
 
     /**
      * Checks if search history feature is enabled.
      */
     public boolean isSearchHistoryEnabled() {
-        return showSettingsSearchHistory;
-    }
+        if (SETTINGS_SEARCH_HISTORY.get()) return true;
 
-    /**
-     * Shows the search history container and overlay.
-     */
-    public void showSearchHistoryContainer() {
-        searchHistoryContainer.setVisibility(View.VISIBLE);
+        SETTINGS_SEARCH_ENTRIES.resetToDefault();
+        return false;
     }
 
     /**
@@ -233,6 +242,7 @@ public class SearchHistoryManager {
      */
     public void hideSearchHistoryContainer() {
         searchHistoryContainer.setVisibility(View.GONE);
+        setAssistantHeader(null);
     }
 
     /**
@@ -280,7 +290,7 @@ public class SearchHistoryManager {
      */
     protected void createAndShowDialog(String title, String message, Runnable confirmAction) {
         Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
-                activity,
+                context,
                 title,
                 message,
                 null,
@@ -370,7 +380,7 @@ public class SearchHistoryManager {
             history.remove(query);
             if (history.isEmpty()) {
                 // If history is now empty, show the empty history state.
-                showSearchHistory();
+                refreshSearchHistory();
             } else {
                 notifyDataSetChanged();
             }

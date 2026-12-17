@@ -48,6 +48,21 @@ def make_passing_report():
             "p99": 2.40,
             "max": 6.50,
         },
+        "error_metrics": {
+            "scored_cases": 120,
+            "raw_word_errors": 0,
+            "raw_ref_words": 720,
+            "raw_wer": 0.0,
+            "raw_char_errors": 0,
+            "raw_ref_chars": 4100,
+            "raw_cer": 0.0,
+            "norm_word_errors": 0,
+            "norm_ref_words": 710,
+            "norm_wer": 0.0,
+            "norm_char_errors": 0,
+            "norm_ref_chars": 4050,
+            "norm_cer": 0.0,
+        },
         "failures": [],
     }
 
@@ -307,6 +322,8 @@ class ProductionGatesV39Tests(unittest.TestCase):
             self.assertEqual(parsed["schema_errors"], [])
             self.assertEqual(len(parsed["gates"]), 10)
             self.assertTrue(all(g["passed"] for g in parsed["gates"]))
+            self.assertIn("error_metrics", parsed)
+            self.assertEqual(parsed["error_metrics"]["scored_cases"], 120)
 
             # Text report mode (PASS)
             proc_text = subprocess.run(
@@ -316,6 +333,7 @@ class ProductionGatesV39Tests(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(proc_text.returncode, 0, proc_text.stdout + proc_text.stderr)
+            self.assertIn("ERROR METRICS (120 exact-reference cases):", proc_text.stdout)
             self.assertIn("PRODUCTION_BENCHMARK_V39 status=PASS schema_errors=0 gates=10/10", proc_text.stdout)
 
             # Failing report exits 1 and surfaces failing cases

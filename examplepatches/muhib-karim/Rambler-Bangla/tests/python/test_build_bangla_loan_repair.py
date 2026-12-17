@@ -2,7 +2,6 @@
 """Integrity, safety-invariant, and CLI tests for scripts/build_bangla_loan_repair.py (RBLR v1)."""
 from __future__ import annotations
 
-import base64
 import contextlib
 import gzip
 import io
@@ -113,13 +112,15 @@ class ShippedRblrDataTests(unittest.TestCase):
         self.assertEqual(int(m_cnt.group(1)), len(self.pairs))
         self.assertGreaterEqual(len(self.pairs), 500)
 
-        idx = src.index("DATA_GZIP_BASE64_CHUNKS")
-        end = src.index("};", idx)
-        chunks = re.findall(r'"([^"]+)"', src[idx:end])
-        self.assertGreaterEqual(len(chunks), 1)
-        for ch in chunks:
-            self.assertLessEqual(len(ch), builder.CHUNK_SIZE)
-        gz = base64.b64decode("".join(chunks))
+        m_asset = re.search(r'static final String ASSET_NAME = "([^"]+)";', src)
+        self.assertIsNotNone(m_asset)
+        asset_path = (
+            pathlib.Path(ROOT)
+            / "extensions/rambler-enhancements/src/main/resources/rambler_ml"
+            / m_asset.group(1)
+        )
+        self.assertTrue(asset_path.is_file(), f"Missing asset: {asset_path}")
+        gz = asset_path.read_bytes()
         self.assertEqual(gzip.decompress(gz), self.raw)
 
         magic, version, flags, entry_count, payload_len = struct.unpack_from(

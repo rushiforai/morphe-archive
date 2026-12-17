@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0 (2026-12-17)
+
+### New Features
+
+- **Live captions and translation:** Transcribe live streams on your phone with a local model (downloaded once in settings, no account or API key, audio stays on your phone) or with Deepgram or OpenAI. Rolling two-line captions can also be translated automatically, and the player menu adds "Transcribe last 30s".
+- **Ad-free proxy only during ads:** Run the optional ad-free proxy only when an ad can't be avoided directly, keeping normal playback direct from Twitch. Uses Luminous Asia by default, switches to another preset if one fails, and adds a shortcut to the proxy setting while an ad is hidden.
+
+### Bug Fixes
+
+- **Stream ads:** Try all ad-free stream sources before falling back, end ad waits early once an ad-free stream is ready, and keep unavoidable ads muted and hidden in the floating mini-player too.
+
+### Updated App Support
+
+- **Twitch:** Supports `32.5.0` and `32.4.0`, with every feature working on both (`32.3.0` is no longer in the supported list).
+
 ## 1.4.1 (2026-12-13)
 
 ### New Features

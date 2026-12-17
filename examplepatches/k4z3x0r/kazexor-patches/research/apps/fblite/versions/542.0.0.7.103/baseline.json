@@ -1,0 +1,38 @@
+{
+  "classification": "Active Baseline",
+  "slug": "fblite",
+  "appName": "Facebook Lite",
+  "packageName": "com.facebook.lite",
+  "versionName": "542.0.0.7.103",
+  "versionCode": 517801948,
+  "minSdk": null,
+  "targetSdk": 36,
+  "baseApkSha256": "ba68aa25f2b36c6ebce33ee78c4797a63f7fe3bc5650304b95c7ad43bff4fa96",
+  "splitCount": 0,
+  "totalDexCount": 1,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "CN=Facebook Corporation, OU=Facebook, O=Facebook Mobile, L=Palo Alto, ST=CA, C=US",
+      "sha256": "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+      "sha1": "8a3c4b262d721acd49a4bf97d5213199c86fa2b9"
+    }
+  ],
+  "indexCounts": {
+    "classes": 787,
+    "methods": 3297,
+    "fields": 3637,
+    "strings": 251,
+    "resources": 857,
+    "xrefs": 39,
+    "native_libs": 2,
+    "entry_points": 162,
+    "dependencies": 5
+  },
+  "obfuscationRatio": 0.9009,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

@@ -615,6 +615,15 @@ public final class AddonPrep {
                 Log.i(TAG, id + ": " + (ps.minRank >= 0 ? "lossless pass" : "upgrade") + ": "
                         + (p != null ? "a new copy replaces the playing one: " + p : "nothing better (" + why + "); the playing copy stays")
                         + " in " + (SystemClock.elapsedRealtime() - t0) + " ms");
+                // the new copy's deck audio, as for a first copy (an upgrade skipped it: audit B4-06)
+                if (p != null && get(id) == p) {
+                    try {
+                        if (decksDue) app.ayham.extension.music.automix.AddonPcm.write(ctx, p);
+                        else app.ayham.extension.music.automix.AddonPcm.delete(ctx, id);   // the old copy's decks no longer fit
+                    } catch (Throwable t) {
+                        Log.w(TAG, "deck audio of " + id + " not written (a mix takes YouTube's): " + Protocol.scrub(String.valueOf(t)));
+                    }
+                }
                 continue;
             }
             synchronized (AddonPrep.class) {
@@ -673,7 +682,9 @@ public final class AddonPrep {
         if (!p.saved && p.file != null) p.file.delete();
         deleteQuietly(p.wav);
         if (p.stream != null) StreamCache.release(p.stream);
-        app.ayham.extension.music.automix.AddonPcm.delete(ctx, p.id);
+        // a replaced copy's: the song's deck audio is the copy that replaced it now (audit B4-06)
+        Prepared now = ready.get(p.id);
+        if (now == null || now == p) app.ayham.extension.music.automix.AddonPcm.delete(ctx, p.id);
     }
 
     /** At start: files prepared by an earlier run are no longer known (kept only in memory), so they go. */
@@ -1041,6 +1052,14 @@ public final class AddonPrep {
     private static final java.util.concurrent.atomic.AtomicInteger streamFiles = new java.util.concurrent.atomic.AtomicInteger();
 
     /**
+     * A new file for a song's decoded Atmos WAV: its own name each time, as the copy playing now may be
+     * the song's last WAV (an Upgrade quality pass wrote over it while ExoPlayer read it: audit B4-02).
+     */
+    static File atmosWav(File dir, String id) {
+        return new File(dir, id + ".atmos." + streamFiles.incrementAndGet() + "." + android.os.Process.myPid() + ".wav");
+    }
+
+    /**
      * An HLS or DASH row (protocol.md 8.1.5): YT's player builds only progressive sources, so the
      * stream's audio is fetched whole into one local file (StreamManifest) and fitted as a whole file
      * is; the player plays it and the decks are written from it, as for an Atmos file.
@@ -1326,7 +1345,8 @@ public final class AddonPrep {
     private static Prepared fetchAndFitPlayback(Context c, String id, AddonClient.Opened o, Protocol.Stream s, String ext, YtDecode yt,
                                                 double slack, Held[] held) throws Exception {
         // an Atmos file can wait beside a stereo one of the same extension (placeAtmos)
-        String name = s.atmos ? id + ".atmos." + ext : id + "." + ext;
+        // (its own name each time: an Upgrade quality pass doesn't rename over the copy playing now, audit B4-02)
+        String name = (s.atmos ? id + ".atmos." : id + ".") + streamFiles.incrementAndGet() + "-" + android.os.Process.myPid() + "." + ext;
         File f = new File(dir(c), name), part = new File(dir(c), name + ".part");
         long t0 = SystemClock.elapsedRealtime();
         Protocol.Request q = Protocol.audio(s.url, s.headers, null);
@@ -1352,9 +1372,18 @@ public final class AddonPrep {
             if (!done) //noinspection ResultOfMethodCallIgnored
                 part.delete();
         }
-        if (!part.renameTo(f)) throw new IOException("could not keep the file");
+        if (!part.renameTo(f)) {
+            deleteQuietly(part);
+            throw new IOException("could not keep the file");
+        }
         Log.i(TAG, String.format(Locale.US, "%s: %s's file fetched (%d KB) in %d ms", id, o.addon.name, f.length() / 1024, SystemClock.elapsedRealtime() - t0));
-        return fit(id, o, f, yt, slack, held);
+        try {
+            return fit(id, o, f, yt, slack, held);
+        } catch (Throwable e) {
+            // a fetched file that failed its fit has no record: nothing else would delete it (up to 300 MB, audit B4-02)
+            deleteQuietly(f);
+            throw e;
+        }
     }
 
     /** An Atmos file decoded but not fitted: placed by the next stereo row that fits (placeAtmos). */
@@ -1445,7 +1474,7 @@ public final class AddonPrep {
         final int[] fmt = new int[2];
         final Envelope env = new Envelope();
         // playback of Dolby Atmos: our decode is kept as a WAV, which is what plays (AtmosWav)
-        final AtmosWav.Writer wav = s.atmos && held != null ? new AtmosWav.Writer(new File(f.getParentFile(), id + ".atmos.wav")) : null;
+        final AtmosWav.Writer wav = s.atmos && held != null ? new AtmosWav.Writer(atmosWav(f.getParentFile(), id)) : null;
         try {
             AudioDecode.decode(f, new AudioDecode.Sink() {
                 @Override

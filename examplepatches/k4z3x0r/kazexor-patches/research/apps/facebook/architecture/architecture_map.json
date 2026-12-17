@@ -1,0 +1,125 @@
+{
+  "slug": "facebook",
+  "appName": "Facebook",
+  "packageName": "com.facebook.katana",
+  "versionName": "590.1.0.55.111",
+  "versionCode": 708024990,
+  "sha256": "18739b87227485ff304bd488e54cbacd430625995182cd61ae444560c143b208",
+  "applicationClass": "com.facebook.katana.app.FacebookApplication",
+  "launchableActivity": null,
+  "obfuscationRatio": 0.9094,
+  "topPackages": [
+    {
+      "package": "X",
+      "classCount": 259169
+    },
+    {
+      "package": "com.meta.hatch",
+      "classCount": 2062
+    },
+    {
+      "package": "com.facebook.messaging",
+      "classCount": 1605
+    },
+    {
+      "package": "com.facebook.xapp",
+      "classCount": 933
+    },
+    {
+      "package": "com.facebook.inspiration",
+      "classCount": 922
+    },
+    {
+      "package": "com.facebook.ipc",
+      "classCount": 658
+    },
+    {
+      "package": "com.facebook.rsys",
+      "classCount": 649
+    },
+    {
+      "package": "com.facebook.messaginginblue",
+      "classCount": 639
+    },
+    {
+      "package": "com.meta.maps",
+      "classCount": 598
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 562
+    },
+    {
+      "package": "com.facebook.composer",
+      "classCount": 547
+    },
+    {
+      "package": "com.crossapp.graphql",
+      "classCount": 531
+    },
+    {
+      "package": "com.facebook.traffic",
+      "classCount": 415
+    },
+    {
+      "package": "com.facebook.feed",
+      "classCount": 397
+    },
+    {
+      "package": "com.facebook.common",
+      "classCount": 385
+    },
+    {
+      "package": "com.mapbox.mapboxsdk",
+      "classCount": 361
+    },
+    {
+      "package": "com.facebook.feedback",
+      "classCount": 356
+    },
+    {
+      "package": "com.facebook.browser",
+      "classCount": 297
+    },
+    {
+      "package": "com.facebook.video",
+      "classCount": 296
+    },
+    {
+      "package": "com.facebook.cameracore",
+      "classCount": 278
+    },
+    {
+      "package": "org.webrtc",
+      "classCount": 269
+    },
+    {
+      "package": "com.facebook.payments",
+      "classCount": 258
+    },
+    {
+      "package": "com.fasterxml.jackson",
+      "classCount": 258
+    },
+    {
+      "package": "androidx.credentials.playservices",
+      "classCount": 257
+    },
+    {
+      "package": "com.google.common",
+      "classCount": 251
+    }
+  ],
+  "counts": {
+    "classes": 285082,
+    "methods": 960949,
+    "fields": 856327,
+    "strings": 25000,
+    "resources": 23971,
+    "xrefs": 78,
+    "native_libs": 18,
+    "entry_points": 1387,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

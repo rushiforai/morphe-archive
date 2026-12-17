@@ -118,7 +118,7 @@ private val APP_AB_INT_PARAMETERS = listOf("I", "I", "Ljava/lang/String;", "Z")
  * photo titles, text stickers) asks it first and gives up. PineDrama reads it through a lazy that
  * hands the App AB int getter the key as its third argument and keeps the answer for the process;
  * 48.0.3 also read it the same way in a synchronized getter that stood in for the lazy while
- * `kt_lazy_load_exp` was below zero, and 48.2.3 has only the lazy. Only those reads count. The key also sits in PineDrama's list
+ * `kt_lazy_load_exp` was below zero, and 48.2.4 has only the lazy. Only those reads count. The key also sits in PineDrama's list
  * of every AB value and in a debug map, and neither of those is a read.
  */
 internal fun Method.feedTranslationReverseRead(): Int? {
@@ -175,7 +175,7 @@ internal fun MutableMethod.keepTranslationOnVideos() {
 /**
  * Lets the reader keep See translation on videos when PineDrama's server takes it off their account
  * (#143). Every method that reads the value the way TikTok's lazy does gets the hook (48.0.3 had
- * the lazy and a synchronized getter that stood in for it, 48.2.3 only the lazy), and fails closed
+ * the lazy and a synchronized getter that stood in for it, 48.2.4 only the lazy), and fails closed
  * when there's none.
  */
 internal fun BytecodePatchContext.hookFeedTranslations() {

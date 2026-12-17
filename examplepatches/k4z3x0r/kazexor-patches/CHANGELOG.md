@@ -1,3 +1,190 @@
+## [1.153.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.152.0...v1.153.0) (2026-12-16)
+
+### ✨ New Features
+
+* **19-apps:** add 18 new clean-room patches (911 total), fix Maps Metric/Imperial ([#250](https://github.com/k4z3x0r/kazexor-patches/issues/250)), Facebook Vivo badges ([#248](https://github.com/k4z3x0r/kazexor-patches/issues/248)), and Zalo Dynamic Island capsule ([#242](https://github.com/k4z3x0r/kazexor-patches/issues/242)) ([7bbe466](https://github.com/k4z3x0r/kazexor-patches/commit/7bbe46619a8014c1737f9bd33adad925d6ddaf36))
+* **i18n:** add 63-language offline full-feature localization across all apps and lock CI gate ([b684e6a](https://github.com/k4z3x0r/kazexor-patches/commit/b684e6a5d7945fefaa013e4d992e533346ba73ad))
+* **messenger:** bundle 5 KazeXor original Adaptive Vector launcher icons in live switcher ([4e70292](https://github.com/k4z3x0r/kazexor-patches/commit/4e70292015956ddfd83c34bc204e1e8a46b2fe88))
+* **messenger:** crisp Porcelain Silk v2 Light Mode for Messenger Aurora Hub ([57a22f8](https://github.com/k4z3x0r/kazexor-patches/commit/57a22f8f326aeae81a85f0146fa90b546e4a9a72))
+* **messenger:** futuristic Neon Glass CapsulePillSpan badges for Original, Edited, and Recalled messages ([805b36b](https://github.com/k4z3x0r/kazexor-patches/commit/805b36ba51470bb9ea3b4658e8cedb9b6be44a00))
+* **messenger:** high-contrast permanent Neon Glass CapsulePillSpan with FontMetrics padding & mustache pills ([d2b0ceb](https://github.com/k4z3x0r/kazexor-patches/commit/d2b0ceb5258b929cb27e09aca49a49288151d1bc))
+* **messenger:** mount k4z3x0r Setting row directly below Settings on Menu tab ([8e54a55](https://github.com/k4z3x0r/kazexor-patches/commit/8e54a558e4353c5372540143f3bfeb5aeb99c8f4))
+* **messenger:** redesign Slash Commands & Settings dialogs to Aurora Glass and add 200-patch A-to-Z tests ([8d6bd4a](https://github.com/k4z3x0r/kazexor-patches/commit/8d6bd4a9194913a3a6071e11c300f92b48bc6731))
+* **messenger:** sleek layered typography for recalled/edited bubbles and monochrome ◷ timestamps ([696d375](https://github.com/k4z3x0r/kazexor-patches/commit/696d3753a1f3b5bf26fcd9241515169f6974c451))
+* **messenger:** translucent Liquid Glass Neon CapsulePillSpan with specular sheen & adaptive contrast ([41af8e3](https://github.com/k4z3x0r/kazexor-patches/commit/41af8e3ad0f7942a5ae7a6a756ebe46078aef273))
+* **messenger:** unify all remaining dialogs onto Aurora Liquid Glass bottom sheets ([c71b171](https://github.com/k4z3x0r/kazexor-patches/commit/c71b171658e4de285f864fe334bae1bb60939936))
+* **messenger:** View-Once video resurrection, 1-Tap Save HD pills & Vault Liquid Glass filter chips ([3873205](https://github.com/k4z3x0r/kazexor-patches/commit/38732050661abb80ba38fbe717726dca85fd0b4c))
+* **shared-ui:** craft sculpted Aurora Glass Card with KazeXor X crystal emblem and live STUDIO pill ([01ef8e2](https://github.com/k4z3x0r/kazexor-patches/commit/01ef8e2a29afebfcf6612b97597928ea7a42e0f0))
+* **shared-ui:** dock k4z3x0r Setting cleanly at bottom of native Settings screens ([536a865](https://github.com/k4z3x0r/kazexor-patches/commit/536a8650c21c69c8ea9aa1434584793a0b6f4d8e))
+* **shared-ui:** upgrade k4z3x0r Setting with Aurora squircle emblem, gradient title, and live STUDIO badge ([04535ce](https://github.com/k4z3x0r/kazexor-patches/commit/04535ce799fe35a4e519e1411decd18bf0d5425a))
+* **spotify:** add Podcast Sponsor Chapters as a separate opt-in preview ([68f4947](https://github.com/k4z3x0r/kazexor-patches/commit/68f4947eec2a541a380e6ce87f4de0f12c2f0a0f)), references [#234](https://github.com/k4z3x0r/kazexor-patches/issues/234)
+
+### 🐛 Bug Fixes
+
+* bảo vệ khóa ứng dụng và dữ liệu Zalo, loại 146 mục chưa hoạt động khỏi đề xuất ([51c5836](https://github.com/k4z3x0r/kazexor-patches/commit/51c58360f039cdd7a1fb9973180eb534ad933447))
+* **diagnostics:** redact private fields and verify local APK results against the catalog ([a4a292b](https://github.com/k4z3x0r/kazexor-patches/commit/a4a292b234e7a76b31f7cda0f3ea5a9a48c861db))
+* đồng bộ 18 ứng dụng, cập nhật Locket 2.5.1 và bảo vệ dữ liệu khi khôi phục, xuất ảnh và nhắn tin ([cfdcad0](https://github.com/k4z3x0r/kazexor-patches/commit/cfdcad0a42f81a449c9d06e28443e7da1fa9be7b))
+* **ecosystem:** resolve backlog [#249](https://github.com/k4z3x0r/kazexor-patches/issues/249) P1/P2/P3, Locket [#49](https://github.com/k4z3x0r/kazexor-patches/issues/49), Messenger [#253](https://github.com/k4z3x0r/kazexor-patches/issues/253), Zalo [#252](https://github.com/k4z3x0r/kazexor-patches/issues/252)/[#242](https://github.com/k4z3x0r/kazexor-patches/issues/242), Spotify [#179](https://github.com/k4z3x0r/kazexor-patches/issues/179) ([721673f](https://github.com/k4z3x0r/kazexor-patches/commit/721673f0075d71e406f81f0534edcb5951cf0fb2))
+* **facebook,instagram:** expand Meta Business Suite coexistence perms ([#258](https://github.com/k4z3x0r/kazexor-patches/issues/258)) & IG home ad endpoints ([#205](https://github.com/k4z3x0r/kazexor-patches/issues/205)) ([24e3d49](https://github.com/k4z3x0r/kazexor-patches/commit/24e3d49e4aa398327a88ff417a60802bcb175e35))
+* **fblite,messenger:** qualify clone manifest components/permissions ([#240](https://github.com/k4z3x0r/kazexor-patches/issues/240)) & composite remote SurfaceView HD call video + fix stereo AAC ([#235](https://github.com/k4z3x0r/kazexor-patches/issues/235)) ([7fa53f0](https://github.com/k4z3x0r/kazexor-patches/commit/7fa53f0aa57ef95670deb396a8c86c76c6b87911))
+* **fblite:** live scroll/layout declutter watchers, ZWSP/multilingual Sponsored matching & full Feed/Reels card hiding ([fc45a2c](https://github.com/k4z3x0r/kazexor-patches/commit/fc45a2ccd0caefe480986c35c4a7d4473dfe2a51))
+* giới hạn bộ nhớ Messenger, bảo vệ nhật ký và kiểm tra nguồn dữ liệu ([37f4e07](https://github.com/k4z3x0r/kazexor-patches/commit/37f4e07209877e984cc1a47dce28090fc3262bc6))
+* **locket,fblite,zalo,instagram:** fix Locket Gold repeat gallery upload, FBLite Bloks/Reels ads & clone manifest, Zalo Maps co-patch resilience, and IG Settings Hub detection ([2d9373d](https://github.com/k4z3x0r/kazexor-patches/commit/2d9373d73f67274ebd4cc566f552e13519587073))
+* **messenger:** add default-state=false metadata to KazeXor icon aliases and self-heal duplicate launcher icons ([97e507a](https://github.com/k4z3x0r/kazexor-patches/commit/97e507a3951b85b0f39b1e7090e2aec36674b880))
+* **messenger:** ẩn số trên Vivo mà không xóa thông báo hoặc đổi tổng chưa đọc ([73d0fcf](https://github.com/k4z3x0r/kazexor-patches/commit/73d0fcfd9788ae9e8d49bad64a9a80557247ff92)), references [#246](https://github.com/k4z3x0r/kazexor-patches/issues/246) [#244](https://github.com/k4z3x0r/kazexor-patches/issues/244)
+* **messenger:** restore launcher dynamic shortcut when overwritten by Messenger ([#172](https://github.com/k4z3x0r/kazexor-patches/issues/172)) ([1cb598d](https://github.com/k4z3x0r/kazexor-patches/commit/1cb598d3c7cdde096566c711b5f4ace21dff84f1))
+* **messenger:** restore Light Mode Mustache pill contrast, default-enable View-Once unlimited replay & resurrect expired View-Once photos ([510888e](https://github.com/k4z3x0r/kazexor-patches/commit/510888ef15cb92f48bfc706ddff40f94037f09a7))
+* **messenger:** resurrect expired View-Once PhotoMessage bubbles from archived local copy ([fa24317](https://github.com/k4z3x0r/kazexor-patches/commit/fa243176167b5e51a78507cae4db132bfa89edd3))
+* **messenger:** return 0 unread badge when Hide Tab Badges is ON & clear stale launcher badge notifications ([#246](https://github.com/k4z3x0r/kazexor-patches/issues/246)) ([17c9284](https://github.com/k4z3x0r/kazexor-patches/commit/17c9284d6d19711f4286cca79e8a265e393e3af6))
+* **messenger:** separate editedTimestampMs from recalledTimestampMs & render original text chain with exact sent/edit/recall times ([5ff73b3](https://github.com/k4z3x0r/kazexor-patches/commit/5ff73b39e30c3f0c0854e7cafd0825df47f70e50))
+* **messenger:** sync Vivo launcher badge with Local Read State & send zero-count Vivo broadcast ([#246](https://github.com/k4z3x0r/kazexor-patches/issues/246)) ([0e8333d](https://github.com/k4z3x0r/kazexor-patches/commit/0e8333d3bcb5d82371f39fdecd6306415e75981e))
+* **shared-ui:** align native Settings entry flush above Litho RecyclerView with zero overlap ([3659460](https://github.com/k4z3x0r/kazexor-patches/commit/3659460084c300da30becce7c5a50c911bf54d9a))
+* validate podcast spans, protect Messenger macros and improve Zalo permission and backup recovery ([5132bba](https://github.com/k4z3x0r/kazexor-patches/commit/5132bba8d3f53904cb3d217b28324b19ddee48e1))
+* **zalo,instagram,messenger:** clear OneUI popup shadow ([#204](https://github.com/k4z3x0r/kazexor-patches/issues/204)), render IG View-Once photo in Vault ([#205](https://github.com/k4z3x0r/kazexor-patches/issues/205)), expand Story freeze triggers ([#169](https://github.com/k4z3x0r/kazexor-patches/issues/169)) ([e62d692](https://github.com/k4z3x0r/kazexor-patches/commit/e62d6923ead37e7e263931b6d951574c066c0d68))
+* **zalo,instagram:** enforce explicit Material Dark/Light dialogs across all Zalo Studios ([#244](https://github.com/k4z3x0r/kazexor-patches/issues/244)) & run IG M3/Liquid Glass alongside True Black OLED ([#205](https://github.com/k4z3x0r/kazexor-patches/issues/205)) ([b0eacec](https://github.com/k4z3x0r/kazexor-patches/commit/b0eacec275b7dab2ca32c37256811cb23bf20699))
+* **zalo,messenger:** skip promoted-ongoing on incoming ringing calls ([#242](https://github.com/k4z3x0r/kazexor-patches/issues/242)) & guard 1-hop video/timer Story advance delegate ([#169](https://github.com/k4z3x0r/kazexor-patches/issues/169)) ([aed4a63](https://github.com/k4z3x0r/kazexor-patches/commit/aed4a63f3f957e3db4b8458f0a614eea8c7223c1))
+* **zalo,messenger:** sync Control Center/Studio dark palette ([#244](https://github.com/k4z3x0r/kazexor-patches/issues/244)) & resolve ThreadSummary.threadKey + inbox recall vault capture ([#245](https://github.com/k4z3x0r/kazexor-patches/issues/245)) ([503ebce](https://github.com/k4z3x0r/kazexor-patches/commit/503ebce7df67795bc5c02eedcd343b4fb5812066))
+* **zalo:** bring Mini Chat back on the same chat after closing its camera ([67a9456](https://github.com/k4z3x0r/kazexor-patches/commit/67a94562956e160dda466991db38a40ec720d579))
+* **zalo:** check canonical path components before treating chat files as archived ([2baf3d6](https://github.com/k4z3x0r/kazexor-patches/commit/2baf3d6ceb29d5ebc22005c3f67994b15e455d22))
+* **zalo:** keep native quick reply on interactive message notifications ([1e17c81](https://github.com/k4z3x0r/kazexor-patches/commit/1e17c815ee6853b3f46332ace73132a1a9c8aea3))
+* **zalo:** keep Zalo's label row in place above the inbox tab dock while scrolling ([090e863](https://github.com/k4z3x0r/kazexor-patches/commit/090e86358ddc9490b7fd347b0e7dc18fb7a9e605))
+* **zalo:** preflight MicroG Mapbox style assets to prevent LiteGoogleMapImpl crash ([9f0d6ef](https://github.com/k4z3x0r/kazexor-patches/commit/9f0d6ef177066f8b7a303263256c624d3f4d626a))
+* **zalo:** resolve Lxng.l repo lookup for Recalled Vault & intercept immediate delete-batch bypass (Lprr.c) ([0a9ddda](https://github.com/k4z3x0r/kazexor-patches/commit/0a9ddda11af48e56286bf9a4598136499e448136))
+
+## [1.153.0-dev.16](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.15...v1.153.0-dev.16) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* bảo vệ khóa ứng dụng và dữ liệu Zalo, loại 146 mục chưa hoạt động khỏi đề xuất ([51c5836](https://github.com/k4z3x0r/kazexor-patches/commit/51c58360f039cdd7a1fb9973180eb534ad933447))
+
+## [1.153.0-dev.15](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.14...v1.153.0-dev.15) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* đồng bộ 18 ứng dụng, cập nhật Locket 2.5.1 và bảo vệ dữ liệu khi khôi phục, xuất ảnh và nhắn tin ([cfdcad0](https://github.com/k4z3x0r/kazexor-patches/commit/cfdcad0a42f81a449c9d06e28443e7da1fa9be7b))
+* **ecosystem:** resolve backlog [#249](https://github.com/k4z3x0r/kazexor-patches/issues/249) P1/P2/P3, Locket [#49](https://github.com/k4z3x0r/kazexor-patches/issues/49), Messenger [#253](https://github.com/k4z3x0r/kazexor-patches/issues/253), Zalo [#252](https://github.com/k4z3x0r/kazexor-patches/issues/252)/[#242](https://github.com/k4z3x0r/kazexor-patches/issues/242), Spotify [#179](https://github.com/k4z3x0r/kazexor-patches/issues/179) ([721673f](https://github.com/k4z3x0r/kazexor-patches/commit/721673f0075d71e406f81f0534edcb5951cf0fb2))
+* **facebook,instagram:** expand Meta Business Suite coexistence perms ([#258](https://github.com/k4z3x0r/kazexor-patches/issues/258)) & IG home ad endpoints ([#205](https://github.com/k4z3x0r/kazexor-patches/issues/205)) ([24e3d49](https://github.com/k4z3x0r/kazexor-patches/commit/24e3d49e4aa398327a88ff417a60802bcb175e35))
+* **messenger:** restore launcher dynamic shortcut when overwritten by Messenger ([#172](https://github.com/k4z3x0r/kazexor-patches/issues/172)) ([1cb598d](https://github.com/k4z3x0r/kazexor-patches/commit/1cb598d3c7cdde096566c711b5f4ace21dff84f1))
+* **zalo,instagram,messenger:** clear OneUI popup shadow ([#204](https://github.com/k4z3x0r/kazexor-patches/issues/204)), render IG View-Once photo in Vault ([#205](https://github.com/k4z3x0r/kazexor-patches/issues/205)), expand Story freeze triggers ([#169](https://github.com/k4z3x0r/kazexor-patches/issues/169)) ([e62d692](https://github.com/k4z3x0r/kazexor-patches/commit/e62d6923ead37e7e263931b6d951574c066c0d68))
+* **zalo:** preflight MicroG Mapbox style assets to prevent LiteGoogleMapImpl crash ([9f0d6ef](https://github.com/k4z3x0r/kazexor-patches/commit/9f0d6ef177066f8b7a303263256c624d3f4d626a))
+
+## [1.153.0-dev.14](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.13...v1.153.0-dev.14) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **zalo:** resolve Lxng.l repo lookup for Recalled Vault & intercept immediate delete-batch bypass (Lprr.c) ([0a9ddda](https://github.com/k4z3x0r/kazexor-patches/commit/0a9ddda11af48e56286bf9a4598136499e448136))
+
+## [1.153.0-dev.13](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.12...v1.153.0-dev.13) (2026-12-16)
+
+### ✨ New Features
+
+* **19-apps:** add 18 new clean-room patches (911 total), fix Maps Metric/Imperial ([#250](https://github.com/k4z3x0r/kazexor-patches/issues/250)), Facebook Vivo badges ([#248](https://github.com/k4z3x0r/kazexor-patches/issues/248)), and Zalo Dynamic Island capsule ([#242](https://github.com/k4z3x0r/kazexor-patches/issues/242)) ([7bbe466](https://github.com/k4z3x0r/kazexor-patches/commit/7bbe46619a8014c1737f9bd33adad925d6ddaf36))
+
+## [1.153.0-dev.12](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.11...v1.153.0-dev.12) (2026-12-15)
+
+### ✨ New Features
+
+* **i18n:** add 63-language offline full-feature localization across all apps and lock CI gate ([b684e6a](https://github.com/k4z3x0r/kazexor-patches/commit/b684e6a5d7945fefaa013e4d992e533346ba73ad))
+* **messenger:** View-Once video resurrection, 1-Tap Save HD pills & Vault Liquid Glass filter chips ([3873205](https://github.com/k4z3x0r/kazexor-patches/commit/38732050661abb80ba38fbe717726dca85fd0b4c))
+
+## [1.153.0-dev.11](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.10...v1.153.0-dev.11) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **messenger:** restore Light Mode Mustache pill contrast, default-enable View-Once unlimited replay & resurrect expired View-Once photos ([510888e](https://github.com/k4z3x0r/kazexor-patches/commit/510888ef15cb92f48bfc706ddff40f94037f09a7))
+* **messenger:** resurrect expired View-Once PhotoMessage bubbles from archived local copy ([fa24317](https://github.com/k4z3x0r/kazexor-patches/commit/fa243176167b5e51a78507cae4db132bfa89edd3))
+* **messenger:** sync Vivo launcher badge with Local Read State & send zero-count Vivo broadcast ([#246](https://github.com/k4z3x0r/kazexor-patches/issues/246)) ([0e8333d](https://github.com/k4z3x0r/kazexor-patches/commit/0e8333d3bcb5d82371f39fdecd6306415e75981e))
+
+## [1.153.0-dev.10](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.9...v1.153.0-dev.10) (2026-12-15)
+
+### ✨ New Features
+
+* **messenger:** futuristic Neon Glass CapsulePillSpan badges for Original, Edited, and Recalled messages ([805b36b](https://github.com/k4z3x0r/kazexor-patches/commit/805b36ba51470bb9ea3b4658e8cedb9b6be44a00))
+* **messenger:** high-contrast permanent Neon Glass CapsulePillSpan with FontMetrics padding & mustache pills ([d2b0ceb](https://github.com/k4z3x0r/kazexor-patches/commit/d2b0ceb5258b929cb27e09aca49a49288151d1bc))
+* **messenger:** sleek layered typography for recalled/edited bubbles and monochrome ◷ timestamps ([696d375](https://github.com/k4z3x0r/kazexor-patches/commit/696d3753a1f3b5bf26fcd9241515169f6974c451))
+* **messenger:** translucent Liquid Glass Neon CapsulePillSpan with specular sheen & adaptive contrast ([41af8e3](https://github.com/k4z3x0r/kazexor-patches/commit/41af8e3ad0f7942a5ae7a6a756ebe46078aef273))
+
+### 🐛 Bug Fixes
+
+* **messenger:** separate editedTimestampMs from recalledTimestampMs & render original text chain with exact sent/edit/recall times ([5ff73b3](https://github.com/k4z3x0r/kazexor-patches/commit/5ff73b39e30c3f0c0854e7cafd0825df47f70e50))
+
+## [1.153.0-dev.9](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.8...v1.153.0-dev.9) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **messenger:** ẩn số trên Vivo mà không xóa thông báo hoặc đổi tổng chưa đọc ([73d0fcf](https://github.com/k4z3x0r/kazexor-patches/commit/73d0fcfd9788ae9e8d49bad64a9a80557247ff92)), references [#246](https://github.com/k4z3x0r/kazexor-patches/issues/246) [#244](https://github.com/k4z3x0r/kazexor-patches/issues/244)
+* **messenger:** return 0 unread badge when Hide Tab Badges is ON & clear stale launcher badge notifications ([#246](https://github.com/k4z3x0r/kazexor-patches/issues/246)) ([17c9284](https://github.com/k4z3x0r/kazexor-patches/commit/17c9284d6d19711f4286cca79e8a265e393e3af6))
+* **zalo,instagram:** enforce explicit Material Dark/Light dialogs across all Zalo Studios ([#244](https://github.com/k4z3x0r/kazexor-patches/issues/244)) & run IG M3/Liquid Glass alongside True Black OLED ([#205](https://github.com/k4z3x0r/kazexor-patches/issues/205)) ([b0eacec](https://github.com/k4z3x0r/kazexor-patches/commit/b0eacec275b7dab2ca32c37256811cb23bf20699))
+
+## [1.153.0-dev.8](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.7...v1.153.0-dev.8) (2026-12-15)
+
+### ✨ New Features
+
+* **messenger:** crisp Porcelain Silk v2 Light Mode for Messenger Aurora Hub ([57a22f8](https://github.com/k4z3x0r/kazexor-patches/commit/57a22f8f326aeae81a85f0146fa90b546e4a9a72))
+
+### 🐛 Bug Fixes
+
+* giới hạn bộ nhớ Messenger, bảo vệ nhật ký và kiểm tra nguồn dữ liệu ([37f4e07](https://github.com/k4z3x0r/kazexor-patches/commit/37f4e07209877e984cc1a47dce28090fc3262bc6))
+* **zalo,messenger:** skip promoted-ongoing on incoming ringing calls ([#242](https://github.com/k4z3x0r/kazexor-patches/issues/242)) & guard 1-hop video/timer Story advance delegate ([#169](https://github.com/k4z3x0r/kazexor-patches/issues/169)) ([aed4a63](https://github.com/k4z3x0r/kazexor-patches/commit/aed4a63f3f957e3db4b8458f0a614eea8c7223c1))
+
+## [1.153.0-dev.7](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.6...v1.153.0-dev.7) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **zalo,messenger:** sync Control Center/Studio dark palette ([#244](https://github.com/k4z3x0r/kazexor-patches/issues/244)) & resolve ThreadSummary.threadKey + inbox recall vault capture ([#245](https://github.com/k4z3x0r/kazexor-patches/issues/245)) ([503ebce](https://github.com/k4z3x0r/kazexor-patches/commit/503ebce7df67795bc5c02eedcd343b4fb5812066))
+
+## [1.153.0-dev.6](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.5...v1.153.0-dev.6) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **locket,fblite,zalo,instagram:** fix Locket Gold repeat gallery upload, FBLite Bloks/Reels ads & clone manifest, Zalo Maps co-patch resilience, and IG Settings Hub detection ([2d9373d](https://github.com/k4z3x0r/kazexor-patches/commit/2d9373d73f67274ebd4cc566f552e13519587073))
+
+## [1.153.0-dev.5](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.4...v1.153.0-dev.5) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **zalo:** check canonical path components before treating chat files as archived ([2baf3d6](https://github.com/k4z3x0r/kazexor-patches/commit/2baf3d6ceb29d5ebc22005c3f67994b15e455d22))
+* **zalo:** keep native quick reply on interactive message notifications ([1e17c81](https://github.com/k4z3x0r/kazexor-patches/commit/1e17c815ee6853b3f46332ace73132a1a9c8aea3))
+
+## [1.153.0-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.3...v1.153.0-dev.4) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* validate podcast spans, protect Messenger macros and improve Zalo permission and backup recovery ([5132bba](https://github.com/k4z3x0r/kazexor-patches/commit/5132bba8d3f53904cb3d217b28324b19ddee48e1))
+
+## [1.153.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.2...v1.153.0-dev.3) (2026-12-15)
+
+### ✨ New Features
+
+* **shared-ui:** craft sculpted Aurora Glass Card with KazeXor X crystal emblem and live STUDIO pill ([01ef8e2](https://github.com/k4z3x0r/kazexor-patches/commit/01ef8e2a29afebfcf6612b97597928ea7a42e0f0))
+
+## [1.153.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0-dev.1...v1.153.0-dev.2) (2026-12-15)
+
+### ✨ New Features
+
+* **messenger:** mount k4z3x0r Setting row directly below Settings on Menu tab ([8e54a55](https://github.com/k4z3x0r/kazexor-patches/commit/8e54a558e4353c5372540143f3bfeb5aeb99c8f4))
+* **messenger:** unify all remaining dialogs onto Aurora Liquid Glass bottom sheets ([c71b171](https://github.com/k4z3x0r/kazexor-patches/commit/c71b171658e4de285f864fe334bae1bb60939936))
+* **shared-ui:** dock k4z3x0r Setting cleanly at bottom of native Settings screens ([536a865](https://github.com/k4z3x0r/kazexor-patches/commit/536a8650c21c69c8ea9aa1434584793a0b6f4d8e))
+* **shared-ui:** upgrade k4z3x0r Setting with Aurora squircle emblem, gradient title, and live STUDIO badge ([04535ce](https://github.com/k4z3x0r/kazexor-patches/commit/04535ce799fe35a4e519e1411decd18bf0d5425a))
+
+### 🐛 Bug Fixes
+
+* **diagnostics:** redact private fields and verify local APK results against the catalog ([a4a292b](https://github.com/k4z3x0r/kazexor-patches/commit/a4a292b234e7a76b31f7cda0f3ea5a9a48c861db))
+* **fblite,messenger:** qualify clone manifest components/permissions ([#240](https://github.com/k4z3x0r/kazexor-patches/issues/240)) & composite remote SurfaceView HD call video + fix stereo AAC ([#235](https://github.com/k4z3x0r/kazexor-patches/issues/235)) ([7fa53f0](https://github.com/k4z3x0r/kazexor-patches/commit/7fa53f0aa57ef95670deb396a8c86c76c6b87911))
+* **fblite:** live scroll/layout declutter watchers, ZWSP/multilingual Sponsored matching & full Feed/Reels card hiding ([fc45a2c](https://github.com/k4z3x0r/kazexor-patches/commit/fc45a2ccd0caefe480986c35c4a7d4473dfe2a51))
+* **messenger:** add default-state=false metadata to KazeXor icon aliases and self-heal duplicate launcher icons ([97e507a](https://github.com/k4z3x0r/kazexor-patches/commit/97e507a3951b85b0f39b1e7090e2aec36674b880))
+* **shared-ui:** align native Settings entry flush above Litho RecyclerView with zero overlap ([3659460](https://github.com/k4z3x0r/kazexor-patches/commit/3659460084c300da30becce7c5a50c911bf54d9a))
+* **zalo:** bring Mini Chat back on the same chat after closing its camera ([67a9456](https://github.com/k4z3x0r/kazexor-patches/commit/67a94562956e160dda466991db38a40ec720d579))
+* **zalo:** keep Zalo's label row in place above the inbox tab dock while scrolling ([090e863](https://github.com/k4z3x0r/kazexor-patches/commit/090e86358ddc9490b7fd347b0e7dc18fb7a9e605))
+
+## [1.153.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.152.0...v1.153.0-dev.1) (2026-12-15)
+
+### ✨ New Features
+
+* **messenger:** bundle 5 KazeXor original Adaptive Vector launcher icons in live switcher ([4e70292](https://github.com/k4z3x0r/kazexor-patches/commit/4e70292015956ddfd83c34bc204e1e8a46b2fe88))
+* **messenger:** redesign Slash Commands & Settings dialogs to Aurora Glass and add 200-patch A-to-Z tests ([8d6bd4a](https://github.com/k4z3x0r/kazexor-patches/commit/8d6bd4a9194913a3a6071e11c300f92b48bc6731))
+* **spotify:** add Podcast Sponsor Chapters as a separate opt-in preview ([68f4947](https://github.com/k4z3x0r/kazexor-patches/commit/68f4947eec2a541a380e6ce87f4de0f12c2f0a0f)), references [#234](https://github.com/k4z3x0r/kazexor-patches/issues/234)
+
 ## [1.152.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.151.0...v1.152.0) (2026-12-15)
 
 ### ✨ New Features

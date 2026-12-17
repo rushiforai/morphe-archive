@@ -15,4 +15,4 @@
 -dontwarn app.morphe.extension.youtube.**
 -keep class app.morphe.extension.youtube.patches.fullscreen.** { *; }
 -dontwarn app.morphe.extension.instagram.**
--keep class app.morphe.extension.instagram.patches.savedtab.** { *; }
+-keep class app.morphe.extension.instagram.patches.layout.** { *; }

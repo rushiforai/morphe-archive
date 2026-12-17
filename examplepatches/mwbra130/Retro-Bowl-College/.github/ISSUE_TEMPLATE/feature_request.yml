@@ -1,21 +1,35 @@
-name: Feature request
-description: Request a patch or improvement.
+name: Feature Request
+description: Suggest an improvement to an existing patch.
 title: "feat: "
-labels: [enhancement]
+labels: [new-patch]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Suggest a change to an existing patch. Keep the request focused.
   - type: input
     id: app
-    attributes: { label: App name }
-    validations: { required: true }
-  - type: input
-    id: package
-    attributes: { label: Android package name }
-    validations: { required: true }
+    attributes:
+      label: App name
+    validations:
+      required: true
   - type: textarea
     id: request
-    attributes: { label: Feature requested }
-    validations: { required: true }
+    attributes:
+      label: Feature requested
+      description: Explain what the patch should do.
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: Android package name
+      description: Optional if you know it.
+    validations:
+      required: false
   - type: textarea
     id: motivation
-    attributes: { label: 'Why is this useful?' }
-    validations: { required: true }
+    attributes:
+      label: Why is this useful?
+    validations:
+      required: false

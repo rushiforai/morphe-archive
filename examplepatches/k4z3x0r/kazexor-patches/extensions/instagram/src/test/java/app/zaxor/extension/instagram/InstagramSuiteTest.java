@@ -96,4 +96,16 @@ public class InstagramSuiteTest {
         assertTrue(java.util.Arrays.equals(d1, d2));
         assertFalse(java.util.Arrays.equals(d1, d3));
     }
+
+    @Test
+    public void unwiredSettingsCannotBeActivatedByRegistration() {
+        InstagramPatchFeature pending = InstagramPatchFeature.AUTOSCROLL_HOME_FEED;
+        InstagramSettings.markApplied(pending.id);
+        InstagramSettings.setFeatureEnabled(pending, true);
+        assertFalse(InstagramSettings.isApplied(pending));
+        assertFalse(InstagramSettings.isFeatureActive(pending));
+        assertEquals(0, InstagramSettings.appliedCount());
+        assertFalse(InstagramSettings.exportProfileJson().contains(pending.id));
+        assertEquals(0, InstagramSettings.importProfileJson("{\"features\":{\"" + pending.id + "\":true}}"));
+    }
 }

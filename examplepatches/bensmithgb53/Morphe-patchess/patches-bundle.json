@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T05:32:27",
-  "description": "## [1.7.0](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.6.0...v1.7.0) (2026-12-16)\n\n### ✨ New Features\n\n* add Quick IPTV live stream stability and auto-reconnect patch ([39102ca](https://github.com/bensmithgb53/Morphe-patchess/commit/39102ca758e72da4d29af0fead242931c47ec5de))",
-  "download_url": "https://github.com/bensmithgb53/Morphe-patchess/releases/download/v1.7.0/patches-1.7.0.mpp",
+  "created_at": "2026-12-17T05:26:05",
+  "description": "## [1.8.5](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.4...v1.8.5) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* skip already-played ring-buffer overlap when stitching TS streams ([172be49](https://github.com/bensmithgb53/Morphe-patchess/commit/172be49402427e8182275ae2875bdb8dbbe6ad52))",
+  "download_url": "https://github.com/bensmithgb53/Morphe-patchess/releases/download/v1.8.5/patches-1.8.5.mpp",
   "signature_download_url": "",
-  "version": "1.7.0"
+  "version": "1.8.5"
 }

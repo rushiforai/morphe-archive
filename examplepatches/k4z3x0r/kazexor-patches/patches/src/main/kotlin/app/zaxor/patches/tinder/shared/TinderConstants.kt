@@ -39,7 +39,6 @@ internal object TinderConstants {
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(
             AppTarget(version = "17.47.0", minSdk = 32),
-            AppTarget(version = "17.46.1", minSdk = 32),
         ),
     )
 }
@@ -83,4 +82,18 @@ internal object TinderFeatureId {
     const val HIDE_CHAT_STORE_CARDS = "td_hide_chat_store_cards"
     const val MUTE_PROFILE_VIDEO_AUDIO = "td_mute_profile_video_audio"
     const val APP_SWITCHER_QUICK_LOCK = "td_app_switcher_quick_lock"
+    const val PAYWALL_FLOW_BLOCKER = "td_paywall_flow_blocker"
+    const val DYNAMIC_PAYWALL_SHEET_BLOCKER = "td_dynamic_paywall_sheet_blocker"
+    const val HEADLESS_PURCHASE_BLOCKER = "td_headless_purchase_blocker"
+    const val REWARDED_VIDEO_BOUNCER_SILENCER = "td_rewarded_video_bouncer_silencer"
+    const val SWIPE_STACK_ADS_REMOVER = "td_swipe_stack_ads_remover"
+    const val CURATED_STACK_ADS_REMOVER = "td_curated_stack_ads_remover"
+    const val BOOST_UPSELL_REMOVER = "td_boost_upsell_remover"
+    const val LIKES_YOU_MYLIKES_UPSELL_REMOVER = "td_likes_you_mylikes_upsell_remover"
+    const val OFFER_PILL_PLAN_BANNER_REMOVER = "td_offer_pill_plan_banner_remover"
+    const val CONSENT_PROMPT_SKIPPER = "td_consent_prompt_skipper"
+    const val WEBVIEW_PRECONNECT_BLOCKER = "td_webview_preconnect_blocker"
+    const val DISTANCE_FIRST_PINNER = "td_distance_first_pinner"
+    const val QUICK_BLOCK_USER_BUTTON = "td_quick_block_user_button"
+    const val UNLIMITED_REWIND_UNLOCKER = "td_unlimited_rewind_unlocker"
 }

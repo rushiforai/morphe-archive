@@ -46,9 +46,13 @@ fun main(args: Array<String>) {
     val config = PatcherConfig(apkFile = inputApk, temporaryFilesPath = File(workDir, "patcher-temp"))
     val patcher = Patcher(config)
     val targetPackage = patcher.context.packageMetadata.packageName
+    val targetVersion = patcher.context.packageMetadata.versionName
     val compatiblePatches = patches.filter { patch ->
         val compatList = patch.compatibility
-        val compat = compatList.isNullOrEmpty() || compatList.any { it.packageName == targetPackage }
+        val compat = compatList.isNullOrEmpty() || compatList.any { c ->
+            c.packageName == targetPackage &&
+                (c.targets.isEmpty() || c.targets.any { t -> t.version == null || t.version == targetVersion })
+        }
         val nameOk = patchFilter == null || (patch.name != null && patch.name in patchFilter)
         compat && nameOk
     }

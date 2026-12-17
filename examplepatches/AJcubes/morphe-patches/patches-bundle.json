@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T05:00:20",
-  "description": "## [1.30.0](https://github.com/AJcubes/morphe-patches/compare/v1.29.0...v1.30.0) (2026-12-16)\n\n### ✨ New Features\n\n* bump up Cricbuzz version to 15.13. ([69b18d2](https://github.com/AJcubes/morphe-patches/commit/69b18d28b734dc6ed7a77a17d855b988f3b8ac22))",
-  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v1.30.0/patches-1.30.0.mpp",
+  "created_at": "2026-12-16T22:53:03",
+  "description": "## [1.31.0](https://github.com/AJcubes/morphe-patches/compare/v1.30.0...v1.31.0) (2026-12-16)\n\n### ✨ New Features\n\n* bump up Cricbuzz version to 16.13.01 ([5a3f893](https://github.com/AJcubes/morphe-patches/commit/5a3f893b7d643f9579bd900b9c7079b4df5766d1))",
+  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v1.31.0/patches-1.31.0.mpp",
   "signature_download_url": "",
-  "version": "1.30.0"
+  "version": "1.31.0"
 }

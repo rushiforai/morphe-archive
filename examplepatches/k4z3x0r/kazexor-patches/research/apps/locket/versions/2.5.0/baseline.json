@@ -1,0 +1,44 @@
+{
+  "classification": "Active Baseline",
+  "slug": "locket",
+  "appName": "Locket Widget",
+  "packageName": "com.locket.Locket",
+  "versionName": "2.5.0",
+  "versionCode": 678,
+  "minSdk": null,
+  "targetSdk": 36,
+  "baseApkSha256": "15192388f032542b72219b7238adce4df1ab5cc96d16c7e1b74f1d286479212a",
+  "splitCount": 3,
+  "totalDexCount": 3,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16",
+      "sha1": "187a27d3d7364a044307f56e66230f973dccd5b7"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 23843,
+    "methods": 102779,
+    "fields": 88513,
+    "strings": 2967,
+    "resources": 3214,
+    "xrefs": 29,
+    "native_libs": 5,
+    "entry_points": 83,
+    "dependencies": 97
+  },
+  "obfuscationRatio": 0.7544,
+  "compatibilityRisk": "HIGH",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

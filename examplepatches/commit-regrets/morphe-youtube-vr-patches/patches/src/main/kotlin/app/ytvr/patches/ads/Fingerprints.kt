@@ -163,6 +163,15 @@ object CuePointListFingerprint : Fingerprint(
  * own sibling `j` (the CISA lookup); `f` is the shorthand. Measured 2026-12-07
  * (`Probe193b`): exactly one static method app-wide per shape.
  *
+ * 1.94.08 renamed the pair a fifth time, in place again: `Lmap;->h(Laaag;)Lwas;` and
+ * `Lmap;->i(Laaag;Ljava/util/List;)Lwas;`, both reading `Laaag;->n:Lxmw;` (the wrapper class
+ * holding the generated StreamingData proto is `Laaag;` now, and the placements list type is
+ * `Lxmw;`). The caller pattern is unchanged a fifth time: `i` is called by the neutered layout
+ * bootstrap (`Lmfe;->a`, which holds the `PlayerAds count` literal) and the unhooked reader
+ * (`Lmle;->r`), plus its own sibling `l` (the CISA lookup, called by the detector `Lmoo;->a`);
+ * `h` is the shorthand. Measured 2026-12-16 (`Probe194`, scratch under build/probe): exactly
+ * one static method app-wide per shape.
+ *
  * The 1.91.10 branch (`Lmiq;->o(Lzoh;)Lvsm;` / `->p(Lzoh;Ljava/util/List;)Lvsm;`, reading
  * `Lzoh;->n:Lxcp;`) was dropped with that target on 2026-12-14, together with its seek-bar id
  * set; 1.90.05 (`Lmit;->c/d`, reading `Lzlo;->n:Lwzv;`) was dropped earlier, and 1.89.09
@@ -180,29 +189,29 @@ object CuePointListFingerprint : Fingerprint(
 object AdSlotAccessorFingerprint : Fingerprint(
     custom = { method, _ ->
         val params = method.parameterTypes.map { it.toString() }
+        val is19408 = method.definingClass == "Lmap;" &&
+            method.name == "h" &&
+            params == listOf("Laaag;") &&
+            method.returnType == "Lwas;"
         val is19310 = method.definingClass == "Llvb;" &&
             method.name == "f" &&
             params == listOf("Lzmk;") &&
             method.returnType == "Lvon;"
-        val is19211 = method.definingClass == "Lmhq;" &&
-            method.name == "i" &&
-            params == listOf("Lzrq;") &&
-            method.returnType == "Lvue;"
-        is19310 || is19211
+        is19408 || is19310
     },
 )
 
 object AdSlotTypedAccessorFingerprint : Fingerprint(
     custom = { method, _ ->
         val params = method.parameterTypes.map { it.toString() }
+        val is19408 = method.definingClass == "Lmap;" &&
+            method.name == "i" &&
+            params == listOf("Laaag;", "Ljava/util/List;") &&
+            method.returnType == "Lwas;"
         val is19310 = method.definingClass == "Llvb;" &&
             method.name == "g" &&
             params == listOf("Lzmk;", "Ljava/util/List;") &&
             method.returnType == "Lvon;"
-        val is19211 = method.definingClass == "Lmhq;" &&
-            method.name == "j" &&
-            params == listOf("Lzrq;", "Ljava/util/List;") &&
-            method.returnType == "Lvue;"
-        is19310 || is19211
+        is19408 || is19310
     },
 )

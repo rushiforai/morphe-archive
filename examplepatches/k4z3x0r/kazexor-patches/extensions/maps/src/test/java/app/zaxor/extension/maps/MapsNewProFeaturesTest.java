@@ -266,7 +266,9 @@ public class MapsNewProFeaturesTest {
 
             app.zaxor.aurora.AuroraConfig.setLanguageMode(ctx, "ja");
             assertFalse("Explicit Japanese must not leak Vietnamese", MapsI18n.isVietnamese(ctx));
-            assertEquals("Search", MapsI18n.t(ctx, "Tìm kiếm", "Search"));
+            String jaSearch = MapsI18n.t(ctx, "Tìm kiếm", "Search");
+            assertFalse("Japanese localization must not leak Vietnamese", jaSearch.contains("Tìm kiếm"));
+            assertEquals("検索", jaSearch);
 
             app.zaxor.aurora.AuroraConfig.setLanguageMode(ctx, "tr");
             assertFalse(MapsI18n.isVietnamese(ctx));

@@ -1,0 +1,11 @@
+{
+  "packageName": "com.locket.Locket",
+  "baselineVersion": "2.5.0",
+  "versionCode": 678,
+  "baseApkSha256": "15192388f032542b72219b7238adce4df1ab5cc96d16c7e1b74f1d286479212a",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

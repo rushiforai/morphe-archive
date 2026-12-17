@@ -1654,20 +1654,9 @@
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Це налаштування спричиняє затримку перед завантаженням інтерфейсу плеєра
 
 Це може бути використано при тестуванні чогось на MainThread"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Увімкнення цього налаштування вимкне кнопку налаштувань у вкладці Ви
-
-У цьому випадку, будь ласка, використовуйте такий шлях для доступу до налаштувань:
-'Вкладка Ви → Перегляд каналу → Меню → Налаштування'"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">Широку панель пошуку вимкнено у вкладці Ви</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Широку панель пошуку увімкнено у вкладці Ви
-
-Для доступу до налаштувань, будь ласка, використовуйте такий шлях:
-Вкладка Ви → Перегляд каналу → Меню → Налаштування"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Широку панель пошуку увімкнено у вкладці Ви"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Увімкнути широку панель пошуку у вкладці Ви</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Увімкнення цього налаштування вимкне кнопку Налаштування у вкладці Ви
-
-У цьому випадку, потрібно використовувати такий шлях для доступу до налаштувань:
-Вкладка Ви → Перегляд каналу → Меню → Налаштування"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">Широку панель пошуку вимкнено</string>
     <string name="revanced_enable_wide_search_bar_summary_on">Широку панель пошуку увімкнено</string>
     <string name="revanced_enable_wide_search_bar_title">Увімкнути широку панель пошуку</string>
@@ -3755,11 +3744,6 @@ RVX &gt; Загальне &gt; Заміна кнопок &gt; Вбудовани
     <string name="revanced_settings_search_recent_searches">Нещодавні пошуки</string>
     <string name="revanced_settings_search_remove">Видалити з історії пошуку</string>
     <string name="revanced_settings_search_remove_message">Видалити з історії пошуку?</string>
-    <string name="revanced_settings_search_tips_summary">"• Натисніть на шлях, щоб відкрити його
-• Натисніть і утримуйте налаштування, щоб перейти до нього
-• Натисніть Enter, щоб зберегти пошуковий запит в історію
-• Пошук ігнорує регістр і розділові знаки
-• Батьківські налаштування показуються над вимкненими дочірніми налаштуваннями"</string>
     <string name="revanced_settings_search_tips_title">Поради щодо пошуку</string>
     <string name="revanced_settings_search_title">Пошук %s</string>
     <string name="revanced_settings_section_app">Застосунок</string>

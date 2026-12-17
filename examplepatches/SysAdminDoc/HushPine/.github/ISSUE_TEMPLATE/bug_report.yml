@@ -17,7 +17,7 @@ body:
     attributes:
       label: HushPine and PineDrama versions
       description: In HushPine settings, tap the status beside the title to show the full status card. Copy the version line here.
-      placeholder: Version 0.6.0 for PineDrama 48.2.3
+      placeholder: Version 0.6.0 for PineDrama 48.2.4
     validations:
       required: true
   - type: dropdown

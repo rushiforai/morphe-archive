@@ -13,6 +13,7 @@ javac -d "$test_dir" \
   extensions/extension/src/main/java/app/template/extension/extension/InstagramLikeAnimations.java \
   extensions/extension/src/main/java/app/template/extension/extension/InstagramLimitFeedToFollowedProfiles.java \
   extensions/extension/src/main/java/app/template/extension/extension/InstagramOverrideMobileConfigBooleanFlagPatch.java \
+  extensions/extension/src/main/java/app/template/extension/extension/InstagramReelsFlirtyLines.java \
   extensions/extension/src/main/java/app/template/extension/extension/InstagramRuntimeFlags.java \
   extensions/extension/src/main/java/app/template/extension/extension/InstagramWebBrowserUrls.java \
   .github/scripts/InstagramExtensionTest.java

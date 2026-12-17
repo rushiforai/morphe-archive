@@ -1,16 +1,16 @@
 {
-  "schema_version": "1.0.0",
-  "wave": "Wave W (Global Omni + Gmail X0R + 222 Distinct Languages)",
-  "generated_at": "2026-12-12T00:00:00Z",
-  "repositories_probed": 332,
-  "active_external_providers": 16,
-  "portfolio_apps_count": 5,
-  "total_live_kazexor_patches": 280,
-  "total_unique_external_candidates": 244,
+  "schema_version": "2.0.0",
+  "wave": "Omega Directive — 18-Application Research & Clean-Room Matrix",
+  "generated_at": "2026-12-16T17:02:17Z",
+  "repositories_probed": 400,
+  "active_external_providers": 67,
+  "portfolio_apps_count": 18,
+  "total_live_kazexor_patches": 970,
+  "total_unique_external_candidates": 375,
   "global_status_counts": {
-    "ALREADY_IMPLEMENTED": 220,
+    "ALREADY_IMPLEMENTED": 317,
     "DUPLICATE": 3,
-    "EXCLUDED": 18,
+    "EXCLUDED": 52,
     "INCOMPATIBLE": 1,
     "VERIFIED": 2
   },
@@ -54,12 +54,6 @@
     {
       "app_name": "Brave Nightly",
       "package_name": "com.brave.browser_nightly",
-      "status": "EXCLUDED",
-      "rationale": "Removed from active portfolio by repository owner directive."
-    },
-    {
-      "app_name": "1.1.1.1",
-      "package_name": "com.cloudflare.onedotonedotonedotone",
       "status": "EXCLUDED",
       "rationale": "Removed from active portfolio by repository owner directive."
     },
@@ -142,12 +136,6 @@
       "rationale": "Removed from active portfolio by repository owner directive."
     },
     {
-      "app_name": "Reddit",
-      "package_name": "com.reddit.frontpage",
-      "status": "EXCLUDED",
-      "rationale": "Removed from active portfolio by repository owner directive."
-    },
-    {
       "app_name": "Snapchat",
       "package_name": "com.snapchat.android",
       "status": "EXCLUDED",
@@ -213,26 +201,565 @@
       "status": "EXCLUDED",
       "rationale": "Removed from active portfolio by repository owner directive."
     },
-    "Chess.com (com.chess)",
-    "Discord (com.discord)",
-    "Duolingo (com.duolingo)",
-    "Facebook (com.facebook.katana)",
-    "Facebook Lite (com.facebook.lite)",
-    "Messenger (com.facebook.orca)",
-    "Google Maps (com.google.android.apps.maps)",
-    "Gmail (com.google.android.gm)",
-    "Instagram (com.instagram.android)",
-    "Threads (com.instagram.barcelona)",
-    "CapCut (com.lemon.lvoverseas)",
-    "SoundCloud (com.soundcloud.android)",
-    "Spotify (com.spotify.music)",
-    "Tinder (com.tinder)",
-    "TikTok (com.zhiliaoapp.musically)"
+    {
+      "app_name": "CapCut",
+      "package_name": "com.lemon.lvoverseas",
+      "status": "EXCLUDED",
+      "rationale": "Removed in a9ea2658. Research retained under research/apps/capcut."
+    }
   ],
   "applications": {
+    "com.cloudflare.onedotonedotonedotone": {
+      "app_name": "1.1.1.1 WARP",
+      "package_name": "com.cloudflare.onedotonedotonedotone",
+      "target_version": "6.38.12",
+      "target_version_code": 5722,
+      "apk_sha256": "605a432c2bfb0d351920bd007ee4d97b4f72c386ddc0a4890dc6834ab87c3f92",
+      "our_patch_count": 5,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[C4-EXCL-warp1111-01] UNLIMITED_UI_PREVIEW (AccountData WarpPlusState.UNLIMITED entitlement spoofing)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[C4-EXCL-warp1111-02] SSL_PINNING_BYPASS (okhttp3.CertificatePinner bypass in VPN security client)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[C4-EXCL-warp1111-03] WARP+ license key generators or quota bypasses",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[WARP-01] WARP Live Colo Trace & Pure OLED Studio",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-cloudflare-warp-docs",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "WARP Edge Trace, Tunnel Deck & Pure OLED Studio"
+          ],
+          "rationale": "Clean-room engineered for 1.1.1.1 WARP 6.38.12 (modified_by=0). Spec: Replaces UNLIMITED_UI_PREVIEW completely. Adds an in-app Cloudflare Edge Trace card inside the X0R Hub that queries https://1.1.1.1/cdn-cgi/trace over standard pinned HTTPS on user request, measures live RTT latency (ms), decodes the 3-letter IATA `colo` code to city/country (e.g., SGN Ho Chi Minh City, SIN Singapore, HKG Hong Kong, NRT Tokyo, FRA "
+        },
+        {
+          "external_patch_name": "[WARP-02] WARP Accidental Disconnect Guard & Zero-Telemetry Shield",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-cloudflare-warp-docs",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "WARP Zero-Telemetry & Privacy Shield"
+          ],
+          "rationale": "Clean-room engineered for 1.1.1.1 WARP 6.38.12 (modified_by=0). Spec: Deletes okhttp3.CertificatePinner hooks completely. Adds an opt-in Accidental VPN Disconnect Confirmation Guard on MainControlFragment when ConnectivityManager reports active TRANSPORT_VPN (offering Confirm Disconnect, Pause 15 Minutes, or Cancel), wires real 2-second double-back-to-exit protection in MainActivity, and retains Sentry/Firebase/AD_ID"
+        },
+        {
+          "external_patch_name": "[WARP-03] WARP Split-Tunnel, Trusted Wi-Fi & Private DNS Deck",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-cloudflare-warp-docs",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "WARP Command Hub & Instant Launch"
+          ],
+          "rationale": "Clean-room engineered for 1.1.1.1 WARP 6.38.12 (modified_by=0). Spec: Exposes a Quick Network Command Deck inside the native Settings row and X0R Hub providing direct 1-tap intents to stock ManageBlockedAppsActivity (Excluded Apps split-tunneling), SplitTunnelRoutesActivity (IP/CIDR exclusions), TrustedNetworksActivity (Trusted Wi-Fi auto-pause), TunnelProtocolActivity (MASQUE/WireGuard), FamiliesSettingsActivity (Ma"
+        },
+        {
+          "external_patch_name": "[WARP-04] WARP Upsell Interstitial & Referral Banner Declutter",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-cloudflare-warp-docs",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "WARP Edge Trace, Tunnel Deck & Pure OLED Studio"
+          ],
+          "rationale": "Clean-room engineered for 1.1.1.1 WARP 6.38.12 (modified_by=0). Spec: Cleanly suppresses unprompted WARP+ Unlimited upsell interstitials (WarpUnlimitedInterstitialActivity), referral invite prompts (WarpInviteActivity), and in-app update snackbars (AppUpdateSnackbar) when toggled on by the user, without altering AccountData subscription state."
+        }
+      ]
+    },
+    "com.booking": {
+      "app_name": "Booking",
+      "package_name": "com.booking",
+      "target_version": "71.8",
+      "target_version_code": 32253,
+      "apk_sha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
+      "our_patch_count": 19,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[C4-EXCL-booking-01] Genius Level 3 tier or VIP discount entitlement spoofing",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[C4-EXCL-booking-02] Hooking or altering any Stripe, Adyen, 3DS2 CardinalCommerce, PayNowWebViewActivity, or CaptchaWebViewActivity payment/fraud flows",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[BOOK-01] Booking Scarcity Dark-Pattern & Cross-Sell Declutter",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-booking-travel-ux",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Booking Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Booking 71.8 (modified_by=0). Spec: Implements a throttled, scroll-idle ViewTree/Compose semantic text & tag filter across search results and hotel detail activities to hide fake-urgency scarcity badges ('Only 1 room left on our site!', '12 people looking right now', 'Booked X times today'), Genius/Sign-in sticky footer banners, and flight/car-rental/taxi cross-sell carousels while strictly "
+        },
+        {
+          "external_patch_name": "[BOOK-02] Booking Offline Currency, Tax & Room-Unit Calculator",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-booking-travel-ux",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Booking Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Booking 71.8 (modified_by=0). Spec: Adds an instant offline Travel Price & Room-Size Studio inside the X0R Hub and quick sheet: 35-currency offline converter (editable custom exchange rates + preset table for VND, USD, EUR, GBP, JPY, KRW, THB, SGD, TWD, AUD, CAD, CHF), a Total-Stay Tax/VAT/City-Tax/Resort-Fee estimator (nights x nightly rate + % VAT + per-night city tax), and instant room-ar"
+        },
+        {
+          "external_patch_name": "[BOOK-03] Booking Deep Share-Link Sanitizer & Geo-Map Handoff",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-clearurls-booking, prov-jakubvalenta-geoshare",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Booking Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Booking 71.8 (modified_by=0). Spec: Upgrades BookingLinkSanitizer to strip Booking.com proprietary tracking query keys (`aid`, `label`, `sid`, `srpvid`, `ucfs`, `tracking_id`, `chal_t`, `dist`, `sb_price_type`, `utm_*`, `gclid`, `fbclid`) while preserving functional check-in/out and room parameters (`checkin`, `checkout`, `group_adults`, `group_children`, `no_rooms`, `selected_currency`), ho"
+        },
+        {
+          "external_patch_name": "[BOOK-04] Booking Offline Check-In Vault & Reception Awake Guard",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-booking-travel-ux",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Booking Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Booking 71.8 (modified_by=0). Spec: Automatically applies FLAG_KEEP_SCREEN_ON on SingleTripActivity, TripDetailOrchestratorActivity, and ItineraryMapActivity so reservation QR/PIN confirmations never dim at hotel reception desks; guards BookingStageActivity against accidental single-Back checkout loss; adds an encrypted/local Offline Check-In Notes card (Confirmation #, Door/Lockbox PIN, Hot"
+        },
+        {
+          "external_patch_name": "[BOOK-05] Booking Embrace Telemetry & Gizmo Survey Silencer",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-clearurls-booking",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Booking Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Booking 71.8 (modified_by=0). Spec: No-ops Embrace SDK session/breadcrumb logging (`io.embrace.android.embracesdk.Embrace`) alongside Firebase/Facebook analytics, and cleanly dismisses post-action feedback survey popups (`GizmoWebViewActivity` and `com.booking.survey.cancellation.SurveyActivity`) when survey silencing is enabled."
+        }
+      ]
+    },
+    "com.duolingo": {
+      "app_name": "Duolingo",
+      "package_name": "com.duolingo",
+      "target_version": "6.108.3",
+      "target_version_code": 2514,
+      "apk_sha256": "2bffd094fdbcfaa8e0f1878190dd237b2d2c9d581384f3d80956b7a3513e2e2f",
+      "our_patch_count": 12,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[C4-EXCL-duolingo-01] Super Duolingo / Duolingo Max entitlement spoofing (User.hasPlus, subscriberLevel, MaxHooksUserData) — EXCLUDED",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[C4-EXCL-duolingo-02] Unlimited Hearts / Energy bypass (com.duolingo.core.energy.models.EnergyConfig) — EXCLUDED",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[C4-EXCL-duolingo-03] XP RampUp timer freeze / infinite timer cheat (RampupTimerState) — EXCLUDED",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[C4-EXCL-duolingo-04] Automated lesson/XP farming bots — EXCLUDED",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[DUO-01] Duolingo Multi-Network Ad & Upsell Interstitial Shield",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-hyzor-hxreborn-duo",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Duolingo Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Duolingo 6.108.3 (modified_by=0). Spec: Expands DuolingoHookEngine beyond the 3 Pangle activities to cleanly finish post-lesson commercial ad Activities across all 6 bundled ad SDKs (AdMob AdActivity, IronSource Controller/InterstitialActivity, Moloco Vast/Mraid/StaticAd/FullscreenWebviewActivity, Meta AudienceNetworkActivity, and all Pangle TT* ad activities) plus Duolingo's unprompted post"
+        },
+        {
+          "external_patch_name": "[DUO-02] Duolingo Sentry Replay Blocker & Classic Owl Icon Lock",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-hyzor-hxreborn-duo",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Duolingo Custom App Label & Update Lock"
+          ],
+          "rationale": "Clean-room engineered for Duolingo 6.108.3 (modified_by=0). Spec: Short-circuits `io.sentry.android.core.SentryAndroid.init` (blocking crash telemetry and Sentry screen session replay), neutralizes `Config.appUpdateWall` forced-update lockouts, strips `AD_ID` / `ACCESS_ADSERVICES_*` permissions, and provides an in-app toggle locking the classic green Duolingo launcher icon by blocking `PackageManager.setComponentEnab"
+        },
+        {
+          "external_patch_name": "[DUO-03] Duolingo Motion-Sickness Rive & Lottie Animation Tamer",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-duolingo-learner-extensions",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Duolingo OLED Display & Hardware Studio"
+          ],
+          "rationale": "Clean-room engineered for Duolingo 6.108.3 (modified_by=0). Spec: Hooks unobfuscated `app.rive.runtime.kotlin.RiveAnimationView` (`setAutoplay`, `play`), `com.duolingo.core.animation.view.lottie.LottieAnimationView`, and `RLottieAnimationView` so motion-sensitive learners can freeze continuous character idle/celebration animations onto calm static first frames and optionally mute strong answer-check vibration pulses."
+        },
+        {
+          "external_patch_name": "[DUO-04] Duolingo Script Magnifier & Keyboard Typing Toggle",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-duolingo-learner-extensions",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Duolingo Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Duolingo 6.108.3 (modified_by=0). Spec: Hooks `com.duolingo.core.challenges.ChallengeDisplaySettings.<init>(IZZ)V` (`canRequireUserToType`, `showInputModeToggle`) so when `canRequireUserToType` is true, `showInputModeToggle` is forced to `true`, restoring the native 'Use keyboard' button on supported translation challenges without breaking server grading; pairs with a per-lesson Script & Dys"
+        },
+        {
+          "external_patch_name": "[DUO-05] Duolingo Listening Loudness Booster & Pomodoro Focus HUD",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-duolingo-learner-extensions",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Duolingo Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Duolingo 6.108.3 (modified_by=0). Spec: Attaches Android `android.media.audiofx.LoudnessEnhancer` (+3 dB to +8 dB configurable gain) to speech MediaPlayer/ExoPlayer audio sessions for quiet TTS dictation clips while ducking sudden end-of-lesson victory fanfare spikes, plus a draggable non-intrusive 20/25-minute Study Pomodoro HUD timer and 1-tap launcher to Duolingo's hidden `FocusModeSettin"
+        }
+      ]
+    },
+    "com.facebook.katana": {
+      "app_name": "Facebook",
+      "package_name": "com.facebook.katana",
+      "target_version": "590.1.0.55.111",
+      "target_version_code": 708024990,
+      "apk_sha256": "18739b87227485ff304bd488e54cbacd430625995182cd61ae444560c143b208",
+      "our_patch_count": 10,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[cand-fb-01] Vivo OriginOS & OEM Launcher Badge Sync + Tab Badge Silencer",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Suppresses red notification dots/counters on chosen navigation tabs and synchronizes/clears Vivo OriginOS & OEM launcher icon badges (notificationNum=0) without dismissing Android system notifications."
+        },
+        {
+          "external_patch_name": "[cand-fb-02] Meta Ecosystem Coexistence (Non-Clone Shared Permission Namespacing)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Side-by-Side Clone Package"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Rewrites shared signature-level <permission> and <uses-permission> tags (FB_APP_COMMUNICATION, com.facebook.receiver.permission.ACCESS) in AndroidManifest.xml so non-cloned patched Facebook installs cleanly beside stock or patched Messenger, Facebook Lite, Instagram, and Threads."
+        },
+        {
+          "external_patch_name": "[cand-fb-03] Universal Media Downloader (Feed Videos, Reels, Stories & Full-Res Photos)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Media, Browser & Power Tools"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Captures highest-bitrate progressive/DASH MP4 and original-resolution image URLs via TigonRequestBuilder observation and exposes a clean 1-tap Aurora Download action saving to Download/Zaxor/Facebook with @author_YYYYMMDD smart naming."
+        },
+        {
+          "external_patch_name": "[cand-fb-04] MobileConfig Flag Lab & Hidden Native Settings Launcher",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Parses Facebook 590's bundled 37,948-line assets/params_map_kMobileConfigAdminId.txt offline, lets power users search/override MobileConfig flags with Safe-Mode rollback, and launches dormant internal settings screens (MobileConfigPreferenceActivity, TabBarBadgeSettingsActivity, TabCustomizationSettingsActivity, NativeFeedSettingsActivity, Video"
+        },
+        {
+          "external_patch_name": "[cand-fb-05] Live Meta One & Aura App Icon Studio (10 Built-In Icons)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook OLED Display & Hardware Studio"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Switches live between Facebook 590's 10 built-in LoginActivity launcher icon aliases (Default, Blue FB, Katana, Quiet Cool, Dreamy, Loved, Fierce, Vaporwave, Fab, WorldCup) inside the Aurora Hub without re-patching."
+        },
+        {
+          "external_patch_name": "[cand-fb-06] Screenshot & Screen Recording Unlocker (FLAG_SECURE + Detector Shield)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Extends FBMarketplaceScreenshotDetectorModule blocking with universal DEX hooks on Window.addFlags, Window.setFlags, and SurfaceView.setSecure plus ContentResolver screenshot-observer suppression across feed, Reels, profile picture guard, and chats."
+        },
+        {
+          "external_patch_name": "[cand-fb-07] Deep Analytics2, XAnalytics & Audience Network Firewall",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Blocks Analytics2 upload services/receivers, XAnalyticsHolder.flush/logEvent, XAnalyticsNative.kickOffUpload, background ad prefetching, and disables AudienceNetworkActivity."
+        },
+        {
+          "external_patch_name": "[cand-fb-08] Material You Dynamic Wallpaper Accent & Liquid Glass Navigation Chrome",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Applies Android 12+ dynamic wallpaper Material You accent or custom hex palette and optional frosted Liquid Glass styling to Facebook's navigation bar and top header, compatible alongside OLED Pure Black."
+        },
+        {
+          "external_patch_name": "[cand-fb-09] Force SDR Anti-HDR Eye Shield & Tablet Force Dark Mode",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Prevents HDR Reels/videos from blasting peak screen brightness in dark rooms (Window.setColorMode SDR + brightness override guard) and unlocks forced Dark Mode on tablets where Facebook hides its native dark-mode toggle."
+        },
+        {
+          "external_patch_name": "[cand-fb-10] Reels Playback Studio (Double-Tap Seek, 2x Hold Speed, Background Audio & PiP)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Adds left/right double-tap ±10s seek, press-and-hold 2x speed, background audio playback, and Android Picture-in-Picture entry on FullscreenVideoPlayerActivity and Reels."
+        },
+        {
+          "external_patch_name": "[cand-fb-11] Chronological Feeds / Custom Startup Tab & Already-Seen Post Deduplicator",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Lets users launch directly into Chronological Feeds, Marketplace, Groups, or Notifications on cold start, and optionally hides already-seen feed posts across refreshes (1–30 day on-device ring buffer inspired by F.B. Purity / Social Fixer)."
+        },
+        {
+          "external_patch_name": "[cand-fb-12] Accidental Like / Follow / Add-Friend Confirmation & System Font / Emoji Studio",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook OLED Display & Hardware Studio"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Prompts before accidental Like, Follow, or Add Friend taps while scrolling, disables double-tap like if desired, and allows overriding Meta's bundled typeface/emoji with native system or custom .ttf/.otf fonts."
+        },
+        {
+          "external_patch_name": "[cand-fb-13] Complete Wiring of 24 Existing Unwired Facebook Hub Switches",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: Completes runtime & bytecode enforcement for all 24 unwired switches in FacebookPatchFeature.java (Quick Text Copy, Story/Typing Stealth, Auto-Refresh Guard, Clipboard Link Cleaner, Comment Phishing Guard, Suggested/Memories/Boost Declutter, Reels Auto-Mute, Force HD Photo, Double-Back Exit)."
+        },
+        {
+          "external_patch_name": "[cand-fb-14] BrowserLite Redirect, Punycode Phishing Guard, OLED Black, 120Hz, Biometric Lock & Flip Panic",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Custom App Label & Update Lock"
+          ],
+          "rationale": "Clean-room engineered for Facebook 590.1.0.55.111 (modified_by=0). Spec: External browser redirect (needs minor EXTRA_URI fallback), l.facebook.com unwrapping, Punycode anti-phishing, OLED pure black, bedtime warm dimmer, 120Hz unlock, BiometricPrompt app lock, FLAG_SECURE Recents veil, and accelerometer flip-to-hide."
+        },
+        {
+          "external_patch_name": "[cand-excl-02] Instant Games Rewarded-Ad Payout Spoofing (Granting In-Game Rewards Without Ad Completion)",
+          "status": "EXCLUDED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Triggering Instant Games rewarded-ad completion callbacks to claim paid/monetized in-game currency or rewards while blocking the ad."
+        }
+      ]
+    },
+    "com.facebook.lite": {
+      "app_name": "Facebook Lite",
+      "package_name": "com.facebook.lite",
+      "target_version": "542.0.0.7.103",
+      "target_version_code": 517801948,
+      "apk_sha256": "ba68aa25f2b36c6ebce33ee78c4797a63f7fe3bc5650304b95c7ad43bff4fa96",
+      "our_patch_count": 50,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[cand-fbl-01] 50-Patch Two-Tier Primary + Superpack Secondary DEX Suite (Ghost MSYS, Recalled Vault, C2PA Stripper, Reels Seek/Download, System Font)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Lite Native System Font Override"
+          ],
+          "rationale": "Clean-room engineered for Facebook Lite 542.0.0.7.103 (modified_by=0). Spec: Surpasses all 12 ngkbthg/facebook-lite-morphe and 1 HushFacebook Lite patches with 50/50 actively wired features including MSYS Ghost Read/Typing, GlobalMessageDelete Anti-Unsend Vault, C2PA GenAI provenance stripper, Reels scrubber/double-tap seek/HD downloader, and native system font override."
+        },
+        {
+          "external_patch_name": "[cand-fbl-02] Lacrima / Breakpad Native Crash-Telemetry & Class-Tracing Firewall + Data-Mode Banner Cleaner",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Facebook Lite Protocol Impression Telemetry Shield"
+          ],
+          "rationale": "Clean-room engineered for Facebook Lite 542.0.0.7.103 (modified_by=0). Spec: Suppresses Facebook Lite's primary-DEX ClassTracingLoggerFbLite, ClassCoverageLogger, and Lacrima/Breakpad background telemetry uploads, and hides persistent carrier Free/Data-mode top banners."
+        }
+      ]
+    },
+    "com.google.android.apps.maps": {
+      "app_name": "Google Maps",
+      "package_name": "com.google.android.apps.maps",
+      "target_version": "26.49.00.1032234246",
+      "target_version_code": 1068916962,
+      "apk_sha256": "6a1d9904b7bf92ba5007d04549bf65198bd19a16a937389d8a2de5d51f734527",
+      "our_patch_count": 50,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[C4-EXCL-maps-01] Root/Xposed system signature spoofing (must remain 100% stock non-root compatible)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[MAPS-01] Maps Zero-R8 gRPC Structural Bridge & Survey Hard Guard",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-kennyric-byd, prov-hyperstown-maps",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Maps Aurora Control Hub & Android 18 Guard"
+          ],
+          "rationale": "Clean-room engineered for Google Maps 26.49.00.1032234246 (modified_by=0). Spec: Eliminates the dead literal `Lio/grpc/Metadata;` check at `MapsPatchKernel.kt:2002` in favor of the existing structural `grpcKeyTypes` (`X-Android-Package` / `X-Android-Cert`) matcher so static REA verification reaches 0 missing classes, and hooks unobfuscated `com.google.android.libraries.surveys.internal.view.SurveyActivity.onCreate(Bu"
+        },
+        {
+          "external_patch_name": "[MAPS-02] Maps Geo-URI Share Converter & Plus Code Clipboard Bridge",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-jakubvalenta-geoshare, prov-organicmaps-osmand",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Tracking-Free Clean Share, Link Expander & External Maps"
+          ],
+          "rationale": "Clean-room engineered for Google Maps 26.49.00.1032234246 (modified_by=0). Spec: Extends `MapsCleanShare` and `MapsCoordToolkit` so outgoing shares (`Intent.ACTION_SEND`, `SendTextToClipboardActivity`, `CopyToClipboardReceiver`) can optionally convert Google Maps place URLs (`@lat,lon`, `!3dlat!4dlon`, `?q=lat,lon`, or offline Open Location Code / Plus Code tokens) into standard RFC 5870 `geo:lat,lon?q=lat,lon(Place)"
+        },
+        {
+          "external_patch_name": "[MAPS-03] Maps Speed-Adaptive Camera Rail & 1Hz OLED MinMode Sync",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-fangkampanat-auto, prov-v1rtu0s-blitzer",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Maps Custom App Name & Vector Adaptive Icon Studio"
+          ],
+          "rationale": "Clean-room engineered for Google Maps 26.49.00.1032234246 (modified_by=0). Spec: Upgrades KazeXor's Maps Speed Camera Pro Studio and `MapsOledPowerSaverActivity` with speed-adaptive lookahead thresholds (350m city <50 km/h, 750m arterial 50-90 km/h, 1,300m highway >90 km/h), `+N` stacked camera cluster badges, automatic 20-minute parked Watcher sleep when speed <3 km/h to eliminate idle battery drain, and live camera"
+        },
+        {
+          "external_patch_name": "[MAPS-04] Maps Local Vault Home/Work Chips & Free-Drive Launcher",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-selim-durmus-ungoogled, prov-fangkampanat-auto",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Maps Custom App Name & Vector Adaptive Icon Studio"
+          ],
+          "rationale": "Clean-room engineered for Google Maps 26.49.00.1032234246 (modified_by=0). Spec: Enhances `MapsLocalPlacesVault` with dedicated 1-tap signed-out Home & Work quick-navigate chips, accent/diacritic-folded Vietnamese & Latin instant search filtering (`AuroraTextSafety` / `Normalizer.Form.NFD`), 1-tap cockpit launchers for stock `FreeNavCreateShortcutActivity` (Free-Drive mode) and `TrafficHubCreateShortcutActivity` (Liv"
+        }
+      ]
+    },
     "com.google.android.apps.photos": {
       "app_name": "Google Photos",
       "package_name": "com.google.android.apps.photos",
+      "target_version": "8.4.0.1038368332",
+      "target_version_code": 52841733,
+      "apk_sha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
       "our_patch_count": 35,
       "external_providers_count": 13,
       "external_providers": [
@@ -367,12 +894,6 @@
           "source_files_count": 8
         }
       ],
-      "unique_external_candidates": 22,
-      "status_counts": {
-        "ALREADY_IMPLEMENTED": 20,
-        "DUPLICATE": 1,
-        "EXCLUDED": 1
-      },
       "candidates": [
         {
           "external_patch_name": "Add microG-RE support",
@@ -827,20 +1348,135 @@
           "target_versions": [],
           "kazexor_patch_names": [],
           "rationale": "Policy-excluded: Pixel/Google One paid server-gated editing tool spoofing"
+        },
+        {
+          "external_patch_name": "[C2-EXCL-photos-01] Pixel XL / Pixel 5 Unlimited Cloud Backup Quota Spoofing (MGP / gphotos-ultimate / GPhotosUnlimited)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Media Ecosystem Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Bypasses Google One / Google Account 15 GB cloud storage quota via device identity spoofing; prohibited by Section 22."
+        },
+        {
+          "external_patch_name": "[C2-EXCL-photos-02] Google One Paid Cloud AI Server Entitlement Bypass",
+          "status": "EXCLUDED",
+          "primary_provider": "External Media Ecosystem Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Server-gated paid subscription entitlement prohibited by Section 22."
+        },
+        {
+          "external_patch_name": "[photos_issue174_173_206_modernization] Photos 8.4.0 Settings Inset Fix, Days/Months Grid Selector Preservation & Non-Root Backup Readiness Fix",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Open Issues #174, #173, #206 verified against Photos 8.4.0.1038368332 REA",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Photos Aurora Settings Hub"
+          ],
+          "rationale": "Clean-room engineered for Google Photos 8.4.0.1038368332 (modified_by=0). Spec: Fixes X0R Settings row overlap in AutoBackupSettingsActivity/Settings screens via proper RecyclerView/LinearLayout padding insets, preserves GridControls (Days/Weeks/Months) pill bar visibility when Memories carousel or FloatingTabBarLayout styling is active, prevents Smart Backup guards from stalling initial GetBackupSettingsTask handsha"
+        },
+        {
+          "external_patch_name": "[photos_phenotype_snapshots_diff] Phenotype Flag Snapshots, Risk-Labeled Diff & CrashGuard Rollback Vault",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-room feature concept from mjyoke1111/gphotos-ultimate ('Flag Snapshots & Diff')",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Photos Phenotype & Dynamic Flag Lab"
+          ],
+          "rationale": "Clean-room engineered for Google Photos 8.4.0.1038368332 (modified_by=0). Spec: Enhances PhotosPhenotypeLabPatch with up to 15 local timestamped JSON snapshots, color-coded diff viewer with domain risk badges (UI / VIEWER / EDITOR / SYNC), 1-tap JSON import/export, and automatic last-known-good rollback if CrashGuard detects 2 consecutive startup crashes."
+        },
+        {
+          "external_patch_name": "[photos_lockfree_scanner_moov_parser] Lock-Free Background Scanner Snapshot & O(1) ISO-BMFF Video Header Indexer",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-room architecture concept from hmy0901/GPhotos-MediaScanner v1.1.0",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "RAW retention & Locked Folder readiness"
+          ],
+          "rationale": "Clean-room engineered for Google Photos 8.4.0.1038368332 (modified_by=0). Spec: Isolates custom folder / USB OTG / SD / dashcam scanning strictly off the main UI thread using atomic immutable snapshots (preventing FolderBackupSettingsActivity navigation freezes) and parses MP4/MOV/HEIC width, height, duration, and creation timestamps from ISO-BMFF moov/mvhd/tkhd atoms in O(1) RAM."
+        },
+        {
+          "external_patch_name": "[photos_dryrun_storage_rescue_planner] Dry-Run Local Storage Rescue & Verified NAS/USB Offload Planner",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-room concept inspired by Storage Rescue Planner + KazeXor Immich/WebDAV bridge",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "RAW retention & Locked Folder readiness"
+          ],
+          "rationale": "Clean-room engineered for Google Photos 8.4.0.1038368332 (modified_by=0). Spec: Read-only local storage simulator estimating reclaimable GB across custom retention rules (Keep last 30/90 days on-device, Protect RAW/DNG & Favorites, Flag 4K videos > 200MB) and verifying SHA-256 presence on USB OTG or Immich/WebDAV LAN backup before moving anything to Android 11+ reversible System Trash."
+        },
+        {
+          "external_patch_name": "[photos_flyingsky_lifestory_declutter] Granular FlyingSky LifeStory, Suggestion Bottom-Sheet & Photo-Puzzle Declutter",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "REA discovery of Photos 8.4.0 flyingsky & memories confirmation prompts",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Photos Aurora Settings Hub"
+          ],
+          "rationale": "Clean-room engineered for Google Photos 8.4.0.1038368332 (modified_by=0). Spec: Provides fine-grained switches to suppress ConfirmSuggestionBottomSheetActivity popups, interactive memory quizzes/puzzles, and FlyingSky prompt banners while keeping the clean chronological photo grid intact."
         }
-      ],
-      "live_patch_count": 36,
-      "status_breakdown": {
-        "ALREADY_IMPLEMENTED": 20,
-        "DUPLICATE": 1,
-        "EXCLUDED": 1
-      }
+      ]
+    },
+    "com.instagram.android": {
+      "app_name": "Instagram",
+      "package_name": "com.instagram.android",
+      "target_version": "459.0.0.47.68",
+      "target_version_code": 386513489,
+      "apk_sha256": "d12d15e633ce9d76ccf903eec5f950e99404c2ca28d62d8ac2c99b89e58c79d3",
+      "our_patch_count": 250,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[cand-ig-01] 250-Patch Aurora Suite (Ghost Story/DM/Live, Recalled DM & View-Once Vault, Tigon Firewall, Liquid Glass M3, GPS Spoofer)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Instagram Recalled DM Vault & View-Once Archive"
+          ],
+          "rationale": "Clean-room engineered for Instagram 459.0.0.47.68 (modified_by=0). Spec: Covers Tigon network ad/seen/typing blocking, SQLite + live Armadillo recalled DM vault, universal FLAG_SECURE unlocker, per-app proxy, MobileConfig lab, Material 3 + Liquid Glass chrome, and GPS spoofer."
+        },
+        {
+          "external_patch_name": "[cand-ig-02] Instants / QuickSnap Visible Gallery Upload & Save Triggers (#205) + Persistent Granular Declutter + Dynamic HUD Version",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Instagram Instants Gallery Saver & Uploader"
+          ],
+          "rationale": "Clean-room engineered for Instagram 459.0.0.47.68 (modified_by=0). Spec: Surfaces visible Save Instant to Gallery & Upload Instant from Gallery action pills on QuickSnap/Instants screens when toggled ON, persists Granular Surface/Button Hider selections in SharedPreferences, wires atomic Wave 4 sub-switches to Tigon/view-tree engines, and replaces hardcoded '458.0' in Pro Media HUD with live PackageInfo.versionName."
+        },
+        {
+          "external_patch_name": "[cand-ig-03] Friends Map Privacy Hider & Custom Notes Bubble Theme Studio",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Instagram Custom Font Scale & Typography Studio"
+          ],
+          "rationale": "Clean-room engineered for Instagram 459.0.0.47.68 (modified_by=0). Spec: Adds dedicated switches to hide Instagram's location-sharing Friends Map entrypoint in the DM Notes tray (preventing accidental live-location sharing) and customize Notes bubble tinting."
+        }
+      ]
     },
     "com.locket.Locket": {
       "app_name": "Locket Widget",
       "package_name": "com.locket.Locket",
-      "our_patch_count": 100,
-      "external_providers_count": 2,
+      "target_version": "2.5.1",
+      "target_version_code": 680,
+      "apk_sha256": "629722200af00a0bb5a86c0769e7971cc984a96e0e74db35bb400a5c9b8eb035",
+      "our_patch_count": 108,
+      "external_providers_count": 4,
       "external_providers": [
         {
           "repo": "RyuuseiAkira/locket-patches",
@@ -853,12 +1489,6 @@
           "source_files_count": 164
         }
       ],
-      "unique_external_candidates": 105,
-      "status_counts": {
-        "ALREADY_IMPLEMENTED": 91,
-        "EXCLUDED": 12,
-        "VERIFIED": 2
-      },
       "candidates": [
         {
           "external_patch_name": "Account export & copy link",
@@ -2744,19 +3374,102 @@
             "Home Widget Scheduler, Minimal & VIP Slideshow"
           ],
           "rationale": "Equivalent widget refresh interval control already implemented"
+        },
+        {
+          "external_patch_name": "[C3-EXCL-locket-01] RevenueCat / Firestore / Remote Config Locket Gold entitlement spoofing (birrii/locket-gold-lsposed)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid Locket Gold subscription falsification)."
+        },
+        {
+          "external_patch_name": "[C3-EXCL-locket-02] Paid Gold profile badge & paid custom widget frame entitlement bypass",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid Locket Gold subscription falsification)."
+        },
+        {
+          "external_patch_name": "[LOCKET-CR-01] Native 2.5.0 Coil 3 Disk Cache & History v4 Architecture Migration",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Ad-Free History & Zero-Telemetry Blocker"
+          ],
+          "rationale": "Clean-room engineered for Locket Widget 2.5.0 (modified_by=0). Spec: Completes the Locket 2.5.0 Native Kotlin migration for IosSmoothHistoryBoostPatch: removes legacy Glide LK6/f references, hooks Coil 3 RealDiskCache sizing post-coerceIn in Lpgf;->invoke()Ljava/lang/Object; for true 768 MiB retention on <38 GB free-space phones, makes OkHttp byte-field Dispatcher concurrency live-toggleable, and fixes LocketNative22"
+        },
+        {
+          "external_patch_name": "[LOCKET-CR-02] Native 2.5.0 WidgetPushService Notification Privacy & Silent Shutter Suite",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Biometric App Lock & Panic Privacy Blur"
+          ],
+          "rationale": "Clean-room engineered for Locket Widget 2.5.0 (modified_by=0). Spec: Re-binds 7 degraded RN-era Locket patches onto Locket 2.5.0's pure Native Kotlin runtime: hooks WidgetPushService & PushEnrichmentWorker & Lzla;->a for lock-screen notification redaction and per-friend mute, hooks Lbf;->invoke() MediaActionSound.play(I)V for true silent shutter, hooks Lu95;-><init> for live Remote Config Explorer, decouples Media3Ho"
         }
-      ],
-      "live_patch_count": 65,
-      "status_breakdown": {
-        "ALREADY_IMPLEMENTED": 103,
-        "VERIFIED": 2
-      }
+      ]
+    },
+    "com.facebook.orca": {
+      "app_name": "Messenger",
+      "package_name": "com.facebook.orca",
+      "target_version": "590.0.0.61.199",
+      "target_version_code": 348023597,
+      "apk_sha256": "332b80b0de078f2cf3b500568a32f72cfccfd027da6b457ca31320debaa7ad1e",
+      "our_patch_count": 200,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[cand-msg-01] 200-Patch Flagship Suite (Recalled/Edit Vault, Liquid Glass CapsulePillSpan, View-Once Replay, Ghost Mode, Call Island)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "iOS 27 Liquid Glass PIN & recall guard"
+          ],
+          "rationale": "Clean-room engineered for Messenger 590.0.0.61.199 (modified_by=0). Spec: Comprehensive 200-patch / 238-control suite covering MSYS/E2EE read/typing/delivery stealth, Recalled & Edit History Vault with Liquid Glass Neon CapsulePillSpan, View-Once archive & replay, uncompressed 4K media, xHE-AAC fix, Vivo badge sync (#246), and iOS 27.3 Liquid Glass."
+        },
+        {
+          "external_patch_name": "[cand-msg-02] Wire 9 Remaining Wave L/M Power Studios & Streamline Hub Overview Density (#241) + Preview Tap Guard (#168)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Long-press peek thread preview"
+          ],
+          "rationale": "Clean-room engineered for Messenger 590.0.0.61.199 (modified_by=0). Spec: Connects the 9 unwired MessengerPatchFeature flags (Smart 24MB Video Compressor, Multi-Photo PDF Bundler, Smart Inbox Filter, Live Composer Translator, Unread Digest Studio, Smart Text Formatter, Extended Ad-Attribution Link Stripper, GmsCore Push Routing, Gallery-to-Composer Bridge), declutters the Hub Overview tab layout (#241), and hardens t"
+        },
+        {
+          "external_patch_name": "[cand-msg-03] Android Auto Messaging Notification Bridge",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Live call subtitles & Android Auto bridge"
+          ],
+          "rationale": "Clean-room engineered for Messenger 590.0.0.61.199 (modified_by=0). Spec: Ensures patched/cloned Messenger conversation notifications expose CarExtender / MessagingStyle metadata compatible with Android Auto head-unit read/reply."
+        }
+      ]
     },
     "com.netflix.mediaclient": {
       "app_name": "Netflix",
       "package_name": "com.netflix.mediaclient",
+      "target_version": "9.95.0 build 3 74836",
+      "target_version_code": 74836,
+      "apk_sha256": "d81a052df2e7451a1fb7d6bc59aa491cc4da72d48c4e43260bb522216ebbdcd2",
       "our_patch_count": 50,
-      "external_providers_count": 1,
+      "external_providers_count": 4,
       "external_providers": [
         {
           "repo": "semicoloncolonel/mobile-morphe-patches",
@@ -2769,10 +3482,6 @@
           "source_files_count": 654
         }
       ],
-      "unique_external_candidates": 12,
-      "status_counts": {
-        "ALREADY_IMPLEMENTED": 12
-      },
       "candidates": [
         {
           "external_patch_name": "Auto-skip (experimental)",
@@ -3013,16 +3722,737 @@
             "Ad-Free Video & Ad Break Skipper"
           ],
           "rationale": "Equivalent opt-in skip video ads already implemented"
+        },
+        {
+          "external_patch_name": "[C2-EXCL-netflix-01] Netflix Paid Plan / Subscription Account Bypass",
+          "status": "EXCLUDED",
+          "primary_provider": "External Media Ecosystem Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Paid subscription bypass prohibited by Section 22."
+        },
+        {
+          "external_patch_name": "[C2-EXCL-netflix-02] Widevine L1/L3 DRM Stream Decryption, Screen-Capture Bypass of DRM SurfaceView, or Key Extraction",
+          "status": "EXCLUDED",
+          "primary_provider": "External Media Ecosystem Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: DRM circumvention prohibited by Section 22."
+        },
+        {
+          "external_patch_name": "[nf_995_zero_obfuscation_hygiene] Netflix 9.95.0 Zero-Obfuscation Symbol Cleanup & CLv2 Structural Telemetry Hardening",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "REA Compatibility Report audit of com.netflix.cl.Logger, o.lfH, and o.ovI",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Zero-Telemetry & Analytics Blocker"
+          ],
+          "rationale": "Clean-room engineered for Netflix 9.95.0 build 3 74836 (modified_by=0). Spec: Purges legacy com.netflix.cl.Logger literal and stale Lo/lfH; + Lo/ovI; comment descriptors across Netflix patches, bringing Netflix static REA risk from HIGH down to LOW while hardening ErrorLogger$Companion / MonitoringLogger$Companion hooks on 9.95.0 build 3 74836."
+        },
+        {
+          "external_patch_name": "[nf_video_pause_ads_v2_shield] Modular Video Pause-Ads & Background Ad-Buffer Suppressor (9.95.0 V2)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "REA discovery of PauseAdsVideoDataResult$Video in Netflix 9.95.0",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Ad-Free Video & Ad Break Skipper"
+          ],
+          "rationale": "Clean-room engineered for Netflix 9.95.0 build 3 74836 (modified_by=0). Spec: Extends HidePauseAdsPatch to intercept Netflix 9.95.0's new video pause-ad data models (PauseAdsVideoDataResult & ModularPauseAdsScreen) so video pause ads neither render nor waste bandwidth pre-buffering when playback is paused."
+        },
+        {
+          "external_patch_name": "[nf_episode_anti_spoiler_blur] Unwatched Episode Thumbnail & Synopsis Anti-Spoiler Blur Guard",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Super Netflix & Netflix Extended browser extensions ('Spoiler Blur')",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Declutter Home Feed & Anti-Spoiler Blur"
+          ],
+          "rationale": "Clean-room engineered for Netflix 9.95.0 build 3 74836 (modified_by=0). Spec: Blurs unwatched episode thumbnails and plot summaries in season episode lists with a 1-tap 'Reveal Spoiler' toggle per row so binge-watchers never get spoiled by death/twist thumbnails."
+        },
+        {
+          "external_patch_name": "[nf_language_reactor_comprehension_blur] Language Reactor Listening-First Subtitle Auto-Blur & Tap-to-Reveal",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Language Reactor ('Hide/Blur subtitles until hover/replay' listening comprehension mode)",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Custom Subtitle Studio & Dual Subs"
+          ],
+          "rationale": "Clean-room engineered for Netflix 9.95.0 build 3 74836 (modified_by=0). Spec: Integrates with KazeXor's existing Study Auto-Pause, A-B Loop, and Dual-Subtitle Studio to optionally frosted-blur subtitle text during live dialogue and reveal it on 1 tap or A-B loop replay for active ear training."
+        },
+        {
+          "external_patch_name": "[nf_widevine_safe_nerd_stats_hud] Widevine-Safe Cinema Nerd Stats & Adaptive Throughput HUD",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Better Netflix Statistics Overlay + REA discovery of ThroughputHistoryPredictorHandler",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Ad-Free Video & Ad Break Skipper"
+          ],
+          "rationale": "Clean-room engineered for Netflix 9.95.0 build 3 74836 (modified_by=0). Spec: Optional translucent corner pill inside PlayerActivity displaying live non-DRM adaptive streaming telemetry: estimated throughput (Mbps) from ThroughputHistoryPredictorHandler, audio stream config channels/bitrate, active display refresh rate (Hz), and device thermal headroom."
         }
-      ],
-      "live_patch_count": 71,
-      "status_breakdown": {
-        "ALREADY_IMPLEMENTED": 12
-      }
+      ]
+    },
+    "com.reddit.frontpage": {
+      "app_name": "Reddit",
+      "package_name": "com.reddit.frontpage",
+      "target_version": "2026.50.0",
+      "target_version_code": 2650001,
+      "apk_sha256": "862256ef1e56d1929fde38c86285f00ec9edcc256a0a76c3a936af0deca36aac",
+      "our_patch_count": 18,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[C3-EXCL-reddit-01] Reddit Premium / Reddit Gold purchase entitlement spoofing",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid entitlement falsification)."
+        },
+        {
+          "external_patch_name": "[C3-EXCL-reddit-02] Paid Collectible Avatar shop unlockers ( note: local custom launcher app icons via activity-alias remain compliant )",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid entitlement falsification)."
+        },
+        {
+          "external_patch_name": "[REDDIT-CR-01] Clean Media Saver & Attribution Banner Removal",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Reddit Media, Browser & Power Tools"
+          ],
+          "rationale": "Clean-room engineered for Reddit 2026.50.0 (modified_by=0). Spec: Bypasses Reddit's appended bottom attribution/watermark bar when saving or copying images and enables direct original-resolution image, gallery batch, and muxed MP4+audio DASH video downloads to customizable subfolders (e.g., Pictures/Reddit/<subreddit>/)."
+        },
+        {
+          "external_patch_name": "[REDDIT-CR-02] Structural Feed & Comment Promoted Ad Filter",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Reddit Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Reddit 2026.50.0 (modified_by=0). Spec: Upgrades Reddit ad & feed clutter filtering from fragile View-tree English string scanning to zero-flicker data/Composable filtering: strips promoted feed Link items, suppresses PostDetail comment-thread ad loaders, and optionally filters home-feed community recommendation shelves."
+        },
+        {
+          "external_patch_name": "[REDDIT-CR-03] Short-Link Resolver & Clean Share URL Rewriter",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Reddit Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Reddit 2026.50.0 (modified_by=0). Spec: Prevents Reddit from generating opaque /r/<sub>/s/<hash> tracking shortlinks on Share, emits canonical permalink URLs stripped of utm_source/utm_medium/utm_name/share_id/$deep_link, unwraps outbound redirect wrappers, and optionally rewrites shared hosts to old.reddit.com or rxddit.com/vxreddit.com for rich embeds."
+        },
+        {
+          "external_patch_name": "[REDDIT-CR-04] Auto-Collapse Pinned Bots & Per-Subreddit Comment Sort",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Reddit Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Reddit 2026.50.0 (modified_by=0). Spec: Automatically collapses sticky AutoModerator / distinguished bot comments on thread load, remembers preferred default comment sort (Top / Best / New / Controversial / Q&A) globally or per subreddit, renders Apollo/RES-style rainbow depth guide bars, and provides a floating next/previous root-comment jumper."
+        },
+        {
+          "external_patch_name": "[REDDIT-CR-05] Silence Screenshot Share Sheet & Shake Bug Prompt",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Reddit Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Reddit 2026.50.0 (modified_by=0). Spec: Cleanly disables the ContentObserver screenshot share popup ('Share this post?'), disables accidental accelerometer Shake-to-Report screenshot/logcat capture, optionally suppresses repetitive NSFW/mature subreddit confirmation sheets, hides drawer Recently Visited history, and wires Activity back-press guard."
+        },
+        {
+          "external_patch_name": "[REDDIT-CR-06] Local Keyword, Flair & Subreddit Feed Filter",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Reddit Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Reddit 2026.50.0 (modified_by=0). Spec: Client-side RES filteReddit-style regex and wildcard filter for hiding posts by title keyword, post flair, outbound domain, or muted subreddit across Home, Popular, and Search feeds, plus local private user note tags stored 100% offline."
+        }
+      ]
+    },
+    "com.soundcloud.android": {
+      "app_name": "SoundCloud",
+      "package_name": "com.soundcloud.android",
+      "target_version": "2026.12.04-release",
+      "target_version_code": 384070,
+      "apk_sha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
+      "our_patch_count": 13,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[C2-EXCL-soundcloud-01] SoundCloud Go / Go+ / Next Pro Subscription & Paywall Entitlement Bypass",
+          "status": "EXCLUDED",
+          "primary_provider": "External Media Ecosystem Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Paid subscription entitlement bypass prohibited by Section 22."
+        },
+        {
+          "external_patch_name": "[C2-EXCL-soundcloud-02] Go+ Offline HLS Download Unlocker (HlsDownloadManager / OfflineDownloadsRepository)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Media Ecosystem Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Paid offline tier & Widevine DRM license feature prohibited by Section 22."
+        },
+        {
+          "external_patch_name": "[C2-EXCL-soundcloud-03] Server-Gated 256kbps AAC HQ Stream & Full-Length Unlock of 30s Go+ Previews",
+          "status": "EXCLUDED",
+          "primary_provider": "External Media Ecosystem Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Paid streaming tier & server-gated catalog entitlement (note: client-side AUTO-SKIPPING 30s preview snippets so free queues don't stall IS allowed and recommended)."
+        },
+        {
+          "external_patch_name": "[sc_playback_speed_pitch_studio] Native Playback Speed & Pitch Studio (0.5x–2.5x · Pitch Lock, Slowed & Nightcore)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "SoundCloud Playback Speed browser extension + dormant Features$PlaybackSpeed discovered in",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "SoundCloud OLED Display & Hardware Studio"
+          ],
+          "rationale": "Clean-room engineered for SoundCloud 2026.12.04-release (modified_by=0). Spec: Unlocks SoundCloud's dormant native Features$PlaybackSpeed flag and hooks Media3 ExoPlayerImpl.setPlaybackParameters to deliver live 0.5x–2.5x playback speed with independent Preserve-Pitch vs analog Vinyl pitch-linked (Slowed / Nightcore) modes for DJ sets, podcasts, and remixes."
+        },
+        {
+          "external_patch_name": "[sc_nonroot_eq_loudness_dsp] Non-Root 5-Band Equalizer, Sub-Bass Boost & DJ Mix Loudness Normalizer",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Fixes SoundCloud Android's #1 missing audio feature + user-uploaded remix loudness jumps",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "SoundCloud Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for SoundCloud 2026.12.04-release (modified_by=0). Spec: Captures active Media3 ExoPlayer audioSessionId to attach Android's zero-root Equalizer, BassBoost, LoudnessEnhancer, and dynamic volume ceiling guard, smoothing jarring volume jumps between quiet underground uploads and Brickwall-mastered EDM mixes."
+        },
+        {
+          "external_patch_name": "[sc_queue_audio_ad_interceptor] Queue-Start & Mid-Queue Audio/Visual Ad Pipeline Shield + Zero AD_ID",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "ReVanced SoundCloud ad-block concept engineered 100% clean-room on 2026.12.04 PlayAdFeatur",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "SoundCloud Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for SoundCloud 2026.12.04-release (modified_by=0). Spec: Intercepts SoundCloud's internal queue-start and mid-queue ad repositories, disables PlayAdFeatures long-form gates, blocks PlayerAdsController ad fetch triggers, and zeroes AdvertisingIdHelper tracking IDs."
+        },
+        {
+          "external_patch_name": "[sc_stream_repost_dedup_filter] Stream Repost Hider & Consecutive Duplicate Repost Deduplicator",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "SoundCloud Enhancer / OrangeCloud Enhancer Feed Filter",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "SoundCloud Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for SoundCloud 2026.12.04-release (modified_by=0). Spec: Hooks StreamDataSourceMapper and StreamItem$Card feed lists to optionally hide all reposts from Stream (originals-only mode) or collapse consecutive duplicate reposts of the same track by multiple followed artists, plus SponsoredPlaylists suppression."
+        },
+        {
+          "external_patch_name": "[sc_clean_share_and_timestamp_url] Clean Permalink Sanitizer (?si= Stripper) & Timestamped Share (#t=mm:ss)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "SoundCloud Web 'Share at current time' feature missing on Android",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "SoundCloud Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for SoundCloud 2026.12.04-release (modified_by=0). Spec: Hooks ShareLink.getWebUrl() and getShareText() to strip ?si=, utm_*, ref, and af_* tracking tokens via SoundCloudLinkSanitizer, and adds a live 'Include Current Timestamp (#t=1m23s)' option for sharing exact drops in 2-hour DJ mixes."
+        },
+        {
+          "external_patch_name": "[sc_waveform_comment_toggle] Clean Waveform Timed-Comment Bubble Suppressor",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "SoundCloud Web clean waveform userscripts",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "SoundCloud Media, Browser & Power Tools"
+          ],
+          "rationale": "Clean-room engineered for SoundCloud 2026.12.04-release (modified_by=0). Spec: Returns an empty list from ApiCommentsWaveformComments.getComments() when Clean Waveform Mode is active so timed avatar/comment popups never obscure scrubbing on the orange waveform while keeping the full Comments sheet accessible."
+        },
+        {
+          "external_patch_name": "[sc_dj_set_bookmarks_ab_loop] DJ Mix Tracklist Bookmark Vault & Precision A-B Drop Repeater",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "1001Tracklists / Spicetify loopyLoop + bookmark workflow tailored for long SoundCloud DJ s",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "SoundCloud Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for SoundCloud 2026.12.04-release (modified_by=0). Spec: Lets listeners bookmark exact timestamps ('42:18 — Unreleased ID') inside long DJ sets with 1-tap seek-back, precision A-B loop repeat, and offline JSON/Markdown tracklist export."
+        },
+        {
+          "external_patch_name": "[sc_sleep_fade_and_30s_preview_skip] Logarithmic Sleep Fade-Out Timer, Station Autoplay Stop & 30s Go+ Snippet Skipper",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Real runtime wire-up for SLEEP_FADEOUT_TIMER, DISABLE_STATION_AUTOPLAY, and AUTO_SKIP_SHOR",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "SoundCloud Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for SoundCloud 2026.12.04-release (modified_by=0). Spec: Implements smooth 20s volume fade-out before pausing playback, blocks unwanted post-queue autoplay station jumps, and detects 30,000ms Go+ preview snippets during hands-free listening to auto-skip to the next full track."
+        },
+        {
+          "external_patch_name": "[sc_99_appfeatures_hidden_lab_and_icons] SoundCloud 99-Flag AppFeatures Lab, DevDrawers & Sunset/Lavender Icon Switcher",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "REA discovery of 99 com.soundcloud.android.properties.Features.* classes & dormant icon al",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "SoundCloud Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for SoundCloud 2026.12.04-release (modified_by=0). Spec: Adds a live Feature Flag Lab overriding AppFeaturesProvider.d(FlagFeature) for curated privacy kill-switches (NoAppsFlyer, MoEngageKillSwitch, EngageKillSwitch, SentryBreadcrumbsKillSwitch) and UX enhancements (CommentsSortByPopularV1, LikedByIndicator, LikedTracksProfile), plus shortcuts to AppFeaturesPreferencesActivity / PlaybackDevActi"
+        },
+        {
+          "external_patch_name": "[sc_hd_artwork_metadata_and_back_guard] Original-Resolution Artwork Grabber, Clean Metadata/ISRC Copy & Double-Back Exit",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "SCDL artwork URL upgrade (-t500x500 -> -original) + MainActivity back press guard",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "SoundCloud Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for SoundCloud 2026.12.04-release (modified_by=0). Spec: Upgrades SoundCloud CDN artwork URLs to original/t500x500 HD resolution for local saving, copies clean 'Artist — Title' + ISRC strings, and hooks MainActivity back press for Double-Back Exit confirmation."
+        }
+      ]
+    },
+    "com.spotify.music": {
+      "app_name": "Spotify",
+      "package_name": "com.spotify.music",
+      "target_version": "9.2.8.2987",
+      "target_version_code": 149442989,
+      "apk_sha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+      "our_patch_count": 49,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[C2-EXCL-spotify-01] Lossless FLAC / HiFi Stream Unlock (Issue #236 — lossless-flac-myspoti)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Media Ecosystem Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Server-side paid account entitlement & Widevine DRM protected audio tier; porting external third-party mod code is also prohibited."
+        },
+        {
+          "external_patch_name": "[C2-EXCL-spotify-02] Spotify Premium Account Entitlement Spoof / Server-Gated Offline Downloads / 320kbps Very High Force-Unlock",
+          "status": "EXCLUDED",
+          "primary_provider": "External Media Ecosystem Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Paid subscription entitlement bypass prohibited by Section 22."
+        },
+        {
+          "external_patch_name": "[C2-EXCL-spotify-03] Paid Audiobook Hours Quota Unlock",
+          "status": "EXCLUDED",
+          "primary_provider": "External Media Ecosystem Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Server-side paid quota entitlement prohibited by Section 22."
+        },
+        {
+          "external_patch_name": "[sp_issue179_high_reg_sig_and_blank_home_guard] High-Register (v16+) Signature/Installer Trust Fix & Blank-Home Fallback Watchdog (Issue #179)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Open Issue #179 root-cause audit on Spotify 9.2.8.2987 (Android 16)",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Hide Home/Browse Brand Ads, Promos & Watch Feed"
+          ],
+          "rationale": "Clean-room engineered for Spotify 9.2.8.2987 (modified_by=0). Spec: Fixes SpoofSpotifySignaturePatch.kt silently skipping hasSigningCertificate, getInstallerPackageName, and getInstallSourceInfo call sites when target registers exceed v15 (using register-range / scratch low-register bounce), ensuring AdaptiveAuth and Android 16 install-source checks always pass; adds non-empty section fallback in HomeStructure ad fil"
+        },
+        {
+          "external_patch_name": "[sp_issue234_sponsorblock_podcast_v2] SponsorBlock Podcast v2: In-Process Episode Bridge, Multi-Category Skip & 1-Tap Undo Toast (Issue #234)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Open Issue #234 + Spot SponsorBlock privacy-preserving 4-char SHA-256 prefix protocol",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Hide audiobooks upsell & podcast hero shelves"
+          ],
+          "rationale": "Clean-room engineered for Spotify 9.2.8.2987 (modified_by=0). Spec: Upgrades PodcastSponsors.java beyond NotificationManager polling by hooking in-process MediaSession / EsContextTrack episode URI & duration updates directly (working even when notifications are hidden), adds per-category toggles (sponsor, selfpromo, intro, outro, interaction), and displays an optional 'Skipped Sponsor · Undo' pill."
+        },
+        {
+          "external_patch_name": "[sp_autoskip_explicit_family_mode] 1-Tap Clean / Family Mode (Auto-Skip Explicit Tracks)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Spicetify official extension `autoSkipExplicit.js`",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Suppress Player Upsells & Block Video Ad Pre-Cache"
+          ],
+          "rationale": "Clean-room engineered for Spotify 9.2.8.2987 (modified_by=0). Spec: Provides an instant Quick Tile inside Spotify Aurora Hub (with optional schedule/Bluetooth car trigger) that checks active ContextTrack explicit metadata and auto-skips explicit tracks cleanly during family drives or workplace playback."
+        },
+        {
+          "external_patch_name": "[sp_podcast_video_saver_audio_only] Video-Podcast Cellular & Screen-Off Audio-Only Saver",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Spicetify `autoSkipVideo.js` + mobile 4G/5G battery conservation",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Hide audiobooks upsell & podcast hero shelves"
+          ],
+          "rationale": "Clean-room engineered for Spotify 9.2.8.2987 (modified_by=0). Spec: Automatically suppresses video surface rendering on video podcasts when streaming over metered cellular networks or when Now Playing is collapsed to the miniplayer, cutting thermal output and data drain."
+        },
+        {
+          "external_patch_name": "[sp_queue_hygiene_power_tools] Queue Hygiene Studio: Deduplicate Queue, Strip Autoplay Injections & Export .M3U",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Spicetify Marketplace Queue Tools + KazeXor Fisher-Yates Shuffle+",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Strip Premium tab & upgrade banners"
+          ],
+          "rationale": "Clean-room engineered for Spotify 9.2.8.2987 (modified_by=0). Spec: Adds 1-tap queue cleanup actions to purge duplicate tracks, filter out unrequested Smart Shuffle / Autoplay injected recommendations by provider tag, and snapshot the clean queue."
+        }
+      ]
+    },
+    "com.instagram.barcelona": {
+      "app_name": "Threads",
+      "package_name": "com.instagram.barcelona",
+      "target_version": "459.0.0.50.69",
+      "target_version_code": 512908289,
+      "apk_sha256": "d1c09211960cda3289c0e36597488d7ae806893d6651c4e2a37ff3984b260046",
+      "our_patch_count": 19,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[cand-th-01] Tigon Protocol Ad, Quantum Signal, Search-History & Telemetry Firewall",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Threads Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Threads 459.0.0.50.69 (modified_by=0). Spec: Wires ThreadsHooks.shouldSuppressTelemetry() and TigonRequestBuilder.<init>(String, String) to block '/api/v1/feed/text_post_app_injected_media/' sponsored injections, IGQuantumSignals ad telemetry, Analytics2/XAnalytics uploads, recent search logging, and zero out Advertising ID reads."
+        },
+        {
+          "external_patch_name": "[cand-th-02] High-Res Photo, Video, Carousel, Voice Note & Full-Size Avatar Downloader",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Threads Media, Browser & Power Tools"
+          ],
+          "rationale": "Clean-room engineered for Threads 459.0.0.50.69 (modified_by=0). Spec: Upgrades unwired MEDIA_CAROUSEL_VOICE_SAVER into a live media & avatar downloader that captures highest-resolution image, video, carousel, voice-clip, and profile-avatar CDN streams via Tigon observation + 1-tap Quick Save sheet into Pictures/Download Zaxor/Threads."
+        },
+        {
+          "external_patch_name": "[cand-th-03] Patched Instagram Cross-App Profile & Story Share Trust Bridge",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Threads Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Threads 459.0.0.50.69 (modified_by=0). Spec: Fixes signature verification failures when tapping an Instagram profile badge or sharing a Threads post to Instagram Stories while a re-signed Morphe/KazeXor Instagram build is installed."
+        },
+        {
+          "external_patch_name": "[cand-th-04] Complete Link Sanitizer (l.threads.com + xmt= + Clipboard Cleaner) & Multi-Browser Redirect",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Threads Media, Browser & Power Tools"
+          ],
+          "rationale": "Clean-room engineered for Threads 459.0.0.50.69 (modified_by=0). Spec: Hooks all 5 in-app browser Activities (adding BrowserLiteInMainProcessIGActivity, InstantExperiencesBrowserActivity, FxChromeCustomTabsActivity, BrowserActionActivity + BrowserLiteIntent.EXTRA_URI), unwraps l.threads.com / l.threads.net / l.instagram.com shims, and strips xmt= and igsh= user-identifying share trackers on both browser launch and cl"
+        },
+        {
+          "external_patch_name": "[cand-th-05] Threads MobileConfig Lab & 'Dear Algo' Feed Control Studio",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Threads OLED Display & Hardware Studio"
+          ],
+          "rationale": "Clean-room engineered for Threads 459.0.0.50.69 (modified_by=0). Spec: Scans Threads 459's bundled assets/params_map.txt and MobileConfigUnsafeContext implementations for live flag overrides, exposes UnifiedResponseComposePlaygroundActivity, and integrates quick chronological Following-first & AlgoTune feed controls."
+        },
+        {
+          "external_patch_name": "[cand-th-06] Pre-Upload JPEG EXIF/GPS Stripper & Non-Root Virtual GPS Spoofer",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Threads Media, Browser & Power Tools"
+          ],
+          "rationale": "Clean-room engineered for Threads 459.0.0.50.69 (modified_by=0). Spec: Losslessly strips APP1 EXIF/GPS/camera serial metadata from outgoing JPEG uploads and optionally spoofs LocationPluginImpl.getLastLocation(...) without root."
+        },
+        {
+          "external_patch_name": "[cand-th-07] Liquid Glass Floating Tab Bar, Material You Accent, Custom Font (.ttf) & Free Landscape",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Threads Custom App Label & Update Lock"
+          ],
+          "rationale": "Clean-room engineered for Threads 459.0.0.50.69 (modified_by=0). Spec: Adds optional translucent Liquid Glass + Material You dynamic accent styling, replaces bundled Optimistic_VF_App_Lite.ttf with system or custom .ttf/.otf font, and unlocks landscape/tablet rotation on BarcelonaActivity."
+        },
+        {
+          "external_patch_name": "[cand-th-08] Screenshot Detector Shield, Hold-to-Repost, Video Looping/SDR Control & 21 Unwired Switches",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Threads Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Threads 459.0.0.50.69 (modified_by=0). Spec: Blocks screenshot detection and FLAG_SECURE, adds Force SDR anti-HDR brightness guard, video loop/autoplay control, OnBackInvokedCallback double-back exit, and wires all 21 unwired ThreadsPatchFeature switches (Thread Unroll & Markdown Export, Spoiler/Keyword/Spam Reply Filter, Exact Timestamps, Activity Badge Silencer)."
+        },
+        {
+          "external_patch_name": "[cand-th-09] Aurora Hub, Cross-App Promo Activity Blocker, OLED Black, 120Hz, Biometric Lock & Flip Panic",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Threads Custom App Label & Update Lock"
+          ],
+          "rationale": "Clean-room engineered for Threads 459.0.0.50.69 (modified_by=0). Spec: Native settings entry, XavFbInstallVariantActivity blocker, OLED pure black, warm dimmer, 120Hz refresh rate, BiometricPrompt app lock, Recents veil, and flip-to-hide panic shield."
+        }
+      ]
+    },
+    "com.tinder": {
+      "app_name": "Tinder",
+      "package_name": "com.tinder",
+      "target_version": "17.47.0",
+      "target_version_code": 17470025,
+      "apk_sha256": "264b4d8503c8f6c3b02859362c888300451f9223f802b022b37e017adb2d5be0",
+      "our_patch_count": 14,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[C3-EXCL-tinder-01] Unblur 'See Who Liked You' / FastMatchTeaser photo deblurring (GreasyFork Tinder Deblur, Timber_Xposed_Module)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid subscription entitlement bypass / server abuse / anti-bot rules)."
+        },
+        {
+          "external_patch_name": "[C3-EXCL-tinder-02] Spoof Tinder Gold / Tinder Plus / Tinder Platinum / Tinder Select client flags",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid subscription entitlement bypass / server abuse / anti-bot rules)."
+        },
+        {
+          "external_patch_name": "[C3-EXCL-tinder-03] Unlimited free Likes / free Rewind / free Super-Likes / free Boost / free Passport server bypasses",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid subscription entitlement bypass / server abuse / anti-bot rules)."
+        },
+        {
+          "external_patch_name": "[C3-EXCL-tinder-04] Automated mass-swiping / auto-liker bot scripts (GreasyFork Tinder AutoLiker / AutoSwipe)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid subscription entitlement bypass / server abuse / anti-bot rules)."
+        },
+        {
+          "external_patch_name": "[TINDER-CR-01] Swipe, Super-Like & Unmatch Confirmation Shield",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Tinder Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Tinder 17.47.0 (modified_by=0). Spec: Prevents costly accidental upward Super-Like flicks, Boost button taps, fast Pass/Like mis-swipes, and irreversible Unmatch taps by intercepting card-stack directional commit & gamepad button clicks with a crisp non-blocking confirmation dialog, plus wires MainActivity double-back-to-exit."
+        },
+        {
+          "external_patch_name": "[TINDER-CR-02] Inline Dual-Unit Distance Converter (mi <-> km)",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Tinder OLED Display & Hardware Studio"
+          ],
+          "rationale": "Clean-room engineered for Tinder 17.47.0 (modified_by=0). Spec: Converts or dual-displays recommendation card and profile detail distances (e.g., '5 miles away' -> '8.0 km (5 mi) away' or pure metric km) directly from DecoratedRec.getDistance_mi() and distance TextViews without altering server preferences or falsifying paid location features."
+        },
+        {
+          "external_patch_name": "[TINDER-CR-03] Profile Bio Quick-Copy, Full Expand & Offline Translate",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Tinder Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Tinder 17.47.0 (modified_by=0). Spec: Auto-expands truncated profile bios on recommendation cards without opening full detail modals, and adds a long-press action sheet on profile bios & prompts to copy clean text or invoke Android's native ACTION_PROCESS_TEXT / offline dictionary translator."
+        },
+        {
+          "external_patch_name": "[TINDER-CR-04] Share-Profile Tracker Sanitizer & External Browser Router",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Tinder Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Tinder 17.47.0 (modified_by=0). Spec: Wires TinderLinkSanitizer into ShareProfileActivity and outbound intents to strip referral/attribution tokens, flags copied clipboard data with EXTRA_IS_SENSITIVE on Android 13+, optionally suppresses BanScreenshot nag toasts and Sentry Rage-Shake feedback popups, and opens external links in the user's browser."
+        },
+        {
+          "external_patch_name": "[TINDER-CR-05] Upsell Modal, Sponsored Inbox Ad & Autoplay Anthem Silencer",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Tinder Command Hub & Declutter Suite"
+          ],
+          "rationale": "Clean-room engineered for Tinder 17.47.0 (modified_by=0). Spec: Strictly Section-22-compliant UI decluttering (zero entitlement spoofing): dismisses or hides Auto-Top-Up upsell activities, Secret Admirer upsell dialogs, Platinum Match-List banner views, Super-Like card-stack upsell interstitials (DecoratedRec.is_superlike_upsell), and Sponsored Message Ads, plus mutes Spotify Anthem preview autoplay by default until "
+        },
+        {
+          "external_patch_name": "[TINDER-CR-06] Quick Privacy Panic Veil & Screen-Awake Guard",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Tinder Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Tinder 17.47.0 (modified_by=0). Spec: Adds a discrete double-tap toolbar or Quick Tile 'Privacy Veil' that immediately blurs/masks visible profile photos, names, and chat messages in public spaces until tapped with biometric/PIN or single-tap unlock, paired with optional screen-awake lock in active chat threads."
+        }
+      ]
+    },
+    "com.waze": {
+      "app_name": "Waze",
+      "package_name": "com.waze",
+      "target_version": "5.30.0.0",
+      "target_version_code": 1030761,
+      "apk_sha256": "3036155ecbab6c8c2aac938ad1ca50b6328b08a1f729f999c049fc822b7bca44",
+      "our_patch_count": 18,
+      "external_providers_count": 4,
+      "external_providers": [],
+      "candidates": [
+        {
+          "external_patch_name": "[C4-EXCL-waze-01] Fake Waze traffic/police hazard spam injection",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[C4-EXCL-waze-02] Root-only Android Auto OEM signature hacks",
+          "status": "EXCLUDED",
+          "primary_provider": "External Utility/Navigation Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+        },
+        {
+          "external_patch_name": "[WAZE-01] Waze Native JNI Zero-Speed Takeover & Pin Ad Shield",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-bearinmindcat-dewaze",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Waze Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Waze 5.30.0.0 (modified_by=0). Spec: Fixes the `if (!(false))` dead-code bug at `WazeRuntime.java:258` and hooks Waze's unobfuscated JNI ad callbacks (`AdsNativeManagerBase.showAdvertisementTakeoverJNI([B)V` and `AdsNativeManager.c(Advertisement)V`) plus `ConfigValues` ad flags (`CONFIG_VALUE_ADS_INVENTORY_PREDICTION_ENABLED`, `CONFIG_VALUE_AD_EVENTS_FEATURE_ENABLED`) to suppress distracting"
+        },
+        {
+          "external_patch_name": "[WAZE-02] Waze Custom Alert Distance & Always-Chime Radar Studio",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-johnnycyan-waze, prov-bearinmindcat-dewaze",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Waze Custom App Label & Update Lock"
+          ],
+          "rationale": "Clean-room engineered for Waze 5.30.0.0 (modified_by=0). Spec: Hooks `ConfigManager.getConfigValueBoolNTV(I)Z` and `getConfigValueIntNTV(I)I` against verified `com.waze.config.ConfigValues` indices so drivers can enable Always-Play Speed Camera Chime Below Speed Limit (`CONFIG_VALUE_ALERTS_PLAY_SPEED_CAMERA_SOUND_BELOW_SPEED_LIMIT`), customize early Police/Hazard/Enforcement alert distances (`600m` / `1,000m` / `1,50"
+        },
+        {
+          "external_patch_name": "[WAZE-03] Waze Mirrored Windshield HUD, Burn-In & Thermal Guard",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-organicmaps-osmand, prov-svenit-duoauto",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Waze Privacy, Telemetry & Ad Shield"
+          ],
+          "rationale": "Clean-room engineered for Waze 5.30.0.0 (modified_by=0). Spec: Adds a dedicated `#000000` OLED Mirrored Windshield HUD mode (`scaleX = -1f` reflection toggle for night dashboard placement with oversized speed, limit, and next-maneuver readout), dims static floating action buttons (`alpha = 0.38f`) after 60 seconds of steady highway driving to prevent OLED burn-in, monitors `BatteryManager.EXTRA_TEMPERATURE` (`>43.0°C"
+        },
+        {
+          "external_patch_name": "[WAZE-04] Waze Voice Ducking Guard, Universal Media & System TTS",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-johnnycyan-waze",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Waze Media, Browser & Power Tools"
+          ],
+          "rationale": "Clean-room engineered for Waze 5.30.0.0 (modified_by=0). Spec: Prevents navigation voice prompts from harshly pausing music/podcasts by enforcing `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` smooth volume ducking, unlocks native Brief Voice Guidance mode (`CONFIG_VALUE_BRIEF_VOICE_GUIDANCE_MODE_ENABLED`), relaxes Waze Audio Extension package/signature filtering so Morphe/ReVanced YouTube Music and FOSS players integrate into"
+        },
+        {
+          "external_patch_name": "[WAZE-05] Waze SimpleWeb Sanitizer, Geo-URI Bridge & Icon Lock",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "prov-jakubvalenta-geoshare, prov-bearinmindcat-dewaze, prov-clearurls-booking",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "MIT",
+          "kazexor_patch_names": [
+            "Waze Custom App Label & Update Lock"
+          ],
+          "rationale": "Clean-room engineered for Waze 5.30.0.0 (modified_by=0). Spec: Upgrades internal browser URL sanitization to hook `com.waze.web.SimpleWebActivity.onCreate(Bundle)` (the unobfuscated superclass of `InternalWebBrowser` and all Waze webviews), sanitizes outgoing `waze.com/ul` share links while offering optional RFC 5870 `geo:lat,lon` URI conversion, disables `FirebaseCrashlytics.setCrashlyticsCollectionEnabled`, and add"
+        }
+      ]
     },
     "com.zing.zalo": {
       "app_name": "Zalo",
       "package_name": "com.zing.zalo",
+      "target_version": "26.12.01",
+      "target_version_code": 261201901,
+      "apk_sha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
       "our_patch_count": 50,
       "external_providers_count": 6,
       "external_providers": [
@@ -3087,13 +4517,6 @@
           "source_files_count": 11
         }
       ],
-      "unique_external_candidates": 105,
-      "status_counts": {
-        "ALREADY_IMPLEMENTED": 97,
-        "DUPLICATE": 2,
-        "EXCLUDED": 5,
-        "INCOMPATIBLE": 1
-      },
       "candidates": [
         {
           "external_patch_name": "Allow patched app to start",
@@ -5054,36 +6477,79 @@
             "Timeline, Stories, zCloud & UI Clutter Blocker"
           ],
           "rationale": "Equivalent Zalo Video recommendation hiding already implemented"
+        },
+        {
+          "external_patch_name": "[C3-EXCL-zalo-01] Unlock paid zCloud cloud storage quota (ElectroHeavenVN/ZaloXposed UnlockZCloudHook)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid zCloud/zStyle subscription falsification & unauthorized role spoofing)."
+        },
+        {
+          "external_patch_name": "[C3-EXCL-zalo-02] Unlock paid zStyle subscription themes/frames (ElectroHeavenVN/ZaloXposed UnlockZStyleHook)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid zCloud/zStyle subscription falsification & unauthorized role spoofing)."
+        },
+        {
+          "external_patch_name": "[C3-EXCL-zalo-03] Spoof group admin/owner role permissions (ElectroHeavenVN/ZaloXposed FakeAdminHook, FakeOwnerHook)",
+          "status": "EXCLUDED",
+          "primary_provider": "External Community Audit",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "NOASSERTION",
+          "kazexor_patch_names": [],
+          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid zCloud/zStyle subscription falsification & unauthorized role spoofing)."
+        },
+        {
+          "external_patch_name": "[ZALO-CR-01] Anti-Peeping Privacy Blur Shield for Inbox & Active Chat",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Recents Shield, Message Blur & Lockscreen Redactor"
+          ],
+          "rationale": "Clean-room engineered for Zalo 26.12.01 (modified_by=0). Spec: Brings ZaDark-style granular anti-shoulder-surfing privacy to Zalo Android: independently blur (a) conversation list contact names, (b) avatars, (c) last-message previews, or (d) active chat bubbles in public/office settings, with instant tap-and-hold or top-bar eye-icon toggle to reveal."
+        },
+        {
+          "external_patch_name": "[ZALO-CR-02] Mini-App WebView Permission & Tracker Sandbox",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Zero-Telemetry, Background Trackers & QoS Blocker"
+          ],
+          "rationale": "Clean-room engineered for Zalo 26.12.01 (modified_by=0). Spec: Hardens Zalo's embedded Mini-App runtime (MPWebView) by requiring explicit per-session confirmation before granting Geolocation, phone-number/profile consent sheets, or clipboard access to third-party H5 Mini-Apps, and strips tracking query parameters from Mini-App URLs."
+        },
+        {
+          "external_patch_name": "[ZALO-CR-03] Top-Bar Stealth Seen Indicator & Per-OA Allowlist Toggle",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "5x2 Contacts Grid, Focus Reader & Profile MP3 Music"
+          ],
+          "rationale": "Clean-room engineered for Zalo 26.12.01 (modified_by=0). Spec: Enhances KazeXor's existing HideReadReceiptsPatch and HideOfficialAccountsPatch with (1) an optional compact visual stealth-status pill in the Messages header showing whether Read-Receipt blocking is currently armed, and (2) a per-OA pin/allowlist so essential utility/banking OAs stay visible while promotional OAs are hidden."
+        },
+        {
+          "external_patch_name": "[ZALO-CR-04] Group Poll & Event Reminder CSV/Markdown Exporter",
+          "status": "ALREADY_IMPLEMENTED",
+          "primary_provider": "Clean-Room Target-APK REA & Cross-Platform Study",
+          "primary_commit_sha": "2026-12-15-omega",
+          "license": "GPL-3.0",
+          "kazexor_patch_names": [
+            "Pure-Java 1:1 & Group Voice/Video Call Recorder"
+          ],
+          "rationale": "Clean-room engineered for Zalo 26.12.01 (modified_by=0). Spec: Adds a one-tap export button inside Zalo Group Poll detail sheets and Group Reminder attendance sheets to copy or save voter/attendee tallies as clean Markdown or CSV tables for work/class coordination."
         }
-      ],
-      "live_patch_count": 61,
-      "status_breakdown": {
-        "ALREADY_IMPLEMENTED": 97,
-        "DUPLICATE": 2,
-        "EXCLUDED": 5,
-        "INCOMPATIBLE": 1
-      }
-    },
-    "com.google.android.apps.maps": {
-      "app_name": "Google Maps",
-      "package_name": "com.google.android.apps.maps",
-      "our_patch_count": 50,
-      "external_providers_count": 0,
-      "external_providers": [],
-      "candidates": [],
-      "live_patch_count": 48,
-      "status_breakdown": {}
+      ]
     }
-  },
-  "total_live_patches": 280,
-  "portfolio_packages_count": 5,
-  "source_commit": "8bfb3e7d",
-  "status_breakdown": {
-    "ALREADY_IMPLEMENTED": 220,
-    "DUPLICATE": 3,
-    "EXCLUDED": 18,
-    "INCOMPATIBLE": 1,
-    "VERIFIED": 2
-  },
-  "wave_v_reclaimed_from_incompatible": 132
+  }
 }

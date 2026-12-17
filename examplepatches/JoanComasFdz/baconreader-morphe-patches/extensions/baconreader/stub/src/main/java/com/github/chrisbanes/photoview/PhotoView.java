@@ -12,6 +12,11 @@ public class PhotoView extends ImageView {
         super(context);
     }
 
+    /** Handles the view's touches: it is the view's touch listener, and calls its long click listener. */
+    public PhotoViewAttacher getAttacher() {
+        return null;
+    }
+
     /** Called on a one-finger fling while the image isn't zoomed in. */
     public void setOnSingleFlingListener(OnSingleFlingListener listener) {
     }

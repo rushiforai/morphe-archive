@@ -40,8 +40,8 @@ val instagramFlipToHidePanicPatch = bytecodePatch(
 @Suppress("unused")
 val instagramDmContactCrmNotesPatch = bytecodePatch(
     name = "Instagram Offline DM Contact Notes & Tags",
-    description = "Attach private color-coded tags and personal notes to any @username completely offline on-device with instant search inside Aurora Hub. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_STUDIOS)

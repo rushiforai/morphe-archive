@@ -1,0 +1,50 @@
+{
+  "classification": "Active Baseline",
+  "slug": "messenger",
+  "appName": "Messenger",
+  "packageName": "com.facebook.orca",
+  "versionName": "590.0.0.61.199",
+  "versionCode": 348023597,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "332b80b0de078f2cf3b500568a32f72cfccfd027da6b457ca31320debaa7ad1e",
+  "splitCount": 0,
+  "totalDexCount": 19,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+      "dn": "C=US, ST=California, L=Menlo Park, O=Meta Platforms Inc., OU=Meta Mobile, CN=Meta Platforms Inc.",
+      "sha256": "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+      "sha1": "cc69ef02cc1d980cebfc314de92ecb6322ad29fe"
+    },
+    {
+      "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+      "dn": "CN=Facebook Corporation, OU=Facebook, O=Facebook Mobile, L=Palo Alto, ST=CA, C=US",
+      "sha256": "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1",
+      "sha1": "8a3c4b262d721acd49a4bf97d5213199c86fa2b9"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 181753,
+    "methods": 609769,
+    "fields": 625195,
+    "strings": 25000,
+    "resources": 19604,
+    "xrefs": 115,
+    "native_libs": 14,
+    "entry_points": 806,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.8558,
+  "compatibilityRisk": "HIGH",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

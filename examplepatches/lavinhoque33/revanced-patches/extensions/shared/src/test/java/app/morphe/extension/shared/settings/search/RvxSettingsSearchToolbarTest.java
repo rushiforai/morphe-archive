@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
@@ -42,6 +43,7 @@ public class RvxSettingsSearchToolbarTest {
                     Color.WHITE, null, searches::incrementAndGet);
             var about = toolbar.getMenu().add("About");
             var language = toolbar.getMenu().add("Language");
+            var hidden = toolbar.getMenu().add("Unavailable").setVisible(false);
             var pill = (Button) toolbar.getChildAt(0);
             controller.get().setContentView(toolbar);
 
@@ -60,6 +62,7 @@ public class RvxSettingsSearchToolbarTest {
             assertEquals(View.VISIBLE, pill.getVisibility());
             assertTrue(about.isVisible());
             assertTrue(language.isVisible());
+            assertFalse(hidden.isVisible());
             assertEquals(1, searches.get());
         }
     }

@@ -54,6 +54,7 @@ public final class RuntimePatchesActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Tr.init(this);
         KeepWazeForeground.apply(this);
         palette = Brand.palette(this, getIntent());
         night = palette.night;
@@ -69,7 +70,7 @@ public final class RuntimePatchesActivity extends Activity {
         String[] titles = getIntent().getStringArrayExtra(EXTRA_TITLES);
         String[] whats = getIntent().getStringArrayExtra(EXTRA_WHAT);
         boolean[] built = getIntent().getBooleanArrayExtra(EXTRA_BUILT);
-        if (titles == null) {
+        if (titles == null || built == null || built.length != titles.length) {
             titles = new String[0];
             built = new boolean[0];
         }
@@ -86,11 +87,10 @@ public final class RuntimePatchesActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(0, dp(4), 0, dp(24));
 
-        list.addView(paragraph("These patches are wired into Waze and have no switch. Rebuild the APK "
-                + "with different options to change them."));
+        list.addView(paragraph(Tr.t("These patches are wired into Waze and have no switch. Rebuild the APK with different options to change them.")));
 
         if (hasBuilt(built)) {
-            list.addView(section("Built into this APK"));
+            list.addView(section(Tr.t("Built into this APK")));
             for (int i = 0; i < titles.length; i++) {
                 if (built[i]) {
                     list.addView(row(titles[i], what(whats, i), true));
@@ -98,7 +98,7 @@ public final class RuntimePatchesActivity extends Activity {
             }
         }
         if (hasMissing(built)) {
-            list.addView(section("Not in this build"));
+            list.addView(section(Tr.t("Not in this build")));
             for (int i = 0; i < titles.length; i++) {
                 if (!built[i]) {
                     list.addView(row(titles[i], what(whats, i), false));
@@ -157,7 +157,7 @@ public final class RuntimePatchesActivity extends Activity {
         back.setTextSize(28);
         back.setTextColor(textColor());
         back.setGravity(Gravity.CENTER);
-        back.setContentDescription("Back");
+        back.setContentDescription(Tr.t("Back"));
         back.setPadding(dp(12), dp(8), dp(12), dp(8));
         back.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -169,7 +169,7 @@ public final class RuntimePatchesActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView title = new TextView(this);
-        title.setText("Runtime patches");
+        title.setText(Tr.t("Runtime patches"));
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(textColor());
@@ -191,7 +191,7 @@ public final class RuntimePatchesActivity extends Activity {
 
     private View section(String label) {
         TextView view = new TextView(this);
-        view.setText(label.toUpperCase(java.util.Locale.US));
+        view.setText(Tr.upper(label));
         view.setTextSize(12);
         view.setLetterSpacing(0.08f);
         view.setTextColor(mutedColor());
@@ -219,8 +219,8 @@ public final class RuntimePatchesActivity extends Activity {
         row.addView(name);
 
         TextView sub = new TextView(this);
-        sub.setText(built ? (what != null ? what : "Built in. No switch.")
-                : (what != null ? what + " Not in this build." : "Not in this build."));
+        sub.setText(built ? (what != null ? what : Tr.t("Built in. No switch."))
+                : (what != null ? what + " " + Tr.t("Not in this build.") : Tr.t("Not in this build.")));
         sub.setTextSize(13);
         sub.setTextColor(mutedColor());
         sub.setPadding(0, dp(3), 0, 0);

@@ -48,7 +48,21 @@ public enum TinderPatchFeature {
     CLEAN_SWIPE_CARD_FOCUS("td_clean_swipe_card_focus", "td_clean_swipe_card_focus_on", Section.DECLUTTER, "Tinder Clean Swipe Card Badge Declutter", "Ẩn nhãn khuyến mãi che ảnh hồ sơ", "Removes promotional overlay badges that obscure profile photos while swiping.", "Ẩn các huy hiệu quảng bá nổi che khuất ảnh chân dung khi quẹt.", true),
     HIDE_CHAT_STORE_CARDS("td_hide_chat_store_cards", "td_hide_chat_store_cards_on", Section.DECLUTTER, "Tinder Chat Super-Boost & Read-Receipt Store Hider", "Ẩn thẻ bán vật phẩm đầu khung chat", "Clears Super Boost and Read Receipt purchase banners from the chat header.", "Xóa các thẻ mời mua vật phẩm chen ở đầu màn hình tin nhắn.", true),
     MUTE_PROFILE_VIDEO_AUDIO("td_mute_profile_video_audio", "td_mute_profile_video_audio_on", Section.UX, "Tinder Video Profile Audio Silence Guard", "Giữ im lặng clip ngắn trên hồ sơ", "Ensures short video clips inside user profiles stay muted by default.", "Giữ im lặng tuyệt đối khi lướt qua hồ sơ có chèn video ngắn.", true),
-    APP_SWITCHER_QUICK_LOCK("td_app_switcher_quick_lock", "td_app_switcher_quick_lock_on", Section.PRIVACY, "Tinder Instant App-Switcher Privacy Lock", "Khóa nhanh khi chuyển sang app khác", "Tightens biometric privacy veil responsiveness when leaving Tinder.", "Tăng độ nhạy màng che riêng tư khi bạn chuyển nhanh sang ứng dụng khác.", false);
+    APP_SWITCHER_QUICK_LOCK("td_app_switcher_quick_lock", "td_app_switcher_quick_lock_on", Section.PRIVACY, "Tinder Instant App-Switcher Privacy Lock", "Khóa nhanh khi chuyển sang app khác", "Tightens biometric privacy veil responsiveness when leaving Tinder.", "Tăng độ nhạy màng che riêng tư khi bạn chuyển nhanh sang ứng dụng khác.", false),
+    PAYWALL_FLOW_BLOCKER("td_paywall_flow_blocker", "td_paywall_flow_blocker_on", Section.DECLUTTER, "Tinder Paywall Flow Blocker", "Chặn luồng bật Paywall tự động", "Intercepts and cancels forced subscription paywall flow screens before they interrupt swiping.", "Chặn đứng các màn hình ép mua gói thuê bao chen ngang khi đang lướt.", true),
+    DYNAMIC_PAYWALL_SHEET_BLOCKER("td_dynamic_paywall_sheet_blocker", "td_dynamic_paywall_sheet_blocker_on", Section.DECLUTTER, "Tinder Dynamic Paywall Sheet Silencer", "Ẩn bảng Paywall động", "Hides dynamic server-driven paywall bottom sheets and promo checkout cards.", "Ẩn các bảng mời nâng cấp động và thẻ thanh toán bật lên từ máy chủ.", true),
+    HEADLESS_PURCHASE_BLOCKER("td_headless_purchase_blocker", "td_headless_purchase_blocker_on", Section.DECLUTTER, "Tinder Headless Purchase Upsell Blocker", "Chặn màn hình mua nhanh (Headless)", "Dismisses headless purchase upsell and cross-platform upgrade prompt activities automatically.", "Tự động đóng các màn hình mời mua nhanh và nâng cấp chéo.", true),
+    REWARDED_VIDEO_BOUNCER_SILENCER("td_rewarded_video_bouncer_silencer", "td_rewarded_video_bouncer_silencer_on", Section.DECLUTTER, "Tinder Watch-an-Ad & Bouncer Video Silencer", "Chặn bảng xem quảng cáo nhận thưởng", "Blocks Ads-Bouncer rewarded-video paywalls, Watch-an-Ad sheets, and rewarded video modals.", "Chặn các bảng bắt xem video quảng cáo để mở khóa lượt quay lại hoặc thích.", true),
+    SWIPE_STACK_ADS_REMOVER("td_swipe_stack_ads_remover", "td_swipe_stack_ads_remover_on", Section.DECLUTTER, "Tinder Main Swipe-Stack Ad Remover", "Xóa thẻ quảng cáo trên chồng thẻ chính", "Hides and auto-dismisses sponsored ad cards injected into the main swipe stack.", "Ẩn và tự động bỏ qua các thẻ quảng cáo chèn vào danh sách quẹt chính.", true),
+    CURATED_STACK_ADS_REMOVER("td_curated_stack_ads_remover", "td_curated_stack_ads_remover_on", Section.DECLUTTER, "Tinder Curated Stack Ad Remover", "Xóa quảng cáo trong mục Khám phá (Curated)", "Removes sponsored branded cards and ad overlays inside curated Explore card stacks.", "Loại bỏ thẻ quảng cáo thương hiệu trong các bộ sưu tập Khám phá.", true),
+    BOOST_UPSELL_REMOVER("td_boost_upsell_remover", "td_boost_upsell_remover_on", Section.DECLUTTER, "Tinder Boost & Primetime Upsell Remover", "Chặn mời mua Boost & Primetime Boost", "Suppresses Primetime Boost, Auto Top-Up, and FastMatch Boost upsell prompts.", "Dọn sạch các bảng mời mua Boost, Primetime Boost và tự động nạp lượt.", true),
+    LIKES_YOU_MYLIKES_UPSELL_REMOVER("td_likes_you_mylikes_upsell_remover", "td_likes_you_mylikes_upsell_remover_on", Section.DECLUTTER, "Tinder Likes You, MyLikes & Platinum Upsell Remover", "Ẩn mời nâng cấp Likes You / Platinum", "Hides Gold Likes You modals, MyLikes upsells, Platinum Likes prompts, and Secret Admirer dialogs.", "Ẩn toàn bộ cửa sổ mời nâng cấp Gold, Platinum, MyLikes và Secret Admirer.", true),
+    OFFER_PILL_PLAN_BANNER_REMOVER("td_offer_pill_plan_banner_remover", "td_offer_pill_plan_banner_remover_on", Section.DECLUTTER, "Tinder Offer Pill & Plan Banner Remover", "Xóa viên thuốc ưu đãi & banner gói cước", "Removes floating offer notification pills, subscription plan banners, and countdown upsell bars.", "Xóa viên thuốc thông báo giảm giá và banner quảng cáo gói cước.", true),
+    CONSENT_PROMPT_SKIPPER("td_consent_prompt_skipper", "td_consent_prompt_skipper_on", Section.PRIVACY, "Tinder Consent & CMP Nag Skipper", "Bỏ qua bảng hỏi đồng ý (CMP/Consent)", "Auto-dismisses repetitive CMP, TCF, and existing-user consent prompt activities.", "Tự động bỏ qua các màn hình hỏi đồng ý theo dõi CMP/TCF lặp đi lặp lại.", true),
+    WEBVIEW_PRECONNECT_BLOCKER("td_webview_preconnect_blocker", "td_webview_preconnect_blocker_on", Section.PRIVACY, "Tinder WebView & Ad Preconnect Guard", "Chặn WebView Preconnect & làm ấm ngầm", "Blocks background ad-SDK WebView preconnect and CustomTabs warmup connections.", "Ngăn SDK quảng cáo tự động kết nối trước (preconnect) và làm ấm trình duyệt ngầm.", true),
+    DISTANCE_FIRST_PINNER("td_distance_first_pinner", "td_distance_first_pinner_on", Section.UX, "Tinder Distance-First Card Header", "Đưa khoảng cách lên đầu hồ sơ", "Hoists profile distance to the top of the profile detail header alongside dual-unit km/mi display.", "Đưa thông tin khoảng cách (km/dặm) lên vị trí đầu tiên dễ nhìn nhất trên hồ sơ.", true),
+    QUICK_BLOCK_USER_BUTTON("td_quick_block_user_button", "td_quick_block_user_button_on", Section.UX, "Tinder Quick Block User Button", "Thêm nút Chặn nhanh trên hồ sơ", "Adds a one-tap Block User button on profile cards that opens Tinder's native block confirmation sheet.", "Thêm nút Chặn nhanh ngay trên giao diện hồ sơ để chặn người dùng trong 1 chạm.", true),
+    UNLIMITED_REWIND_UNLOCKER("td_unlimited_rewind_unlocker", "td_unlimited_rewind_unlocker_on", Section.UX, "Tinder Unlimited Rewind Enhancer", "Mở khóa nút Quay lại (Rewind) liên tục", "Keeps the gamepad Rewind button enabled and visible while suppressing client-side rewind paywalls.", "Giữ nút Quay lại luôn sáng khả dụng và chặn bảng ép nâng cấp khi bấm Quay lại.", true);
 
     public enum Section {
         SETTINGS("Core Control Hub", "Trung tâm điều khiển"),
@@ -87,6 +101,15 @@ public enum TinderPatchFeature {
         this.defaultEnabled = defaultEnabled;
     }
 
-    public String title(boolean vi) { return vi ? titleVi : titleEn; }
-    public String description(boolean vi) { return vi ? descVi : descEn; }
+    public String title(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                titleEn, titleVi);
+    }
+
+    public String description(boolean vi) {
+        return app.zaxor.aurora.AuroraI18n.localize(
+                vi ? app.zaxor.aurora.AuroraI18n.LANG_VI : app.zaxor.aurora.AuroraI18n.getActiveLanguageMode(),
+                descEn, descVi);
+    }
 }

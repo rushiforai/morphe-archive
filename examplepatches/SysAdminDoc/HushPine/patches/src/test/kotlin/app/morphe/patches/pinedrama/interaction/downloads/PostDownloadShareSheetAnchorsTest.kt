@@ -49,7 +49,7 @@ class PostDownloadShareSheetAnchorsTest {
             )
             // It hands the sheet to the fragment manager itself, so leaving it shows nothing. The
             // call is DialogFragment's show(FragmentManager, String), read by its shape since
-            // R8 renames AndroidX's members too (JQ on 48.2.3).
+            // R8 renames AndroidX's members too (JQ on 48.2.4).
             assertTrue(
                 "$version: the show method no longer calls DialogFragment.show",
                 byShape.single().second.implementation!!.instructions.any {

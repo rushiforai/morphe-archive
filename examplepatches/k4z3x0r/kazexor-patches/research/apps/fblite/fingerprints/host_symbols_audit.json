@@ -1,0 +1,10 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.facebook.lite",
+  "baselineVersion": "542.0.0.7.103",
+  "baselineSha256": "ba68aa25f2b36c6ebce33ee78c4797a63f7fe3bc5650304b95c7ad43bff4fa96",
+  "totalPatchFiles": 10,
+  "matchedReferencedClasses": 2,
+  "totalReferencedClasses": 2,
+  "missingUniqueClasses": []
+}

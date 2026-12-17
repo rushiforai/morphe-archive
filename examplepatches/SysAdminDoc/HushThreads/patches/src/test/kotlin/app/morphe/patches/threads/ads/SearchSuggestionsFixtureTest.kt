@@ -351,15 +351,14 @@ class SearchSuggestionsFixtureTest {
     private data class SearchOffsets(val read: Int, val guard: Int, val start: Int, val init: Int, val key: Int, val away: Int)
 
     private companion object {
-        private val ARM64 = SearchOffsets(read = 255, guard = 258, start = 259, init = 275, key = 279, away = 281)
-        private val ARMV7 = SearchOffsets(read = 254, guard = 257, start = 258, init = 274, key = 278, away = 280)
-        private val X86 = SearchOffsets(read = 256, guard = 259, start = 260, init = 276, key = 280, away = 282)
+        /** The ARM64 and x86_64 builds share one layout; the ARMv7 and x86 builds share another. */
+        private val ARM64 = SearchOffsets(read = 268, guard = 271, start = 272, init = 288, key = 292, away = 294)
+        private val ARMV7_X86 = SearchOffsets(read = 276, guard = 279, start = 280, init = 301, key = 305, away = 307)
 
-        /** Read by hand off each 458 build's dump of the list builder, by version code. */
+        /** Read by hand off each 459 build's dump of the list builder, by version code. */
         val BUILD_OFFSETS = mapOf(
-            "512814873" to ARM64, "512814858" to ARM64, "512814883" to ARM64, "512814862" to ARM64, "512814875" to ARM64,
-            "512814857" to ARMV7, "512814882" to ARMV7,
-            "512814859" to X86, "512814863" to X86, "512814884" to X86,
+            "512908289" to ARM64, "512908291" to ARM64, "512908293" to ARM64, "512908314" to ARM64, "512908316" to ARM64,
+            "512908288" to ARMV7_X86, "512908313" to ARMV7_X86, "512908290" to ARMV7_X86, "512908315" to ARMV7_X86,
         )
     }
 }

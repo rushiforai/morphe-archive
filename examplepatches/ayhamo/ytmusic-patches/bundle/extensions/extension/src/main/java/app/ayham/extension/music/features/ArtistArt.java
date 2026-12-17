@@ -275,6 +275,7 @@ final class ArtistArt {
         c.setRequestProperty("User-Agent", UA);
         c.setConnectTimeout(8000);
         c.setReadTimeout(8000);
+        ArtistHeader.landed(c);
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             HlsClip.capped(in, out, MAX_ANSWER_BYTES);

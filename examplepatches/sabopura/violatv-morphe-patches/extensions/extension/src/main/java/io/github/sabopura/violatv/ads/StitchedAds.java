@@ -17,9 +17,13 @@ import java.net.URLEncoder;
 import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -38,25 +42,33 @@ import io.github.sabopura.violatv.core.Trace;
  * Feature A1. Twitch puts some ads into the stream itself: the player's own session gets ad segments in
  * place of the stream's. The player (Amazon IVS) reads every playlist through one consumer of HTTP bodies.
  * While the switch is on, when a stream's playlist brings ad segments, ViolaTV opens a second session of
- * the same stream for a player type that gets no ads (one that keeps the full picture first), and serves
- * the player that session's segments instead, under the stream's own segment numbers, until the player's
- * session is back to the stream. The player's own session, its account and its watch reports are left as
- * they are; the second session asks for no account, and the cues naming it are not served.
+ * the same stream for a player type that gets no ads (full-picture types first, then up to 360p), verifies
+ * its media playlist carries no ads before handing anything to IVS, and serves the player that session's
+ * segments instead, under the stream's own segment numbers, until the player's session is back to the stream.
+ * The player's own session, its account and its watch reports are left as they are; the second session asks
+ * for no account, and the cues naming it are not served.
  */
 public final class StitchedAds {
     private static final int FEATURE = Features.ADS_STITCHED;
+    private static final long ORIGIN_NANOS = System.nanoTime();
     /** Twitch's Android app's public client ID, which the second session's request names (and the player features' GQL asks). */
     static final String CLIENT_ID = "kd1unb4b3q4t58fwlpcbzcbnm76a8fp";
+    /** Ephemeral signed-out device ID kept only for this app run, so Twitch's preroll cooldown recognizes consecutive backup asks. */
+    static final String DEVICE_ID = UUID.randomUUID().toString().replace("-", "");
     public static final String GQL = "https://gql.twitch.tv/gql";
-    /** Player types Twitch serves without ads: the first keeps the full picture, the second is 360p at most. */
-    static final String[] BACKUP_TYPES = {"mobile_feed", "picture-by-picture"};
+    /** Player types tried for an ad-free second session: full-picture types first, then 360p autoplay fallback. */
+    static final String[] BACKUP_TYPES = {"mobile_feed", "popout", "frontpage", "autoplay"};
+    static final String PROXY_TYPE = "proxy";
+    /** Query parameters of the player's own session that carry its token, session ID or ad-targeting metadata. */
+    private static final Set<String> STRIPPED_PARAMS = new HashSet<>(Arrays.asList(
+            "token", "sig", "play_session_id", "acmb", "force_preroll", "force_creative_id", "cache_buster"));
     static final int TIMEOUT_MILLIS = 3000;
     /** The longest one answer may take to come whole: a slow trickle resets the read timeout with each piece (QA 1.1.0, Q6-V6). */
     static long totalMillis = 10_000;
     /** The most bytes read of one answer, or of a zipped body once unzipped: a playlist or a token is a few kB. */
     static final int MOST = 1 << 20;
-    /** After no second session could be had, how long until one is asked for again. */
-    static final long REST_MILLIS = 30_000;
+    /** After no second session without ads could be had, how long until the candidate types are tried again. */
+    static final long REST_MILLIS = 10_000;
     /**
      * The most time opening the second session may hold the stream's playlist, over every type tried: on a slow
      * network the token and the master, one after another for each type, held it near 24 seconds and the stream
@@ -69,7 +81,7 @@ public final class StitchedAds {
     private static final int KEPT = 128;
     /** How long after the last playlist served from another session a break counts as avoided. */
     static final long AVOIDING_MILLIS = 10_000;
-    /** When a playlist was last served from another session (0: never). */
+    /** When a playlist was last served from another session (0: never), on [now()]. */
     static volatile long avoidedAt;
     /**
      * When a break was last avoided on each channel (by the user name its usher address has). The ad notice (A9) names
@@ -84,29 +96,52 @@ public final class StitchedAds {
         }
     });
 
-    /** One stream as the player opened it: its channel, its master playlist's address, and the second session once open. */
+    /** One stream as the player opened it: its channel, its usher and opened master addresses, and its second session. */
     static final class Stream {
         final String channel;
         final String master;
+        final String opened;
         volatile Backup backup;
+        /** An opened candidate whose initial preroll is finishing, promoted as soon as live segments follow its ads. */
+        volatile Backup warming;
         volatile long restUntil;
-        /** Player types whose session brought ads too this time. */
-        final Set<String> refused = Collections.synchronizedSet(new java.util.HashSet<>());
+        /** Candidate keys (player types or proxy hosts) whose session brought ads too during the current attempt window. */
+        final Set<String> refused = Collections.synchronizedSet(new HashSet<>());
 
-        Stream(String channel, String master) {
+        Stream(String channel, String master, String opened) {
             this.channel = channel;
+            this.master = master;
+            this.opened = opened;
+        }
+    }
+
+    /** A second session of a stream: its kind, its refusal key, and its renditions. */
+    static final class Backup {
+        final String type;
+        final String key;
+        final Master master;
+
+        Backup(String type, Master master) {
+            this(type, type, master);
+        }
+
+        Backup(String type, String key, Master master) {
+            this.type = type;
+            this.key = key;
             this.master = master;
         }
     }
 
-    /** A second session of a stream: its player type and its renditions. */
-    static final class Backup {
-        final String type;
-        final Master master;
+    /** A verified ad-free playlist ready to serve from a second session. */
+    static final class Ready {
+        final Backup backup;
+        final Master.Variant variant;
+        final Playlist playlist;
 
-        Backup(String type, Master master) {
-            this.type = type;
-            this.master = master;
+        Ready(Backup backup, Master.Variant variant, Playlist playlist) {
+            this.backup = backup;
+            this.variant = variant;
+            this.playlist = playlist;
         }
     }
 
@@ -117,6 +152,8 @@ public final class StitchedAds {
         /** Once another session's segments were served, every playlist is served renumbered. */
         boolean renumbered;
         boolean inBreak;
+        /** Whether an ad segment had to be handed to IVS in the current break before a clean session took over. */
+        boolean adServed;
         long served = -1;
         long first = -1;
         int height;
@@ -125,6 +162,7 @@ public final class StitchedAds {
         /** Whether the ads now in the playlist play because the viewer supports the channel (A8), noted once a break. */
         boolean aside;
         final Set<Long> breaks = new TreeSet<>();
+        final TreeSet<Long> liveCues = new TreeSet<>();
 
         Rendition(Stream stream, Master.Variant variant) {
             this.stream = stream;
@@ -132,7 +170,11 @@ public final class StitchedAds {
             height = variant.height;
         }
 
-        /** [playlist] as served: from where the player is on, with a discontinuity where the picture's size changes. */
+        synchronized void noteAdServed(boolean servedAd) {
+            adServed = servedAd;
+        }
+
+        /** [playlist] as served: from where the player is on, with a discontinuity where the picture's size or encoder changes. */
         synchronized String serve(Playlist playlist, int size, boolean foreign) {
             renumbered = true;
             if (size != height && served >= 0) breaks.add(served + 1);
@@ -141,10 +183,21 @@ public final class StitchedAds {
             long from = Math.max(first, 0);
             // Ads the player already has the stream for (from the second session) are not served again.
             if (withoutAds) from = Math.max(from, playlist.lastAd() + 1);
+            if (withoutAds && adServed) {
+                adServed = false;
+                for (Playlist.Segment segment : playlist.segments) {
+                    if (segment.sequence >= from) {
+                        breaks.add(segment.sequence);
+                        liveCues.add(segment.sequence);
+                        break;
+                    }
+                }
+            }
+            liveCues.headSet(from).clear();
             boolean ads = playlist.lastAd() >= 0;
             if (withoutAds && ads && !counted) Totals.add(Totals.ADS_SKIPPED);
             counted = ads;
-            String text = playlist.serve(from, breaks, withoutAds, foreign);
+            String text = playlist.serve(from, breaks, liveCues, withoutAds, foreign);
             noteServed(playlist, from);
             return text;
         }
@@ -164,6 +217,11 @@ public final class StitchedAds {
     private StitchedAds() {
     }
 
+    /** Monotonic milliseconds since this class loaded (starts at 1,000,000 so 0 means "never" and arithmetic stays positive). */
+    static long now() {
+        return 1_000_000L + (System.nanoTime() - ORIGIN_NANOS) / 1_000_000L;
+    }
+
     /**
      * Hook (SkipIf at the entry of IVS's body consumer): a stream's playlist is read here and handed to the
      * player as it should be served; true when it was (IVS then does nothing more with it).
@@ -176,10 +234,11 @@ public final class StitchedAds {
         try {
             request = field(consumer, "request");
             url = urlOf(request);
-            if (url == null || !url.contains(".m3u8")) return false;
+            String usher = PlaylistProxy.usherOf(url);
+            if (usher == null || !usher.contains(".m3u8")) return false;
             rendition = RENDITIONS.get(url);
             boolean on = on();
-            master = rendition == null && on && channelOf(url) != null;
+            master = rendition == null && on && channelOf(usher) != null;
             // Off, a playlist is left to IVS, unless the player already plays another session's numbering.
             if (rendition == null ? !master : !on && !rendition.renumbered) return false;
         } catch (Throwable error) {
@@ -223,7 +282,8 @@ public final class StitchedAds {
 
     /** A stream's master playlist came: its renditions are known from now on. It is served as it came. */
     static byte[] opened(String url, byte[] body) throws IOException {
-        Stream stream = new Stream(channelOf(url), url);
+        String usher = PlaylistProxy.usherOf(url);
+        Stream stream = new Stream(channelOf(usher), usher, url);
         for (Master.Variant variant : Master.read(text(body)).variants) RENDITIONS.put(variant.url, new Rendition(stream, variant));
         return body;
     }
@@ -244,28 +304,30 @@ public final class StitchedAds {
         }
         rendition.aside = aside;
         if (ads && !aside) {
-            Playlist other = null;
-            Master.Variant like = null;
-            Backup backup = backupOf(rendition.stream);
-            if (backup != null) {
-                like = backup.master.like(rendition.variant);
-                other = like == null ? null : fetchPlaylist(rendition.stream, like.url);
-            }
-            if (other != null && !other.hasAd()) {
+            Ready ready = cleanSession(rendition);
+            if (ready != null) {
                 if (!rendition.inBreak) {
                     rendition.inBreak = true;
-                    Log.i(Guard.TAG, "stitched ads on " + rendition.stream.channel + ": playing its " + backup.type + " session (" + like.height + "p) until they end");
-                    Trace.note(FEATURE, "ads in the playlist: playing the " + backup.type + " session (" + like.height + "p) until they end");
+                    Log.i(Guard.TAG, "stitched ads on " + rendition.stream.channel + ": playing its " + ready.backup.type + " session (" + ready.variant.height + "p) until they end");
+                    Trace.note(FEATURE, "ads in the playlist: playing the " + ready.backup.type + " session (" + ready.variant.height + "p) until they end");
                 }
-                avoided(rendition.stream.channel, System.currentTimeMillis());
-                return rendition.serve(other, like.height, true);
+                avoided(rendition.stream.channel, now());
+                return rendition.serve(ready.playlist, ready.variant.height, true);
             }
-            if (other != null) {
-                // This player type gets ads now too: the next one is tried at the next playlist.
-                rendition.stream.refused.add(backup.type);
-                Trace.note(FEATURE, "the " + backup.type + " session brings ads too; the next type is tried");
-                rendition.stream.backup = null;
-            }
+            rendition.noteAdServed(true);
+        } else if (!ads) {
+            // Once the stream's own playlist is free of ads, future mid-rolls may try every backup type afresh,
+            // and a lower-resolution fallback or proxy session is let go so full-picture direct types are tried first next time.
+            rendition.noteAdServed(false);
+            rendition.stream.refused.clear();
+            rendition.stream.restUntil = 0;
+            rendition.stream.warming = null;
+            Backup open = rendition.stream.backup;
+            Master.Variant like = open == null ? null : open.master.like(rendition.variant);
+            if (like != null && like.height < rendition.variant.height) rendition.stream.backup = null;
+            if (open != null && PROXY_TYPE.equals(open.type)) rendition.stream.backup = null;
+        } else {
+            rendition.noteAdServed(true);
         }
         if (rendition.inBreak) {
             rendition.inBreak = false;
@@ -279,13 +341,13 @@ public final class StitchedAds {
     /** Whether a break is being avoided now: a playlist was served from another session in the last [AVOIDING_MILLIS]. */
     static boolean avoiding() {
         long at = avoidedAt;
-        return at > 0 && System.currentTimeMillis() - at < AVOIDING_MILLIS;
+        return at > 0 && now() - at < AVOIDING_MILLIS;
     }
 
     /** Whether a break of [channel]'s (a user name, any case) is being avoided now. */
     static boolean avoiding(String channel) {
         Long at = channel == null ? null : AVOIDED_ON.get(channel.toLowerCase(Locale.ROOT));
-        return at != null && System.currentTimeMillis() - at < AVOIDING_MILLIS;
+        return at != null && now() - at < AVOIDING_MILLIS;
     }
 
     /** Notes that a break of [channel]'s (null when unknown) was avoided [at]; the channels long done are let go. */
@@ -298,32 +360,146 @@ public final class StitchedAds {
         }
     }
 
-    /** The stream's second session, opened when first needed; null while none can be had. */
-    static Backup backupOf(Stream stream) {
-        Backup backup = stream.backup;
-        if (backup != null) return backup;
-        if (System.currentTimeMillis() < stream.restUntil) return null;
-        long until = System.currentTimeMillis() + openMillis;
-        for (String type : BACKUP_TYPES) {
-            if (stream.refused.contains(type)) continue;
-            if (System.currentTimeMillis() >= until) break;
-            try {
-                Master master = Master.read(fetchText(backupMaster(stream.master, token(stream.channel, type, until)), null, MOST, until));
-                if (!master.variants.isEmpty()) {
-                    stream.backup = new Backup(type, master);
-                    return stream.backup;
-                }
-            } catch (Exception failed) {
-                // This type isn't served for the channel (a subscribers-only stream, say): the next one is tried.
+    /**
+     * An ad-free media playlist from [rendition]'s open second session, a warming session whose initial preroll just
+     * ended, or a newly opened session across [BACKUP_TYPES] and healthy [PlaylistProxy] presets.
+     */
+    static Ready cleanSession(Rendition rendition) {
+        Stream stream = rendition.stream;
+        Backup open = stream.backup;
+        if (open != null && PROXY_TYPE.equals(open.type) && !PlaylistProxy.on()) {
+            stream.backup = null;
+            open = null;
+        }
+        if (open != null) {
+            Master.Variant like = open.master.like(rendition.variant);
+            Playlist other = like == null ? null : fetchPlaylist(stream, like.url);
+            if (other != null && other.cleanAfter(rendition.served)) return new Ready(open, like, other);
+            if (other != null) {
+                stream.refused.add(open.key);
+                Trace.note(FEATURE, "the " + open.type + " session brings ads too; the next type is tried");
+            }
+            stream.backup = null;
+        }
+        long until = now() + openMillis;
+        Backup warming = stream.warming;
+        if (warming != null && (PROXY_TYPE.equals(warming.type) && !PlaylistProxy.on() || stream.refused.isEmpty())) {
+            stream.warming = null;
+            warming = null;
+        }
+        if (warming != null) {
+            Master.Variant like = warming.master.like(rendition.variant);
+            Playlist other = like == null ? null : fetchWarming(like.url, until);
+            if (other == null) {
+                stream.warming = null;
+            } else if (other.cleanAfter(rendition.served)) {
+                stream.warming = null;
+                stream.backup = warming;
+                stream.refused.remove(warming.key);
+                return new Ready(warming, like, other);
             }
         }
-        stream.restUntil = System.currentTimeMillis() + REST_MILLIS;
+        List<String> proxyMasters = unrefusedProxies(stream);
+        if (now() < stream.restUntil && proxyMasters.isEmpty()) return null;
+        if (now() >= stream.restUntil && stream.restUntil > 0) {
+            stream.refused.clear();
+            stream.restUntil = 0;
+            proxyMasters = unrefusedProxies(stream);
+        }
+        for (String type : BACKUP_TYPES) {
+            if (stream.refused.contains(type)) continue;
+            if (now() >= until) break;
+            try {
+                Master master = Master.read(fetchText(backupMaster(stream.master, token(stream.channel, type, until)), null, MOST, until));
+                Master.Variant like = master.like(rendition.variant);
+                if (like == null) continue;
+                Playlist other = Playlist.read(fetchText(like.url, null, MOST, until));
+                if (!other.cleanAfter(rendition.served)) {
+                    stream.refused.add(type);
+                    if (stream.warming == null) stream.warming = new Backup(type, master);
+                    Trace.note(FEATURE, "the " + type + " session brings ads too; the next type is tried");
+                    continue;
+                }
+                Backup backup = new Backup(type, master);
+                stream.warming = null;
+                stream.backup = backup;
+                return new Ready(backup, like, other);
+            } catch (Exception failed) {
+                // This type isn't served for the channel (a subscribers-only stream, say) or timed out: the next one is tried.
+            }
+        }
+        if (!proxyMasters.isEmpty()) {
+            long proxyUntil = Math.max(until, now() + openMillis);
+            for (String proxyMaster : proxyMasters) {
+                if (now() >= proxyUntil) break;
+                Ready proxied = proxySession(stream, rendition, proxyMaster, proxyUntil);
+                if (proxied != null) return proxied;
+            }
+        }
+        stream.restUntil = now() + REST_MILLIS;
         Log.i(Guard.TAG, "stitched ads on " + stream.channel + ": no session without ads could be opened, so they play");
         Trace.note(FEATURE, "no session without ads could be opened, so the ads play");
         return null;
     }
 
-    /** A media playlist of the second session; null (and the session closed) when it can't be had. */
+    static List<String> unrefusedProxies(Stream stream) {
+        List<String> list = new ArrayList<>();
+        for (String candidate : PlaylistProxy.forBreakCandidates(stream.master, stream.opened)) {
+            if (!stream.refused.contains(proxyKey(candidate))) list.add(candidate);
+        }
+        return list;
+    }
+
+    static String proxyKey(String proxyMaster) {
+        return PROXY_TYPE + ":" + PlaylistProxy.hostOf(proxyMaster);
+    }
+
+    /** Opens an ad-free backup session from [proxyMaster] when direct device types could not avoid the break, or null. */
+    static Ready proxySession(Stream stream, Rendition rendition, String proxyMaster, long until) {
+        String key = proxyKey(proxyMaster);
+        stream.refused.add(key);
+        String masterText;
+        try {
+            masterText = fetchText(proxyMaster, null, MOST, until);
+        } catch (Exception unreachable) {
+            boolean offline = unreachable.getMessage() != null && unreachable.getMessage().endsWith("answered 404");
+            if (!offline) PlaylistProxy.note(proxyMaster, false, now());
+            return null;
+        }
+        PlaylistProxy.note(proxyMaster, true, now());
+        try {
+            Master master = Master.read(masterText);
+            master.variants.removeIf(v -> PlaylistProxy.variantUrl(v.url, proxyMaster) == null);
+            Master.Variant like = master.like(rendition.variant);
+            if (like == null) return null;
+            Playlist other = Playlist.read(fetchText(like.url, null, MOST, until));
+            if (!other.cleanAfter(rendition.served)) {
+                if (stream.warming == null || !PROXY_TYPE.equals(stream.warming.type)) {
+                    stream.warming = new Backup(PROXY_TYPE, key, master);
+                }
+                Trace.note(FEATURE, "the proxy session brings ads too");
+                return null;
+            }
+            stream.refused.remove(key);
+            stream.warming = null;
+            Backup backup = new Backup(PROXY_TYPE, key, master);
+            stream.backup = backup;
+            return new Ready(backup, like, other);
+        } catch (Exception failed) {
+            return null;
+        }
+    }
+
+    /** A media playlist of a warming candidate session within [until], or null when it can no longer be fetched. */
+    static Playlist fetchWarming(String url, long until) {
+        try {
+            return Playlist.read(fetchText(url, null, MOST, until));
+        } catch (IOException failed) {
+            return null;
+        }
+    }
+
+    /** A media playlist of an already-open second session; null (and the session closed) when it can't be had. */
     static Playlist fetchPlaylist(Stream stream, String url) {
         try {
             return Playlist.read(fetchText(url, null));
@@ -342,13 +518,13 @@ public final class StitchedAds {
         return new String[] {token.getString("value"), token.getString("signature")};
     }
 
-    /** The player's master playlist [address] with [token] and a session of its own. */
+    /** The player's master playlist [address] with [token], a fresh session ID, and no ad-targeting query metadata. */
     static String backupMaster(String address, String[] token) throws IOException {
         int mark = address.indexOf('?');
         StringBuilder out = new StringBuilder(mark < 0 ? address : address.substring(0, mark)).append('?');
         for (String pair : mark < 0 ? new String[0] : address.substring(mark + 1).split("&")) {
             String name = pair.split("=", 2)[0];
-            if (pair.isEmpty() || name.equals("token") || name.equals("sig") || name.equals("play_session_id")) continue;
+            if (pair.isEmpty() || STRIPPED_PARAMS.contains(name)) continue;
             out.append(pair).append('&');
         }
         return out.append("token=").append(URLEncoder.encode(token[0], "UTF-8")).append("&sig=").append(URLEncoder.encode(token[1], "UTF-8"))
@@ -365,9 +541,9 @@ public final class StitchedAds {
         return fetchText(url, post, most, Long.MAX_VALUE);
     }
 
-    /** As fetchText(url, post, most), with an IOException once it would go on past [until] (the clock's milliseconds). */
+    /** As fetchText(url, post, most), with an IOException once it would go on past [until] ([now()] milliseconds). */
     static String fetchText(String url, String post, int most, long until) throws IOException {
-        long left = until - System.currentTimeMillis();
+        long left = until - now();
         if (left <= 0) throw new IOException(url + ": no time left");
         int timeout = (int) Math.min(TIMEOUT_MILLIS, left);
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
@@ -378,6 +554,7 @@ public final class StitchedAds {
                 connection.setRequestMethod("POST");
                 connection.setDoOutput(true);
                 connection.setRequestProperty("Client-ID", CLIENT_ID);
+                connection.setRequestProperty("X-Device-Id", DEVICE_ID);
                 connection.setRequestProperty("Content-Type", "application/json");
                 try (OutputStream out = connection.getOutputStream()) {
                     out.write(post.getBytes(StandardCharsets.UTF_8));
@@ -385,7 +562,7 @@ public final class StitchedAds {
             }
             if (connection.getResponseCode() != 200) throw new IOException(url + " answered " + connection.getResponseCode());
             try (InputStream in = connection.getInputStream()) {
-                return new String(all(in, most, Math.min(until, System.currentTimeMillis() + totalMillis)), StandardCharsets.UTF_8);
+                return new String(all(in, most, Math.min(until, now() + totalMillis)), StandardCharsets.UTF_8);
             }
         } finally {
             connection.disconnect();
@@ -397,13 +574,13 @@ public final class StitchedAds {
         return all(in, most, Long.MAX_VALUE);
     }
 
-    /** All of [in], or an IOException once it runs past [most] bytes or reading it goes on past [until] (the clock's milliseconds). */
+    /** All of [in], or an IOException once it runs past [most] bytes or reading it goes on past [until] ([now()] milliseconds). */
     static byte[] all(InputStream in, int most, long until) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         for (int read; (read = in.read(buffer)) > 0; ) {
             if (out.size() > most - read) throw new IOException("an answer longer than " + most + " bytes");
-            if (System.currentTimeMillis() > until) throw new IOException("an answer slower than " + totalMillis + " ms");
+            if (now() > until) throw new IOException("an answer slower than " + totalMillis + " ms");
             out.write(buffer, 0, read);
         }
         return out.toByteArray();

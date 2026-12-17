@@ -1,7 +1,11 @@
 package com.akshaykadam.pixelboard.extension.rambler;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.ByteBuffer;
+import java.nio.MappedByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
@@ -87,6 +91,9 @@ public final class GboardRamblerBanglaLexicon {
     private static final long LOAD_RETRY_COOLDOWN_MS = 5000L;
     private static final int[] SKEL_INIT_CAPS = {65536, 32768, 32768, 16384};
     private static final int[] SKEL_SPOKEN_LIMITS = {MAX_INDEXED_SPOKEN, 22000, 25000, 10000};
+    private static final int LEX_CACHE_MAGIC = 0x52424C58; // "RBLX"
+    private static final int LEX_CACHE_VERSION = 1;
+    private static final String LEX_CACHE_FILE = "rblex_idx_v1.bin";
 
     private static final class Snapshot {
         final byte[] validBlob, spokenBlob;
@@ -707,12 +714,93 @@ public final class GboardRamblerBanglaLexicon {
         }
     }
 
+    private static int cacheSchemaHash() {
+        int h = (GboardRamblerBanglaLexiconData.SPOKEN_COUNT * 31)
+                ^ GboardRamblerBanglaLexiconData.VALID_COUNT;
+        h = h * 31 + GboardRamblerBanglaLexiconData.SPOKEN_ASSET_SHA256.hashCode();
+        h = h * 31 + GboardRamblerBanglaLexiconData.VALID_ASSET_SHA256.hashCode();
+        return h;
+    }
+
+    private static Snapshot tryLoadBinaryCache(File cacheFile) {
+        if (cacheFile == null || !cacheFile.isFile()) return null;
+        try {
+            MappedByteBuffer mbb = GboardRamblerPayloadCodec.mapCacheFileReadOnly(
+                    cacheFile, LEX_CACHE_MAGIC, LEX_CACHE_VERSION, cacheSchemaHash());
+            if (mbb == null) return null;
+            int validCount = mbb.getInt();
+            int spokenCount = mbb.getInt();
+            if (validCount <= 0 || validCount > 500_000 || spokenCount <= 0 || spokenCount > 200_000) {
+                throw new IOException("Invalid lexicon cache counts");
+            }
+            byte[] validBlob = GboardRamblerPayloadCodec.readAlignedByteArray(mbb, 8_000_000);
+            int[] validOffsets = GboardRamblerPayloadCodec.readAlignedIntArray(mbb, 500_000);
+            byte[] spokenBlob = GboardRamblerPayloadCodec.readAlignedByteArray(mbb, 4_000_000);
+            int[] spokenOffsets = GboardRamblerPayloadCodec.readAlignedIntArray(mbb, 200_000);
+            int[] l1 = GboardRamblerPayloadCodec.readAlignedIntArray(mbb, 524_288);
+            int[] l2 = GboardRamblerPayloadCodec.readAlignedIntArray(mbb, 524_288);
+            int[] l3 = GboardRamblerPayloadCodec.readAlignedIntArray(mbb, 524_288);
+            int[] l4 = GboardRamblerPayloadCodec.readAlignedIntArray(mbb, 524_288);
+            int[] topSpoken = GboardRamblerPayloadCodec.readAlignedIntArray(mbb, 262_144);
+            GboardRamblerPayloadCodec.align8Read(mbb);
+            if (mbb.remaining() != 4 || mbb.getInt() != ~LEX_CACHE_MAGIC) {
+                throw new IOException("Corrupt lexicon cache footer");
+            }
+            if (validOffsets.length < validCount + 1 || spokenOffsets.length < spokenCount + 1
+                    || l1.length == 0 || (l1.length & (l1.length - 1)) != 0
+                    || l2.length == 0 || (l2.length & (l2.length - 1)) != 0
+                    || l3.length == 0 || (l3.length & (l3.length - 1)) != 0
+                    || l4.length == 0 || (l4.length & (l4.length - 1)) != 0
+                    || topSpoken.length == 0 || (topSpoken.length & (topSpoken.length - 1)) != 0) {
+                throw new IOException("Invalid lexicon cache tables");
+            }
+            return new Snapshot(validBlob, validOffsets, validCount, spokenBlob, spokenOffsets,
+                    spokenCount, l1, l2, l3, l4, topSpoken);
+        } catch (Throwable ignored) {
+            cacheFile.delete();
+            return null;
+        }
+    }
+
+    private static boolean writeBinaryCache(File cacheDir, Snapshot s) {
+        if (cacheDir == null || s == null) return false;
+        return GboardRamblerPayloadCodec.writeBinaryCacheAtomic(
+                cacheDir, LEX_CACHE_FILE, LEX_CACHE_MAGIC, LEX_CACHE_VERSION, cacheSchemaHash(),
+                (ch, buf) -> {
+                    buf.clear();
+                    buf.putInt(s.validCount);
+                    buf.putInt(s.spokenCount);
+                    buf.flip();
+                    while (buf.hasRemaining()) ch.write(buf);
+                    GboardRamblerPayloadCodec.writeAlignedByteArray(ch, buf, s.validBlob);
+                    GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, s.validOffsets);
+                    GboardRamblerPayloadCodec.writeAlignedByteArray(ch, buf, s.spokenBlob);
+                    GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, s.spokenOffsets);
+                    GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, s.l1Table);
+                    GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, s.l2Table);
+                    GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, s.l3Table);
+                    GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, s.l4Table);
+                    GboardRamblerPayloadCodec.writeAlignedIntArray(ch, buf, s.topSpokenTable);
+                });
+    }
+
     static void loadNow() {
         if (snapshot != null) { loading = false; READY.countDown(); return; }
         synchronized (LOAD_LOCK) {
             if (snapshot != null) { READY.countDown(); return; }
             long t0 = System.nanoTime();
             try {
+                File cacheDir = GboardRamblerPayloadCodec.resolveUnlockedCacheDir();
+                if (cacheDir != null) {
+                    Snapshot cached = tryLoadBinaryCache(new File(cacheDir, LEX_CACHE_FILE));
+                    if (cached != null) {
+                        snapshot = cached;
+                        loadMs = (System.nanoTime() - t0) / 1_000_000L;
+                        lastLoadFailureMs = 0L;
+                        return;
+                    }
+                }
+
                 byte[] spokenBlob = new byte[640_000];
                 int spokenBlobPos = 0, spokenIdx = 0;
                 int[] spokenOffsets = new int[34_000];
@@ -723,7 +811,8 @@ public final class GboardRamblerBanglaLexicon {
                 Arrays.fill(topSpokenTable, -1);
 
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(
-                        GboardRamblerPayloadCodec.openGzip(GboardRamblerBanglaLexiconData.spokenGzipBase64Chunks(), 32768),
+                        GboardRamblerPayloadCodec.openGzipAsset(
+                                GboardRamblerBanglaLexiconData.spokenAssetName(), 32768),
                         StandardCharsets.UTF_8), 32768)) {
                     String w;
                     while ((w = br.readLine()) != null) {
@@ -760,8 +849,8 @@ public final class GboardRamblerBanglaLexicon {
                 DeltaValidDecoder dec = new DeltaValidDecoder(GboardRamblerBanglaLexiconData.VALID_COUNT);
                 byte[] lineBuf = new byte[256], ioBuf = new byte[16384];
                 int lineLen = 0;
-                try (GZIPInputStream gis = GboardRamblerPayloadCodec.openGzip(
-                        GboardRamblerBanglaLexiconData.validDeltaGzipBase64Chunks(), 16384)) {
+                try (GZIPInputStream gis = GboardRamblerPayloadCodec.openGzipAsset(
+                        GboardRamblerBanglaLexiconData.validAssetName(), 16384)) {
                     for (int n; (n = gis.read(ioBuf)) >= 0; ) {
                         for (int i = 0; i < n; i++) {
                             byte b = ioBuf[i];
@@ -779,8 +868,12 @@ public final class GboardRamblerBanglaLexicon {
                 int[] offsets = (dec.offsets.length - (dec.count + 1) > 256)
                         ? Arrays.copyOf(dec.offsets, dec.count + 1) : dec.offsets;
 
-                snapshot = new Snapshot(blob, offsets, dec.count, spokenBlob, spokenOffsets, spokenIdx,
+                Snapshot built = new Snapshot(blob, offsets, dec.count, spokenBlob, spokenOffsets, spokenIdx,
                         skelTables[0], skelTables[1], skelTables[2], skelTables[3], topSpokenTable);
+                snapshot = built;
+                if (cacheDir != null) {
+                    writeBinaryCache(cacheDir, built);
+                }
                 loadMs = (System.nanoTime() - t0) / 1_000_000L;
                 lastLoadFailureMs = 0L;
             } catch (Throwable err) {
@@ -1100,9 +1193,5 @@ public final class GboardRamblerBanglaLexicon {
 
     static int appendUtf8(byte[] buf, int pos, String s) {
         return GboardRamblerPayloadCodec.appendUtf8(buf, pos, s);
-    }
-
-    static byte[] decodeBase64Chunks(String[] chunks) {
-        return GboardRamblerPayloadCodec.decodeBase64Chunks(chunks);
     }
 }

@@ -1,0 +1,102 @@
+/*
+ * Copyright 2016 The Chromium Authors
+ * Copyright 2023 The Chromium Authors
+ * Licensed under the BSD 3-Clause license reproduced in NOTICE.
+ * Modified by lavin33, 2026-12-04
+ */
+
+package app.morphe.extension.shared.cast;
+
+/**
+ * DER roots and signed CRL bundle copied byte for byte from Chromium.
+ * Snapshot: 2ae37fe3727a2b173aa46a597cfd7ff5f912751e (2026-12-16), under
+ * https://chromium.googlesource.com/chromium/src/+/main/components/media_router/common/providers/cast/certificate/
+ */
+final class CastTrustData {
+    // Refresh the signed fallback from a current Chromium revision and update the snapshot date together.
+    // Chromium permits this fallback for 20 weeks from its build; pin that window to the imported snapshot.
+    static final long FALLBACK_SNAPSHOT_SECONDS = 1797379200L; // 2026-12-16 UTC
+    static final long FALLBACK_SIGNER_VERIFY_SECONDS = 1692255600L; // kCastFallbackCRLTimestamp
+
+    // cast_root_ca_cert_der-inc.h
+    static final String CAST_ROOT =
+            "MIIDxTCCAq2gAwIBAgIBAjANBgkqhkiG9w0BAQUFADB1MQswCQYDVQQGEwJVUzETMBEGA1UECAwKQ2FsaWZvcm5pYTEWMBQG" +
+            "A1UEBwwNTW91bnRhaW4gVmlldzETMBEGA1UECgwKR29vZ2xlIEluYzENMAsGA1UECwwEQ2FzdDEVMBMGA1UEAwwMQ2FzdCBS" +
+            "b290IENBMB4XDTE0MDQwMjE3MzQyNloXDTM0MDMyODE3MzQyNlowdTELMAkGA1UEBhMCVVMxEzARBgNVBAgMCkNhbGlmb3Ju" +
+            "aWExFjAUBgNVBAcMDU1vdW50YWluIFZpZXcxEzARBgNVBAoMCkdvb2dsZSBJbmMxDTALBgNVBAsMBENhc3QxFTATBgNVBAMM" +
+            "DENhc3QgUm9vdCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALrZZZ3aOdPBd/bU0K6PWAhoOUqV7XDP/XkI" +
+            "qarl6binLaBnR4qeyc9wswWHaRHscJiXw+bDw+u9xrA9/E/BXjif2s9zMAZbeTfBXoyHR5SaQZIq1pXEcVwnXQixgMaSvRvj" +
+            "QZeh7HWfVZ4+n48cx2VkB9OzlqEEn5HE3gp7bNnIwHgxoBlCqeiD48788c7CLiRGlQkZysBGsuUButdP87/2aa2ZBPqgBzkO" +
+            "5t9RRwfA5KlcS5TFL7OgMH/nlWuyrzIN8YzVbct7R6cIq8sno03PSlrxBdH4YsUQKnRpquZLlvub2GPkWGbTrYpu/3te+aVW" +
+            "Hi2CMVvw4iTmQUofrhMCAwEAAaNgMF4wDwYDVR0TBAgwBgEB/wIBAjAdBgNVHQ4EFgQUfJoefd95VLzXzF7KmYZFeWV0KBkw" +
+            "HwYDVR0jBBgwFoAUfJoefd95VLzXzF7KmYZFeWV0KBkwCwYDVR0PBAQDAgEGMA0GCSqGSIb3DQEBBQUAA4IBAQCA9Fr7PSgZ" +
+            "USDX1PsSl0pl8lg1kncwavHXtlEaf5rNx3sDQq1VagCv8OEGwr1reHXb/kERU0o5u5o6xlk0Lywz47LWXH/deOtxWznag5DF" +
+            "MeI/I+/a6ystd17ew0PSyWtZgsrV7fqhZFvL8Q0aYuGc6KcYcPBfF5b47Ybbrh3gzz5dLu4WbZUrPP2X8wVaJGhNObb45Fi6" +
+            "9eAmeFHFW11OCeVsR4t6Wi6JU+bMNlsmPPhyQwKC0ivN8NOj7BM+UtWDPQfcHUNlejMCAaPOt9ZgUTsJwiOKMv6YGWBik4XN" +
+            "NEbb1SMPedp3ACoCbYNYzgN3NeGjIJPCSqKkRhx1LB9N";
+
+    // eureka_root_ca_der-inc.h
+    static final String EUREKA_ROOT =
+            "MIIDwzCCAqugAwIBAgIBATANBgkqhkiG9w0BAQUFADB8MQswCQYDVQQGEwJVUzETMBEGA1UECAwKQ2FsaWZvcm5pYTEWMBQG" +
+            "A1UEBwwNTW91bnRhaW4gVmlldzETMBEGA1UECgwKR29vZ2xlIEluYzESMBAGA1UECwwJR29vZ2xlIFRWMRcwFQYDVQQDDA5F" +
+            "dXJla2EgUm9vdCBDQTAeFw0xMjEyMTcyMjM5MzNaFw0zMjEyMTIyMjM5MzNaMHwxCzAJBgNVBAYTAlVTMRMwEQYDVQQIDApD" +
+            "YWxpZm9ybmlhMRYwFAYDVQQHDA1Nb3VudGFpbiBWaWV3MRMwEQYDVQQKDApHb29nbGUgSW5jMRIwEAYDVQQLDAlHb29nbGUg" +
+            "VFYxFzAVBgNVBAMMDkV1cmVrYSBSb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuRHQ6hLcMuHfXDNr" +
+            "GXMdnZ7QOXa/pYQJpv1ubencjzZO6YgCvZ/06ET9TPWaAlZqRypjbFhFzHxmJNx5ecMqpLKLoPeitc0Gftu+7AyG8g0kYHSE" +
+            "yikjhALYp+078ewmR1TjsS3mZA/2csXpmFIXwPzyLCDIQPhHyTKeO5exi/WYJHBjZhnBUugEBT1fjbzYS693mG8feNG2UCdN" +
+            "5OwUaWcfWK+poBEmPJQyB3/X6Wkfrj9PY4qPidbyGXhcIY6xtlfYwOHufW7d8ToKavG6//mDL9y1pCAXYzbvyGIZzFbOsuox" +
+            "iUt4WMG/AxOZ4BLyiKqblNrddnkXHjTRCsQHRQIDAQABo1AwTjAdBgNVHQ4EFgQURE4qR1jYuUiR9k/OdKkdMpqNjekwHwYD" +
+            "VR0jBBgwFoAURE4qR1jYuUiR9k/OdKkdMpqNjekwDAYDVR0TBAUwAwEB/zANBgkqhkiG9w0BAQUFAAOCAQEAP8gmoG5cBUB5" +
+            "oZipM95odIXurrccM1mwEd6f9E/T61EJfUd+blGF9FTNg5glsbqwV+yT2xLi7FFJepZzm8iWbYWM0+E8+jLiWAx3bYcMNAGq" +
+            "MKl24MDn214b6RAwpOAJSSa5WM1aB+VQdd6aO/ZTfrFTXkUnTxfjCDOyUAq79PwllyneQXUw+nc4qmWKc0/qEXvrfBdgJw68" +
+            "PnZS2IvtGvjrN7sR/a5wFwr+4K0Gsx9pinIEwsAzC9YvY0wzERS4YjaIxQNlARmj7wC7bw6S/zQcodYx0Fxen5l9x8q9fHIL" +
+            "9Fylfm4EqNKZLFEBFP6iSPB+voQNtNPi8w593ov1Mw==";
+
+    // cast_crl_root_ca_cert_der-inc.h
+    static final String CRL_ROOT =
+            "MIIDzjCCAragAwIBAgICAJkwDQYJKoZIhvcNAQELBQAweTELMAkGA1UEBhMCVVMxEzARBgNVBAgMCkNhbGlmb3JuaWExFjAU" +
+            "BgNVBAcMDU1vdW50YWluIFZpZXcxEzARBgNVBAoMCkdvb2dsZSBJbmMxDTALBgNVBAsMBENhc3QxGTAXBgNVBAMMEENhc3Qg" +
+            "Q1JMIFJvb3QgQ0EwHhcNMTYwODAxMjE0NzQ3WhcNMzYwNzI3MjE0NzQ3WjB5MQswCQYDVQQGEwJVUzETMBEGA1UECAwKQ2Fs" +
+            "aWZvcm5pYTEWMBQGA1UEBwwNTW91bnRhaW4gVmlldzETMBEGA1UECgwKR29vZ2xlIEluYzENMAsGA1UECwwEQ2FzdDEZMBcG" +
+            "A1UEAwwQQ2FzdCBDUkwgUm9vdCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMJ/wAkh02CJKLWWbv6mrf6u" +
+            "4GY1vZlu6JOFKbreRF2oa/zmzDfdHQ/PHjoyLH/gG8m7TDSpHJe1+G1CnE0GaqAtlVU/eB1cq+k6pgg7Wq/0q1N3FJprsjcu" +
+            "zW7qvCJdVlVz/b0DL1Ref4vBdDYaGB9k3r8IgEoSDElTuMc721/cWXcvuDoFiva3RyqbdGMIMRLme0TRwXzIh7hQY22f17o2" +
+            "U3JHX9xDQ+vXLhHRinqkA/Jq04jmp7idgbKwiCTIofqwqtsIZD6LKgdcWoIFmcLVylJ1Iaf6xaHarPf+0MdEdprra9O99Hox" +
+            "pq0vWsQxOm3x3XtEgTfPE4Vdlq57lisCAwEAAaNgMF4wDwYDVR0TBAgwBgEB/wIBATAdBgNVHQ4EFgQUGmUStKm5tPyRDJ5n" +
+            "4FvZya1EHLkwHwYDVR0jBBgwFoAUGmUStKm5tPyRDJ5n4FvZya1EHLkwCwYDVR0PBAQDAgIEMA0GCSqGSIb3DQEBCwUAA4IB" +
+            "AQCvX4vA98UmiLms9+xND3ar4nSaRDwz9nQ9BCpZdqIFJ8TjosjCr379vrnK6VuoKs2nHg438W+EXqpCH7rwRLrbh2Fokbsd" +
+            "XDrwjgIgdqpHmcdzDZAySrnj/RGLXb0iTQV1F2Gipk+wPVKOqsm0jQVaHDbBe4f3+OSBNifsNa65zhVH4RDJFmk6Io5jGDHM" +
+            "O1ZpxtQk3ZUlzzTmAK7hhx7uDBTcDYKBMR+PbdLA4XwS953KAuN2NkRTOodxfe0yTKSW5uUsxw23lsDzfeVYMvclJcATdtB2" +
+            "bHOrPRXNxeiFFZoCUulhQeJmAcVx5dvApbNMHqyTijVMTdpXIiQdOva9";
+
+    // cast_fallback_crl.h
+    static final String FALLBACK_CRL =
+            "CvwNCqgECAAQkL61pgYY0ITdpgYiIBy5Rbv1fMjTRh5Ms9q+mEbi4NAuLik8W2Ds0WkM4+2lIiAl5IJwdunu3D66TD8I+sAS" +
+            "+9L2VdGH+BTrAMoW5Aa6bCIgto/5NO5FX0UJHJ6ZIYAMJUUlRJlFKvxbPH+4YXNSqR8iIKXwyDHnmD/OjUWC7zMEX2QjAJht" +
+            "Hig31LBoG3TFlectIiDPh2Hyxa+y3xVKllr7o0wX459ZNzPP55KVUb9uJJDTJiIgbOqTvfdty7vWGndyOFoJRwoxTKW97hhl" +
+            "LMm5yecO3tAiIBTPiyRfIWpPWeFF1LAqNWJ+RQ4KJtv0/kfuqNl6wkixIiBlaSgIMI9NpAgWQBliW5W6H2BPasaq/tCH4q/f" +
+            "6vHnUyIgUOzyhTA9+D8p6OWkPzuZefzTWs0TzoAnTVxV4ho4LfciIGBHnLV2DhrP1Cv68GKHP1odq8K8+ydj4eylS75dTEa5" +
+            "IiAPhT1we3JFAAricPAzi/fbBJUnIg3hzEalAhVe7dpaQSIg1HCpoLL0ie4M2p3hHSuHxIUg9cNH4f9ea26Xge0GbssiIHVf" +
+            "It4pujCqVlTg617iv801k7GftEmPIQASN6seTv9qKi4KIH62XhXASfyeAYIfe8Jax1TszUTOTj2eba1l9reHAyE5EKi94qsF" +
+            "GKi94qsFKi4KIEuLClWi6OMjrrjWTHGiMXylut+yjZJW0/ic0uYAXuVYEKPd3asFGKPd3asFEssHMIIDxzCCAq+gAwIBAgIC" +
+            "AsgwDQYJKoZIhvcNAQELBQAweTELMAkGA1UEBhMCVVMxEzARBgNVBAgMCkNhbGlmb3JuaWExFjAUBgNVBAcMDU1vdW50YWlu" +
+            "IFZpZXcxEzARBgNVBAoMCkdvb2dsZSBJbmMxDTALBgNVBAsMBENhc3QxGTAXBgNVBAMMEENhc3QgQ1JMIFJvb3QgQ0EwHhcN" +
+            "MjMwNjEyMjIxOTMxWhcNMjMwOTIwMjIxOTMxWjB4MQswCQYDVQQGEwJVUzETMBEGA1UECAwKQ2FsaWZvcm5pYTEWMBQGA1UE" +
+            "BwwNTW91bnRhaW4gVmlldzETMBEGA1UECgwKR29vZ2xlIEluYzENMAsGA1UECwwEQ2FzdDEYMBYGA1UEAwwPQ2FzdCBDUkwg" +
+            "U2lnbmVyMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvSKa/+lb/91zuW2uI09suA//chK8fDhnAIBaarwrCuy+" +
+            "J/bhN2CboXCo+TtijvMOxVr02QwlxUkL5CiDOQN9buPQWQ0jT0fdAuMVimATZv8WTPQWqEmP9/YV/9KVwkI+mF2Qd6bclra5" +
+            "jmHh0UW+8vR+XSVFv6kWRbtDnawdzAno6URo6G3QAZNEyKq4Bg0tFSnWTrLCrf/aNKlBEqZJHYVq+ked4t+GUJC3RH3Sjlsf" +
+            "pNdzcVqzLnjyvhqRI+/ai4DlTZnVYc3Kj/xPSdLv4Hawzfd7pMhN0XkW4Bl1Ko15C2hmxPDqTUGGyvwKeiD58GmM19Stkywy" +
+            "04PLvxAzBQIDAQABo1owWDAJBgNVHRMEAjAAMB0GA1UdDgQWBBRduki2Tv5paB9jnDjTuDTtOqgEkDAfBgNVHSMEGDAWgBQa" +
+            "ZRK0qbm0/JEMnmfgW9nJrUQcuTALBgNVHQ8EBAMCB4AwDQYJKoZIhvcNAQELBQADggEBAB0sEzTOzgn4dL7mwfUYxGAUWovW" +
+            "Y+5z7y5fv/Uj+QOWVA5jLxAI3yqbA4ucF1bE1H/ZSVH35ltRSiiZITsBa+/RijaRtPZs2IJ13aeSY2tZXBCgG1KspGCzZ4NC" +
+            "dyWy8M7aHmRoZdGPVI7F19Y6wHMOgpjxZEjWmPHlBn8YApVNjiFzTrBFpo8M7bV4iVG6zHxU8rdHPyqZ/xp/JbFVFG5VJFGj" +
+            "M1gXAYUXRjhmNkBBLC+2dhXoGL+MtwjhYhPZReaVQ1Yc0pl5o5ExmgieV0XR9LPzU9LYGHh1xBxXR7rabiDIyoGZ81hhlaiF" +
+            "/r3VG1DPULlaHuXYw/gieiovwdMagAJ28vpFjh4dl8UcKN3CVyweLAPV9gDvt9faEGmc5+ooGzYPHnwnKTfq/MMywx/v6GPN" +
+            "ZBm3z0UHJ4P+UJBr5PzCRCA7CK4BZOE+cKmYJSho57cQL1GCD2v568Cr0ACFv/WdK9dsGyF56tEtyyZvW3OUHNjqhsoPetdC" +
+            "zKbx3sVAcLFkgGqj7d9VeZN0JTveLyCW5HljPC6vuK/wPHqTqJmqx2qlDl9SSDKJZvewhUjlxbeNOtS6/GJxxx44q7hD+jXy" +
+            "TwQMBgnLanjd2v0kVu2NGP2zXvjOEsMdlX7oF/9CiwcMqwKw4HU/T3865/FENn74SzbNxhQ6VfypmAFDbFFC";
+
+    private CastTrustData() {
+    }
+}

@@ -1,7 +1,7 @@
 package io.github.forsigh.waze
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.literal
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchException
@@ -10,7 +10,12 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction51l
 import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 import org.w3c.dom.Element
@@ -173,22 +178,60 @@ val uiThemeDexPatch: Patch = bytecodePatch(
                     "refusing to report a repaint that would change nothing",
             )
 
-        var repainted = 0
-        for ((from, step) in DARK_CONST_STEPS) {
-            val sites = implementation.instructions.withIndex()
-                .filter { (_, instruction) -> instruction is Instruction51l && instruction.wideLiteral == from }
-                .map { (index, _) -> index }
-            if (sites.size != 1) {
-                throw PatchException(
-                    "uiThemeDexPatch: expected exactly 1 const-wide site for 0x${from.toString(16)} " +
-                        "in ${method.definingClass}, found ${sites.size} - Waze's palette moved; " +
-                        "refusing to report a repaint that did not happen",
-                )
-            }
-            val register = (implementation.instructions.elementAt(sites[0]) as Instruction51l).registerA
-            method.replaceInstruction(sites[0], BuilderInstruction51l(Opcode.CONST_WIDE, register, palette.step(step)))
-            repainted++
+        // Each literal is loaded once and shared by BOTH palettes: the light one is built first,
+        // then the dark one from the same values. Replacing the literal would repaint light mode too
+        // (light-grey lines and toggles turned white on white). So the loads stay stock and only the
+        // dark constructor's arguments are rewritten, found by tracking values through this
+        // straight-line initialiser up to that call.
+        val instructions = implementation.instructions.toList()
+        if (instructions.any { it.opcode.name.startsWith("if-") || it.opcode.name.startsWith("goto") }) {
+            throw PatchException("uiThemeDexPatch: the palette initialiser branches - Waze's palette moved")
         }
+        val ctors = instructions.withIndex()
+            .filter { (_, i) -> i.opcode == Opcode.INVOKE_DIRECT_RANGE && i is RegisterRangeInstruction && i.registerCount > 60 }
+            .map { it.index }
+        if (ctors.size != 2) {
+            throw PatchException(
+                "uiThemeDexPatch: expected 2 palette constructors (light, then dark) in ${method.definingClass}, " +
+                    "found ${ctors.size} - Waze's palette moved",
+            )
+        }
+        val held = HashMap<Int, Long>()
+        var result: Long? = null
+        for (i in instructions.subList(0, ctors[1])) {
+            // Color(long) packs the literal; its result carries the same colour
+            if (i.opcode == Opcode.INVOKE_STATIC && i is FiveRegisterInstruction) {
+                result = if (((i as ReferenceInstruction).reference as? MethodReference)?.name == "Color") held[i.registerC] else null
+            }
+            if (i !is OneRegisterInstruction || i.opcode.name.contains("put")) continue // puts read, never write
+            val name = i.opcode.name
+            val a = i.registerA
+            val value = when {
+                i is Instruction51l -> i.wideLiteral
+                i.opcode == Opcode.MOVE_RESULT_WIDE -> result
+                i is TwoRegisterInstruction && name.startsWith("move-wide") -> held[i.registerB]
+                else -> null
+            }
+            held.remove(a); held.remove(a - 1)
+            if (name.startsWith("const-wide") || name.startsWith("move-wide") || name == "move-result-wide") held.remove(a + 1)
+            if (value != null) held[a] = value
+        }
+        val dark = instructions[ctors[1]] as RegisterRangeInstruction
+        val fixes = (dark.startRegister until dark.startRegister + dark.registerCount)
+            .mapNotNull { r -> DARK_CONST_STEPS[held[r]]?.let { step -> r to palette.step(step) } }
+        val found = fixes.map { (r, _) -> held[r] }.toSet()
+        if (found != DARK_CONST_STEPS.keys) {
+            throw PatchException(
+                "uiThemeDexPatch: the dark palette uses ${found.size} of the ${DARK_CONST_STEPS.size} literals - " +
+                    "Waze's palette moved; refusing to report a repaint that did not happen",
+            )
+        }
+        for ((r, value) in fixes) {
+            // the constructor takes Compose's packed Color (sRGB: ARGB in the high 32 bits), not raw ARGB
+            val packed = (value and 0xFFFFFFFFL) shl 32
+            method.addInstruction(ctors[1], "const-wide v$r, ${packed}L")
+        }
+        val repainted = fixes.size
         println("uiThemeDexPatch: repainted $repainted Compose palette literal(s) for '$choice'")
     }
 }
@@ -200,7 +243,7 @@ val uiThemeDexPatch: Patch = bytecodePatch(
 @Suppress("unused")
 val uiThemePatch: Patch = resourcePatch(
     name = "UI Themes",
-    description = "Chrome colour themes, picked separately for light and dark mode. Stock leaves each mode untouched.",
+    description = "Changes Waze's colours, separately for light and dark mode.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)

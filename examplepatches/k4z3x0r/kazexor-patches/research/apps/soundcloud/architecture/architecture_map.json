@@ -1,0 +1,125 @@
+{
+  "slug": "soundcloud",
+  "appName": "SoundCloud",
+  "packageName": "com.soundcloud.android",
+  "versionName": "2026.12.04-release",
+  "versionCode": 384070,
+  "sha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
+  "applicationClass": "com.soundcloud.android.app.RealSoundCloudApplication",
+  "launchableActivity": "com.soundcloud.android.launcher.LauncherActivity",
+  "obfuscationRatio": 0.0719,
+  "topPackages": [
+    {
+      "package": "com.soundcloud.android",
+      "classCount": 29043
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 17471
+    },
+    {
+      "package": "com.facebook.ads",
+      "classCount": 3454
+    },
+    {
+      "package": "androidx.compose.foundation",
+      "classCount": 2437
+    },
+    {
+      "package": "kotlin.reflect.jvm",
+      "classCount": 2381
+    },
+    {
+      "package": "androidx.compose.ui",
+      "classCount": 2193
+    },
+    {
+      "package": "com.google.firebase",
+      "classCount": 2149
+    },
+    {
+      "package": "com.google.common",
+      "classCount": 1959
+    },
+    {
+      "package": "io.reactivex.rxjava3",
+      "classCount": 1901
+    },
+    {
+      "package": "com.google.crypto",
+      "classCount": 1416
+    },
+    {
+      "package": "com.fasterxml.jackson",
+      "classCount": 1254
+    },
+    {
+      "package": "androidx.media3.exoplayer",
+      "classCount": 1085
+    },
+    {
+      "package": "androidx.glance.appwidget",
+      "classCount": 942
+    },
+    {
+      "package": "com.onetrust.otpublishers",
+      "classCount": 852
+    },
+    {
+      "package": "androidx.compose.runtime",
+      "classCount": 840
+    },
+    {
+      "package": "com.vungle.ads",
+      "classCount": 715
+    },
+    {
+      "package": "com.moengage.core",
+      "classCount": 683
+    },
+    {
+      "package": "com.bumptech.glide",
+      "classCount": 670
+    },
+    {
+      "package": "org.prebid.mobile",
+      "classCount": 612
+    },
+    {
+      "package": "androidx.car.app",
+      "classCount": 568
+    },
+    {
+      "package": "androidx.datastore.preferences",
+      "classCount": 564
+    },
+    {
+      "package": "com.moengage.inapp",
+      "classCount": 513
+    },
+    {
+      "package": "androidx.compose.animation",
+      "classCount": 508
+    },
+    {
+      "package": "io.grpc.internal",
+      "classCount": 487
+    },
+    {
+      "package": "androidx.media3.extractor",
+      "classCount": 464
+    }
+  ],
+  "counts": {
+    "classes": 101540,
+    "methods": 420162,
+    "fields": 286981,
+    "strings": 14843,
+    "resources": 14668,
+    "xrefs": 80,
+    "native_libs": 7,
+    "entry_points": 206,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

@@ -1,17 +1,17 @@
 {
   "apk": {
     "package_name": "ru.vk.store",
-    "sha256": "921034a49245dde72e4adbacbf2a9fa13e4cfab502570cfed31661d8a5ae4726",
+    "sha256": "b1c10bf54a6e6e88fa9f5bda96641866d08c0c222c8a262a192c069b43a54533",
     "signer_sha256": "661f20828ef780de0b79bc59f26a30864316355f30e4f91cfa14a20791839914",
-    "size": 59916030,
-    "version_code": "1117003",
-    "version_name": "1.117.0.3"
+    "size": 58693938,
+    "version_code": "1117100",
+    "version_name": "1.117.1.0"
   },
-  "audited_at": "2026-12-13T09:33:26.883959+00:00",
+  "audited_at": "2026-12-16T11:58:30.354911+00:00",
   "http": {
-    "content_length": 59916030,
-    "etag": "\"83690c3e56db83498dd0a34eb2626a49-4\"",
-    "last_modified": "Fri, 11 Dec 2026 14:01:31 GMT",
+    "content_length": 58693938,
+    "etag": "\"431acab3be85d613c98ab1774032d955-4\"",
+    "last_modified": "Tue, 15 Dec 2026 07:30:57 GMT",
     "url": "https://static.rustore.ru/release/RuStore.apk"
   }
 }

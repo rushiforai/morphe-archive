@@ -8,12 +8,14 @@ Morphe `.mpp` patches for **F-Droid 2.0+** (`org.fdroid.fdroid`) and **Aurora St
   - **Session** (native Android `PackageInstaller` with pre-approval & unattended updates) (F-Droid)
   - **Legacy** (Intent-based installer with manual picker for system default, always ask, or any installed/system installer) (F-Droid + updated Aurora Store)
   - **Shizuku / Sui** (silent background installation + optional auto-install on discovered updates) (F-Droid)
-  - **Dhizuku (Device Owner)** (silent background installation bypassing MIUI/HyperOS prompts + optional auto-install on discovered updates) (F-Droid & Aurora Store)
+  - **Dhizuku (Device Owner)** (silent background installation bypassing MIUI/HyperOS prompts + optional auto-install on discovered updates) (F-Droid & Aurora Store 4.8.5; native in Aurora Store 4.8.6+)
   - **Root (`su`)** (Magisk / KernelSU / APatch background installation) (F-Droid)
-- **Dark (AMOLED) Theme**:
+- **Dark (AMOLED) Theme (Aurora Store 4.8.5–4.8.6)**:
   - Adds **Dark (AMOLED)** native theme selector with pure `#000000` surfaces (supports Dynamic Colors).
-- **MicroG-RE & GmsCore Support (Aurora Store)**:
-  - Enables Google account sign-in via **ReVanced GmsCore (`app.revanced.android.gms`)** and **Morphe MicroG-RE (`app.morphe.android.gms` / `app.revanced.android.gms`)** alongside vanilla microG (`com.google.android.gms`) for non-rooted devices.
+- **Custom Accent Color (Aurora Store 4.8.5–4.8.6)**:
+  - Adds a LocalSend-style **Accent Color Picker** with 15 preset swatches, live custom HEX code input, and instant Material 3 theme updates.
+- **MicroG-RE & GmsCore Support (Aurora Store 4.8.5–4.8.6)**:
+  - Enables Google account sign-in via **Morphe MicroG-RE (`app.morphe.android.gms` / `app.revanced.android.gms`)** alongside vanilla microG (`com.google.android.gms`) on non-rooted devices with a native MicroG-RE Material 3 account picker.
 - **Droid-ify Repositories (F-Droid)**:
   - Preloads/syncs repositories from Droid-ify (enabling default-enabled repositories such as IzzyOnDroid, while adding additional repositories disabled by default).
 

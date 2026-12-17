@@ -76,7 +76,13 @@ final class VaultKeys {
                 }
                 byte[] salt = Base64.decode(json.getString("salt"), Base64.NO_WRAP);
                 byte[] check = Base64.decode(json.getString("check"), Base64.NO_WRAP);
-                byte[] key = Argon2id.hash(password, salt, json.getInt("t"), json.getInt("m"), json.getInt("p"), 32);
+                validateHeader(salt, check);
+                byte[] key;
+                try {
+                    key = Argon2id.hash(password, salt, json.getInt("t"), json.getInt("m"), json.getInt("p"), 32);
+                } catch (IllegalArgumentException badCost) {
+                    throw new GeneralSecurityException("unsupported vault work factors", badCost);
+                }
                 if (!MessageDigest.isEqual(check, keyCheck(key))) throw new WrongPassphraseException();
                 if (legacy) client.putBytes(SALT_OBJECT, existing);
                 VaultConfig.storeVaultKey(context, key, salt);
@@ -122,7 +128,11 @@ final class VaultKeys {
         VaultConfig.prefs(context).edit().putBoolean(VaultConfig.SALT_MIGRATED, true).apply();
     }
 
-    private static byte[] keyCheck(byte[] key) throws GeneralSecurityException {
+    static void validateHeader(byte[] salt, byte[] check) throws GeneralSecurityException {
+        if (salt.length != 16 || check.length != 16) throw new GeneralSecurityException("invalid vault header");
+    }
+
+    static byte[] keyCheck(byte[] key) throws GeneralSecurityException {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(key, "HmacSHA256"));
         byte[] full = mac.doFinal(CHECK_LABEL);

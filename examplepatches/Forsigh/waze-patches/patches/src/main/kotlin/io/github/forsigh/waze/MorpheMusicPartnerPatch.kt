@@ -167,7 +167,7 @@ val morpheMusicSupportPatch = resourcePatch(
 @Suppress("unused")
 val morpheMusicPartnerPatch = bytecodePatch(
     name = "YouTube Music as a Waze audio partner",
-    description = "Lets Morphe YouTube Music and stock YouTube Music play through Waze's audio player.",
+    description = "Lets Morphe and stock YouTube Music play through Waze's audio player.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
@@ -189,11 +189,12 @@ val morpheMusicPartnerPatch = bytecodePatch(
 private fun BytecodePatchContext.registerMusicPartner(require529: Boolean) {
         // Hotfix in 0.30.74.1: the 5.29 registration in this line writes 5.28 shapes into the aw/av
         // model, and the verifier then rejects aw.h - the method the Android Auto screen loads, so
-        // the app dies on the car surface. 0.30.75 carries the rewrite; stand down until then.
+        // the app dies on the car surface. Standing down until the 5.29 shape is rewritten (issue #44);
+        // do not name a version in this line - the promise has been missed twice already.
         if (hasPartnerModel529()) {
             println(
                 "morpheMusicPartnerPatch: 5.29 partner model present - row stood down " +
-                    "(hotfix; the real 5.29 registration lands in 0.30.75)",
+                    "(not implemented for this model yet; see issue #44)",
             )
             return
         }

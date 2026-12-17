@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-12-04.
  */
 
@@ -9,6 +10,8 @@ package app.morphe.extension.shared.innertube.utils;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -123,6 +126,33 @@ public class AuthUtilsAccountSnapshotTest {
         AccountSnapshot after = AuthUtils.getAccountSnapshot();
         assertEquals(before.getAccountKey(), after.getAccountKey());
         assertNotEquals(before.getSessionGeneration(), after.getSessionGeneration());
+    }
+
+    @Test
+    public void castingEpochChangesOnlyWhenTheSelectedIdentityChanges() {
+        AuthUtils.setWatchedAccount("cast-source", "source-page", false);
+        capture("synthetic-cast-source", "source-page");
+        AccountSnapshot first = AuthUtils.getAccountSnapshot();
+
+        try {
+            AuthUtils.setAccountIdentity("unselected-page", true);
+            capture("synthetic-cast-source-renewed", "source-page");
+
+            AccountSnapshot renewed = AuthUtils.getAccountSnapshot();
+            assertSame(first.getEpoch(), renewed.getEpoch());
+            assertSame(first.getEpoch(), AuthUtils.getAccountEpoch());
+            assertFalse(AuthUtils.isIncognito());
+            assertEquals("synthetic-cast-source-renewed", renewed.getRequestHeader().get("Authorization"));
+
+            AuthUtils.setWatchedAccount("cast-incognito", "", true);
+            AccountSnapshot incognito = AuthUtils.getAccountSnapshot();
+            assertNotSame(renewed.getEpoch(), incognito.getEpoch());
+            assertSame(incognito.getEpoch(), AuthUtils.getAccountEpoch());
+            assertTrue(AuthUtils.isIncognito());
+            assertFalse(incognito.isSignedIn());
+        } finally {
+            AuthUtils.setAccountIdentity("", false);
+        }
     }
 
     private static void capture(String auth, String page) {

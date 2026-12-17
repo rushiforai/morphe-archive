@@ -224,6 +224,9 @@ public final class CustomFont extends Fragment {
     }
 
     private static void save(Context context, Uri uri) throws Exception {
+        if (!app.zaxor.aurora.ExternalDocument.accepts(context, uri)) {
+            throw new IllegalArgumentException("Unsupported document provider");
+        }
         try (Cursor cursor = context.getContentResolver().query(uri,
                 new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
             if (cursor == null || !cursor.moveToFirst()) throw new IllegalArgumentException("Missing font name");

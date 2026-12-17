@@ -16,8 +16,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -46,7 +49,116 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.w3c.dom.Element
 import java.io.File
+
+private data class MessengerVectorIconPreset(
+    val key: String,
+    val aliasClassName: String,
+    val bgColor: String,
+    val ringColor: String,
+    val bubbleColor: String,
+    val boltColor: String,
+)
+
+private val KAZEXOR_MESSENGER_VECTOR_PRESETS = listOf(
+    MessengerVectorIconPreset(
+        key = "aurora",
+        aliasClassName = "com.facebook.orca.LauncherAliasKazeXorAurora",
+        bgColor = "#0B1220",
+        ringColor = "#38BDF8",
+        bubbleColor = "#0EA5E9",
+        boltColor = "#F0F9FF",
+    ),
+    MessengerVectorIconPreset(
+        key = "amoled",
+        aliasClassName = "com.facebook.orca.LauncherAliasKazeXorAmoled",
+        bgColor = "#000000",
+        ringColor = "#38BDF8",
+        bubbleColor = "#FFFFFF",
+        boltColor = "#0B1220",
+    ),
+    MessengerVectorIconPreset(
+        key = "glass",
+        aliasClassName = "com.facebook.orca.LauncherAliasKazeXorGlass",
+        bgColor = "#0F172A",
+        ringColor = "#93C5FD",
+        bubbleColor = "#3B82F6",
+        boltColor = "#E0F2FE",
+    ),
+    MessengerVectorIconPreset(
+        key = "violet",
+        aliasClassName = "com.facebook.orca.LauncherAliasKazeXorViolet",
+        bgColor = "#140B29",
+        ringColor = "#F472B6",
+        bubbleColor = "#8B5CF6",
+        boltColor = "#FDF2F8",
+    ),
+    MessengerVectorIconPreset(
+        key = "stealth",
+        aliasClassName = "com.facebook.orca.LauncherAliasKazeXorStealth",
+        bgColor = "#18181B",
+        ringColor = "#71717A",
+        bubbleColor = "#52525B",
+        boltColor = "#E4E4E7",
+    ),
+)
+
+private fun buildMsgVectorBgXml(color: String) = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="108dp"
+        android:height="108dp"
+        android:viewportWidth="108"
+        android:viewportHeight="108">
+        <path android:fillColor="$color" android:pathData="M0,0h108v108h-108z" />
+    </vector>
+""".trimIndent() + "\n"
+
+private fun buildMsgVectorFgXml(p: MessengerVectorIconPreset) = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="108dp"
+        android:height="108dp"
+        android:viewportWidth="108"
+        android:viewportHeight="108">
+        <path android:fillColor="${p.ringColor}" android:fillAlpha="0.16"
+            android:pathData="M54,19A35,35 0 1,0 54,89A35,35 0 1,0 54,19Z" />
+        <path android:fillColor="${p.bubbleColor}"
+            android:pathData="M54,26C38.5,26 26,37.4 26,51.6C26,59.7 30.1,66.9 36.5,71.6L36.5,82L46.4,76.5C48.8,77.1 51.4,77.5 54,77.5C69.5,77.5 82,66.1 82,51.9C82,37.4 69.5,26 54,26Z" />
+        <path android:fillColor="${p.boltColor}"
+            android:pathData="M56.8,58.8L49.7,51.3L36.2,58.8L51.1,43.0L58.2,50.5L71.7,43.0L56.8,58.8Z" />
+    </vector>
+""".trimIndent() + "\n"
+
+private fun buildMsgVectorMonoXml() = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="108dp"
+        android:height="108dp"
+        android:viewportWidth="108"
+        android:viewportHeight="108">
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M54,26C38.5,26 26,37.4 26,51.6C26,59.7 30.1,66.9 36.5,71.6L36.5,82L46.4,76.5C48.8,77.1 51.4,77.5 54,77.5C69.5,77.5 82,66.1 82,51.9C82,37.4 69.5,26 54,26Z" />
+    </vector>
+""".trimIndent() + "\n"
+
+private fun buildMsgAdaptiveIconXml(base: String) = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+        <background android:drawable="@drawable/${base}_bg" />
+        <foreground android:drawable="@drawable/${base}_fg" />
+        <monochrome android:drawable="@drawable/${base}_mono" />
+    </adaptive-icon>
+""".trimIndent() + "\n"
+
+private fun buildMsgLegacyIconXml(base: String) = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+        <item android:drawable="@drawable/${base}_bg" />
+        <item android:drawable="@drawable/${base}_fg" />
+    </layer-list>
+""".trimIndent() + "\n"
 
 @Suppress("unused")
 val x0rCustomAppIconPatch = resourcePatch(
@@ -198,9 +310,9 @@ val x0rOledStatusNavBarsPatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val x0rMetaOneAppIconsPatch = bytecodePatch(
+val x0rMetaOneAppIconsPatch = patch(
     name = "Meta One custom app icons switcher",
-    description = "Unlocks all 7 built-in Meta One custom launcher icons (Classic Blue, Vaporwave, Fab, Chill, Lovely, Fierce, Dreamy) plus Default, blocks background auto-revert, and adds a live switcher in X0R Settings. [Toggle in Settings: Live]",
+    description = "Unlocks all 7 built-in Meta One icons plus 5 KazeXor original Adaptive Vector icons (Aurora Cyan, AMOLED Black, Liquid Glass, Royal Violet, Stealth) with Material You monochrome, blocks auto-revert, and adds a live switcher in X0R Settings. [Toggle in Settings: Live]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MESSENGER)
@@ -210,6 +322,75 @@ val x0rMetaOneAppIconsPatch = bytecodePatch(
 
     execute {
         markMessengerFeatureApplied(MessengerFeatureId.X0R_META_ONE_APP_ICONS)
+
+        // 0) Bundle 5 clean-room KazeXor Original Adaptive Vector Icons + live-switchable LAUNCHER aliases
+        val resRoot = resourceFile("res")
+        val drawableDir = File(resRoot, "drawable").also { it.mkdirs() }
+        val adaptiveDir = File(resRoot, "drawable-anydpi-v26").also { it.mkdirs() }
+        for (p in KAZEXOR_MESSENGER_VECTOR_PRESETS) {
+            val base = "zaxor_msg_icon_${p.key}"
+            File(drawableDir, "${base}_bg.xml").writeText(buildMsgVectorBgXml(p.bgColor))
+            File(drawableDir, "${base}_fg.xml").writeText(buildMsgVectorFgXml(p))
+            File(drawableDir, "${base}_mono.xml").writeText(buildMsgVectorMonoXml())
+            File(drawableDir, "$base.xml").writeText(buildMsgLegacyIconXml(base))
+            File(adaptiveDir, "$base.xml").writeText(buildMsgAdaptiveIconXml(base))
+        }
+
+        document("AndroidManifest.xml").use { manifest ->
+            val appEl = manifest.getElementsByTagName("application").item(0) as? Element
+            if (appEl != null) {
+                val existingAliases = mutableSetOf<String>()
+                var inheritedLabel = appEl.getAttribute("android:label")
+                var targetActivity = "com.facebook.messenger.neue.MainActivity"
+                val aliasNodes = manifest.getElementsByTagName("activity-alias")
+                for (i in 0 until aliasNodes.length) {
+                    val el = aliasNodes.item(i) as? Element ?: continue
+                    val n = el.getAttribute("android:name")
+                    if (n.isNotEmpty()) existingAliases.add(n)
+                    if (n == "com.facebook.orca.LauncherAliasClassicBlue") {
+                        val lbl = el.getAttribute("android:label")
+                        if (lbl.isNotEmpty()) inheritedLabel = lbl
+                        val tgt = el.getAttribute("android:targetActivity")
+                        if (tgt.isNotEmpty()) targetActivity = tgt
+                    }
+                }
+                for (p in KAZEXOR_MESSENGER_VECTOR_PRESETS) {
+                    if (p.aliasClassName in existingAliases) continue
+                    val drawableRef = "@drawable/zaxor_msg_icon_${p.key}"
+                    val aliasEl = manifest.createElement("activity-alias")
+                    aliasEl.setAttribute("android:name", p.aliasClassName)
+                    if (inheritedLabel.isNotEmpty()) {
+                        aliasEl.setAttribute("android:label", inheritedLabel)
+                    }
+                    aliasEl.setAttribute("android:icon", drawableRef)
+                    aliasEl.setAttribute("android:roundIcon", drawableRef)
+                    aliasEl.setAttribute("android:enabled", "false")
+                    aliasEl.setAttribute("android:exported", "true")
+                    aliasEl.setAttribute("android:targetActivity", targetActivity)
+
+                    // Required by Meta's AppComponentManager so cold-start never auto-enables dormant aliases
+                    val metaDefault = manifest.createElement("meta-data")
+                    metaDefault.setAttribute("android:name", "default-state")
+                    metaDefault.setAttribute("android:value", "false")
+                    aliasEl.appendChild(metaDefault)
+
+                    val metaStage = manifest.createElement("meta-data")
+                    metaStage.setAttribute("android:name", "enable-stage")
+                    metaStage.setAttribute("android:value", "false")
+                    aliasEl.appendChild(metaStage)
+
+                    val filterEl = manifest.createElement("intent-filter")
+                    val actionEl = manifest.createElement("action")
+                    actionEl.setAttribute("android:name", "android.intent.action.MAIN")
+                    val catEl = manifest.createElement("category")
+                    catEl.setAttribute("android:name", "android.intent.category.LAUNCHER")
+                    filterEl.appendChild(actionEl)
+                    filterEl.appendChild(catEl)
+                    aliasEl.appendChild(filterEl)
+                    appEl.appendChild(aliasEl)
+                }
+            }
+        }
 
         val tables = redexStringTables()
         var appIconManagerClass: String? = null

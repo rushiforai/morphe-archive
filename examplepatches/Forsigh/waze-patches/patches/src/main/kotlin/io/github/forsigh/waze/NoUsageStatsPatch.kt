@@ -47,8 +47,7 @@ private object StatsDispatchFingerprint : Fingerprint(
 @Suppress("unused")
 val noUsageStatsPatch = bytecodePatch(
     name = "No usage stats",
-    description = "Stops Waze building, storing and uploading usage statistics, and turns off its " +
-        "background thread-responsiveness monitors. Driving, reports and alerts are unaffected.",
+    description = "Stops Waze collecting and uploading usage stats.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)

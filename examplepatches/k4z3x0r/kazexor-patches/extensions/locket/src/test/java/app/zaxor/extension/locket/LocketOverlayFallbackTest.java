@@ -94,4 +94,20 @@ public class LocketOverlayFallbackTest {
         assertTrue(LocketOverlayFallback.isDaylightHeuristic(105.8542, noonHanoiUtc));
         assertFalse(LocketOverlayFallback.isDaylightHeuristic(105.8542, threeAmHanoiUtc));
     }
+
+    @Test
+    public void unwiredSettingIsNotAdvertised() {
+        LocketPatchFeature pending = LocketPatchFeature.CAPTION_BILINGUAL_TRANSLATOR;
+        LocketPatchesSettings.markApplied(pending.id);
+        assertFalse(LocketPatchesSettings.isApplied(pending));
+    }
+
+    @Test
+    public void invalidWeatherDoesNotProduceInfiniteOrUndefinedDewPoint() {
+        assertEquals(23d, LocketOverlayFallback.safeWindKmh(23d), 0d);
+        assertEquals(0d, LocketOverlayFallback.safeWindKmh(Double.MAX_VALUE), 0d);
+        for (double value : new double[]{Double.NaN, Double.NEGATIVE_INFINITY, -243.04, Double.MAX_VALUE}) {
+            assertTrue(Double.isFinite(LocketOverlayFallback.computeDewPointC(value, value)));
+        }
+    }
 }

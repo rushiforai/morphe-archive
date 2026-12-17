@@ -1,3 +1,8 @@
+## [1.7.0](https://github.com/Freeman022026/rustore-privacy-patches/compare/v1.6.0...v1.7.0) (2026-12-16)
+
+- Support RuStore 1.117.1.0
+- Fix Restore secure-session compatibility when native libraries are stripped
+
 ## [1.6.0](https://github.com/Freeman022026/rustore-privacy-patches/compare/v1.5.0...v1.6.0) (2026-12-13)
 
 - Update patch targets and upstream audit baselines for RuStore 1.117.0.3

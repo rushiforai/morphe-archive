@@ -58,6 +58,42 @@ public class EncryptedFullBackupRobolectricTest {
     }
 
     @Test
+    public void oversizedVaultFailsExportInsteadOfSilentlyOmittingData() throws Exception {
+        File file = new File(activity.getFilesDir(), "zaxor_call_shield_big.json");
+        try (java.io.RandomAccessFile data = new java.io.RandomAccessFile(file, "rw")) {
+            data.setLength(2 * 1024 * 1024 + 1);
+        }
+        try {
+            EncryptedFullBackup.buildVaultBundleJson(activity);
+            fail("Export must not claim success for a partial vault");
+        } catch (java.io.IOException expected) {
+            assertTrue(file.isFile());
+        } finally {
+            java.nio.file.Files.deleteIfExists(file.toPath());
+        }
+    }
+
+    @Test
+    public void failedImportPreservesEarlierFilesAndPreferences() throws Exception {
+        File dir = activity.getFilesDir();
+        File first = new File(dir, "zaxor_call_shield_safe.json");
+        java.nio.file.Files.write(first.toPath(), new byte[]{7});
+        File blocked = new File(dir, "zaxor_call_rec_index_blocked.json");
+        assertTrue(blocked.mkdir());
+        String payload = "{\"bundleFormat\":\"kazexor-full-vault\",\"privatePrefs\":{\""
+                + ZaxorPrefs.WORK_QUIET_SCHEDULE_JSON + "\":{\"t\":\"s\",\"v\":\"changed\"}},"
+                + "\"files\":{\"" + first.getName() + "\":\"Ag==\",\"" + blocked.getName() + "\":\"Aw==\"}}";
+        try {
+            EncryptedFullBackup.applyVaultBundleJson(activity, payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            fail("A failed destination must abort restore");
+        } catch (java.io.IOException expected) {
+            assertTrue(blocked.isDirectory());
+            org.junit.Assert.assertArrayEquals(new byte[]{7}, java.nio.file.Files.readAllBytes(first.toPath()));
+            assertFalse(ZaxorPrefs.of(activity).contains(ZaxorPrefs.WORK_QUIET_SCHEDULE_JSON));
+        }
+    }
+
+    @Test
     public void vaultFilenameAllowlistCoversAllLocalX0rVaultsAndRejectsTraversal() {
         assertTrue(EncryptedFullBackup.isSafeVaultFileName("zaxor_call_rec_index_default.json"));
         assertTrue(EncryptedFullBackup.isSafeVaultFileName("zaxor_call_shield_default.json"));

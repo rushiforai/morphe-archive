@@ -7,15 +7,15 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
-private const val PLAYLIST_SOURCE = "LIlIIlIllIIIlIlII;->IIIlIlIlIlIllI:LIlIIlIllIIIlIlII;"
-private const val ON_DEMAND_POLICY = "LlllIIlIlIlIIll;->lIIIIIlIllIIlIll(LIlIIlIllIIIlIlII;Ljava/lang/String;)Z"
+private const val PLAYLIST_SOURCE = "LlIlIIlllIIllIII;->lIIllIllIIllll:LlIlIIlllIIllIII;"
+private const val ON_DEMAND_POLICY = "LIIIIIlIIlllllIl;->IllllIlIIlIllIll(LlIlIIlllIIllIII;Ljava/lang/String;)Z"
 
 internal val playlistSortPatch = patch {
     compatibleWith(deezerCompatibility)
 
     execute {
-        val menu = mutableClassDefBy("LIlIlIllIIllIIIl;").methods.single {
-            it.name == "IIlllllIIIII" && it.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
+        val menu = mutableClassDefBy("LIlIIllIlllIIlIIl;").methods.single {
+            it.name == "llIlllIlllllII" && it.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
         }
         val instructions = checkNotNull(menu.implementation).instructions
         val source = instructions.indices.single { index ->

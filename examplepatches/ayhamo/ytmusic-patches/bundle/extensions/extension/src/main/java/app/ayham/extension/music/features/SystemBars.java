@@ -32,10 +32,21 @@ public final class SystemBars {
         if (wrapperId != 0 && v.getId() == wrapperId) {
             android.view.WindowInsets wi = v.getRootWindowInsets();
             if (wi != null) {
-                android.graphics.Insets n = wi.getInsets(android.view.WindowInsets.Type.navigationBars());
-                if (n.bottom == 0) {
-                    l = Math.max(l, n.left);
-                    r = Math.max(r, n.right);
+                // (WindowInsets.Type is API 30; before it the system window insets are the bars')
+                int nl, nr, nb;
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets n = wi.getInsets(android.view.WindowInsets.Type.navigationBars());
+                    nl = n.left;
+                    nr = n.right;
+                    nb = n.bottom;
+                } else {
+                    nl = wi.getSystemWindowInsetLeft();
+                    nr = wi.getSystemWindowInsetRight();
+                    nb = wi.getSystemWindowInsetBottom();
+                }
+                if (nb == 0) {
+                    l = Math.max(l, nl);
+                    r = Math.max(r, nr);
                 }
             }
         }

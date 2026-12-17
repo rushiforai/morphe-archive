@@ -222,7 +222,8 @@ public final class GlassBlur {
                 && button.getRootView() == decorView;
     }
 
-    public static int adjustBarLift(int lift, float barHeight, float fraction) {
+    public static int adjustBarLift(int lift, float barHeight, int scaledLift) {
+        float fraction = barHeight > 0f ? scaledLift / barHeight : 0f;
         int full = Math.max(lift, Math.round(barHeight));
         int maxLift = liftPx();
         int extra = 0;
@@ -361,8 +362,23 @@ public final class GlassBlur {
             float bw,
             float bh,
             float shapeRadius) {
+        if (current == null) {
+            return appliedRadius;
+        }
+        return recordBlurInto(node, appliedRadius, left, top, bw, bh, shapeRadius, current.node);
+    }
+
+    static float recordBlurInto(
+            RenderNode node,
+            float appliedRadius,
+            float left,
+            float top,
+            float bw,
+            float bh,
+            float shapeRadius,
+            RenderNode source) {
         try {
-            if (current == null || node == null) {
+            if (source == null || node == null) {
                 return appliedRadius;
             }
             float r = blurRadiusPx();
@@ -386,7 +402,7 @@ public final class GlassBlur {
             try {
                 rec.drawColor(pageArgb());
                 rec.translate(-(left - m), -(top - m));
-                rec.drawRenderNode(current.node);
+                rec.drawRenderNode(source);
             } finally {
                 node.endRecording();
             }

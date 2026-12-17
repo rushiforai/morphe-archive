@@ -576,7 +576,7 @@ private fun hookSideNavRail(
         invoke-virtual { v${b + 4}, v${b + 1} }, ${themeRefs.composerGetRef}
         move-result-object v${b + 1}
         check-cast v${b + 1}, ${themeRefs.themeType}
-        iget-object v${b + 1}, v${b + 1}, ${themeRefs.colorsFieldRef}
+        ${themeRefs.colorsSmali(b + 1)}
         invoke-virtual { v${b + 1} }, ${themeRefs.bgColorRef}
         move-result-wide v${b + 2}
         invoke-static { v${b + 2}, v${b + 3} }, $EXTENSION_CLASS->railThemeColor(J)V

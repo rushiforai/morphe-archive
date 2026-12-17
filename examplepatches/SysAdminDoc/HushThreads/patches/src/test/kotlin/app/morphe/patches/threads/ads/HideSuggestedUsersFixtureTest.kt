@@ -128,14 +128,14 @@ class HideSuggestedUsersFixtureTest {
             val context = context(vendor)
             val targets = context.suggestedTargets()
             // 450 added an item field ahead of the impression item, so the same store lands one name later.
-            // 455 added one more ahead of both slots, and 456 one ahead of the content alone. The
-            // wrapper's raw type stays A0L, in its own class.
+            // 455 added one more ahead of both slots, and 456 one ahead of the content alone; 459 added
+            // one more ahead of all three. The wrapper's raw type stays A0L, in its own class.
             assertEquals(
-                vendor.name, listOf("A0V", "A0M", "A0L", "A0u"),
+                vendor.name, listOf("A0W", "A0N", "A0L", "A0v"),
                 listOf(targets.suggestedSlot, targets.kickstartSlot, targets.rawType, targets.content).map { it.name },
             )
-            // The row built after a follow keeps its id in the item's own public field: A18 on 457, which
-            // stores a new Integer in A17 (A17 on 456, A16 on 455).
+            // The row built after a follow keeps its id in the item's own public field: A18 on 457 and 459,
+            // which stores a new Integer in A17 (A17 on 456, A16 on 455).
             assertEquals(vendor.name, targets.media.definingClass to "A18",
                 targets.chainingId.definingClass to targets.chainingId.name)
             hideSuggestedUsersPatch.execute(context)
@@ -201,12 +201,10 @@ class HideSuggestedUsersFixtureTest {
                 AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.parameterTypes.size == 1 &&
                     method.instructions().mapNotNull { (it as? WideLiteralInstruction)?.wideLiteral }.toSet()
                         .containsAll(listOf(0x8669a9b0.toInt().toLong(), INJECTED_FIELD.toLong()))
-            } + TreeModelFixtures.of(build).classes.values + FixtureDex.classesWhere(build, { true }) { method ->
-                method.returnType == "Ljava/lang/Integer;" && method.parameterTypes.lastOrNull()?.toString() == "I" &&
-                    method.instructions().any { it.getReference<MethodReference>()?.let { call ->
-                        call.name == "add" && call.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/Object;")
-                    } == true }
-            }.filter { it.superclass == FOR_YOU_LOCAL_SOURCE } + FixtureDex.classes(build, setOf(FOR_YOU_LOCAL_SOURCE)).values
+            } + TreeModelFixtures.of(build).classes.values + FixtureDex.classes(build, setOf(FOR_YOU_LOCAL_SOURCE, FEED_CACHE_HANDLER)).values.let { source ->
+                // Since 459 an interface of For You's data source declares the insert, and the handler hands it to the feed cache.
+                source + FixtureDex.classes(build, source.single { it.type == FOR_YOU_LOCAL_SOURCE }.interfaces.toSet()).values
+            }
             val vendor = cards.copy(classes = (cards.classes + adClasses).distinctBy { it.type })
             val adsOnly = context(vendor)
             InjectedAdCheckFingerprint.clearMatch()

@@ -8,10 +8,14 @@ annotation = "1.8.1"
 androidx-javascriptengine = "1.1.0-alpha01"
 androidx-webkit = "1.12.1"
 collections4 = "4.6.0"
+concurrent-futures = "1.2.0"
 desugar = "2.1.5"
 nanohttpd = "2.3.1"
 hiddenapi = "6.1"
 lang3 = "3.21.0"
+# Keep this in sync with AssistantLocalModel's pinned native download.
+litertlm = "0.19.1"
+mlkit-genai-prompt = "1.0.0"
 okhttp3 = "5.3.2"
 protobuf = "0.10.0"
 protoc = "4.36.2"
@@ -22,11 +26,14 @@ annotation = { module = "androidx.annotation:annotation", version.ref = "annotat
 androidx-javascriptengine = { module = "androidx.javascriptengine:javascriptengine", version.ref = "androidx-javascriptengine" }
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "androidx-webkit" }
 collections4 = { module = "org.apache.commons:commons-collections4", version.ref = "collections4" }
+concurrent-futures = { module = "androidx.concurrent:concurrent-futures", version.ref = "concurrent-futures" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 hiddenapi = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapi" }
 junit = { module = "junit:junit", version.ref = "junit" }
 lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "lang3" }
+litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm" }
+mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkit-genai-prompt" }
 okhttp3 = { module = "com.squareup.okhttp3:okhttp-android", version.ref = "okhttp3" }
 nanohttpd = { module = "org.nanohttpd:nanohttpd", version.ref = "nanohttpd" }
 preference = { module = "androidx.preference:preference", version.ref = "preference" }

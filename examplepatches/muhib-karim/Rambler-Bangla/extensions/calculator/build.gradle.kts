@@ -23,3 +23,10 @@ tasks.named("syncExtension") {
 dependencies {
     testImplementation("junit:junit:4.13.2")
 }
+
+configurations.configureEach {
+    if (!name.contains("Test", ignoreCase = true) && !name.contains("Lint", ignoreCase = true)) {
+        exclude(group = "org.jetbrains.kotlin")
+        exclude(group = "org.jetbrains", module = "annotations")
+    }
+}

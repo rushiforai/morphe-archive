@@ -12,7 +12,7 @@ test_dir="$workspace/.local/test"
 sdk_root=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}
 java_bin=${JAVA_HOME:+$JAVA_HOME/bin/}java
 desktop_jar=${MORPHE_DESKTOP_JAR:-"$workspace/.local/tools/morphe-desktop.jar"}
-archive=${DEEZER_ARCHIVE:?Set DEEZER_ARCHIVE to the original supported APKM archive}
+archive=${DEEZER_ARCHIVE:?Set DEEZER_ARCHIVE to the original supported split-app archive}
 version=$(<"$project_dir/VERSION")
 bundle="$project_dir/build/deezer-local-$version.mpp"
 keystore=${MORPHE_TEST_KEYSTORE:-"$test_dir/test-keystore.p12"}
@@ -93,7 +93,7 @@ if (not result.get("success") or not result.get("appliedPatches")
         or result.get("failedPatches")
         or any(not step.get("success") for step in result.get("stepResults", []))):
     raise SystemExit("Patching failed; inspect result.json and patch.log. Output will not be installed.")
-expected = 8 if sys.argv[3] == "true" else 9
+expected = 9 if sys.argv[3] == "true" else 10
 if not sys.argv[2] and len(result["appliedPatches"]) != expected:
     raise SystemExit(f"Expected {expected} selected public patches; output will not be installed.")
 if sys.argv[2]:

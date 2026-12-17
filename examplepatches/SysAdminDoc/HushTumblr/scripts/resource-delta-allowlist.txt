@@ -17,10 +17,10 @@
 
 [rebuild]
 rewritten 0x7f15068c style/TimelineView [default] item 0x0101007f hex 0x02000000 -> dec 0x02000000
-renamed 0x7f0b0b70 id/scrollView is id/id_0x7f0b0b70
-renamed 0x7f0b0b75 id/scrollview is id/id_0x7f0b0b75
-renamed 0x7f0b0ba4 id/seekBar is id/id_0x7f0b0ba4
-renamed 0x7f0b0ba5 id/seekbar is id/id_0x7f0b0ba5
+renamed 0x7f0b0b72 id/scrollView is id/id_0x7f0b0b72
+renamed 0x7f0b0b77 id/scrollview is id/id_0x7f0b0b77
+renamed 0x7f0b0ba6 id/seekBar is id/id_0x7f0b0ba6
+renamed 0x7f0b0ba7 id/seekbar is id/id_0x7f0b0ba7
 
 [Dark background color]
 added style/HushTumblrDarkBackground

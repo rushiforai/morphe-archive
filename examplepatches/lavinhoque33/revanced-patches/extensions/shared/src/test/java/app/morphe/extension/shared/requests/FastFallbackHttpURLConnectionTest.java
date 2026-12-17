@@ -30,6 +30,10 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -198,6 +202,49 @@ public class FastFallbackHttpURLConnectionTest {
             assertTrue(connection.usingProxy());
         } finally {
             connection.disconnect();
+        }
+    }
+
+    @Test
+    public void disconnectBeforeFirstIoNeverSendsARequest() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> reply(200, "unexpected"));
+
+        HttpURLConnection connection = open("/cancelled", clientBuilder().build());
+        connection.disconnect();
+
+        assertThrows(IOException.class, connection::getResponseCode);
+        assertTrue(server.requests().isEmpty());
+    }
+
+    @Test(timeout = 6000)
+    public void disconnectInterruptsWaitingForResponseHeaders() throws Exception {
+        CountDownLatch requestArrived = new CountDownLatch(1);
+        CountDownLatch releaseResponse = new CountDownLatch(1);
+        server = new RecordingHttpServer(ipv4, request -> {
+            requestArrived.countDown();
+            try {
+                releaseResponse.await();
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            return reply(200, "too late");
+        });
+
+        HttpURLConnection connection = open("/stalled", clientBuilder().build());
+        connection.setReadTimeout(30_000);
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            Future<Integer> transfer = worker.submit(connection::getResponseCode);
+            assertTrue(requestArrived.await(2, TimeUnit.SECONDS));
+            connection.disconnect();
+
+            ExecutionException failure = assertThrows(ExecutionException.class,
+                    () -> transfer.get(2, TimeUnit.SECONDS));
+            assertTrue(failure.getCause() instanceof IOException);
+        } finally {
+            releaseResponse.countDown();
+            connection.disconnect();
+            worker.shutdownNow();
         }
     }
 

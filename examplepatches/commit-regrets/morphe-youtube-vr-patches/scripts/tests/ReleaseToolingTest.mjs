@@ -81,7 +81,10 @@ if (execEntry) {
     contains('prepare verifies the stamped version', exec.prepareCmd, 'grep -q');
     contains('prepare regenerates the patch list', exec.prepareCmd, './gradlew generatePatchesList');
   }
-  check('exec publishes through Gradle', exec.publishCmd === './gradlew publish -q');
+  check(
+    'exec publishes through Gradle and restores post-publish tracked files',
+    exec.publishCmd === './gradlew publish -q && git checkout -- .'
+  );
 }
 
 const backmergeEntry = config.plugins.find(
@@ -91,9 +94,11 @@ check('the 26-compatible backmerge plugin is configured', Boolean(backmergeEntry
 if (backmergeEntry) {
   const backmerge = backmergeEntry[1] || {};
   check(
-    'backmerge targets main -> develop',
+    'backmerge targets main -> develop with anchored patterns',
     Array.isArray(backmerge.targets) &&
-      backmerge.targets.some((target) => target.from === 'main' && target.to === 'develop')
+      backmerge.targets.some(
+        (target) => target.from === '^main$' && target.to === '^develop$'
+      )
   );
   check('backmerge uses the GitHub platform', backmerge.platform === 'github');
 }

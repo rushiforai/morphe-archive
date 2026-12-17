@@ -7,7 +7,7 @@ import java.lang.reflect.Field;
 /**
  * What addon audio is doing now, for the quality badge and the stats line: the player we play it
  * on, the addon it came from, whether it is audible (not a silent pre-roll), and whether a lookup is
- * still running. Read from the renderer's own input Format (YT Music 9.30.53's media3 `cdr`:
+ * still running. Read from the renderer's own input Format (YT Music 9.35.54's media3 `bnb`:
  * L = sampleRate, M = pcmEncoding, found by dumping a 24-bit and a 16-bit FLAC on the emulator).
  */
 public final class AddonPlayback {

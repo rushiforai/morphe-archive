@@ -927,7 +927,7 @@ public final class GestureActions {
     }
 
     /*
-     * Swipe left. PineDrama's feed-to-profile pager (on 48.2.3 the base class LX/0ZC2: the home
+     * Swipe left. PineDrama's feed-to-profile pager (on 48.2.4 the base class LX/0Z3M: the home
      * pager HomepageViewPagerAssem holds is a subclass of it, and a video opened on its own
      * page sits in the DetailFragment's pager, typed as the base) asks one private check whether
      * it may page, from its dispatch, its intercept and its own touch handling, each only while
@@ -954,7 +954,7 @@ public final class GestureActions {
      * Whether PineDrama's main pager is on its feed page, the one a left swipe leaves for the
      * creator's profile. The profile is the pager's last page and the feed the one before it, the
      * way TikTok lays it out (a side panel, the feed and the profile on the home pager, and two
-     * pages for a video opened on its own). PineDrama's page count on 48.2.3 is still owed a
+     * pages for a video opened on its own). PineDrama's page count on 48.2.4 is still owed a
      * look on a phone. Unreadable reads as not the feed.
      */
     static boolean onFeedPage(Object pager) {

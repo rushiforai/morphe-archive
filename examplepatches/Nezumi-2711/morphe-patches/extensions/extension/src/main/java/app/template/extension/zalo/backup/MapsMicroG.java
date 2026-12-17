@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 
+import java.io.IOException;
+
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 
@@ -12,6 +14,10 @@ import app.template.extension.zalo.buglog.Patch;
  * the Maps API key check inside Google Play services' maps module, so the map stays blank; microG's
  * maps module does not need the key.
  *
+ * <p>microG is only used when its map can load tiles without crashing: its build has a Maps API key, or
+ * ships the keyless OpenFreeMap style. A microG build with neither aborts natively, so Google Play
+ * services is used instead.
+ *
  * <p>Called from the start of Zalo's maps container loader (the Play services client's
  * {@code MapsInitializer} internals), only while its container cache is empty. A non-null result is
  * stored in that cache and returned; null lets the original code load the module from Google Play services.
@@ -19,6 +25,8 @@ import app.template.extension.zalo.buglog.Patch;
 public final class MapsMicroG {
     private static final String TAG = "MapsMicroG";
     private static final String CREATOR = "com.google.android.gms.maps.internal.CreatorImpl";
+    private static final String MAPBOX_BUILD_CONFIG = "org.microg.gms.maps.mapbox.BuildConfig";
+    private static final String KEYLESS_STYLE = "style-microg-normal-openfreemap.json";
 
     /** Whether the microG lookup ran in this process; {@link #microGContext} is its result (null = unusable). */
     private static boolean resolved;
@@ -79,7 +87,8 @@ public final class MapsMicroG {
                     Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
                 try {
                     microG.getClassLoader().loadClass(CREATOR);
-                    return microG;
+                    if (canLoadTiles(microG)) return microG;
+                    unusable = "has no Maps API key and no keyless map style";
                 } catch (ClassNotFoundException missing) {
                     unusable = "has no maps module (" + CREATOR + ")";
                 }
@@ -92,5 +101,27 @@ public final class MapsMicroG {
         NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG,
             "microG (" + ZaloMicroGSupport.PACKAGE + ") " + unusable + ", maps use Google Play services");
         return null;
+    }
+
+    /**
+     * Whether microG's map can load tiles in Zalo's process: its mapbox engine needs a non-empty
+     * {@code MAPBOX_KEY}/{@code STADIA_KEY} build constant, or the keyless OpenFreeMap style asset (newer
+     * builds). With neither, MapLibre aborts natively ("You must provide API key"), which cannot be caught.
+     */
+    private static boolean canLoadTiles(Context microG) {
+        for (String field : new String[] {"MAPBOX_KEY", "STADIA_KEY"}) {
+            try {
+                Object value = microG.getClassLoader().loadClass(MAPBOX_BUILD_CONFIG).getField(field).get(null);
+                if (value instanceof String && !((String) value).isEmpty()) return true;
+            } catch (ReflectiveOperationException | LinkageError | RuntimeException absent) {
+                // Class or field missing: treat as no key.
+            }
+        }
+        try {
+            microG.getAssets().open(KEYLESS_STYLE).close();
+            return true;
+        } catch (IOException | RuntimeException absent) {
+            return false;
+        }
     }
 }

@@ -925,11 +925,6 @@ SABR 播放（影片串流模擬已關閉）"</string>
     <string name="revanced_settings_search_recent_searches">最近搜尋</string>
     <string name="revanced_settings_search_remove">從搜尋記錄中移除</string>
     <string name="revanced_settings_search_remove_message">要從搜尋記錄中移除嗎？</string>
-    <string name="revanced_settings_search_tips_summary">"• 輕觸路徑即可前往
-• 長按設定即可前往
-• 按下 Enter 鍵即可將搜尋查詢儲存至記錄
-• 搜尋會忽略大小寫和標點符號
-• 父設定會顯示在停用的子設定上方"</string>
     <string name="revanced_settings_search_tips_title">搜尋秘訣</string>
     <string name="revanced_settings_search_title">搜尋 %s</string>
     <string name="revanced_share_copy_settings_success">設定已複製到剪貼簿</string>

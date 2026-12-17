@@ -44,6 +44,12 @@ public final class FbLiteHooks {
         }
     }
 
+    private static final String[] BROWSER_URL_EXTRAS = {
+            "BrowserLiteIntent.EXTRA_URI",
+            "extra_url",
+            "url"
+    };
+
     public static Intent onInstantiateActivity(String className, Intent intent) {
         if (className == null || intent == null) return intent;
         AuroraHookHealth.recordHookHit("fblite.component_factory");
@@ -56,12 +62,28 @@ public final class FbLiteHooks {
                     intent.setData(Uri.parse(cleaned));
                 }
             }
+            for (String key : BROWSER_URL_EXTRAS) {
+                try {
+                    String rawExtra = intent.getStringExtra(key);
+                    if (rawExtra != null && !rawExtra.isEmpty()) {
+                        String cleanedExtra = FbLiteLinkSanitizer.sanitizeUrl(rawExtra);
+                        if (cleanedExtra != null && !cleanedExtra.equals(rawExtra)) {
+                            intent.putExtra(key, cleanedExtra);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
         }
         return intent;
     }
 
     public static boolean shouldBlockTelemetry() {
         return FbLiteSettings.isFeatureActive(FbLitePatchFeature.TELEMETRY_OXYGEN_SHIELD);
+    }
+
+    public static boolean shouldInterceptBackPress() {
+        return FbLiteSettings.isFeatureActive(FbLitePatchFeature.DOUBLE_BACK_EXIT);
     }
 
     public static String sanitizeClipboardText(String raw) {

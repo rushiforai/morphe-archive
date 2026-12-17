@@ -16,6 +16,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
@@ -346,25 +347,26 @@ internal val disableTrackingPatch = patch {
         cameraDebugSetTelemetryFingerprint.methodOrNull?.guardBooleanReturnEarly(
             PatchFeatureId.DISABLE_TRACKING,
             returnValue = false,
-        ) ?: return@execute
+        )
 
-        val analyticsEnableMethod = firebaseSetAnalyticsCollectionEnabledFingerprint.method
-        if (analyticsEnableMethod.localRegisterCount() < 1) {
-            throw PatchException(
-                "$FIREBASE_ANALYTICS_CLASS->setAnalyticsCollectionEnabled requires >= 1 local register.",
+        firebaseSetAnalyticsCollectionEnabledFingerprint.methodOrNull?.let { analyticsEnableMethod ->
+            if (analyticsEnableMethod.localRegisterCount() < 1) {
+                throw PatchException(
+                    "$FIREBASE_ANALYTICS_CLASS->setAnalyticsCollectionEnabled requires >= 1 local register.",
+                )
+            }
+            analyticsEnableMethod.addInstructionsWithLabels(
+                0,
+                """
+                    const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
+                    invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                    move-result v0
+                    if-eqz v0, :zaxor_allow_analytics_toggle
+                    const/16 p1, 0x0
+                    :zaxor_allow_analytics_toggle
+                """.trimIndent(),
             )
         }
-        analyticsEnableMethod.addInstructionsWithLabels(
-            0,
-            """
-                const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
-                invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
-                move-result v0
-                if-eqz v0, :zaxor_allow_analytics_toggle
-                const/16 p1, 0x0
-                :zaxor_allow_analytics_toggle
-            """.trimIndent(),
-        )
 
         for (params in firebaseVoidHookParamLists) {
             Fingerprint(
@@ -372,7 +374,7 @@ internal val disableTrackingPatch = patch {
                 isStatic = false,
                 parameters = params,
                 returnType = "V",
-            ).method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
+            ).methodOrNull?.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
         }
 
         for ((methodName, params) in appsFlyerVoidHooks) {
@@ -381,7 +383,7 @@ internal val disableTrackingPatch = patch {
                 name = methodName,
                 parameters = params,
                 returnType = "V",
-            ).method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
+            ).methodOrNull?.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
         }
 
         for ((methodName, params) in amplitudePromiseHooks) {
@@ -390,73 +392,115 @@ internal val disableTrackingPatch = patch {
                 name = methodName,
                 parameters = params,
                 returnType = "V",
-            ).method.guardPromiseBooleanEarly(PatchFeatureId.DISABLE_TRACKING, resolvedValue = true)
+            ).methodOrNull?.guardPromiseBooleanEarly(PatchFeatureId.DISABLE_TRACKING, resolvedValue = true)
         }
 
-        val setUserIdCalls = analyticsSetUserIdFingerprint.originalMethod.instructions
-            .asSequence()
-            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toCallSite() }
-        val analyticsModuleClass = mutableClassDefBy(ANALYTICS_MODULE_CLASS)
-        val analyticsModuleInitCalls = analyticsModuleClass.methods
-            .asSequence()
-            .filter { it.name == "<init>" }
-            .flatMap { it.implementation?.instructions?.asSequence() ?: emptySequence() }
-            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toCallSite() }
-        val helperClassType = resolveNativeAnalyticsHelperClass(setUserIdCalls, analyticsModuleInitCalls)
-
-        analyticsSetUserIdFingerprint.method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
-
-        if (helperClassType != null) {
-            val helperClassDef = mutableClassDefBy(helperClassType)
-            val helperInitMethod = helperClassDef.methods.firstOrNull { method ->
-                method.name == "<init>" &&
-                    method.returnType == "V" &&
-                    method.parameterTypes == listOf(CONTEXT_TYPE)
+        // Native 2.5.0+ structural AppsFlyerLib & Amplitude Android SDK void guards (zero hardcoded R8 names).
+        val nativeAppsFlyerImplTypes = linkedSetOf<String>()
+        val nativeAmplitudeTypes = linkedSetOf<String>()
+        classDefForEach { cd ->
+            if (AccessFlags.ABSTRACT.isSet(cd.accessFlags) || AccessFlags.INTERFACE.isSet(cd.accessFlags)) {
+                return@classDefForEach
             }
-            val helperInstructions = helperInitMethod?.implementation?.instructions
-            if (helperInitMethod != null && helperInstructions != null) {
-                val superInitIndex = helperInstructions.indexOfFirst { insn ->
-                    insn.opcode == Opcode.INVOKE_DIRECT &&
-                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.name == "<init>"
-                }
-                if (superInitIndex >= 0) {
-                    if (helperInitMethod.localRegisterCount() >= 1) {
-                        helperInitMethod.addInstructions(
-                            superInitIndex + 1,
-                            """
-                                const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
-                                invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
-                                move-result v0
-                                if-eqz v0, :cond_allow_tracking_init
-                                return-void
-                                :cond_allow_tracking_init
-                            """.trimIndent(),
-                        )
-                    } else {
-                        helperInitMethod.addInstructions(superInitIndex + 1, "return-void")
-                    }
+            if (cd.superclass == "Lcom/appsflyer/AppsFlyerLib;") {
+                nativeAppsFlyerImplTypes.add(cd.type)
+            } else if (cd.type.startsWith("Lcom/amplitude/android/")) {
+                nativeAmplitudeTypes.add(cd.type)
+            }
+        }
+        val appsFlyerGuardedNames = setOf("start", "logEvent", "logAdRevenue", "sendPushNotificationData")
+        for (afType in nativeAppsFlyerImplTypes) {
+            val afClass = mutableClassDefBy(afType)
+            for (method in afClass.virtualMethods) {
+                if (method.returnType == "V" &&
+                    method.implementation != null &&
+                    !AccessFlags.ABSTRACT.isSet(method.accessFlags) &&
+                    method.name in appsFlyerGuardedNames
+                ) {
+                    method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
                 }
             }
-
-            // Guard every void virtual method on the helper both on `isActive(DISABLE_TRACKING)`
-            // AND against uninitialized SDK fields if tracking was toggled OFF live mid-session.
-            val sdkFields = helperClassDef.instanceFields.filter { field ->
-                field.type.startsWith("L") && field.type != CONTEXT_TYPE
+        }
+        val amplitudeGuardedNames = setOf("track", "identify", "groupIdentify", "revenue", "flush")
+        for (ampType in nativeAmplitudeTypes) {
+            val ampClass = mutableClassDefBy(ampType)
+            for (method in ampClass.virtualMethods) {
+                if (method.returnType == "V" &&
+                    method.implementation != null &&
+                    !AccessFlags.ABSTRACT.isSet(method.accessFlags) &&
+                    method.name in amplitudeGuardedNames
+                ) {
+                    method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
+                }
             }
-            for (virtualMethod in helperClassDef.virtualMethods) {
-                if (virtualMethod.returnType == "V" && virtualMethod.implementation != null) {
-                    if (virtualMethod.localRegisterCount() in 1..15 && sdkFields.isNotEmpty()) {
-                        val nullChecks = buildString {
-                            sdkFields.forEachIndexed { idx, field ->
-                                appendLine("iget-object v0, p0, $helperClassType->${field.name}:${field.type}")
-                                appendLine("if-nez v0, :cond_sdk_ready_$idx")
-                                appendLine("return-void")
-                                appendLine(":cond_sdk_ready_$idx")
-                            }
-                        }.trimEnd()
-                        virtualMethod.addInstructions(0, nullChecks)
+        }
+
+        if (analyticsSetUserIdFingerprint.methodOrNull != null) {
+            val setUserIdCalls = analyticsSetUserIdFingerprint.originalMethod.instructions
+                .asSequence()
+                .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toCallSite() }
+            val analyticsModuleClass = mutableClassDefBy(ANALYTICS_MODULE_CLASS)
+            val analyticsModuleInitCalls = analyticsModuleClass.methods
+                .asSequence()
+                .filter { it.name == "<init>" }
+                .flatMap { it.implementation?.instructions?.asSequence() ?: emptySequence() }
+                .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toCallSite() }
+            val helperClassType = resolveNativeAnalyticsHelperClass(setUserIdCalls, analyticsModuleInitCalls)
+
+            analyticsSetUserIdFingerprint.method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
+
+            if (helperClassType != null) {
+                val helperClassDef = mutableClassDefBy(helperClassType)
+                val helperInitMethod = helperClassDef.methods.firstOrNull { method ->
+                    method.name == "<init>" &&
+                        method.returnType == "V" &&
+                        method.parameterTypes == listOf(CONTEXT_TYPE)
+                }
+                val helperInstructions = helperInitMethod?.implementation?.instructions
+                if (helperInitMethod != null && helperInstructions != null) {
+                    val superInitIndex = helperInstructions.indexOfFirst { insn ->
+                        insn.opcode == Opcode.INVOKE_DIRECT &&
+                            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.name == "<init>"
                     }
-                    virtualMethod.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
+                    if (superInitIndex >= 0) {
+                        if (helperInitMethod.localRegisterCount() >= 1) {
+                            helperInitMethod.addInstructions(
+                                superInitIndex + 1,
+                                """
+                                    const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
+                                    invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                                    move-result v0
+                                    if-eqz v0, :cond_allow_tracking_init
+                                    return-void
+                                    :cond_allow_tracking_init
+                                """.trimIndent(),
+                            )
+                        } else {
+                            helperInitMethod.addInstructions(superInitIndex + 1, "return-void")
+                        }
+                    }
+                }
+
+                // Guard every void virtual method on the helper both on `isActive(DISABLE_TRACKING)`
+                // AND against uninitialized SDK fields if tracking was toggled OFF live mid-session.
+                val sdkFields = helperClassDef.instanceFields.filter { field ->
+                    field.type.startsWith("L") && field.type != CONTEXT_TYPE
+                }
+                for (virtualMethod in helperClassDef.virtualMethods) {
+                    if (virtualMethod.returnType == "V" && virtualMethod.implementation != null) {
+                        if (virtualMethod.localRegisterCount() in 1..15 && sdkFields.isNotEmpty()) {
+                            val nullChecks = buildString {
+                                sdkFields.forEachIndexed { idx, field ->
+                                    appendLine("iget-object v0, p0, $helperClassType->${field.name}:${field.type}")
+                                    appendLine("if-nez v0, :cond_sdk_ready_$idx")
+                                    appendLine("return-void")
+                                    appendLine(":cond_sdk_ready_$idx")
+                                }
+                            }.trimEnd()
+                            virtualMethod.addInstructions(0, nullChecks)
+                        }
+                        virtualMethod.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
+                    }
                 }
             }
         }
@@ -467,7 +511,7 @@ internal val disableTrackingPatch = patch {
                 name = methodName,
                 parameters = params,
                 returnType = "V",
-            ).method.guardPromiseBooleanEarly(PatchFeatureId.DISABLE_TRACKING, resolvedValue = resolvedValue)
+            ).methodOrNull?.guardPromiseBooleanEarly(PatchFeatureId.DISABLE_TRACKING, resolvedValue = resolvedValue)
         }
 
         for ((methodName, params) in sentryVoidHooks) {
@@ -476,96 +520,99 @@ internal val disableTrackingPatch = patch {
                 name = methodName,
                 parameters = params,
                 returnType = "V",
-            ).method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
+            ).methodOrNull?.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
         }
 
         // Firebase Crashlytics: early provider init + 3 static config readers + FirebaseCrashlytics API guards.
-        val crashlyticsProviderClass = mutableClassDefBy(RN_CRASHLYTICS_INIT_PROVIDER_CLASS)
-        val providerOnCreate = crashlyticsProviderClass.methods.firstOrNull { method ->
-            method.name == "onCreate" && method.parameterTypes.isEmpty() && method.returnType == "Z"
-        } ?: throw PatchException("Could not locate onCreate()Z on $RN_CRASHLYTICS_INIT_PROVIDER_CLASS.")
-        providerOnCreate.addInstructions(
-            0,
-            "invoke-static {p0}, $LOCKET_PATCHES_SETTINGS_CLASS->initFromProvider(Landroid/content/ContentProvider;)V",
-        )
+        runCatching { mutableClassDefBy(RN_CRASHLYTICS_INIT_PROVIDER_CLASS) }.getOrNull()?.let { crashlyticsProviderClass ->
+            val providerOnCreate = crashlyticsProviderClass.methods.firstOrNull { method ->
+                method.name == "onCreate" && method.parameterTypes.isEmpty() && method.returnType == "Z"
+            } ?: throw PatchException("Could not locate onCreate()Z on $RN_CRASHLYTICS_INIT_PROVIDER_CLASS.")
+            providerOnCreate.addInstructions(
+                0,
+                "invoke-static {p0}, $LOCKET_PATCHES_SETTINGS_CLASS->initFromProvider(Landroid/content/ContentProvider;)V",
+            )
 
-        for (anchor in crashlyticsInitConfigAnchors) {
-            val matches = crashlyticsProviderClass.methods.filter { method ->
-                AccessFlags.STATIC.isSet(method.accessFlags) &&
-                    method.parameterTypes.isEmpty() &&
-                    method.returnType == "Z" &&
-                    method.instructions.any { insn ->
-                        ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == anchor
-                    }
+            for (anchor in crashlyticsInitConfigAnchors) {
+                val matches = crashlyticsProviderClass.methods.filter { method ->
+                    AccessFlags.STATIC.isSet(method.accessFlags) &&
+                        method.parameterTypes.isEmpty() &&
+                        method.returnType == "Z" &&
+                        method.instructions.any { insn ->
+                            ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == anchor
+                        }
+                }
+                if (matches.size != 1) {
+                    throw PatchException(
+                        "Expected 1 static ()Z method containing '$anchor' on $RN_CRASHLYTICS_INIT_PROVIDER_CLASS, found ${matches.size}.",
+                    )
+                }
+                matches.single().guardBooleanReturnEarly(PatchFeatureId.DISABLE_TRACKING, returnValue = false)
             }
-            if (matches.size != 1) {
-                throw PatchException(
-                    "Expected 1 static ()Z method containing '$anchor' on $RN_CRASHLYTICS_INIT_PROVIDER_CLASS, found ${matches.size}.",
-                )
-            }
-            matches.single().guardBooleanReturnEarly(PatchFeatureId.DISABLE_TRACKING, returnValue = false)
         }
 
-        val crashlyticsSetBool = Fingerprint(
+        Fingerprint(
             definingClass = FIREBASE_CRASHLYTICS_CLASS,
             name = "setCrashlyticsCollectionEnabled",
             parameters = listOf("Z"),
             returnType = "V",
-        ).method
-        if (crashlyticsSetBool.localRegisterCount() >= 1) {
-            val p1Raw = (crashlyticsSetBool.implementation?.registerCount ?: 2) - 1
-            val forceFalseSmali = if (p1Raw <= 15) {
-                "const/4 p1, 0x0"
+        ).methodOrNull?.let { crashlyticsSetBool ->
+            if (crashlyticsSetBool.localRegisterCount() >= 1) {
+                val p1Raw = (crashlyticsSetBool.implementation?.registerCount ?: 2) - 1
+                val forceFalseSmali = if (p1Raw <= 15) {
+                    "const/4 p1, 0x0"
+                } else {
+                    """
+                        const/4 v0, 0x0
+                        move/16 p1, v0
+                    """.trimIndent()
+                }
+                crashlyticsSetBool.addInstructions(
+                    0,
+                    """
+                        const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
+                        invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                        move-result v0
+                        if-eqz v0, :cond_allow_crashlytics_bool
+                        $forceFalseSmali
+                        :cond_allow_crashlytics_bool
+                    """.trimIndent(),
+                )
             } else {
-                """
-                    const/4 v0, 0x0
-                    move/16 p1, v0
-                """.trimIndent()
+                crashlyticsSetBool.addInstructions(0, "const/4 p1, 0x0")
             }
-            crashlyticsSetBool.addInstructions(
-                0,
-                """
-                    const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
-                    invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
-                    move-result v0
-                    if-eqz v0, :cond_allow_crashlytics_bool
-                    $forceFalseSmali
-                    :cond_allow_crashlytics_bool
-                """.trimIndent(),
-            )
-        } else {
-            crashlyticsSetBool.addInstructions(0, "const/4 p1, 0x0")
         }
 
-        val crashlyticsSetBoxedBool = Fingerprint(
+        Fingerprint(
             definingClass = FIREBASE_CRASHLYTICS_CLASS,
             name = "setCrashlyticsCollectionEnabled",
             parameters = listOf("Ljava/lang/Boolean;"),
             returnType = "V",
-        ).method
-        if (crashlyticsSetBoxedBool.localRegisterCount() >= 1) {
-            val p1Raw = (crashlyticsSetBoxedBool.implementation?.registerCount ?: 2) - 1
-            val forceBoxedFalseSmali = if (p1Raw <= 15) {
-                "sget-object p1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"
+        ).methodOrNull?.let { crashlyticsSetBoxedBool ->
+            if (crashlyticsSetBoxedBool.localRegisterCount() >= 1) {
+                val p1Raw = (crashlyticsSetBoxedBool.implementation?.registerCount ?: 2) - 1
+                val forceBoxedFalseSmali = if (p1Raw <= 15) {
+                    "sget-object p1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"
+                } else {
+                    """
+                        sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+                        move-object/16 p1, v0
+                    """.trimIndent()
+                }
+                crashlyticsSetBoxedBool.addInstructions(
+                    0,
+                    """
+                        const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
+                        invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                        move-result v0
+                        if-eqz v0, :cond_allow_crashlytics_boxed
+                        $forceBoxedFalseSmali
+                        :cond_allow_crashlytics_boxed
+                    """.trimIndent(),
+                )
             } else {
-                """
-                    sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-                    move-object/16 p1, v0
-                """.trimIndent()
+                crashlyticsSetBoxedBool.addInstructions(0, "sget-object p1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;")
             }
-            crashlyticsSetBoxedBool.addInstructions(
-                0,
-                """
-                    const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
-                    invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
-                    move-result v0
-                    if-eqz v0, :cond_allow_crashlytics_boxed
-                    $forceBoxedFalseSmali
-                    :cond_allow_crashlytics_boxed
-                """.trimIndent(),
-            )
-        } else {
-            crashlyticsSetBoxedBool.addInstructions(0, "sget-object p1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;")
         }
 
         Fingerprint(
@@ -573,7 +620,7 @@ internal val disableTrackingPatch = patch {
             name = "isCrashlyticsCollectionEnabled",
             parameters = emptyList(),
             returnType = "Z",
-        ).method.guardBooleanReturnEarly(PatchFeatureId.DISABLE_TRACKING, returnValue = false)
+        ).methodOrNull?.guardBooleanReturnEarly(PatchFeatureId.DISABLE_TRACKING, returnValue = false)
 
         for ((methodName, params) in crashlyticsVoidHooks) {
             Fingerprint(
@@ -581,88 +628,88 @@ internal val disableTrackingPatch = patch {
                 name = methodName,
                 parameters = params,
                 returnType = "V",
-            ).method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
+            ).methodOrNull?.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
         }
 
         // Firebase Sessions: dynamically resolve obfuscated SessionsSettings & SessionFirelogPublisherImpl
         // from unobfuscated FirebaseSessionsRegistrar without hardcoding R8 class names.
-        val sessionsRegistrarClass = mutableClassDefBy(FIREBASE_SESSIONS_REGISTRAR_CLASS)
-
-        val settingsLambdaMatches = sessionsRegistrarClass.methods.filter { method ->
-            method.instructions.any { insn ->
-                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
-                    "container[blockingDispatcher]"
+        runCatching { mutableClassDefBy(FIREBASE_SESSIONS_REGISTRAR_CLASS) }.getOrNull()?.let { sessionsRegistrarClass ->
+            val settingsLambdaMatches = sessionsRegistrarClass.methods.filter { method ->
+                method.instructions.any { insn ->
+                    ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                        "container[blockingDispatcher]"
+                }
             }
-        }
-        if (settingsLambdaMatches.size != 1) {
-            throw PatchException(
-                "Expected 1 FirebaseSessionsRegistrar lambda referencing 'container[blockingDispatcher]', found ${settingsLambdaMatches.size}.",
-            )
-        }
-        val sessionsSettingsClass = mutableClassDefBy(settingsLambdaMatches.single().returnType)
-        val sessionsEnabledGetters = sessionsSettingsClass.virtualMethods.filter { method ->
-            method.parameterTypes.isEmpty() && method.returnType == "Z" && method.implementation != null
-        }
-        if (sessionsEnabledGetters.size != 1) {
-            throw PatchException(
-                "Expected 1 zero-arg ()Z getter on ${sessionsSettingsClass.type}, found ${sessionsEnabledGetters.size}.",
-            )
-        }
-        sessionsEnabledGetters.single().guardBooleanReturnEarly(PatchFeatureId.DISABLE_TRACKING, returnValue = false)
-
-        val publisherLambdaMatches = sessionsRegistrarClass.methods.filter { method ->
-            method.instructions.any { insn ->
-                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
-                    "container.getProvider(transportFactory)"
+            if (settingsLambdaMatches.size != 1) {
+                throw PatchException(
+                    "Expected 1 FirebaseSessionsRegistrar lambda referencing 'container[blockingDispatcher]', found ${settingsLambdaMatches.size}.",
+                )
             }
-        }
-        if (publisherLambdaMatches.size != 1) {
-            throw PatchException(
-                "Expected 1 FirebaseSessionsRegistrar lambda referencing 'container.getProvider(transportFactory)', found ${publisherLambdaMatches.size}.",
-            )
-        }
-        val publisherLambda = publisherLambdaMatches.single()
-        val publisherInterfaceClass = mutableClassDefBy(publisherLambda.returnType)
-        val publisherIfaceMethods = publisherInterfaceClass.virtualMethods.filter { method ->
-            method.parameterTypes.size == 1 && method.returnType == "V"
-        }
-        if (publisherIfaceMethods.size != 1) {
-            throw PatchException(
-                "Expected 1 single-arg void method on ${publisherInterfaceClass.type}, found ${publisherIfaceMethods.size}.",
-            )
-        }
-        val logSessionSig = publisherIfaceMethods.single()
+            val sessionsSettingsClass = mutableClassDefBy(settingsLambdaMatches.single().returnType)
+            val sessionsEnabledGetters = sessionsSettingsClass.virtualMethods.filter { method ->
+                method.parameterTypes.isEmpty() && method.returnType == "Z" && method.implementation != null
+            }
+            if (sessionsEnabledGetters.size != 1) {
+                throw PatchException(
+                    "Expected 1 zero-arg ()Z getter on ${sessionsSettingsClass.type}, found ${sessionsEnabledGetters.size}.",
+                )
+            }
+            sessionsEnabledGetters.single().guardBooleanReturnEarly(PatchFeatureId.DISABLE_TRACKING, returnValue = false)
 
-        val publisherImplType = publisherLambda.instructions
-            .asSequence()
-            .filter { it.opcode == Opcode.NEW_INSTANCE }
-            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }
-            .firstOrNull()
-            ?: throw PatchException(
-                "Could not resolve SessionFirelogPublisherImpl via new-instance in $FIREBASE_SESSIONS_REGISTRAR_CLASS.",
-            )
-        val publisherImplClass = mutableClassDefBy(publisherImplType)
-        val logSessionParamType = logSessionSig.parameterTypes[0].toString()
-        val logSessionMatches = publisherImplClass.virtualMethods.filter { method ->
-            method.name == logSessionSig.name &&
-                method.returnType == "V" &&
-                method.parameterTypes.size == 1 &&
-                method.parameterTypes[0].toString() == logSessionParamType &&
-                method.implementation != null
+            val publisherLambdaMatches = sessionsRegistrarClass.methods.filter { method ->
+                method.instructions.any { insn ->
+                    ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                        "container.getProvider(transportFactory)"
+                }
+            }
+            if (publisherLambdaMatches.size != 1) {
+                throw PatchException(
+                    "Expected 1 FirebaseSessionsRegistrar lambda referencing 'container.getProvider(transportFactory)', found ${publisherLambdaMatches.size}.",
+                )
+            }
+            val publisherLambda = publisherLambdaMatches.single()
+            val publisherInterfaceClass = mutableClassDefBy(publisherLambda.returnType)
+            val publisherIfaceMethods = publisherInterfaceClass.virtualMethods.filter { method ->
+                method.parameterTypes.size == 1 && method.returnType == "V"
+            }
+            if (publisherIfaceMethods.size != 1) {
+                throw PatchException(
+                    "Expected 1 single-arg void method on ${publisherInterfaceClass.type}, found ${publisherIfaceMethods.size}.",
+                )
+            }
+            val logSessionSig = publisherIfaceMethods.single()
+
+            val publisherImplType = publisherLambda.instructions
+                .asSequence()
+                .filter { it.opcode == Opcode.NEW_INSTANCE }
+                .mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }
+                .firstOrNull()
+                ?: throw PatchException(
+                    "Could not resolve SessionFirelogPublisherImpl via new-instance in $FIREBASE_SESSIONS_REGISTRAR_CLASS.",
+                )
+            val publisherImplClass = mutableClassDefBy(publisherImplType)
+            val logSessionParamType = logSessionSig.parameterTypes[0].toString()
+            val logSessionMatches = publisherImplClass.virtualMethods.filter { method ->
+                method.name == logSessionSig.name &&
+                    method.returnType == "V" &&
+                    method.parameterTypes.size == 1 &&
+                    method.parameterTypes[0].toString() == logSessionParamType &&
+                    method.implementation != null
+            }
+            if (logSessionMatches.size != 1) {
+                throw PatchException(
+                    "Expected 1 ${logSessionSig.name}($logSessionParamType)V on $publisherImplType, found ${logSessionMatches.size}.",
+                )
+            }
+            logSessionMatches.single().guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
         }
-        if (logSessionMatches.size != 1) {
-            throw PatchException(
-                "Expected 1 ${logSessionSig.name}($logSessionParamType)V on $publisherImplType, found ${logSessionMatches.size}.",
-            )
-        }
-        logSessionMatches.single().guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
 
         Fingerprint(
             definingClass = FIREBASE_SESSION_LIFECYCLE_SERVICE_CLASS,
             name = "onBind",
             parameters = listOf("Landroid/content/Intent;"),
             returnType = "Landroid/os/IBinder;",
-        ).method.guardNullReturnEarly(PatchFeatureId.DISABLE_TRACKING)
+        ).methodOrNull?.guardNullReturnEarly(PatchFeatureId.DISABLE_TRACKING)
 
         resourceXml("AndroidManifest.xml").use { manifest ->
             val application = manifest.elements("application").firstOrNull()

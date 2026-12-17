@@ -1,0 +1,9 @@
+{
+  "packageName": "com.facebook.katana",
+  "activeBaseline": "590.1.0.55.111",
+  "historicalVersions": [
+    "589.0.0.100.55"
+  ],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/facebook/shared/FacebookConstants.kt",
+  "livePatchCount": 6
+}

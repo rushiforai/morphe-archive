@@ -1,7 +1,12 @@
 [versions]
 # Keep the patcher, fixture CLI and Manager floor together. Manager rejects a bundle built
-# against a newer patcher than it carries. These stable releases all carry patcher 2.8.2, which
-# went stable on 2026-12-03 with Manager 2.10.2 and desktop CLI 2.6.3. 2.8.2 moves smali to
+# against a newer patcher than it carries. These stable releases all carry patcher 2.9.0, which
+# went stable on 2026-12-11 with Manager 2.11.0 and desktop CLI 2.7.0. 2.9.0 keeps 2.8.2's smali,
+# ARSCLib and Kotlin; it adds matchAllClasses() and removeClasses(), takes any register in
+# addInstructions(), fails a patch whose added registers would split explicit ones, and its smali
+# assembler refuses a literal or register an opcode can't hold (const/4 with 0x9, if-ne on v19),
+# which 2.8.2 let through. 2.8.2 went stable on 2026-12-03 with Manager 2.10.2 and desktop CLI
+# 2.6.3. 2.8.2 moves smali to
 # a68ae1212f (array payloads of element width 0 decode instead of being copied) and keeps
 # ARSCLib e016e76dcc. 2.8.0 (2026-12-02, Manager 2.10.0, desktop CLI 2.6.0) lets addInstructions()
 # take external labels and declare temporary registers (t0, t1, ...), hides the label-less
@@ -23,23 +28,23 @@
 # set (PatchContexts passes null). 2.1.0 added bundle signature checks and refuses a class file
 # built for anything newer than Java 17. The 2.0 API matches a fingerprint string against the
 # whole literal, decodes only the resources a patch asks for, and hides compatiblePackages behind
-# compatibility (PatchListGenerator rebuilds the old field). 2.7.0 and 2.8.x pull in MorpheApp's
+# compatibility (PatchListGenerator rebuilds the old field). 2.7.0, 2.8.x and 2.9.0 pull in MorpheApp's
 # ARSCLib e016e76dcc (2.4.0 and 2.5.0 pulled 50418a07a8, 2.3.0 675bed2de3), and
 # patches/build.gradle.kts provides that same build.
 # Manager 1.x refuses a 2.0 bundle with its update prompt, and desktop CLI 1.19 and newer write
 # its result's step list as stepResults where 1.18.1 wrote patchingSteps.
-morphe-patcher = "2.8.2"
-desktop-cli = "2.6.3"
+morphe-patcher = "2.9.0"
+desktop-cli = "2.7.0"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
-# README's stated floor to this value. README states the floor of the published release, so it
-# moves to this value when the next release is cut.
-manager-floor = "2.10.2"
+# README's stated floor to this value. README names it as soon as the pin moves: a newer Manager
+# also loads the published release.
+manager-floor = "2.11.0"
 # Read by the software.morphe.patches settings plugin, not by anything in this repo: 2.3.0 looks for a
 # smali library entry first and falls back to this bare version, so remove it and configuration
 # fails with "Library or version with alias smali not found in version catalog". The commit
 # resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
 # release, which google/smali 3.0.10 delivered on 2026-08-20: the pin has to be the commit the
-# patcher above requests (2.8.2 asks for a68ae1212f, 2.7.0 to 2.8.1 for aee934e659, 2.6.0 for
+# patcher above requests (2.9.0 and 2.8.2 ask for a68ae1212f, 2.7.0 to 2.8.1 for aee934e659, 2.6.0 for
 # 5a5249e22f, 2.5.0 and 2.4.0 for 5eaff5a2c9, 2.3.0 back to 2.0.1 for ac700e1942), because a
 # mismatch puts two copies of dexlib2 on the R8 classpath and buildAndroid fails with
 # "Classpath type already present".
@@ -73,7 +78,7 @@ guava = "33.8.0-jre"
 bouncycastle = "1.87"
 
 [libraries]
-# Maven Central since plugin 2.3.0; the 2.8.2 jar there is byte-identical to the GitHub Packages one.
+# Maven Central since plugin 2.3.0 (io.github.morpheapp, the same patcher MorpheApp publishes).
 morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }

@@ -122,6 +122,10 @@ public final class MapsSectionControlAndWeatherEngine {
     }
 
     public static String parseOpenMeteoBadge(String json) {
+        return parseOpenMeteoBadge(json, ZaxorMapsPrefs.HUD_IMPERIAL);
+    }
+
+    public static String parseOpenMeteoBadge(String json, boolean imperial) {
         if (json == null || json.trim().isEmpty()) return "";
         try {
             JSONObject root = new JSONObject(json);
@@ -131,10 +135,23 @@ public final class MapsSectionControlAndWeatherEngine {
             int code = cur.optInt("weathercode", 0);
             if (Double.isNaN(temp)) return "";
             String icon = code >= 51 ? "🌧" : (code >= 2 ? "⛅" : "☀");
+            if (imperial) {
+                double tempF = temp * 9.0 / 5.0 + 32.0;
+                return String.format(Locale.US, "%s %.0f°F", icon, tempF);
+            }
             return String.format(Locale.US, "%s %.0f°C", icon, temp);
         } catch (Throwable ignored) {
             return "";
         }
+    }
+
+    /** Formats Average-Speed Section Control pill respecting Metric (km/h) or Imperial (mph) (#250). */
+    public static String formatSectionPillLabel(double avgKmh, boolean active, boolean imperial) {
+        if (!active) return "⏱ AVG Zone (Tap)";
+        if (imperial) {
+            return String.format(Locale.US, "⏱ AVG %.0f mph", avgKmh * 0.621371);
+        }
+        return String.format(Locale.US, "⏱ AVG %.0f km/h", avgKmh);
     }
 
     /** Pure Haversine great-circle distance in kilometers (MAP-FR-NEW-01). */
@@ -325,10 +342,10 @@ public final class MapsSectionControlAndWeatherEngine {
 
             final TextView tv = new TextView(activity);
             tv.setTag(TAG_SECTION_PILL);
-            tv.setText(sectionActive
-                    ? String.format(Locale.US, "⏱ AVG %.0f km/h",
-                    computeAverageSpeedKmh(sectionDistanceM, Math.max(1000L, System.currentTimeMillis() - sectionStartMs)))
-                    : "⏱ AVG Zone (Tap)");
+            double avgKmh = sectionActive
+                    ? computeAverageSpeedKmh(sectionDistanceM, Math.max(1000L, System.currentTimeMillis() - sectionStartMs))
+                    : 0.0;
+            tv.setText(formatSectionPillLabel(avgKmh, sectionActive, ZaxorMapsPrefs.HUD_IMPERIAL));
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
             tv.setTextColor(Color.WHITE);
             tv.setTypeface(Typeface.DEFAULT_BOLD);

@@ -6,12 +6,9 @@ import static app.morphe.extension.youtube.utils.ExtendedUtils.IS_20_31_OR_GREAT
 import static app.morphe.extension.youtube.utils.ExtendedUtils.IS_21_12_OR_GREATER;
 import static app.morphe.extension.youtube.utils.ExtendedUtils.isSpoofingToLessThan;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.drawable.Drawable;
 import android.preference.PreferenceFragment;
-import android.view.View;
-import android.widget.Toolbar;
 
 import app.morphe.extension.shared.settings.BaseActivityHook;
 import app.morphe.extension.shared.utils.Utils;
@@ -19,7 +16,6 @@ import app.morphe.extension.youtube.patches.general.offline.OfflineScreens;
 import app.morphe.extension.youtube.patches.theme.ThemePatch;
 import app.morphe.extension.youtube.settings.icons.SettingsIcons;
 import app.morphe.extension.youtube.settings.preference.YouTubePreferenceFragment;
-import app.morphe.extension.youtube.settings.search.YouTubeSearchViewController;
 import app.morphe.extension.youtube.utils.ThemeUtils;
 
 /**
@@ -52,12 +48,6 @@ public class YouTubeActivityHook extends BaseActivityHook {
     static {
         Utils.setAppIsUsingBoldIcons(USE_BOLD_ICONS);
     }
-
-    /**
-     * Controller for managing search view components in the toolbar.
-     */
-    @SuppressLint("StaticFieldLeak")
-    public static YouTubeSearchViewController searchViewController;
 
     /**
      * Injection point.
@@ -122,29 +112,6 @@ public class YouTubeActivityHook extends BaseActivityHook {
     @Override
     protected Drawable getNavigationIcon() {
         return SettingsIcons.getBackButtonDrawable();
-    }
-
-    /**
-     * Returns the click listener for the navigation icon.
-     */
-    @Override
-    protected View.OnClickListener getNavigationClickListener(Activity activity) {
-        return null;
-    }
-
-    /**
-     * Adds search view components to the toolbar for {@link YouTubePreferenceFragment}.
-     *
-     * @param activity The activity hosting the toolbar.
-     * @param toolbar  The configured toolbar.
-     * @param fragment The PreferenceFragment associated with the activity.
-     */
-    @Override
-    protected void onPostToolbarSetup(Activity activity, Toolbar toolbar, PreferenceFragment fragment) {
-        if (fragment instanceof YouTubePreferenceFragment) {
-            searchViewController = YouTubeSearchViewController.addSearchViewComponents(
-                    activity, toolbar, (YouTubePreferenceFragment) fragment);
-        }
     }
 
     /**
@@ -215,11 +182,10 @@ public class YouTubeActivityHook extends BaseActivityHook {
      */
     @SuppressWarnings("unused")
     public static boolean handleBackPress(Activity activity) {
-        // modified by lavinhoque33, 2026-10-10: Offline screens handle their own back presses.
         if (OfflineScreens.hostsScreen(activity)) {
             return OfflineScreens.handleBackPress(activity);
         }
-        return YouTubeSearchViewController.handleFinish(searchViewController)
+        return BaseActivityHook.handleSettingsSearchBack(activity)
                 || AbstractPreferenceFragment
                 .showRestartDialogIfNeeded(activity);
     }

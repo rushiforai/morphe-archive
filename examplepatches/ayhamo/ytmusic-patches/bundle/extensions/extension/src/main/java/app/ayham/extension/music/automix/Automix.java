@@ -923,7 +923,7 @@ public final class Automix {
             String id = curId;
             if (id == null || !enabled()) return null;
             // a running mix keeps its band after YT has moved on to the next song (its midpoint)
-            boolean running = e != null && e.running() && e.tookOverOnce();
+            boolean running = mixShown(e);
             Object p = PlayerTap.current();
             long dur = p == null ? -1 : duration(p);
             if (dur <= 0) return null;
@@ -943,7 +943,7 @@ public final class Automix {
      */
     public static float[] mixUi() {
         Engine e = engine;
-        if (e == null || !e.running() || !e.tookOverOnce()) return null;
+        if (!mixShown(e)) return null;
         double t = e.mixNow();
         if (Double.isNaN(t)) return null;
         double end = e.m.pulseEnd();
@@ -973,6 +973,21 @@ public final class Automix {
         return e == null || !e.running() ? null : e.m.inId;
     }
 
+    /**
+     * The mix is shown (editor.md §6 [all], ruled 2026-12-15): our decks took over and its window isn't
+     * over (a blend's t0 + D, a loop mix's elementAt). The hand-back of B to YT's player after the
+     * window is no part of the mix: no "Mixing", no pulse, no overview mix (crossfade.js mixShown).
+     */
+    static boolean mixShown(Engine e) {
+        if (e == null || !e.running() || !e.tookOverOnce()) return false;
+        return windowOpen(e.mixNow(), e.m.pulseEnd());
+    }
+
+    /** Mix second t still inside a window ending at [end] (NaN t: not known yet, still shown). */
+    static boolean windowOpen(double t, double end) {
+        return Double.isNaN(t) || !(end > 0) || t < end;
+    }
+
     /** A mix is heard now (our decks took over): a loop mix holds YT's player paused meanwhile. */
     public static boolean mixHeard() {
         Engine e = engine;
@@ -992,8 +1007,9 @@ public final class Automix {
         ourPauseAt = SystemClock.uptimeMillis();
         Context c = context();
         if (c == null || e.loopHolding()) {
-            e.stopNow("paused");
+            // YT's pause asked first, so YT's volume given back by the stop never meets a playing player (audit B2-03)
             if (c != null) ytControls(c, t -> t.pause());
+            e.stopNow("paused");
             return true;
         }
         long from = SystemClock.elapsedRealtime();
@@ -1324,7 +1340,7 @@ public final class Automix {
             return o;
         }
         Engine e = engine;
-        boolean live = e != null && e.running() && e.tookOverOnce();
+        boolean live = mixShown(e);
         String id = curId, next = nextId;
         if (!live && id == null) {
             o.why = "Nothing is playing";
@@ -1487,7 +1503,7 @@ public final class Automix {
         }
         noStatusWhy = null;
         Engine e = engine;
-        if (e != null && e.running() && e.tookOverOnce()) {
+        if (mixShown(e)) {
             Mix m = e.m;
             if (m.loopPlan != null) return "Automix · " + (e.handedOver() ? "letting go" : "looping") + " · " + describeLoop(m.loopPlan);
             if (m.plan != null) return "Automix · " + describePlan(m.plan, 0, null);
@@ -1574,7 +1590,8 @@ public final class Automix {
             if (engine == e) engine = null;
             if (why != null && !why.equals("stale") && !why.equals("built too late")) Log.i(TAG, "mix ended" + (ok ? "" : ": " + why));
             // the moves heard, for "no effect three times running": only a mix that played to its end counts
-            Planner.ended(e.m.loopPlan != null ? "loop" : Planner.moveOf(e.m.plan), ok, e.handedOver());
+            Planner.ended(e.m.loopPlan != null ? "loop" : Planner.moveOf(e.m.plan),
+                    e.m.loopPlan == null && e.m.plan != null && e.m.plan.tools != null ? e.m.plan.tools.moves : null, ok, e.handedOver());
             if (amx.id.equals(e.m.outId)) {
                 amx.state = stateAfterMix(e.tookOverOnce(), ok, e.calledOffByListener(), e.askedNext());
                 if (amx.state.equals("idle") && e.tookOverOnce()) Log.i(TAG, "the listener called the mix off on " + amx.id + ": planned again from where it is");
@@ -1653,6 +1670,14 @@ public final class Automix {
             if (k == null || k.none != null) return p;
             Planner.Plan q = p.copy();
             q.mixInTrackTime += k.shift;
+            // Auto's own cue to B's hook moves with it (versions.md "Auto's tools" rule 6); a mix file's stays as written
+            if (p.tools != null && p.tools.cue && p.cuesIn != null) {
+                q.cuesIn = new double[p.cuesIn.length][];
+                for (int c = 0; c < p.cuesIn.length; c++) {
+                    q.cuesIn[c] = p.cuesIn[c].clone();
+                    q.cuesIn[c][1] += k.shift;
+                }
+            }
             q.kick = k;
             return q;
         } catch (Throwable e) {

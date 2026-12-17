@@ -18,7 +18,7 @@ import java.io.File
 
 /**
  * Original-DEX proof for the field-only list selection shared by seed and diagnostics. R8 renames the
- * PowerList helper classes every build (PineDrama 48.2.3 LX/0fYX; differ), so they are read off
+ * PowerList helper classes every build (PineDrama 48.2.4 LX/0ZVm; differ), so they are read off
  * the adapter's own getItemCount and aggregate reads; the member names it reads stay pinned.
  */
 class InboxRenderedModelsFixturesTest {

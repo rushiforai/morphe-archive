@@ -1,0 +1,44 @@
+{
+  "classification": "Active Baseline",
+  "slug": "zalo",
+  "appName": "Zalo",
+  "packageName": "com.zing.zalo",
+  "versionName": "26.12.01",
+  "versionCode": 261201901,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
+  "splitCount": 2,
+  "totalDexCount": 6,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "CN=zingtalk",
+      "sha256": "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df",
+      "sha1": "9487ba76b32e9e36785fb4c3540021f85af8d7b7"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 54030,
+    "methods": 257115,
+    "fields": 280647,
+    "strings": 6189,
+    "resources": 38828,
+    "xrefs": 120,
+    "native_libs": 44,
+    "entry_points": 105,
+    "dependencies": 182
+  },
+  "obfuscationRatio": 0.7111,
+  "compatibilityRisk": "MEDIUM",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

@@ -35,10 +35,68 @@ public class DuolingoExtensionTest {
     }
 
     @Test
+    public void studyStudioClampsScriptMagnifierGainAndEnforcesSection22() {
+        assertEquals(100, DuolingoStudyStudio.clampScriptScalePercent(80));
+        assertEquals(135, DuolingoStudyStudio.clampScriptScalePercent(135));
+        assertEquals(145, DuolingoStudyStudio.clampScriptScalePercent(190));
+
+        assertEquals(300, DuolingoStudyStudio.clampGainMb(100));
+        assertEquals(600, DuolingoStudyStudio.clampGainMb(600));
+        assertEquals(800, DuolingoStudyStudio.clampGainMb(1200));
+        assertEquals("\u23F1 20:00", DuolingoStudyStudio.formatPomodoroClock(1200));
+        assertTrue(DuolingoStudyStudio.isStudySessionActivityClass("com.duolingo.session.SessionActivity"));
+        assertFalse(DuolingoStudyStudio.isStudySessionActivityClass("com.duolingo.home.HomeActivity"));
+
+        assertFalse(DuolingoHooks.resolveInputModeToggle(true, false));
+        DuolingoSettings.markApplied(DuolingoPatchFeature.AUTO_FOCUS_KEYBOARD_STUDY.id);
+        assertFalse("AUTO_FOCUS_KEYBOARD_STUDY must default OFF until user enables it",
+                DuolingoHooks.resolveInputModeToggle(true, false));
+
+        for (DuolingoPatchFeature f : DuolingoPatchFeature.values()) {
+            String low = f.name().toLowerCase();
+            assertFalse("Section 22: zero Super/Max/Hearts/Energy bypasses allowed",
+                    low.contains("unlimited_hearts") || low.contains("unlock_super") || low.contains("unlock_max"));
+        }
+    }
+
+    @Test
     public void linkSanitizerStripsTrackersAndDetectsPunycode() {
         String clean = DuolingoLinkSanitizer.sanitizeUrl("https://example.com/post?id=42&utm_source=app&fbclid=xyz");
         assertEquals("https://example.com/post?id=42", clean);
         assertTrue(DuolingoLinkSanitizer.isSuspiciousPhishingUrl("https://xn--pypal-4ve.com/login"));
         assertFalse(DuolingoLinkSanitizer.isSuspiciousPhishingUrl("https://example.com/safe"));
+    }
+
+    @Test
+    public void newCleanRoomHooksRespectDefaultOffAndActiveState() {
+        assertEquals(45, DuolingoHooks.resolveRampUpRemainingSeconds(45));
+        assertFalse(DuolingoHooks.shouldBlockDynamicAppIcon());
+        assertFalse(DuolingoHooks.shouldBlockScreenshotDetection());
+
+        DuolingoSettings.markApplied(DuolingoPatchFeature.UNLIMITED_RAMPUP_TIME.id);
+        assertEquals(45, DuolingoHooks.resolveRampUpRemainingSeconds(45));
+        DuolingoSettings.setFeatureEnabled(DuolingoPatchFeature.UNLIMITED_RAMPUP_TIME, true);
+        assertEquals(999, DuolingoHooks.resolveRampUpRemainingSeconds(45));
+        assertEquals(1200, DuolingoHooks.resolveRampUpRemainingSeconds(1200));
+
+        DuolingoSettings.markApplied(DuolingoPatchFeature.DISABLE_DYNAMIC_APP_ICON.id);
+        assertFalse(DuolingoHooks.shouldBlockDynamicAppIcon());
+        DuolingoSettings.setFeatureEnabled(DuolingoPatchFeature.DISABLE_DYNAMIC_APP_ICON, true);
+        assertTrue(DuolingoHooks.shouldBlockDynamicAppIcon());
+
+        DuolingoSettings.markApplied(DuolingoPatchFeature.PREVENT_SCREENSHOT_DETECTION.id);
+        assertFalse(DuolingoHooks.shouldBlockScreenshotDetection());
+        DuolingoSettings.setFeatureEnabled(DuolingoPatchFeature.PREVENT_SCREENSHOT_DETECTION, true);
+        assertTrue(DuolingoHooks.shouldBlockScreenshotDetection());
+
+        DuolingoSettings.markApplied(DuolingoPatchFeature.REMOVE_LEAGUES.id);
+        assertFalse(DuolingoRuntime.shouldFilterText("Diamond League Leaderboard"));
+        DuolingoSettings.setFeatureEnabled(DuolingoPatchFeature.REMOVE_LEAGUES, true);
+        assertTrue(DuolingoRuntime.shouldFilterText("Diamond League Leaderboard"));
+
+        DuolingoSettings.markApplied(DuolingoPatchFeature.HIDE_VIDEO_CALL_QUESTS.id);
+        assertFalse(DuolingoRuntime.shouldFilterText("Complete a Video Call with Lily"));
+        DuolingoSettings.setFeatureEnabled(DuolingoPatchFeature.HIDE_VIDEO_CALL_QUESTS, true);
+        assertTrue(DuolingoRuntime.shouldFilterText("Complete a Video Call with Lily"));
     }
 }

@@ -80,7 +80,7 @@ def stop(port):
     if not file.exists():
         print(f"no emulator started by the gates on port {port}")
         return 0
-    state = json.loads(file.read_text(encoding="utf-8"))
+    state = json.loads(file.read_text(encoding="utf-8-sig"))
     subprocess.run([ADB, "-s", state["serial"], "emu", "kill"], capture_output=True, timeout=30)
     time.sleep(3)
     if os.name == "nt":
@@ -130,7 +130,7 @@ def refresh(serial):
     file = state_of(port)
     if not file.exists():
         return False
-    state = json.loads(file.read_text(encoding="utf-8"))
+    state = json.loads(file.read_text(encoding="utf-8-sig"))
     size = engine_bytes(state["pid"])
     if size <= SWOLLEN:
         return False

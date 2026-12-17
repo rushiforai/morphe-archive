@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-02.
  * Modified by lavinhoque33, 2026-11-11.
  *
@@ -60,13 +61,18 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toolbar;
 
+import androidx.annotation.Nullable;
+
+import java.util.List;
+
 import app.morphe.extension.music.patches.discordrpc.DiscordRpcPatch;
-import app.morphe.extension.music.settings.ActivityHook;
 import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.music.settings.search.YouTubeMusicSearchViewController;
 import app.morphe.extension.shared.settings.BaseActivityHook;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.NewSettingsIndicator;
 import app.morphe.extension.shared.settings.preference.ToolbarPreferenceFragment;
+import app.morphe.extension.shared.settings.search.BaseSearchViewController;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
@@ -78,10 +84,6 @@ import app.morphe.extension.shared.utils.Utils;
 public class YouTubeMusicPreferenceFragment extends ToolbarPreferenceFragment {
     private static final String IMPORT_EXPORT_SETTINGS_ENTRY_KEY = "revanced_settings_import_export_entries";
 
-    /**
-     * The main PreferenceScreen used to display the current set of preferences.
-     */
-    private PreferenceScreen preferenceScreen;
     private String existingSettings;
 
     /**
@@ -92,9 +94,8 @@ public class YouTubeMusicPreferenceFragment extends ToolbarPreferenceFragment {
         super.initialize();
 
         try {
-            preferenceScreen = getPreferenceScreen();
+            PreferenceScreen preferenceScreen = getPreferenceScreen();
             Utils.sortPreferenceGroups(preferenceScreen);
-            setPreferenceScreenToolbar(preferenceScreen);
             installPreferenceIntentHandlers(preferenceScreen);
             setDebugLogPreference();
 
@@ -110,23 +111,6 @@ public class YouTubeMusicPreferenceFragment extends ToolbarPreferenceFragment {
     }
 
     /**
-     * Called when the fragment starts.
-     */
-    @Override
-    public void onStart() {
-        super.onStart();
-        try {
-            // Initialize search controller if needed
-            if (ActivityHook.searchViewController != null) {
-                // Trigger search data collection after fragment is ready.
-                ActivityHook.searchViewController.initializeSearchData();
-            }
-        } catch (Exception ex) {
-            Logger.printException(() -> "onStart failure", ex);
-        }
-    }
-
-    /**
      * Sets toolbar for all nested preference screens.
      */
     @Override
@@ -134,22 +118,12 @@ public class YouTubeMusicPreferenceFragment extends ToolbarPreferenceFragment {
         BaseActivityHook.setToolbarLayoutParams(toolbar);
     }
 
-    /**
-     * Perform actions after toolbar setup.
-     */
     @Override
-    protected void onPostToolbarSetup(Toolbar toolbar, Dialog preferenceScreenDialog) {
-        if (ActivityHook.searchViewController != null
-                && ActivityHook.searchViewController.isSearchActive()) {
-            toolbar.post(() -> ActivityHook.searchViewController.closeSearch());
-        }
-    }
-
-    /**
-     * Returns the preference screen for external access by SearchViewController.
-     */
-    public PreferenceScreen getPreferenceScreenForSearch() {
-        return preferenceScreen;
+    protected BaseSearchViewController createSearchController(Activity activity, Toolbar toolbar,
+                                                               List<PreferenceScreen> pagePath,
+                                                               @Nullable Dialog dialog,
+                                                               @Nullable BaseSearchViewController rootController) {
+        return new YouTubeMusicSearchViewController(activity, toolbar, this, pagePath, dialog, rootController);
     }
 
     protected void installPreferenceIntentHandlers(PreferenceGroup parentGroup) {

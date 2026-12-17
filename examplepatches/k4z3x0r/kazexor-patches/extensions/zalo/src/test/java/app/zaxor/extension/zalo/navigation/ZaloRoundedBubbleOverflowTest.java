@@ -35,4 +35,13 @@ public class ZaloRoundedBubbleOverflowTest {
         // Degenerate narrow bounds clamp safely to 0 (never negative)
         assertEquals(0, ChatScreenGlass.computeClampedHeaderTextMaxWidthPx(100, 140, 36));
     }
+
+    @Test
+    public void bubbleGlassCornerSafePaddingPreventsRoundedCornerOverflow() {
+        android.graphics.Rect pad = new android.graphics.Rect(4, 2, 4, 2);
+        ChatBubbleGlass.GlassBubbleDrawable.ensureCornerSafePadding(pad, 40f);
+        assertTrue("Expected left padding >= 16px for 40px radius", pad.left >= 16);
+        assertTrue("Expected right padding >= 16px for 40px radius", pad.right >= 16);
+        assertTrue("Expected top padding >= 8px for 40px radius", pad.top >= 8);
+    }
 }

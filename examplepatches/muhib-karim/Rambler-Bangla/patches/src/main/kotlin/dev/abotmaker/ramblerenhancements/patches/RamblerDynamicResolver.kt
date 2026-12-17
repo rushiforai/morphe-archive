@@ -13,6 +13,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import java.util.WeakHashMap
 
 internal data class FlagTargets(
     val flagClass: MutableClass,
@@ -318,8 +319,65 @@ internal object RamblerDynamicResolver {
         val startModeMethod: Method, val modeEnumType: String, val voiceEnumField: String, val ramblerEnumField: String,
     )
 
+    private class DexScanIndex(
+        val allClasses: List<ClassDef>,
+        val byType: Map<String, ClassDef>,
+        val bySuperclass: Map<String, List<ClassDef>>,
+        val byInterface: Map<String, List<ClassDef>>,
+    )
+
+    private val dexIndexCache = WeakHashMap<BytecodePatchContext, DexScanIndex>()
+
+    private fun dexIndex(context: BytecodePatchContext): DexScanIndex =
+        synchronized(dexIndexCache) {
+            dexIndexCache.getOrPut(context) {
+                val allClasses = ArrayList<ClassDef>(16_384)
+                val byType = HashMap<String, ClassDef>(16_384)
+                val bySuperclass = HashMap<String, ArrayList<ClassDef>>(2_048)
+                val byInterface = HashMap<String, ArrayList<ClassDef>>(2_048)
+                context.classDefForEach { cls ->
+                    allClasses.add(cls)
+                    byType[cls.type] = cls
+                    cls.superclass?.let { sc ->
+                        bySuperclass.getOrPut(sc) { ArrayList() }.add(cls)
+                    }
+                    for (iface in cls.interfaces) {
+                        byInterface.getOrPut(iface) { ArrayList() }.add(cls)
+                    }
+                }
+                DexScanIndex(allClasses, byType, bySuperclass, byInterface)
+            }
+        }
+
+    private fun ClassDef.containsClassString(needle: String): Boolean =
+        methods.any { it.containsString(needle) }
+
+    private fun ClassDef.containsAnyClassString(predicate: (String) -> Boolean): Boolean =
+        methods.any { m -> m.hasInstruction { insn -> insn.stringRefOrNull?.let(predicate) == true } }
+
+    private fun ClassDef.containsAllClassStrings(vararg needles: String): Boolean {
+        if (needles.isEmpty()) return true
+        if (needles.size == 1) return containsClassString(needles[0])
+        check(needles.size <= 31)
+        var mask = 0
+        val fullMask = (1 shl needles.size) - 1
+        for (m in methods) {
+            val insns = m.implementation?.instructions ?: continue
+            for (insn in insns) {
+                val s = insn.stringRefOrNull ?: continue
+                for (i in needles.indices) {
+                    if ((mask and (1 shl i)) == 0 && s == needles[i]) {
+                        mask = mask or (1 shl i)
+                        if (mask == fullMask) return true
+                    }
+                }
+            }
+        }
+        return false
+    }
+
     fun resolvePreferenceLaunchTargets(context: BytecodePatchContext): PreferenceLaunchTargets {
-        val prefClassDef = context.classDefByOrNull(ANDROIDX_PREFERENCE_TYPE)
+        val prefClassDef = dexIndex(context).byType[ANDROIDX_PREFERENCE_TYPE]
             ?: failPatch("Could not locate $ANDROIDX_PREFERENCE_TYPE in target APK")
         val prefClass = context.mutableClassDefBy(prefClassDef.type)
         val performClick = prefClass.methods.firstOrNull { m ->
@@ -336,8 +394,8 @@ internal object RamblerDynamicResolver {
     }
 
     fun resolveFlagTargets(context: BytecodePatchContext): FlagTargets {
-        val foundClassDef = context.findFirstClass {
-            it.collectStrings().containsAllOf("Clearing default value is disallowed [", "Resetting default value is disallowed [", "Invalid flag: ")
+        val foundClassDef = dexIndex(context).allClasses.firstOrNull {
+            it.containsAllClassStrings("Clearing default value is disallowed [", "Resetting default value is disallowed [", "Invalid flag: ")
         } ?: failPatch("Could not locate Gboard's internal flag class (expected strings like 'Clearing default value is disallowed ['). This Gboard version may be unsupported.")
         val flagClass = context.mutableClassDefBy(foundClassDef.type)
         val flagNameField = flagClass.instanceFields.singleOrNull { it.type == TYPE_STRING }?.name
@@ -411,7 +469,8 @@ internal object RamblerDynamicResolver {
         context: BytecodePatchContext,
         flagTargets: FlagTargets? = null,
     ): HiddenFlagOverrideTargets? {
-        val priorityEnumDef = resolveFlagPriorityEnum(context, flagTargets) ?: return null
+        val dex = dexIndex(context)
+        val priorityEnumDef = resolveFlagPriorityEnum(dex, flagTargets) ?: return null
 
         fun findSetBoolMethod(writerType: String): String? {
             val visited = hashSetOf<String>()
@@ -420,7 +479,7 @@ internal object RamblerDynamicResolver {
             while (queue.isNotEmpty() && visited.size < 16) {
                 val nextType = queue.removeFirst()
                 if (!visited.add(nextType)) continue
-                val def = context.classDefByOrNull(nextType) ?: continue
+                val def = dex.byType[nextType] ?: continue
                 def.methods.forEach { m ->
                     if (m.matchesSig(params = listOf(TYPE_STRING, "Z"), returnType = "V", static = false, public = true)) {
                         candidates += m.name
@@ -434,9 +493,9 @@ internal object RamblerDynamicResolver {
         }
 
         val matches = mutableListOf<Triple<ClassDef, String, String>>()
-        context.classDefForEach { cls ->
+        for (cls in dex.allClasses) {
             for (m in cls.methods) {
-                if (m.isStatic && m.paramTypeList == listOf(priorityEnumDef.type) &&
+                if (m.isStatic && m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == priorityEnumDef.type &&
                     m.returnType.startsWith("L") && m.returnType.endsWith(";") && m.returnType != priorityEnumDef.type
                 ) {
                     findSetBoolMethod(m.returnType)?.let { matches += Triple(cls, m.name, it) }
@@ -445,7 +504,7 @@ internal object RamblerDynamicResolver {
         }
         val winner = when {
             matches.size == 1 -> matches.single()
-            matches.size > 1 -> matches.singleOrNull { FLAG_FACTORY_LOG_TAG in it.first.collectStrings() } ?: return null
+            matches.size > 1 -> matches.singleOrNull { it.first.containsClassString(FLAG_FACTORY_LOG_TAG) } ?: return null
             else -> return null
         }
         return HiddenFlagOverrideTargets(
@@ -453,23 +512,22 @@ internal object RamblerDynamicResolver {
         )
     }
 
-    private fun resolveFlagPriorityEnum(context: BytecodePatchContext, flagTargets: FlagTargets?): ClassDef? {
+    private fun resolveFlagPriorityEnum(dex: DexScanIndex, flagTargets: FlagTargets?): ClassDef? {
         flagTargets?.flagClass?.staticFields?.asSequence()
             ?.map { it.type }?.filter { it.startsWith("[L") && it.endsWith(";") }?.map { it.substring(1) }
-            ?.distinct()?.mapNotNull(context::classDefByOrNull)
+            ?.distinct()?.mapNotNull(dex.byType::get)
             ?.filter { it.superclass == TYPE_ENUM && findEnumFieldByName(it, "OVERRIDE") != null }
             ?.toList()?.singleOrNull()?.let { return it }
-        return context.collectClasses { cls ->
-            cls.superclass == TYPE_ENUM &&
-                cls.methods.any { it.name == "<clinit>" && it.containsAllStrings("OVERRIDE", "PHENOTYPE", "DEFAULT") } &&
+        return dex.bySuperclass[TYPE_ENUM].orEmpty().filter { cls ->
+            cls.methods.any { it.name == "<clinit>" && it.containsAllStrings("OVERRIDE", "PHENOTYPE", "DEFAULT") } &&
                 findEnumFieldByName(cls, "OVERRIDE") != null
         }.singleOrNull()
     }
 
     fun resolveAgenticExtension(context: BytecodePatchContext): AgenticExtensionTargets {
         fun Method.isContextCtor() = name == "<init>" && parameterTypes.firstOrNull()?.toString() == TYPE_CONTEXT
-        val found = context.findFirstClass {
-            it.methods.any(Method::isContextCtor) && AGENTIC_EXTENSION_LOG_TAG in it.collectStrings()
+        val found = dexIndex(context).allClasses.firstOrNull {
+            it.methods.any(Method::isContextCtor) && it.containsClassString(AGENTIC_EXTENSION_LOG_TAG)
         } ?: failPatch("Could not locate AgenticDictationExtension with <init>(Context, ...) in target APK. This Gboard version may be unsupported.")
         val extensionClass = context.mutableClassDefBy(found.type)
         return AgenticExtensionTargets(extensionClass, extensionClass.methods.first(Method::isContextCtor), 1)
@@ -507,11 +565,12 @@ internal object RamblerDynamicResolver {
         val (targetMethod, callIndex, ref) = candidates.singleOrNull() ?: failPatch(
             "Expected exactly 1 Rambler direct-append commit call (IILjava/lang/CharSequence;)Z in ${extensionClass.type}, found ${candidates.size}",
         )
+        val dex = dexIndex(context)
         val pcnType = ref.definingClass
-        val pcnClass = context.classDefByOrNull(pcnType) ?: failPatch("Could not resolve input connection interface $pcnType")
+        val pcnClass = dex.byType[pcnType] ?: failPatch("Could not resolve input connection interface $pcnType")
         val surrounding = pcnClass.methods.firstNotNullOfOrNull { m ->
-            if (m.paramTypeList != listOf("I", "I", "I") || !m.returnType.startsWith("L")) return@firstNotNullOfOrNull null
-            val pdx = context.classDefByOrNull(m.returnType) ?: return@firstNotNullOfOrNull null
+            if (m.parameterTypes.size != 3 || !m.returnType.startsWith("L") || m.paramTypeList != listOf("I", "I", "I")) return@firstNotNullOfOrNull null
+            val pdx = dex.byType[m.returnType] ?: return@firstNotNullOfOrNull null
             val (before, after) = resolveSurroundingTextBeforeAfter(pdx) ?: return@firstNotNullOfOrNull null
             listOf(m.name, m.returnType, before, after)
         } ?: failPatch("Could not dynamically resolve surrounding-text (III) and before/after CharSequence methods from $pcnType")
@@ -547,15 +606,14 @@ internal object RamblerDynamicResolver {
                 insns[idx].invokeArgRegister(0) == spacing.pcnRegister
         } ?: failPatch("Could not locate beginBatchEdit()V on ${spacing.pcnType} before branchIdx=$branchIdx in ${spacing.extensionClass.type}->${spacing.targetMethod.name}")
 
-        val pcnClass = context.classDefByOrNull(spacing.pcnType) ?: failPatch("Could not resolve input connection interface ${spacing.pcnType}")
+        val dex = dexIndex(context)
+        val pcnClass = dex.byType[spacing.pcnType] ?: failPatch("Could not resolve input connection interface ${spacing.pcnType}")
         val getEditorInfo = pcnClass.methods.singleOrNull { it.matchesSig(params = emptyList(), returnType = TYPE_EDITOR_INFO) }?.name
             ?: failPatch("Could not resolve ()EditorInfo method on ${spacing.pcnType}")
-        val performAction = context.findFirstClass { cls ->
-            spacing.pcnType in cls.interfaces && cls.methods.any {
+        val performAction = dex.byInterface[spacing.pcnType].orEmpty().firstNotNullOfOrNull { cls ->
+            cls.methods.firstOrNull {
                 it.matchesSig(params = listOf("I"), returnType = "V") && it.containsString("InputConnectionWrapper.performEditorAction")
             }
-        }?.methods?.first {
-            it.matchesSig(params = listOf("I"), returnType = "V") && it.containsString("InputConnectionWrapper.performEditorAction")
         }?.name ?: failPatch("Could not resolve performEditorAction(I)V implementation of ${spacing.pcnType}")
 
         return CommitPipelineTargets(spacing.targetMethod, beginBatchIdx + 1, spacing.pcnRegister, spacing.textRegister, getEditorInfo, performAction)
@@ -580,8 +638,8 @@ internal object RamblerDynamicResolver {
         val abortVoiceSession = extensionClass.methods.singleOrNull {
             it.matchesSig(params = emptyList(), returnType = "V") && it.containsString("Aborting Jetson session.")
         }
-        val soundManagerPlay = context.findFirstClass {
-            it.collectStrings().containsAllOf("com/google/android/libraries/inputmethod/voice/VoiceSoundManager", "VoiceSoundManager.java")
+        val soundManagerPlay = dexIndex(context).allClasses.firstOrNull {
+            it.containsAllClassStrings("com/google/android/libraries/inputmethod/voice/VoiceSoundManager", "VoiceSoundManager.java")
         }?.let { cls ->
             context.mutableClassDefBy(cls.type).methods.singleOrNull {
                 it.matchesSig(params = listOf("I"), returnType = "V", static = false) &&
@@ -612,13 +670,13 @@ internal object RamblerDynamicResolver {
     }
 
     fun resolveWaveformTargets(context: BytecodePatchContext): WaveformTargets {
-        val shaderDef = context.findFirstClass { cls ->
-            cls.superclass == RUNTIME_SHADER_TYPE &&
-                cls.collectStrings().any { "uniform float globalAlpha;" in it && "featuredRoundedRect" in it }
+        val dex = dexIndex(context)
+        val shaderDef = dex.bySuperclass[RUNTIME_SHADER_TYPE].orEmpty().firstOrNull { cls ->
+            cls.containsAnyClassString { "uniform float globalAlpha;" in it && "featuredRoundedRect" in it }
         } ?: failPatch("Could not locate Rambler light-bar RuntimeShader class (AGSL globalAlpha/featuredRoundedRect). This Gboard version may have refactored the Rambler light bar.")
 
-        val foundDrawableDef = context.findFirstClass {
-            it.superclass == DRAWABLE_TYPE && it.instanceFields.any { f -> f.type == shaderDef.type }
+        val foundDrawableDef = dex.bySuperclass[DRAWABLE_TYPE].orEmpty().firstOrNull {
+            it.instanceFields.any { f -> f.type == shaderDef.type }
         } ?: failPatch("Could not locate Rambler light-bar Drawable holding ${shaderDef.type}")
         val drawableShaderField = foundDrawableDef.instanceFields.first { it.type == shaderDef.type }.name
         val drawableClass = context.mutableClassDefBy(foundDrawableDef.type)
@@ -636,15 +694,18 @@ internal object RamblerDynamicResolver {
         var processingField: String? = null
         var doFrameFields: Triple<String, String, String>? = null
 
-        context.classDefForEach { cls ->
+        for (cls in dex.allClasses) {
             for (method in cls.methods) {
-                val params = method.paramTypeList
-                if (speechLevelOwner == null && method.isStatic && method.returnType == "V" && params == listOf("I", drawableClass.type, TYPE_VIEW)) {
+                val pCount = method.parameterTypes.size
+                if (speechLevelOwner == null && pCount == 3 && method.isStatic && method.returnType == "V" &&
+                    method.paramTypeList == listOf("I", drawableClass.type, TYPE_VIEW)
+                ) {
                     speechLevelOwner = cls.type
                     speechLevelName = method.name
                 }
-                if (attachOwner == null && !method.isStatic && method.returnType == "V" && params == listOf(TYPE_VIEW, drawableClass.type) &&
-                    (ABSTRACT_UI_CONTROLLER_LOG_TAG in cls.collectStrings() || method.hasMethodCall(TYPE_VIEW, "setBackground"))
+                if (attachOwner == null && pCount == 2 && !method.isStatic && method.returnType == "V" &&
+                    method.paramTypeList == listOf(TYPE_VIEW, drawableClass.type) &&
+                    (method.hasMethodCall(TYPE_VIEW, "setBackground") || cls.containsClassString(ABSTRACT_UI_CONTROLLER_LOG_TAG))
                 ) {
                     attachOwner = cls.type
                     attachName = method.name
@@ -652,12 +713,14 @@ internal object RamblerDynamicResolver {
                 if (processingField == null && method.containsString("in_noiseRatio") && method.hasInstruction { it.literalIntValue() == FLOAT_BITS_1_3 }) {
                     processingField = findTrueBooleanFieldWrite(method, shaderDef.type)
                 }
-                if (doFrameFields == null && method.name == "doFrame" && params == listOf("J") &&
+                if (doFrameFields == null && method.name == "doFrame" && pCount == 1 &&
+                    method.parameterTypes[0].toString() == "J" &&
                     method.containsString("globalAlpha") && method.referencesType(shaderDef.type)
                 ) {
                     doFrameFields = resolveShaderDoFrameFields(method, shaderDef.type)
                 }
             }
+            if (speechLevelOwner != null && attachOwner != null && processingField != null && doFrameFields != null) break
         }
 
         val resolvedSpeechOwner = speechLevelOwner ?: failPatch("Could not locate Rambler speech-level method (I, ${drawableClass.type}, View)V")
@@ -750,19 +813,20 @@ internal object RamblerDynamicResolver {
     }
 
     fun resolveMuseStatsTargets(context: BytecodePatchContext, agenticCtor: Method): MuseStatsTargets {
+        val dex = dexIndex(context)
         val moduleLoadMethod = agenticCtor.insns.firstNotNullOfOrNull {
             it.methodRefIf(MODULE_MANAGER_TYPE, params = listOf(TYPE_CLASS))?.takeIf { r -> r.returnType.startsWith("L") }?.name
         } ?: failPatch("Could not resolve ModuleManager module-load method from AgenticDictationExtension.<init>")
 
-        val ufcImplDef = context.classDefByOrNull(USER_FEATURE_CACHE_TYPE) ?: failPatch("Could not locate $USER_FEATURE_CACHE_TYPE")
+        val ufcImplDef = dex.byType[USER_FEATURE_CACHE_TYPE] ?: failPatch("Could not locate $USER_FEATURE_CACHE_TYPE")
         val ufcTriple = ufcImplDef.interfaces.firstNotNullOfOrNull { ifaceType ->
-            val iface = context.classDefByOrNull(ifaceType) ?: return@firstNotNullOfOrNull null
+            val iface = dex.byType[ifaceType] ?: return@firstNotNullOfOrNull null
             val readM = iface.methods.firstOrNull { m ->
-                val p = m.paramTypeList
-                p.size == 2 && p[1] == TYPE_CLASS && p[0].startsWith("L") && m.returnType.startsWith("L") &&
-                    context.classDefByOrNull(p[0])?.superclass == TYPE_ENUM
+                m.parameterTypes.size == 2 && m.parameterTypes[1].toString() == TYPE_CLASS &&
+                    m.parameterTypes[0].toString().startsWith("L") && m.returnType.startsWith("L") &&
+                    dex.byType[m.parameterTypes[0].toString()]?.superclass == TYPE_ENUM
             } ?: return@firstNotNullOfOrNull null
-            Triple(iface, context.classDefByOrNull(readM.parameterTypes[0].toString()) ?: return@firstNotNullOfOrNull null, readM.name)
+            Triple(iface, dex.byType[readM.parameterTypes[0].toString()] ?: return@firstNotNullOfOrNull null, readM.name)
         } ?: failPatch("Could not locate UserFeatureCache interface & feature enum from $USER_FEATURE_CACHE_TYPE")
         val (foundUfcIface, foundUfcEnum, ufcReadMethod) = ufcTriple
 
@@ -778,25 +842,28 @@ internal object RamblerDynamicResolver {
         var protoListDef: ClassDef? = null
         var museStatsWordsField: String? = null
 
-        context.classDefForEach { cls ->
-            if (museStatsDef != null) return@classDefForEach
+        for (cls in dex.allClasses) {
+            if (museStatsDef != null) break
             for (method in cls.methods) {
                 val insns = method.insns
                 for (i in insns.indices) {
                     val ref = insns[i].methodRefIf(foundUfcIface.type, returnType = "V") ?: continue
-                    val params = ref.parameterTypes.map { it.toString() }
-                    if (params.size != 3 || params[0] != foundUfcEnum.type || params[1] != TYPE_CLASS) continue
-                    val fnDef = context.classDefByOrNull(params[2]) ?: continue
+                    if (ref.parameterTypes.size != 3 ||
+                        ref.parameterTypes[0].toString() != foundUfcEnum.type ||
+                        ref.parameterTypes[1].toString() != TYPE_CLASS
+                    ) continue
+                    val fnType = ref.parameterTypes[2].toString()
+                    val fnDef = dex.byType[fnType] ?: continue
                     if (fnDef.methods.none { it.name == "apply" && it.parameterTypes.size == 1 }) continue
 
                     for (back in (i - 1) downTo maxOf(0, i - 10)) {
                         if (insns[back].opcode != Opcode.CONST_CLASS) continue
-                        val candDef = insns[back].typeRefOrNull?.let(context::classDefByOrNull) ?: continue
+                        val candDef = insns[back].typeRefOrNull?.let(dex.byType::get) ?: continue
                         val listField = candDef.instanceFields.firstOrNull { f ->
-                            val fDef = context.classDefByOrNull(f.type)
+                            val fDef = dex.byType[f.type]
                             fDef != null && "Ljava/util/List;" in fDef.interfaces && "Ljava/util/RandomAccess;" in fDef.interfaces
                         } ?: continue
-                        val wordClass = findProtoRepeatedElementType(candDef)?.let(context::classDefByOrNull) ?: continue
+                        val wordClass = findProtoRepeatedElementType(candDef)?.let(dex.byType::get) ?: continue
                         if (wordClass.instanceFields.none { it.type == TYPE_STRING }) continue
 
                         val usesMuseStats = (maxOf(0, i - 16) until i).any { k ->
@@ -808,10 +875,10 @@ internal object RamblerDynamicResolver {
                         if (!usesMuseStats) continue
 
                         ufcUpdateMethod = ref.name
-                        functionInterfaceType = params[2]
+                        functionInterfaceType = fnType
                         museStatsDef = candDef
                         museWordDef = wordClass
-                        protoListDef = context.classDefByOrNull(listField.type)
+                        protoListDef = dex.byType[listField.type]
                         museStatsWordsField = listField.name
                         break
                     }
@@ -824,8 +891,8 @@ internal object RamblerDynamicResolver {
         val statsClass = museStatsDef ?: failPatch("Could not locate MUSE_STATS protobuf class & update method on ${foundUfcIface.type}")
         val wordClass = museWordDef!!
         val listClass = protoListDef!!
-        val resolvedBiasingWordsField = resolveMuseStatsBiasingWordsField(context, statsClass, listClass.type) ?: museStatsWordsField!!
-        val extraDeleteFields = resolveMuseStatsExtraDeleteFields(context, statsClass, listClass.type, functionInterfaceType!!, resolvedBiasingWordsField)
+        val resolvedBiasingWordsField = resolveMuseStatsBiasingWordsField(dex, statsClass, listClass.type) ?: museStatsWordsField!!
+        val extraDeleteFields = resolveMuseStatsExtraDeleteFields(dex, statsClass, listClass.type, functionInterfaceType!!, resolvedBiasingWordsField)
 
         val statsDefaultField = statsClass.staticFields.singleOrNull { it.type == statsClass.type }?.name
             ?: failPatch("Could not resolve default instance field on ${statsClass.type}")
@@ -836,10 +903,10 @@ internal object RamblerDynamicResolver {
             ?: failPatch("Could not resolve word String field on ${wordClass.type}")
 
         val protoBaseType = statsClass.superclass ?: failPatch("Missing proto superclass on ${statsClass.type}")
-        val protoBaseDef = context.classDefByOrNull(protoBaseType) ?: failPatch("Could not load proto base class $protoBaseType")
-        val protoBuilderType = findProtoBuilderType(context, statsClass, protoBaseDef)
+        val protoBaseDef = dex.byType[protoBaseType] ?: failPatch("Could not load proto base class $protoBaseType")
+        val protoBuilderType = findProtoBuilderType(dex, statsClass, protoBaseDef)
             ?: failPatch("Could not resolve protobuf Builder class from ${statsClass.type}")
-        val protoBuilderDef = context.classDefByOrNull(protoBuilderType) ?: failPatch("Could not load protobuf Builder class $protoBuilderType")
+        val protoBuilderDef = dex.byType[protoBuilderType] ?: failPatch("Could not load protobuf Builder class $protoBuilderType")
 
         val protoParseMethod = protoBaseDef.methods.singleOrNull {
             it.matchesSig(params = listOf(protoBaseType, "[B"), returnType = protoBaseType, static = true)
@@ -889,7 +956,7 @@ internal object RamblerDynamicResolver {
             }
         } ?: failPatch("Could not locate Gboard Preferences class from AgenticDictationExtension")
 
-        val prefsDef = context.classDefByOrNull(hit.definingClass)
+        val prefsDef = dexIndex(context).byType[hit.definingClass]
             ?: failPatch("Could not load Gboard Preferences class ${hit.definingClass}")
         val readString = prefsDef.virtualMethods.singleOrNull {
             it.matchesSig(params = listOf(TYPE_STRING, TYPE_STRING), returnType = TYPE_STRING, public = true)
@@ -900,7 +967,7 @@ internal object RamblerDynamicResolver {
         return PrefsTargets(descriptorToJavaName(hit.definingClass), hit.name, readString, writeString)
     }
 
-    private fun resolveMuseStatsBiasingWordsField(context: BytecodePatchContext, statsClass: ClassDef, listType: String): String? {
+    private fun resolveMuseStatsBiasingWordsField(dex: DexScanIndex, statsClass: ClassDef, listType: String): String? {
         val candidateFields = statsClass.instanceFields.filter { it.type == listType }.map { it.name }.toSet()
         if (candidateFields.size <= 1) return candidateFields.firstOrNull()
         val markers = listOf(
@@ -909,8 +976,8 @@ internal object RamblerDynamicResolver {
             "Failed to read MuseStats from UFC [JetsonLiteHandler]",
         )
         val hits = LinkedHashMap<String, String>()
-        context.classDefForEach { cls ->
-            if (hits.size == markers.size) return@classDefForEach
+        for (cls in dex.allClasses) {
+            if (hits.size == markers.size) break
             for (method in cls.methods) {
                 val matched = markers.firstOrNull { it !in hits && method.containsString(it) } ?: continue
                 method.insns.firstNotNullOfOrNull {
@@ -922,7 +989,7 @@ internal object RamblerDynamicResolver {
     }
 
     private fun resolveMuseStatsExtraDeleteFields(
-        context: BytecodePatchContext,
+        dex: DexScanIndex,
         statsClass: ClassDef,
         listType: String,
         functionInterfaceType: String,
@@ -931,8 +998,7 @@ internal object RamblerDynamicResolver {
         val candidateFields = statsClass.instanceFields.filter { it.type == listType }.map { it.name }.toSet()
         if (candidateFields.size <= 1) return emptyList()
         val discovered = LinkedHashSet<String>()
-        context.classDefForEach { cls ->
-            if (functionInterfaceType !in cls.interfaces) return@classDefForEach
+        for (cls in dex.byInterface[functionInterfaceType].orEmpty()) {
             for (method in cls.methods) {
                 val insns = method.insns
                 val refsFragment = insns.any { insn ->
@@ -1038,7 +1104,7 @@ internal object RamblerDynamicResolver {
             m.insns.firstNotNullOfOrNull { if (it.opcode == Opcode.CONST_CLASS) it.typeRefOrNull?.takeIf { t -> t != statsDef.type } else null }
         }
 
-    private fun findProtoBuilderType(context: BytecodePatchContext, statsDef: ClassDef, protoBaseDef: ClassDef): String? {
+    private fun findProtoBuilderType(dex: DexScanIndex, statsDef: ClassDef, protoBaseDef: ClassDef): String? {
         val baseType = protoBaseDef.type
         statsDef.methods.filter { it.paramTypeList == listOf("I", TYPE_OBJECT) }.firstNotNullOfOrNull { m ->
             m.insns.firstNotNullOfOrNull {
@@ -1049,7 +1115,7 @@ internal object RamblerDynamicResolver {
             .filter { it.matchesSig(params = emptyList(), static = false, public = true) && it.returnType.startsWith("L") && it.returnType != baseType }
             .map { it.returnType }.distinct()
             .firstOrNull { cand ->
-                context.classDefByOrNull(cand)?.instanceFields?.any { it.type == baseType && !AccessFlags.FINAL.isSet(it.accessFlags) } == true
+                dex.byType[cand]?.instanceFields?.any { it.type == baseType && !AccessFlags.FINAL.isSet(it.accessFlags) } == true
             }
     }
 
@@ -1068,19 +1134,44 @@ internal object RamblerDynamicResolver {
     }
 
     fun resolveAccessPointTargets(context: BytecodePatchContext): AccessPointTargets? {
+        val dex = dexIndex(context)
         var orderClassDef: ClassDef? = null
         var orderHelperDef: ClassDef? = null
         var controllerDef: ClassDef? = null
         var descriptorDef: ClassDef? = null
         var concreteBuilderDef: ClassDef? = null
 
-        context.classDefForEach { cls ->
-            val s = cls.collectStrings()
-            if (orderClassDef == null && s.containsAllOf("AbstractAccessPointOrder.java", "pref_key_access_points_showing_order")) orderClassDef = cls
-            if (orderHelperDef == null && s.containsAllOf("AccessPointOrderHelper.java", "Invalid access points count on bar %d")) orderHelperDef = cls
-            if (controllerDef == null && s.containsAllOf("AccessPointsListHolderController.java", "No ListHolderControllerDelegate!")) controllerDef = cls
-            if (descriptorDef == null && "Cannot set shortcuts after calling shortcutsBuilder()" in s) descriptorDef = cls
-            if (concreteBuilderDef == null && s.containsAllOf("Missing required properties:", "Null stringId", " a11yClickActionLabel")) concreteBuilderDef = cls
+        for (cls in dex.allClasses) {
+            if (orderClassDef != null && orderHelperDef != null && controllerDef != null &&
+                descriptorDef != null && concreteBuilderDef != null
+            ) break
+            var mOrder = 0
+            var mHelper = 0
+            var mCtrl = 0
+            var mDesc = false
+            var mBuilder = 0
+            for (m in cls.methods) {
+                val insns = m.implementation?.instructions ?: continue
+                for (insn in insns) {
+                    when (insn.stringRefOrNull ?: continue) {
+                        "AbstractAccessPointOrder.java" -> if (orderClassDef == null) mOrder = mOrder or 1
+                        "pref_key_access_points_showing_order" -> if (orderClassDef == null) mOrder = mOrder or 2
+                        "AccessPointOrderHelper.java" -> if (orderHelperDef == null) mHelper = mHelper or 1
+                        "Invalid access points count on bar %d" -> if (orderHelperDef == null) mHelper = mHelper or 2
+                        "AccessPointsListHolderController.java" -> if (controllerDef == null) mCtrl = mCtrl or 1
+                        "No ListHolderControllerDelegate!" -> if (controllerDef == null) mCtrl = mCtrl or 2
+                        "Cannot set shortcuts after calling shortcutsBuilder()" -> if (descriptorDef == null) mDesc = true
+                        "Missing required properties:" -> if (concreteBuilderDef == null) mBuilder = mBuilder or 1
+                        "Null stringId" -> if (concreteBuilderDef == null) mBuilder = mBuilder or 2
+                        " a11yClickActionLabel" -> if (concreteBuilderDef == null) mBuilder = mBuilder or 4
+                    }
+                }
+            }
+            if (orderClassDef == null && mOrder == 3) orderClassDef = cls
+            if (orderHelperDef == null && mHelper == 3) orderHelperDef = cls
+            if (controllerDef == null && mCtrl == 3) controllerDef = cls
+            if (descriptorDef == null && mDesc) descriptorDef = cls
+            if (concreteBuilderDef == null && mBuilder == 7) concreteBuilderDef = cls
         }
 
         val orderCls = orderClassDef ?: return null
@@ -1094,7 +1185,7 @@ internal object RamblerDynamicResolver {
             m.isStatic && m.returnType == orderCls.type && p.size == 5 && p[0] == TYPE_CONTEXT && p[3] == p[4] && p[3].startsWith("L")
         } ?: return null
         val immutableSetType = orderFactory.parameterTypes[3].toString()
-        val immutableSetCopy = context.classDefByOrNull(immutableSetType)?.methods?.singleOrNull {
+        val immutableSetCopy = dex.byType[immutableSetType]?.methods?.singleOrNull {
             it.matchesSig(params = listOf("Ljava/util/Collection;"), returnType = immutableSetType, static = true)
         } ?: return null
         val orderHelperCatalogField = orderHelperCls.instanceFields.singleOrNull { it.type == immutableSetType }?.name ?: return null
@@ -1103,13 +1194,13 @@ internal object RamblerDynamicResolver {
         val controllerCtor = controllerMutable.methods.singleOrNull {
             it.name == "<init>" && it.parameterTypes.size == 2 && it.parameterTypes[0].toString() == TYPE_CONTEXT
         } ?: return null
-        val controllerOrderHelperField = controllerCls.instanceFields.singleOrNull { it.type == orderHelperCls.type }?.name ?: return null
-        val controllerRegisterMethod = controllerCls.methods.singleOrNull {
+        val controllerOrderHelperField = controllerMutable.instanceFields.singleOrNull { it.type == orderHelperCls.type }?.name ?: return null
+        val controllerRegisterMethod = controllerMutable.methods.singleOrNull {
             it.matchesSig(params = listOf(descriptorCls.type, "Z"), returnType = "V", static = false)
         }?.name ?: return null
 
         val builderBaseType = concreteBuilderCls.superclass?.takeIf { it != TYPE_OBJECT } ?: concreteBuilderCls.type
-        val builderBaseDef = context.classDefByOrNull(builderBaseType) ?: concreteBuilderCls
+        val builderBaseDef = dex.byType[builderBaseType] ?: concreteBuilderCls
         val descriptorBuilderFactory = descriptorCls.methods.singleOrNull {
             it.matchesSig(params = emptyList(), static = true) && (it.returnType == builderBaseType || it.returnType == concreteBuilderCls.type)
         }?.name ?: return null
@@ -1141,8 +1232,9 @@ internal object RamblerDynamicResolver {
     }
 
     fun resolveSpacebarTriggerTargets(context: BytecodePatchContext, agenticClass: MutableClass): SpacebarTriggerTargets? {
-        val langPickerDef = context.findFirstClass {
-            it.collectStrings().containsAllOf("floating_globe", "space_long_press_ime_picker", "LanguagePicker")
+        val dex = dexIndex(context)
+        val langPickerDef = dex.allClasses.firstOrNull {
+            it.containsAllClassStrings("floating_globe", "space_long_press_ime_picker", "LanguagePicker")
         } ?: return null
         val langPickerClass = context.mutableClassDefBy(langPickerDef.type)
 
@@ -1152,8 +1244,8 @@ internal object RamblerDynamicResolver {
                 it.hasInstruction { insn -> insn.literalIntValue() == -10022 }
         } ?: return null
         val eventType = consumeEventMethod.parameterTypes[0].toString()
-        val eventActionField = context.classDefByOrNull(eventType)?.instanceFields?.firstOrNull { f ->
-            context.classDefByOrNull(f.type)?.let { it.superclass == TYPE_ENUM && "LONG_PRESS" in it.collectStrings() } == true
+        val eventActionField = dex.byType[eventType]?.instanceFields?.firstOrNull { f ->
+            dex.byType[f.type]?.let { it.superclass == TYPE_ENUM && it.containsClassString("LONG_PRESS") } == true
         }?.name ?: "a"
 
         val consumeInsns = consumeEventMethod.implementation?.instructions?.toList() ?: return null
@@ -1188,7 +1280,7 @@ internal object RamblerDynamicResolver {
             val stateCall = ((i + 1)..minOf(triggerInsns.lastIndex, i + 8)).firstNotNullOfOrNull { j ->
                 if (!triggerInsns[j].isInvokeVirtual()) return@firstNotNullOfOrNull null
                 triggerInsns[j].methodRefIf(fieldRef.type, params = emptyList())
-                    ?.takeIf { it.returnType.startsWith("L") && context.classDefByOrNull(it.returnType)?.superclass == TYPE_ENUM }?.name
+                    ?.takeIf { it.returnType.startsWith("L") && dex.byType[it.returnType]?.superclass == TYPE_ENUM }?.name
             }
             if (stateCall != null) {
                 agenticUiManagerField = fieldRef.name
@@ -1197,7 +1289,7 @@ internal object RamblerDynamicResolver {
             }
         }
 
-        val softKeyboardViewClass = context.classDefByOrNull(TYPE_SOFT_KEYBOARD_VIEW)?.let { context.mutableClassDefBy(it.type) }
+        val softKeyboardViewClass = dex.byType[TYPE_SOFT_KEYBOARD_VIEW]?.let { context.mutableClassDefBy(it.type) }
         val softKeyboardDispatchTouchMethod = softKeyboardViewClass?.methods?.singleOrNull {
             it.matchesSig("dispatchTouchEvent", listOf(TYPE_MOTION_EVENT), "Z")
         }
@@ -1218,8 +1310,14 @@ internal object RamblerDynamicResolver {
         )
     }
 
-    fun resolveVoiceOrbTargets(context: BytecodePatchContext): VoiceOrbTargets =
-        resolveVoiceOrbTargets(context::classDefForEach, context::classDefByOrNull, context::mutableClassDefBy)
+    fun resolveVoiceOrbTargets(context: BytecodePatchContext): VoiceOrbTargets {
+        val dex = dexIndex(context)
+        return resolveVoiceOrbTargets(
+            forEachClass = { block -> dex.allClasses.forEach(block) },
+            classDefByOrNull = dex.byType::get,
+            mutableClassDefBy = context::mutableClassDefBy,
+        )
+    }
 
     internal fun resolveVoiceOrbTargets(
         forEachClass: ((ClassDef) -> Unit) -> Unit,
@@ -1471,23 +1569,24 @@ internal object RamblerDynamicResolver {
         }?.name
     }
 
-    private fun resolveAccessoryModeCore(context: BytecodePatchContext, accessoryMode: ClassDef): AccessoryModeCore {
+    private fun resolveAccessoryModeCore(byType: (String) -> ClassDef?, accessoryMode: ClassDef): AccessoryModeCore {
         val startModeMethod = accessoryMode.methods.singleOrNull { m ->
             val p = m.paramTypeList
             m.isStatic && m.returnType == "V" && p.size == 2 && p[0].startsWith("L") && p[1] == "Z" &&
                 m.containsString(ACCESSORY_START_MODE_LOG)
         } ?: failPatch("Could not locate AccessoryInputModeNotification.notifyStartMode on ${accessoryMode.type}")
         val modeEnumType = startModeMethod.parameterTypes[0].toString()
-        val modeEnumDef = context.classDefByOrNull(modeEnumType) ?: failPatch("Could not resolve mode enum $modeEnumType")
+        val modeEnumDef = byType(modeEnumType) ?: failPatch("Could not resolve mode enum $modeEnumType")
         val voiceEnumField = findEnumFieldByName(modeEnumDef, "VOICE") ?: failPatch("Could not locate VOICE enum field on $modeEnumType")
         val ramblerEnumField = findEnumFieldByName(modeEnumDef, "RAMBLER") ?: failPatch("Could not locate RAMBLER enum field on $modeEnumType")
         return AccessoryModeCore(startModeMethod, modeEnumType, voiceEnumField, ramblerEnumField)
     }
 
     fun resolveNativeVoiceToolbarRamblerFixTargets(context: BytecodePatchContext): NativeVoiceToolbarRamblerFixTargets? {
+        val dex = dexIndex(context)
         var facilitatorDef: ClassDef? = null
         var accessoryModeDef: ClassDef? = null
-        context.classDefForEach { cls ->
+        for (cls in dex.allClasses) {
             if (facilitatorDef == null && cls.methods.any {
                     it.containsString("com/google/android/apps/inputmethod/libs/voiceime/VoiceKeyboardFacilitator") ||
                         it.containsString("VoiceKeyboardFacilitator.java") ||
@@ -1495,10 +1594,11 @@ internal object RamblerDynamicResolver {
                 }
             ) facilitatorDef = cls
             if (accessoryModeDef == null && cls.hasDumpableTag("AccessoryInputModeNotification")) accessoryModeDef = cls
+            if (facilitatorDef != null && accessoryModeDef != null) break
         }
         val facilitator = facilitatorDef ?: return null
         val accessoryMode = accessoryModeDef ?: return null
-        val core = resolveAccessoryModeCore(context, accessoryMode)
+        val core = resolveAccessoryModeCore(dex.byType::get, accessoryMode)
         val facilitatorModeField = facilitator.instanceFields.singleOrNull { it.type == core.modeEnumType }
             ?: failPatch("Could not locate unique ${core.modeEnumType} mode field on VoiceKeyboardFacilitator (${facilitator.type})")
 
@@ -1506,90 +1606,95 @@ internal object RamblerDynamicResolver {
             val clsType: String, val name: String, val params: List<String>,
             val insertIdx: Int, val skipIdx: Int, val curReg: Int, val startedReg: Int, val facReg: Int, val voiceReg: Int,
         )
-        val matches = mutableListOf<Guard>()
-        context.classDefForEach { cls ->
-            if (cls.instanceFields.none { it.type == facilitator.type }) return@classDefForEach
-            for (method in cls.methods) {
-                if (!method.isConcreteInstance || method.returnType != "V" ||
-                    method.parameterTypes.size != 3 || method.parameterTypes[2].toString() != TYPE_VIEW
+        fun scanGuard(clsType: String, method: Method): Guard? {
+            if (!method.isConcreteInstance || method.returnType != "V" ||
+                method.parameterTypes.size != 3 || method.parameterTypes[2].toString() != TYPE_VIEW
+            ) return null
+            val insns = method.insns
+            if (insns.size < 10) return null
+            val codeAddrs = insns.buildCodeAddresses()
+
+            for (i in 0 until insns.size - 6) {
+                if (!insns[i].isInvokeStatic() ||
+                    insns[i].methodRefIf(accessoryMode.type, params = emptyList(), returnType = core.modeEnumType) == null
                 ) continue
-                val insns = method.insns
-                if (insns.size < 10) continue
-                val codeAddrs = insns.buildCodeAddresses()
+                val curReg = insns.getOrNull(i + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }
+                    ?.let { (it as? OneRegisterInstruction)?.registerA } ?: continue
 
-                for (i in 0 until insns.size - 6) {
-                    if (!insns[i].isInvokeStatic() ||
-                        insns[i].methodRefIf(accessoryMode.type, params = emptyList(), returnType = core.modeEnumType) == null
-                    ) continue
-                    val curReg = insns.getOrNull(i + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }
-                        ?.let { (it as? OneRegisterInstruction)?.registerA } ?: continue
-
-                    var startedReg: Int? = null
-                    var facReg: Int? = null
-                    var voiceReg: Int? = null
-                    var ifNeIdx: Int? = null
-                    var ifEqIdx: Int? = null
-                    var ifEqzIdx: Int? = null
-                    var skipTargetIdx: Int? = null
-                    fun recordSkip(j: Int, onHit: (Int) -> Unit) {
-                        val t = insns.resolveBranchTargetIndex(codeAddrs, j) ?: return
-                        if (skipTargetIdx == null || skipTargetIdx == t) {
-                            skipTargetIdx = t
-                            onHit(j)
-                        }
+                var startedReg: Int? = null
+                var facReg: Int? = null
+                var voiceReg: Int? = null
+                var ifNeIdx: Int? = null
+                var ifEqIdx: Int? = null
+                var ifEqzIdx: Int? = null
+                var skipTargetIdx: Int? = null
+                fun recordSkip(j: Int, onHit: (Int) -> Unit) {
+                    val t = insns.resolveBranchTargetIndex(codeAddrs, j) ?: return
+                    if (skipTargetIdx == null || skipTargetIdx == t) {
+                        skipTargetIdx = t
+                        onHit(j)
                     }
-                    fun TwoRegisterInstruction.compares(a: Int, b: Int) =
-                        (registerA == a && registerB == b) || (registerA == b && registerB == a)
-
-                    for (j in (i + 2) until minOf(insns.size, i + 10)) {
-                        val insn = insns[j]
-                        when (insn.opcode) {
-                            Opcode.IGET_OBJECT -> if (insn is TwoRegisterInstruction &&
-                                insn.fieldRefIf(Opcode.IGET_OBJECT, facilitator.type, core.modeEnumType, facilitatorModeField.name) != null
-                            ) {
-                                startedReg = insn.registerA
-                                facReg = insn.registerB
-                            }
-                            Opcode.SGET_OBJECT -> if (insn is OneRegisterInstruction &&
-                                insn.fieldRefIf(Opcode.SGET_OBJECT, core.modeEnumType, core.modeEnumType, core.voiceEnumField) != null
-                            ) voiceReg = insn.registerA
-                            Opcode.IF_NE -> {
-                                val sReg = startedReg
-                                val vReg = voiceReg
-                                if (sReg != null && vReg != null && insn is TwoRegisterInstruction && insn.compares(sReg, vReg)) {
-                                    recordSkip(j) { ifNeIdx = it }
-                                }
-                            }
-                            Opcode.IF_EQ -> {
-                                val vReg = voiceReg
-                                if (vReg != null && insn is TwoRegisterInstruction && insn.compares(curReg, vReg)) {
-                                    recordSkip(j) { ifEqIdx = it }
-                                }
-                            }
-                            Opcode.IF_EQZ -> if (insn is OneRegisterInstruction && insn.registerA == curReg) recordSkip(j) { ifEqzIdx = it }
-                            else -> Unit
-                        }
-                    }
-
-                    val sReg = startedReg ?: continue
-                    val fReg = facReg ?: continue
-                    val vReg = voiceReg ?: continue
-                    val nIdx = ifNeIdx ?: continue
-                    val eIdx = ifEqIdx ?: continue
-                    val zIdx = ifEqzIdx ?: continue
-                    val targetIdx = skipTargetIdx ?: continue
-                    val insertIdx = maxOf(nIdx, eIdx, zIdx) + 1
-                    if (insertIdx >= targetIdx) continue
-
-                    val body = insns.subList(insertIdx, targetIdx)
-                    val clearsMode = body.any {
-                        it is TwoRegisterInstruction && it.registerB == fReg &&
-                            it.fieldRefIf(Opcode.IPUT_OBJECT, facilitator.type, core.modeEnumType, facilitatorModeField.name) != null
-                    }
-                    if (!clearsMode || body.none { it.opcode == Opcode.RETURN_VOID }) continue
-                    matches += Guard(cls.type, method.name, method.paramTypeList, insertIdx, targetIdx, curReg, sReg, fReg, vReg)
-                    break
                 }
+                fun TwoRegisterInstruction.compares(a: Int, b: Int) =
+                    (registerA == a && registerB == b) || (registerA == b && registerB == a)
+
+                for (j in (i + 2) until minOf(insns.size, i + 10)) {
+                    val insn = insns[j]
+                    when (insn.opcode) {
+                        Opcode.IGET_OBJECT -> if (insn is TwoRegisterInstruction &&
+                            insn.fieldRefIf(Opcode.IGET_OBJECT, facilitator.type, core.modeEnumType, facilitatorModeField.name) != null
+                        ) {
+                            startedReg = insn.registerA
+                            facReg = insn.registerB
+                        }
+                        Opcode.SGET_OBJECT -> if (insn is OneRegisterInstruction &&
+                            insn.fieldRefIf(Opcode.SGET_OBJECT, core.modeEnumType, core.modeEnumType, core.voiceEnumField) != null
+                        ) voiceReg = insn.registerA
+                        Opcode.IF_NE -> {
+                            val sReg = startedReg
+                            val vReg = voiceReg
+                            if (sReg != null && vReg != null && insn is TwoRegisterInstruction && insn.compares(sReg, vReg)) {
+                                recordSkip(j) { ifNeIdx = it }
+                            }
+                        }
+                        Opcode.IF_EQ -> {
+                            val vReg = voiceReg
+                            if (vReg != null && insn is TwoRegisterInstruction && insn.compares(curReg, vReg)) {
+                                recordSkip(j) { ifEqIdx = it }
+                            }
+                        }
+                        Opcode.IF_EQZ -> if (insn is OneRegisterInstruction && insn.registerA == curReg) recordSkip(j) { ifEqzIdx = it }
+                        else -> Unit
+                    }
+                }
+
+                val sReg = startedReg ?: continue
+                val fReg = facReg ?: continue
+                val vReg = voiceReg ?: continue
+                val nIdx = ifNeIdx ?: continue
+                val eIdx = ifEqIdx ?: continue
+                val zIdx = ifEqzIdx ?: continue
+                val targetIdx = skipTargetIdx ?: continue
+                val insertIdx = maxOf(nIdx, eIdx, zIdx) + 1
+                if (insertIdx >= targetIdx) continue
+
+                val body = insns.subList(insertIdx, targetIdx)
+                val clearsMode = body.any {
+                    it is TwoRegisterInstruction && it.registerB == fReg &&
+                        it.fieldRefIf(Opcode.IPUT_OBJECT, facilitator.type, core.modeEnumType, facilitatorModeField.name) != null
+                }
+                if (!clearsMode || body.none { it.opcode == Opcode.RETURN_VOID }) continue
+                return Guard(clsType, method.name, method.paramTypeList, insertIdx, targetIdx, curReg, sReg, fReg, vReg)
+            }
+            return null
+        }
+
+        val matches = mutableListOf<Guard>()
+        for (cls in dex.allClasses) {
+            if (cls.instanceFields.none { it.type == facilitator.type }) continue
+            for (method in cls.methods) {
+                val hit = scanGuard(cls.type, method) ?: continue
+                matches += hit
             }
         }
 
@@ -1597,24 +1702,29 @@ internal object RamblerDynamicResolver {
             ?: failPatch("Expected exactly 1 VoiceKeyboardFacilitator widget-mode guard on ${facilitator.type}, found ${matches.size}")
         val mutableMethod = context.mutableClassDefBy(m.clsType).methods.singleOrNull { it.matchesSig(m.name, m.params, "V") }
             ?: failPatch("Could not resolve mutable ${m.clsType}->${m.name}")
+        val live = scanGuard(m.clsType, mutableMethod)
+            ?: failPatch("Could not re-locate widget-mode guard on mutable ${m.clsType}->${m.name}")
         return NativeVoiceToolbarRamblerFixTargets(
-            mutableMethod, m.insertIdx, m.skipIdx, m.curReg, m.startedReg, m.facReg, m.voiceReg,
+            mutableMethod, live.insertIdx, live.skipIdx, live.curReg, live.startedReg, live.facReg, live.voiceReg,
             core.modeEnumType, core.ramblerEnumField, facilitator.type, facilitatorModeField.name,
         )
     }
 
     fun resolveVoiceToolbarParityTargets(context: BytecodePatchContext): VoiceToolbarParityTargets? {
+        val dex = dexIndex(context)
         val launchCandidates = mutableListOf<Pair<ClassDef, Method>>()
         val selectorCandidates = mutableListOf<Pair<ClassDef, Method>>()
         var accessoryModeDef: ClassDef? = null
         var abstractUiControllerDef: ClassDef? = null
 
-        context.classDefForEach { cls ->
+        for (cls in dex.allClasses) {
             for (method in cls.methods) {
-                if (method.matchesSig(params = listOf(TYPE_STRING, "Ljava/util/function/Consumer;"), returnType = "V", static = true) &&
+                if (method.isStatic && method.returnType == "V" && method.parameterTypes.size == 2 &&
+                    method.matchesSig(params = listOf(TYPE_STRING, "Ljava/util/function/Consumer;"), returnType = "V", static = true) &&
                     method.containsString("dispatching LAUNCH_VOICE_IME, data=%s [RD]")
                 ) launchCandidates += cls to method
-                if (method.matchesSig(params = listOf(TYPE_CONTEXT), returnType = "Z", static = true) &&
+                if (method.isStatic && method.returnType == "Z" && method.parameterTypes.size == 1 &&
+                    method.parameterTypes[0].toString() == TYPE_CONTEXT &&
                     method.containsString("pref_key_switch_to_muse")
                 ) selectorCandidates += cls to method
                 if (accessoryModeDef == null && method.matchesSig("getDumpableTag", emptyList(), TYPE_STRING, static = false) &&
@@ -1633,7 +1743,10 @@ internal object RamblerDynamicResolver {
         val (selectorClassDef, selectorMethodDef) = selectorCandidates.singleOrNull()
             ?: failPatch("Expected exactly 1 static Rambler selector method referencing pref_key_switch_to_muse, found ${selectorCandidates.size}")
 
-        val launchInsns = launchMethodDef.implementation?.instructions?.toList()
+        val mutableLaunchMethod = context.mutableClassDefBy(launchClassDef.type).methods.single {
+            it.matchesSig(launchMethodDef.name, listOf(TYPE_STRING, "Ljava/util/function/Consumer;"), "V")
+        }
+        val launchInsns = mutableLaunchMethod.implementation?.instructions?.toList()
             ?: failPatch("Launch voice method ${launchClassDef.type}->${launchMethodDef.name} has no body")
         var constIdx = -1
         var keyCodeReg = -1
@@ -1662,9 +1775,10 @@ internal object RamblerDynamicResolver {
             ?: failPatch("Could not locate -10042 -> Event.create(I, Object) pattern in ${launchClassDef.type}->${launchMethodDef.name}")
 
         val agEventCandidates = mutableListOf<Method>()
-        context.classDefForEach { cls ->
+        for (cls in dex.allClasses) {
             cls.methods.filterTo(agEventCandidates) {
-                it.matchesSig(params = listOf(resolvedEventType), returnType = "Z", static = false) &&
+                !it.isStatic && it.returnType == "Z" && it.parameterTypes.size == 1 &&
+                    it.parameterTypes[0].toString() == resolvedEventType &&
                     it.hasInstruction { insn -> insn.literalIntValue() == -10217 }
             }
         }
@@ -1694,7 +1808,7 @@ internal object RamblerDynamicResolver {
         val (eventSourceField, accessPointSourceClass, accessPointSourceField) = eventSourceTriple
             ?: failPatch("Could not locate event source Object field / access-point marker on $resolvedEventType in -10217 handler")
 
-        val core = resolveAccessoryModeCore(context, accessoryMode)
+        val core = resolveAccessoryModeCore(dex.byType::get, accessoryMode)
         val endModeMethod = accessoryMode.methods.singleOrNull {
             it.isStatic && it.returnType == "V" && it.parameterTypes.size == 1 &&
                 it.parameterTypes[0].toString().startsWith("[L") && it.containsString(ACCESSORY_END_MODE_LOG)
@@ -1725,12 +1839,12 @@ internal object RamblerDynamicResolver {
         var widgetBaseStateType: String? = null
         abstractUiControllerDef?.let { baseUiDef ->
             val stateFields = baseUiDef.instanceFields.filter { field ->
-                context.classDefByOrNull(field.type)?.let { it.superclass == TYPE_ENUM && findEnumFieldByName(it, "IDLING") != null } == true
+                dex.byType[field.type]?.let { it.superclass == TYPE_ENUM && findEnumFieldByName(it, "IDLING") != null } == true
             }
             val stateField = stateFields.singleOrNull() ?: failPatch(
                 "Could not locate unique IDLING state enum field on AbstractRamblerUiController (${baseUiDef.type}), found ${stateFields.size}",
             )
-            val idlingEnumField = context.classDefByOrNull(stateField.type)?.let { findEnumFieldByName(it, "IDLING") }
+            val idlingEnumField = dex.byType[stateField.type]?.let { findEnumFieldByName(it, "IDLING") }
                 ?: failPatch("Could not locate IDLING field on ${stateField.type}")
             val baseIdleMethod = baseUiDef.methods.singleOrNull { m ->
                 m.matchesSig(params = emptyList(), returnType = "V", static = false, abstract = false) &&
@@ -1739,8 +1853,7 @@ internal object RamblerDynamicResolver {
             }
             if (baseIdleMethod != null) {
                 val widgetMatches = mutableListOf<Pair<ClassDef, Method>>()
-                context.classDefForEach { cls ->
-                    if (cls.superclass != baseUiDef.type) return@classDefForEach
+                for (cls in dex.bySuperclass[baseUiDef.type].orEmpty()) {
                     cls.methods.filter { m ->
                         m.matchesSig(baseIdleMethod.name, emptyList(), "V", static = false, abstract = false) &&
                             m.containsString("layout") &&
@@ -1759,9 +1872,6 @@ internal object RamblerDynamicResolver {
             }
         }
 
-        val mutableLaunchMethod = context.mutableClassDefBy(launchClassDef.type).methods.single {
-            it.matchesSig(launchMethodDef.name, listOf(TYPE_STRING, "Ljava/util/function/Consumer;"), "V")
-        }
         return VoiceToolbarParityTargets(
             mutableLaunchMethod, constIdx, keyCodeReg, eventMoveIdx, eventReg,
             descriptorToJavaName(selectorClassDef.type), selectorMethodDef.name,
@@ -1774,14 +1884,15 @@ internal object RamblerDynamicResolver {
     }
 
     fun resolveUndoExtensionTargets(context: BytecodePatchContext): UndoExtensionTargets? {
-        val softKeyboardClass = context.classDefByOrNull(TYPE_SOFT_KEYBOARD_VIEW)?.let { context.mutableClassDefBy(it.type) } ?: return null
+        val dex = dexIndex(context)
+        val softKeyboardClass = dex.byType[TYPE_SOFT_KEYBOARD_VIEW]?.let { context.mutableClassDefBy(it.type) } ?: return null
         val undoExtCandidates = mutableListOf<ClassDef>()
         val undoStackCandidates = mutableListOf<ClassDef>()
         val undoRangeCandidates = mutableListOf<ClassDef>()
-        context.classDefForEach { cls ->
+        for (cls in dex.allClasses) {
             if (cls.methods.any { it.containsString("com/google/android/libraries/inputmethod/undo/UndoExtension") }) undoExtCandidates += cls
             if (cls.methods.any { it.containsString("com/google/android/libraries/inputmethod/undo/UndoStack") }) undoStackCandidates += cls
-            if (cls.methods.any { it.matchesSig("toString", emptyList()) && it.containsString("UndoRange(olderChunks=") }) undoRangeCandidates += cls
+            if (cls.methods.any { it.name == "toString" && it.parameterTypes.isEmpty() && it.containsString("UndoRange(olderChunks=") }) undoRangeCandidates += cls
         }
 
         val undoExtDef = undoExtCandidates.singleOrNull() ?: return null
@@ -1866,6 +1977,7 @@ internal object RamblerDynamicResolver {
     }
 
     fun resolveBluetoothAudioTargets(context: BytecodePatchContext): BluetoothAudioTargets {
+        val dex = dexIndex(context)
         var micStreamClassType: String? = null
         var micStreamStartIdx = -1
         var micStreamRecReg = -1
@@ -1879,24 +1991,22 @@ internal object RamblerDynamicResolver {
         var focusRelClearIdx = -1
         var focusRelAmReg = -1
 
-        context.classDefForEach { cls ->
-            if (micStreamClassType == null && cls.superclass == "Ljava/io/InputStream;" &&
-                cls.instanceFields.any { it.type == "Landroid/media/AudioRecord;" }
+        for (cls in dex.bySuperclass["Ljava/io/InputStream;"].orEmpty()) {
+            if (cls.instanceFields.none { it.type == "Landroid/media/AudioRecord;" }) continue
+            val ctor = cls.methods.firstOrNull { it.matchesSig("<init>", emptyList(), "V") } ?: continue
+            if (ctor.implementation != null &&
+                (ctor.containsString("couldn't start recording") || cls.methods.any { it.containsString("MicrophoneInputStream") })
             ) {
-                val ctor = cls.methods.firstOrNull { it.matchesSig("<init>", emptyList(), "V") }
-                if (ctor != null && ctor.implementation != null &&
-                    (ctor.containsString("couldn't start recording") || cls.methods.any { it.containsString("MicrophoneInputStream") })
-                ) {
-                    val insns = ctor.insns
-                    val startIdx = insns.indexOfFirst { it.methodRefIf("Landroid/media/AudioRecord;", "startRecording", emptyList(), "V") != null }
-                    if (startIdx >= 0) insns[startIdx].invokeArgRegister(0)?.let { reg ->
-                        micStreamClassType = cls.type
-                        micStreamStartIdx = startIdx
-                        micStreamRecReg = reg
-                    }
+                val insns = ctor.insns
+                val startIdx = insns.indexOfFirst { it.methodRefIf("Landroid/media/AudioRecord;", "startRecording", emptyList(), "V") != null }
+                if (startIdx >= 0 && insns[startIdx].invokeArgRegister(0) != null) {
+                    micStreamClassType = cls.type
+                    break
                 }
             }
+        }
 
+        for (cls in dex.allClasses) {
             if (btFlagOwnerType == null) {
                 val insns = cls.methods.firstOrNull { it.name == "<clinit>" }?.insns.orEmpty()
                 for (idx in insns.indices) {
@@ -1921,26 +2031,6 @@ internal object RamblerDynamicResolver {
                         method.containsString("Current device is not the desired bluetooth device. Setting it now.")
                     ) {
                         focusReqMethodName = method.name
-                        val markerIdx = insns.indexOfFirst { it.stringRefOrNull == "Current device is not the desired bluetooth device. Setting it now." }
-                        if (markerIdx >= 0) {
-                            for (i in (markerIdx + 1) until minOf(insns.size, markerIdx + 35)) {
-                                if (insns[i].methodRefIf("Landroid/os/Handler;", "postDelayed", listOf(TYPE_RUNNABLE, "J")) == null) continue
-                                val delayArgReg = insns[i].invokeArgRegister(2)
-                                for (back in (i - 1) downTo maxOf(markerIdx, i - 8)) {
-                                    val op = insns[back].opcode
-                                    val regA = (insns[back] as? OneRegisterInstruction)?.registerA
-                                    if (op in setOf(Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE) &&
-                                        insns[back].literalLongValue() == 2000L && regA != null &&
-                                        (delayArgReg == null || delayArgReg == regA)
-                                    ) {
-                                        focusReqTimeoutIdx = back
-                                        focusReqTimeoutReg = regA
-                                        break
-                                    }
-                                }
-                                if (focusReqTimeoutIdx >= 0) break
-                            }
-                        }
                     } else if (focusRelMethodName == null && method.matchesSig(params = emptyList(), returnType = "V", static = false) &&
                         method.containsString("Clearing communication device.")
                     ) {
@@ -1950,29 +2040,26 @@ internal object RamblerDynamicResolver {
                                 val ref = insns[i].methodRefOrNull ?: continue
                                 val isDirect = insns[i].methodRefIf("Landroid/media/AudioManager;", "clearCommunicationDevice", emptyList(), "V") != null
                                 val isOutline = insns[i].isInvokeStatic() && ref.returnType == "V" &&
-                                    ref.parameterTypes.map { it.toString() } == listOf("Landroid/media/AudioManager;") &&
+                                    ref.parameterTypes.size == 1 && ref.parameterTypes[0].toString() == "Landroid/media/AudioManager;" &&
                                     ("ExternalSyntheticApiModelOutline" in ref.definingClass ||
-                                        context.classDefByOrNull(ref.definingClass)?.methods?.any { m ->
+                                        dex.byType[ref.definingClass]?.methods?.any { m ->
                                             m.matchesSig(ref.name, listOf("Landroid/media/AudioManager;")) &&
                                                 m.hasMethodCall("Landroid/media/AudioManager;", "clearCommunicationDevice")
                                         } == true)
-                                if (isDirect || isOutline) {
-                                    insns[i].invokeArgRegister(0)?.let { amReg ->
-                                        focusRelMethodName = method.name
-                                        focusRelClearIdx = i
-                                        focusRelAmReg = amReg
-                                    }
-                                    if (focusRelMethodName != null) break
+                                if ((isDirect || isOutline) && insns[i].invokeArgRegister(0) != null) {
+                                    focusRelMethodName = method.name
+                                    break
                                 }
                             }
                         }
                     }
                 }
             }
+            if (btFlagOwnerType != null && focusHandlerClassType != null) break
         }
 
         val voiceUtilsHit = if (btFlagOwnerType != null && btFlagFieldName != null) {
-            context.findFirstClass { cls ->
+            dex.allClasses.firstOrNull { cls ->
                 cls.methods.any { it.containsString("com/google/android/libraries/inputmethod/voice/utils/VoiceInputUtils") } &&
                     cls.methods.any { m ->
                         m.matchesSig(params = listOf(TYPE_CONTEXT), returnType = "Z", static = true) &&
@@ -1989,9 +2076,64 @@ internal object RamblerDynamicResolver {
         } else null
 
         val micCtor = micStreamClassType?.let { t -> context.mutableClassDefBy(t).methods.firstOrNull { it.matchesSig("<init>", emptyList(), "V") } }
+        if (micCtor != null) {
+            val insns = micCtor.insns
+            val startIdx = insns.indexOfFirst { it.methodRefIf("Landroid/media/AudioRecord;", "startRecording", emptyList(), "V") != null }
+            if (startIdx >= 0) insns[startIdx].invokeArgRegister(0)?.let { reg ->
+                micStreamStartIdx = startIdx
+                micStreamRecReg = reg
+            }
+        }
         val focusClass = focusHandlerClassType?.let(context::mutableClassDefBy)
         val focusReqMethod = focusReqMethodName?.let { name -> focusClass?.methods?.firstOrNull { it.matchesSig(name, listOf(TYPE_RUNNABLE), "Z", static = false) } }
+        if (focusReqMethod != null) {
+            val insns = focusReqMethod.insns
+            val markerIdx = insns.indexOfFirst { it.stringRefOrNull == "Current device is not the desired bluetooth device. Setting it now." }
+            if (markerIdx >= 0) {
+                for (i in (markerIdx + 1) until minOf(insns.size, markerIdx + 35)) {
+                    if (insns[i].methodRefIf("Landroid/os/Handler;", "postDelayed", listOf(TYPE_RUNNABLE, "J")) == null) continue
+                    val delayArgReg = insns[i].invokeArgRegister(2)
+                    for (back in (i - 1) downTo maxOf(markerIdx, i - 8)) {
+                        val op = insns[back].opcode
+                        val regA = (insns[back] as? OneRegisterInstruction)?.registerA
+                        if (op in setOf(Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE) &&
+                            insns[back].literalLongValue() == 2000L && regA != null &&
+                            (delayArgReg == null || delayArgReg == regA)
+                        ) {
+                            focusReqTimeoutIdx = back
+                            focusReqTimeoutReg = regA
+                            break
+                        }
+                    }
+                    if (focusReqTimeoutIdx >= 0) break
+                }
+            }
+        }
         val focusRelMethod = focusRelMethodName?.let { name -> focusClass?.methods?.firstOrNull { it.matchesSig(name, emptyList(), "V", static = false) } }
+        if (focusRelMethod != null) {
+            val insns = focusRelMethod.insns
+            val markerIdx = insns.indexOfFirst { it.stringRefOrNull == "Clearing communication device." }
+            if (markerIdx >= 0) {
+                for (i in (markerIdx + 1) until minOf(insns.size, markerIdx + 12)) {
+                    val ref = insns[i].methodRefOrNull ?: continue
+                    val isDirect = insns[i].methodRefIf("Landroid/media/AudioManager;", "clearCommunicationDevice", emptyList(), "V") != null
+                    val isOutline = insns[i].isInvokeStatic() && ref.returnType == "V" &&
+                        ref.parameterTypes.size == 1 && ref.parameterTypes[0].toString() == "Landroid/media/AudioManager;" &&
+                        ("ExternalSyntheticApiModelOutline" in ref.definingClass ||
+                            dex.byType[ref.definingClass]?.methods?.any { m ->
+                                m.matchesSig(ref.name, listOf("Landroid/media/AudioManager;")) &&
+                                    m.hasMethodCall("Landroid/media/AudioManager;", "clearCommunicationDevice")
+                            } == true)
+                    if (isDirect || isOutline) {
+                        insns[i].invokeArgRegister(0)?.let { amReg ->
+                            focusRelClearIdx = i
+                            focusRelAmReg = amReg
+                        }
+                        if (focusRelClearIdx >= 0) break
+                    }
+                }
+            }
+        }
 
         return BluetoothAudioTargets(
             micCtor, micStreamStartIdx, micStreamRecReg, voiceUtilsHit?.first, voiceUtilsHit?.second,
@@ -2001,7 +2143,7 @@ internal object RamblerDynamicResolver {
 
     fun resolvePerAppAutocorrectTargets(context: BytecodePatchContext): PerAppAutocorrectTargets? {
         val latinImeType = "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;"
-        val latinImeDef = context.classDefByOrNull(latinImeType) ?: return null
+        val latinImeDef = dexIndex(context).byType[latinImeType] ?: return null
 
         var targetName: String? = null
         var targetParams: List<String>? = null

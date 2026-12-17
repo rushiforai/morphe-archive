@@ -933,21 +933,9 @@ Ograniczenia:
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Ustawienie wymusza opóźnienie zanim interfejs odtwarzacza się załaduje
 
 Może być używane podczas testowania czegokolwiek na głównym wątku (MainThread)"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Włączenie tej opcji ukryje przycisk ustawień w zakładce Ty
-
-W tym przypadku, proszę użyć następującej ścieżki dostania się do ustawień:
-Zakładka Ty → Zobacz kanał → Menu → Ustawienia"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">Wyłączony</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Włączony
-
-By dostać się do ustawień, użyj następującej ścieżki:
-Zakładka Ty → Zobacz kanał → Menu → Ustawienia
-"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"Włączony"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Szeroki pasek wyszukiwania w zakładce Ty</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Włączenie tego ustawienia ukryje przycisk ustawień w zakładce Ty
-
-W takim razie, by dostać się do ustawień, użyj następującej ścieżki:
-Zakładka Ty → Zobacz kanał → Menu → Ustawienia"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">Wyłączony</string>
     <string name="revanced_enable_wide_search_bar_summary_on">Włączony</string>
     <string name="revanced_enable_wide_search_bar_title">Szeroki pasek wyszukiwania</string>
@@ -2648,11 +2636,6 @@ Może to nie działać, jeśli:
     <string name="revanced_settings_search_recent_searches">Ostatnie wyszukiwania</string>
     <string name="revanced_settings_search_remove">Usuń z historii wyszukiwania</string>
     <string name="revanced_settings_search_remove_message">Usunąć z historii wyszukiwania?</string>
-    <string name="revanced_settings_search_tips_summary">"• Dotknij ścieżkę, aby do niej przejść
-• Przytrzymaj ustawienie, aby do niego przejść
-• Naciśnij Enter, aby zapisać wyszukiwanie w historii
-• Wyszukiwanie ignoruje wielkość liter i interpunkcję
-• Główne ustawienia wyświetlają się powyżej wyłączonych opcji"</string>
     <string name="revanced_settings_search_tips_title">Wskazówki dotyczące wyszukiwania</string>
     <string name="revanced_settings_search_title">Wyszukaj w %s</string>
     <string name="revanced_settings_show_slider_summaries_summary_off">Ukryte</string>

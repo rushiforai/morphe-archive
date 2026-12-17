@@ -1,0 +1,50 @@
+{
+  "classification": "Active Baseline",
+  "slug": "instagram",
+  "appName": "Instagram",
+  "packageName": "com.instagram.android",
+  "versionName": "459.0.0.47.68",
+  "versionCode": 386513489,
+  "minSdk": null,
+  "targetSdk": 37,
+  "baseApkSha256": "d12d15e633ce9d76ccf903eec5f950e99404c2ca28d62d8ac2c99b89e58c79d3",
+  "splitCount": 1,
+  "totalDexCount": 32,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer (minSdkVersion=33, maxSdkVersion=2147483647)",
+      "dn": "C=US, ST=California, L=Menlo Park, O=Meta Platforms Inc., OU=Meta Mobile, CN=Meta Platforms Inc.",
+      "sha256": "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
+      "sha1": "6cce64bddf7616e73b1accb4383976738fcc3d13"
+    },
+    {
+      "role": "Signer (minSdkVersion=24, maxSdkVersion=32)",
+      "dn": "CN=Kevin Systrom, O=Instagram Inc, L=San Francisco, ST=California, C=US",
+      "sha256": "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305",
+      "sha1": "c56fb7d591ba6704df047fd98f535372fea00211"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 259111,
+    "methods": 906664,
+    "fields": 860075,
+    "strings": 25000,
+    "resources": 37831,
+    "xrefs": 95,
+    "native_libs": 16,
+    "entry_points": 758,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.909,
+  "compatibilityRisk": "MEDIUM",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

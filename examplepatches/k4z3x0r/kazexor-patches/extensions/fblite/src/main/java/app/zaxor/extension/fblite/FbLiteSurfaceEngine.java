@@ -17,6 +17,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -52,7 +54,10 @@ public final class FbLiteSurfaceEngine {
     private static volatile long lastConfirmedCallMs = 0L;
 
     private static final String[] SPONSORED_TOKENS = {
-            "sponsored", "được tài trợ", "paid partnership", "quan hệ đối tác trả phí", "promoted"
+            "sponsored", "được tài trợ", "paid partnership", "quan hệ đối tác trả phí", "promoted",
+            "bersponsor", "disponsori", "iklan", "publicidad", "sponsorisé", "patrocinado",
+            "gesponsert", "sponsorlu", "ได้รับการสนับสนุน", "広告", "赞助内容", "贊助", "스폰서",
+            "реклама", "спонсировано", "sponsorizzato", "gesponsord"
     };
 
     private static final String[] META_AI_TOKENS = {
@@ -126,10 +131,8 @@ public final class FbLiteSurfaceEngine {
         if (FbLiteSettings.isFeatureActive(FbLitePatchFeature.EXTERNAL_BROWSER)) {
             for (String browserCls : BROWSER_ACTIVITIES) {
                 if (browserCls.equals(cls)) {
-                    Intent in = activity.getIntent();
-                    Uri uri = in != null ? in.getData() : null;
-                    if (uri != null) {
-                        String url = uri.toString();
+                    String url = extractBrowserTargetUrl(activity.getIntent());
+                    if (url != null) {
                         if (FbLiteSettings.isFeatureActive(FbLitePatchFeature.LINK_TRACKING_STRIPPER)) {
                             url = FbLiteLinkSanitizer.sanitizeUrl(url);
                         }
@@ -145,6 +148,7 @@ public final class FbLiteSurfaceEngine {
                                             .setPositiveButton(vi ? "Vẫn mở" : "Open Anyway", (d, w) -> {
                                                 try {
                                                     Intent ext = new Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl));
+                                                    ext.addCategory(Intent.CATEGORY_BROWSABLE);
                                                     ext.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                                                     activity.startActivity(ext);
                                                 } catch (Throwable ignored) {
@@ -158,6 +162,7 @@ public final class FbLiteSurfaceEngine {
                             }
                             try {
                                 Intent ext = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                                ext.addCategory(Intent.CATEGORY_BROWSABLE);
                                 ext.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                                 activity.startActivity(ext);
                                 AuroraHookHealth.recordHookHit("fblite.external_browser");
@@ -171,6 +176,25 @@ public final class FbLiteSurfaceEngine {
             }
         }
         return false;
+    }
+
+    public static String extractBrowserTargetUrl(Intent in) {
+        if (in == null) return null;
+        String dataStr = in.getDataString();
+        if (dataStr != null && !dataStr.trim().isEmpty()) {
+            return dataStr.trim();
+        }
+        String[] extraKeys = {"BrowserLiteIntent.EXTRA_URI", "extra_url", "url"};
+        for (String key : extraKeys) {
+            try {
+                String val = in.getStringExtra(key);
+                if (val != null && !val.trim().isEmpty()) {
+                    return val.trim();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
     }
 
     public static void runDeclutterPass(Activity activity) {
@@ -190,6 +214,31 @@ public final class FbLiteSurfaceEngine {
         scanViewGroup((ViewGroup) decor, sponsored, metaAi, pymk, upsell, keywords, 0);
     }
 
+    /** Strips zero-width / soft-hyphen anti-adblock obfuscation characters and lowercases text. */
+    public static String normalizeSurfaceText(CharSequence raw) {
+        if (raw == null || raw.length() == 0) return "";
+        StringBuilder sb = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if ((c >= '\u200B' && c <= '\u200F')
+                    || c == '\u00AD'
+                    || c == '\uFEFF'
+                    || c == '\u2060'
+                    || c == '\u034F') {
+                continue;
+            }
+            sb.append(c);
+        }
+        return sb.toString().toLowerCase(Locale.ROOT).trim();
+    }
+
+    /** Pure-JVM matcher for sponsored labels (including zero-width obfuscated & localized labels). */
+    public static boolean isSponsoredSurfaceText(CharSequence raw) {
+        String norm = normalizeSurfaceText(raw);
+        if (norm.isEmpty() || norm.length() > 160) return false;
+        return containsToken(norm, SPONSORED_TOKENS);
+    }
+
     private static void scanViewGroup(
             ViewGroup vg,
             boolean sponsored,
@@ -199,26 +248,120 @@ public final class FbLiteSurfaceEngine {
             List<String> keywords,
             int depth
     ) {
-        if (vg == null || depth > 14) return;
+        if (vg == null || depth > 20) return;
         int count = vg.getChildCount();
         for (int i = 0; i < count; i++) {
             View child = vg.getChildAt(i);
             if (child == null || child.getVisibility() == View.GONE) continue;
+
+            boolean matched = false;
             if (child instanceof TextView) {
                 CharSequence txt = ((TextView) child).getText();
                 if (txt != null && txt.length() > 0 && txt.length() <= 160) {
-                    String lower = txt.toString().toLowerCase(Locale.ROOT).trim();
-                    if (matchesAny(lower, sponsored, metaAi, pymk, upsell, keywords)) {
-                        hideContainer(child);
-                        AuroraHookHealth.recordHookHit("fblite.declutter");
-                        continue;
+                    String lower = normalizeSurfaceText(txt);
+                    if (!lower.isEmpty() && matchesAny(lower, sponsored, metaAi, pymk, upsell, keywords)) {
+                        matched = true;
                     }
                 }
+            }
+            if (!matched) {
+                CharSequence desc = child.getContentDescription();
+                if (desc != null && desc.length() > 0 && desc.length() <= 160) {
+                    String lowerDesc = normalizeSurfaceText(desc);
+                    if (!lowerDesc.isEmpty() && matchesAny(lowerDesc, sponsored, metaAi, pymk, upsell, keywords)) {
+                        matched = true;
+                    }
+                }
+            }
+            if (!matched && !(child instanceof TextView) && !(child instanceof ViewGroup)) {
+                // Facebook Lite renders Feed & Reels Sponsored labels via custom Bloks/Canvas views
+                // that expose text through AccessibilityNodeInfo / AccessibilityNodeProvider rather
+                // than standard Android TextViews.
+                matched = matchesAccessibilitySurface(child, sponsored, metaAi, pymk, upsell, keywords);
+            }
+            if (matched) {
+                hideContainer(child);
+                AuroraHookHealth.recordHookHit("fblite.declutter");
+                continue;
             }
             if (child instanceof ViewGroup) {
                 scanViewGroup((ViewGroup) child, sponsored, metaAi, pymk, upsell, keywords, depth + 1);
             }
         }
+    }
+
+    private static boolean matchesAccessibilitySurface(
+            View view,
+            boolean sponsored,
+            boolean metaAi,
+            boolean pymk,
+            boolean upsell,
+            List<String> keywords
+    ) {
+        try {
+            AccessibilityNodeProvider provider = view.getAccessibilityNodeProvider();
+            if (provider != null) {
+                AccessibilityNodeInfo host = provider.createAccessibilityNodeInfo(AccessibilityNodeProvider.HOST_VIEW_ID);
+                if (host != null) {
+                    try {
+                        if (matchesNodeText(host, sponsored, metaAi, pymk, upsell, keywords)) {
+                            return true;
+                        }
+                    } finally {
+                        host.recycle();
+                    }
+                }
+                for (int id = 0; id < 24; id++) {
+                    AccessibilityNodeInfo virtualNode = provider.createAccessibilityNodeInfo(id);
+                    if (virtualNode == null) continue;
+                    try {
+                        if (matchesNodeText(virtualNode, sponsored, metaAi, pymk, upsell, keywords)) {
+                            return true;
+                        }
+                    } finally {
+                        virtualNode.recycle();
+                    }
+                }
+            } else {
+                AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
+                if (info != null) {
+                    try {
+                        if (matchesNodeText(info, sponsored, metaAi, pymk, upsell, keywords)) {
+                            return true;
+                        }
+                    } finally {
+                        info.recycle();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static boolean matchesNodeText(
+            AccessibilityNodeInfo node,
+            boolean sponsored,
+            boolean metaAi,
+            boolean pymk,
+            boolean upsell,
+            List<String> keywords
+    ) {
+        CharSequence t = node.getText();
+        if (t != null && t.length() > 0 && t.length() <= 160) {
+            String lower = normalizeSurfaceText(t);
+            if (!lower.isEmpty() && matchesAny(lower, sponsored, metaAi, pymk, upsell, keywords)) {
+                return true;
+            }
+        }
+        CharSequence d = node.getContentDescription();
+        if (d != null && d.length() > 0 && d.length() <= 160) {
+            String lower = normalizeSurfaceText(d);
+            if (!lower.isEmpty() && matchesAny(lower, sponsored, metaAi, pymk, upsell, keywords)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean matchesAny(
@@ -248,13 +391,43 @@ public final class FbLiteSurfaceEngine {
         return false;
     }
 
+    private static boolean isFeedListHost(View v) {
+        if (v == null) return false;
+        String cls = v.getClass().getName();
+        return cls.contains("RecyclerView")
+                || cls.contains("ListView")
+                || cls.contains("ViewPager")
+                || cls.contains("ScrollView");
+    }
+
     private static void hideContainer(View leaf) {
         View target = leaf;
-        View parent = leaf.getParent() instanceof View ? (View) leaf.getParent() : null;
-        if (parent instanceof ViewGroup && ((ViewGroup) parent).getChildCount() <= 6) {
+        int screenH = leaf.getResources() != null && leaf.getResources().getDisplayMetrics() != null
+                ? leaf.getResources().getDisplayMetrics().heightPixels : 2400;
+        View cur = leaf;
+        for (int step = 0; step < 6; step++) {
+            if (!(cur.getParent() instanceof ViewGroup)) break;
+            ViewGroup parent = (ViewGroup) cur.getParent();
+            if (parent.getId() == android.R.id.content) break;
+            String pName = parent.getClass().getName();
+            if (pName.contains("DecorView")) break;
+            if (isFeedListHost(parent)) {
+                // `cur` is the direct Feed/Reel card item inside RecyclerView/ListView/ViewPager
+                target = cur;
+                break;
+            }
+            if (parent.getHeight() > 0 && parent.getHeight() > (screenH * 92) / 100) {
+                break;
+            }
             target = parent;
+            cur = parent;
         }
         target.setVisibility(View.GONE);
+        ViewGroup.LayoutParams lp = target.getLayoutParams();
+        if (lp != null && target.getParent() instanceof View && isFeedListHost((View) target.getParent())) {
+            lp.height = 0;
+            target.setLayoutParams(lp);
+        }
     }
 
     public static List<String> parseKeywords(String csv) {

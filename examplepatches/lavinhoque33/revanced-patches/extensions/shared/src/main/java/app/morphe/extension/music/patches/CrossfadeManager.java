@@ -7,6 +7,7 @@
  * Modified by lavinhoque33, 2026-11-13.
  * Modified by lavinhoque33, 2026-12-02.
  * Modified by lavinhoque33, 2026-12-03.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches;
@@ -38,6 +39,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.music.patches.casting.CastingPatch;
 import app.morphe.extension.music.patches.crossfade.PcmFadeBridge;
 import app.morphe.extension.music.patches.crossfade.PlaybackFades;
 import app.morphe.extension.music.patches.crossfade.CrossfadeEngine;
@@ -428,6 +430,15 @@ public class CrossfadeManager {
         return true;
     }
 
+    /** Ends any local overlap before the speaker route starts accepting decoded audio. Runs on the main thread. */
+    public static void onSpeakerConnected() {
+        PlaybackFades.onSpeakerConnected();
+        if (CROSSFADE_ENABLED) {
+            engine.finishOverlap();
+            flushAudioEffectSessionCloses();
+        }
+    }
+
     /** True while a track crossfade is moving audio between two players. Safe to read from any thread. */
     public static boolean isTransitioning() {
         return engine.transitioning();
@@ -467,10 +478,10 @@ public class CrossfadeManager {
         if (engine.transitioning()) {
             return loadIssued && engine.kind() != CrossfadeEngine.Kind.MANUAL_SKIP;
         }
-        NextAvailability availability = QueueAdvanceBridge.availability();
+        if (!Settings.CROSSFADE_ON_AUTO_ADVANCE.get() || sleepTimerEndOfTrack) return false;
+        NextAvailability availability = QueueAdvanceBridge.automaticAvailability();
         engine.nextAvailability(availability);
         if (!engine.canAutoAdvance()) return false;
-        if (!Settings.CROSSFADE_ON_AUTO_ADVANCE.get() || sleepTimerEndOfTrack) return false;
         if (!startTransition(coordinator, CrossfadeEngine.Kind.AUTO_ADVANCE, availability)) return false;
         Object medialib = lastAtadRef.get();
         if (!(medialib instanceof MedialibPlayerAccess access)) {
@@ -593,6 +604,9 @@ public class CrossfadeManager {
                     finishModeSwitch(modeSwitch, "different-generation");
                 }
             }
+            if (engine.transitioning() && isAudioRoutedToCast()) {
+                engine.finishOverlap();
+            }
             for (CrossfadeEngine.Player player : engine.players()) publishFrames(player);
             CrossfadeEngine.Player current = engine.current();
             if (current != null) {
@@ -623,18 +637,19 @@ public class CrossfadeManager {
     private static void automaticDeadline(PlayerCoordinatorAccess coordinator, ExoPlayerAccess player,
                                           CrossfadeEngine.Player record) {
         if (engine.transitioning() || isCrossfadePaused || sleepTimerEndOfTrack || modeSwitch != null
+                || CastingPatch.isStreamingToSpeaker()
                 || !Settings.CROSSFADE_ON_AUTO_ADVANCE.get() || !player.patch_getPlayWhenReady()
                 || player.patch_getPlaybackState() != 3 || automaticTrackGeneration == record.trackGeneration) return;
         long duration = player.patch_getDuration();
         long remaining = duration - player.patch_getCurrentPosition();
         if (duration <= getCrossfadeDurationMs() || remaining <= 0 || remaining > getCrossfadeDurationMs()) return;
         if (RepeatSection.holdsAutomaticAdvance()) return;
-        NextAvailability availability = QueueAdvanceBridge.availability();
+        NextAvailability availability = QueueAdvanceBridge.automaticAvailability();
         engine.nextAvailability(availability);
         if (!engine.canAutoAdvance()) {
             if (CrossfadeTrace.isEnabled() && emptyQueueTrackGeneration != record.trackGeneration) {
                 emptyQueueTrackGeneration = record.trackGeneration;
-                CrossfadeTrace.event("QUEUE_END", player, () -> "source=MEDIA_NEXT next=" + availability
+                CrossfadeTrace.event("QUEUE_END", player, () -> "source=AUTOMATIC_NEXT next=" + availability
                         + " track=" + record.trackGeneration
                         + " position=" + player.patch_getCurrentPosition() + " duration=" + duration);
             }
@@ -1073,6 +1088,8 @@ public class CrossfadeManager {
      * play commands, and strict ones drop the connection (#1549).
      */
     private static boolean isAudioRoutedToCast() {
+        if (CastingPatch.isStreamingToSpeaker()) return true;
+
         boolean casting = audioRoutedToCast();
         // Otherwise crossfade would stop working with no visible reason.
         if (casting && !castUnstableToastShown) {
@@ -1086,7 +1103,7 @@ public class CrossfadeManager {
 
     /** True while the audio is routed to a remote receiver; for features that must not touch it. */
     public static boolean isCasting() {
-        return audioRoutedToCast();
+        return CastingPatch.isStreamingToSpeaker() || audioRoutedToCast();
     }
 
     @SuppressWarnings({"deprecation", "RedundantSuppression"})
@@ -1108,7 +1125,9 @@ public class CrossfadeManager {
                 // (speaker, Bluetooth, wired, USB) is fine. MediaRouter2 is not on the classpath.
                 MediaRouter mr = (MediaRouter) ctx.getSystemService(Context.MEDIA_ROUTER_SERVICE);
                 if (mr != null) {
-                    MediaRouter.RouteInfo selected = mr.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO);
+                    // AndroidX publishes Google Cast selections as framework user routes.
+                    MediaRouter.RouteInfo selected = mr.getSelectedRoute(
+                            MediaRouter.ROUTE_TYPE_LIVE_AUDIO | MediaRouter.ROUTE_TYPE_USER);
                     if (selected != null) {
                         int pt = selected.getPlaybackType();
                         probe.append("route{name=").append(selected.getName(ctx))

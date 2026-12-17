@@ -13,8 +13,6 @@ package app.zaxor.extension.warp1111;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -43,16 +41,16 @@ public final class Warp1111SettingsDialog {
         String hostVer = AuroraHubChrome.resolveHostVersion(context);
         String[] changelog = vi
                 ? new String[]{
-                        "Giao diện Aurora v6.0 Glassmorphism với công tắc trực tiếp & lọc isApplied tuyệt đối",
-                        "Bộ 16 bản vá Clean-Room cho 1.1.1.1 WARP 6.38.12",
-                        "Nền đen thuần OLED, 120Hz, Khóa sinh trắc học & Úp máy che màn hình",
-                        "100% không cần Root, hỗ trợ cài song song 1.1.1.1 X0R"
+                        "Trạm Chẩn Đoán Cloudflare Edge Trace (RTT ms, POP colo, WARP/TLS/HTTP) qua HTTPS chuẩn",
+                        "Bảng điều khiển 1 chạm: Split-Tunnel, Nhật ký DNS, Wi-Fi tin cậy, Families & Private DNS",
+                        "Chống chạm nhầm ngắt VPN, Nhấn Back 2 lần thoát, Nền đen OLED & 120Hz",
+                        "100% không cần Root, bảo toàn TLS Pinning gốc, hỗ trợ cài song song 1.1.1.1 X0R"
                 }
                 : new String[]{
-                        "Aurora v6.0 Glassmorphism Control Hub with live toggles & strict isApplied gating",
-                        "16 Clean-Room modular patches for 1.1.1.1 WARP 6.38.12",
-                        "OLED Pure Black, Bedtime Dimmer, 120Hz, Biometric App Lock & Flip-to-Hide Panic Shield",
-                        "100% non-root architecture with Side-by-Side Clone coexistence"
+                        "Live Cloudflare Edge Trace Studio (RTT ms, POP colo city, WARP/TLS/HTTP) with intact TLS trust",
+                        "1-Tap Command Deck: Split-Tunnel, Excluded Apps, DNS Logs, Trusted Wi-Fi, Families & Private DNS",
+                        "Accidental VPN Disconnect Guard, Double-Back Exit, Pure Black OLED & 120Hz",
+                        "100% non-root clean-room architecture with Side-by-Side Clone coexistence"
                 };
         return new AuroraTokens.BrandSpec(
                 "1.1.1.1 X0R",
@@ -79,11 +77,12 @@ public final class Warp1111SettingsDialog {
         final AuroraConfig cfg = AuroraConfig.load(activity);
         final AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, cfg, brand);
         final boolean vi = Warp1111Settings.isVietnamese();
+        final String langMode = vi ? AuroraI18n.LANG_VI : AuroraI18n.getActiveLanguageMode();
 
         final Dialog dialog = AuroraComponents.createFullscreenDialog(activity, p, cfg);
         final FrameLayout host = new FrameLayout(activity);
         host.setBackground(AuroraGraphics.makeCanvasBackground(p));
-        AuroraI18n.applyLayoutDirection(host, AuroraI18n.getActiveLanguageMode());
+        AuroraI18n.applyLayoutDirection(host, langMode);
         dialog.setContentView(host);
 
         ScrollView scroll = new ScrollView(activity);
@@ -115,8 +114,8 @@ public final class Warp1111SettingsDialog {
         content.addView(hero);
 
         content.addView(AuroraComponents.makeSwitchRow(activity, p,
-                vi ? "Chế độ An toàn (Tạm dừng mọi bản vá)" : "Safe Mode (Pause all tweaks)",
-                vi ? "Tạm tắt nhanh mọi bản vá trừ Khóa ứng dụng sinh trắc học." : "Temporarily pauses all tweaks except Biometric App Lock.",
+                AuroraI18n.localize(langMode, "Safe Mode (Pause all tweaks)", "Chế độ An toàn (Tạm dừng mọi bản vá)"),
+                AuroraI18n.localize(langMode, "Temporarily pauses all tweaks except Biometric App Lock.", "Tạm tắt nhanh mọi bản vá trừ Khóa ứng dụng sinh trắc học."),
                 Warp1111Settings.isSafeMode(),
                 (sw, checked) -> {
                     Warp1111Settings.setSafeMode(checked);
@@ -124,60 +123,63 @@ public final class Warp1111SettingsDialog {
                 }));
 
         content.addView(AuroraComponents.makeSwitchRow(activity, p,
-                vi ? "Nút nổi nhanh X0R (Mặc định TẮT)" : "Floating X0R quick-access pill (Default OFF)",
-                vi ? "Hiển thị nút X0R nhỏ góc trên phải để mở nhanh Hub bất cứ lúc nào." : "Shows a compact corner X0R pill for one-tap Hub access.",
+                AuroraI18n.localize(langMode, "Floating X0R quick-access pill (Default OFF)", "Nút nổi nhanh X0R (Mặc định TẮT)"),
+                AuroraI18n.localize(langMode, "Shows a compact corner X0R pill for one-tap Hub access (long-press opens Edge Trace Studio).", "Hiển thị nút X0R nhỏ góc trên phải để mở nhanh Hub (nhấn giữ mở Trạm Chẩn Đoán Edge)."),
                 Warp1111Settings.isFloatingPillEnabled(),
                 (sw, checked) -> {
                     Warp1111Settings.setFloatingPillEnabled(checked);
                     Warp1111Runtime.syncFloatingPill(activity);
                 }));
 
-        content.addView(AuroraComponents.makeButton(activity, p,
-                vi ? "🌐 Kiểm tra nhanh IP / WARP / DNS Leak" : "🌐 Quick IP / WARP / DNS Trace Check",
-                1, v -> {
-                    try {
-                        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://1.1.1.1/cdn-cgi/trace"));
-                        activity.startActivity(i);
-                    } catch (Throwable ignored) {
-                        Toast.makeText(activity, vi ? "Không mở được trình duyệt kiểm tra" : "Unable to open trace URL", Toast.LENGTH_SHORT).show();
-                    }
-                }));
+        if (Warp1111Settings.isApplied(Warp1111PatchFeature.EDGE_TRACE_DIAGNOSTICS)) {
+            content.addView(AuroraComponents.makeSectionHeading(activity, p,
+                    AuroraI18n.localize(langMode, "Edge Trace & Tunnel Command Deck", "Chẩn Đoán Edge & Bảng Điều Khiển Đường Hầm")));
 
-        content.addView(AuroraComponents.makeButton(activity, p,
-                vi ? "⚡ Chọn Giao Thức WireGuard / MASQUE" : "⚡ Switch WireGuard / MASQUE Protocol",
-                1, v -> {
-                    try {
-                        Intent i = new Intent();
-                        i.setClassName(activity.getPackageName(), "com.cloudflare.app.presentation.settings.TunnelProtocolActivity");
-                        activity.startActivity(i);
-                    } catch (Throwable ignored) {
-                        Toast.makeText(activity, vi ? "Không mở được trang cấu hình giao thức" : "Protocol settings screen unavailable", Toast.LENGTH_SHORT).show();
-                    }
-                }));
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "🌐 Launch Live Edge Trace & Colo RTT Studio", "🌐 Mở Trạm Đo Edge Trace (Colo POP & Độ Trễ RTT)"),
+                    1, v -> Warp1111TraceStudio.show(activity)));
 
-        content.addView(AuroraComponents.makeButton(activity, p,
-                vi ? "🔧 Mở Cấu Hình WARP Nâng Cao" : "🔧 Open Advanced WARP Settings",
-                1, v -> {
-                    try {
-                        Intent i = new Intent();
-                        i.setClassName(activity.getPackageName(), "com.cloudflare.app.presentation.settings.WarpSettingsActivity");
-                        activity.startActivity(i);
-                    } catch (Throwable ignored) {
-                        Toast.makeText(activity, vi ? "Không mở được trang cấu hình WARP" : "WARP settings screen unavailable", Toast.LENGTH_SHORT).show();
-                    }
-                }));
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "🩺 Native Diagnostics & Traceroute", "🩺 Chẩn Đoán Kết Nối & Traceroute Gốc"),
+                    1, v -> Warp1111TraceStudio.launchInternalActivity(activity, vi, Warp1111TraceStudio.ACT_DIAGNOSTICS)));
 
-        content.addView(AuroraComponents.makeButton(activity, p,
-                vi ? "🏠 Ngoại Lệ Tên Miền Nội Bộ (Local Domain)" : "🏠 Local Domain Fallback Settings",
-                1, v -> {
-                    try {
-                        Intent i = new Intent();
-                        i.setClassName(activity.getPackageName(), "com.cloudflare.app.presentation.localdomainfallback.LocalDomainFallbackActivity");
-                        activity.startActivity(i);
-                    } catch (Throwable ignored) {
-                        Toast.makeText(activity, vi ? "Không mở được trang ngoại lệ tên miền" : "Local domain fallback unavailable", Toast.LENGTH_SHORT).show();
-                    }
-                }));
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "📡 Connection Info & Options", "📡 Thông Tin & Tùy Chọn Kết Nối"),
+                    1, v -> Warp1111TraceStudio.launchInternalActivity(activity, vi,
+                            Warp1111TraceStudio.ACT_CONNECTION_INFO, Warp1111TraceStudio.ACT_CONNECTION_OPTIONS)));
+
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "📜 Live DNS Query Log", "📜 Nhật Ký Truy Vấn DNS Trực Tiếp"),
+                    1, v -> Warp1111TraceStudio.launchInternalActivity(activity, vi, Warp1111TraceStudio.ACT_DNS_LOGS)));
+
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "🧩 Excluded Apps (Split-Tunnel)", "🧩 Loại Trừ Ứng Dụng (Split-Tunnel)"),
+                    1, v -> Warp1111TraceStudio.launchInternalActivity(activity, vi, Warp1111TraceStudio.ACT_EXCLUDED_APPS)));
+
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "🛣️ Split-Tunnel CIDR Routes", "🛣️ Tuyến Đường IP / CIDR Split-Tunnel"),
+                    1, v -> Warp1111TraceStudio.launchInternalActivity(activity, vi, Warp1111TraceStudio.ACT_SPLIT_TUNNEL_ROUTES)));
+
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "📶 Trusted Wi-Fi Networks", "📶 Mạng Wi-Fi Tin Cậy"),
+                    1, v -> Warp1111TraceStudio.launchInternalActivity(activity, vi, Warp1111TraceStudio.ACT_TRUSTED_NETWORKS)));
+
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "🛡️ 1.1.1.1 for Families DNS Filter", "🛡️ Bộ Lọc DNS Gia Đình 1.1.1.1"),
+                    1, v -> Warp1111TraceStudio.launchInternalActivity(activity, vi, Warp1111TraceStudio.ACT_FAMILIES_DNS)));
+
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "⚡ Switch WireGuard / MASQUE Protocol", "⚡ Chọn Giao Thức WireGuard / MASQUE"),
+                    1, v -> Warp1111TraceStudio.launchInternalActivity(activity, vi, Warp1111TraceStudio.ACT_TUNNEL_PROTOCOL)));
+
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "🏠 Local Domain Fallback Rules", "🏠 Ngoại Lệ Tên Miền Nội Bộ (Local Domain)"),
+                    1, v -> Warp1111TraceStudio.launchInternalActivity(activity, vi, Warp1111TraceStudio.ACT_LOCAL_DOMAIN)));
+
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "🔐 Android System Private DNS", "🔐 Cài Đặt Private DNS Hệ Thống Android"),
+                    1, v -> Warp1111TraceStudio.launchSystemPrivateDns(activity, vi)));
+        }
 
         for (Warp1111PatchFeature.Section sec : Warp1111PatchFeature.Section.values()) {
             List<Warp1111PatchFeature> secFeatures = new ArrayList<>();
@@ -188,13 +190,18 @@ public final class Warp1111SettingsDialog {
             }
             if (secFeatures.isEmpty()) continue;
 
-            TextView header = AuroraComponents.makeSectionHeading(activity, p, vi ? sec.vi : sec.en);
+            TextView header = AuroraComponents.makeSectionHeading(activity, p, sec.title(vi));
             content.addView(header);
             for (final Warp1111PatchFeature f : secFeatures) {
                 content.addView(AuroraComponents.makeSwitchRow(activity, p,
                         f.title(vi), f.description(vi),
                         Warp1111Settings.getFeatureEnabled(f),
                         (sw, checked) -> {
+                            if (checked && f == Warp1111PatchFeature.BIOMETRIC_APP_LOCK
+                                    && !app.zaxor.aurora.AuroraDeviceAuth.canEnable(activity, vi)) {
+                                sw.setChecked(false);
+                                return;
+                            }
                             Warp1111Settings.setFeatureEnabled(f, checked);
                             Warp1111Runtime.applyPolicies(activity);
                             Toast.makeText(activity,

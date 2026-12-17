@@ -153,21 +153,26 @@ val hideAdsPatch = bytecodePatch(
 internal const val INSERT_RESULT = "Ljava/lang/Integer;"
 
 /**
- * For You's insert of one feed item at a position in a page the cache already holds: the override
- * in [FEED_CACHE_HANDLER] of the one method of [FOR_YOU_LOCAL_SOURCE] taking the feed item and an
- * int and answering an Integer code. Threads places an ad through it apart from any page fetch, so
- * the ad never meets the merge's filter. 455 inlined the insert into its caller and 456 put it back
- * on the handler, where it takes the cache's first page and, for none, goes to its own code for
- * having no page. Right before that check the insert asks [FeedAds], and an ad goes the no-page
- * way, which tells the caller nothing went in. Threads logs every code but success as an insert
- * that didn't happen and moves on (it retries only one other code), so the ad reads as one Threads
- * itself declined, never as one to try again.
+ * For You's insert of one feed item at a position in a page the cache already holds: the one method
+ * taking the feed item and an int and answering an Integer code that [FOR_YOU_LOCAL_SOURCE]
+ * declares, or since 459 an interface of it declares (459's vending orchestrator implements that
+ * interface too). Threads places an ad through it apart from any page fetch, so the ad never meets
+ * the merge's filter. 455 inlined the insert into its caller, 456 to 458 kept its body in
+ * [FEED_CACHE_HANDLER]'s override, and 459 moved the body into [FEED_CACHE], which the handler's
+ * override, the vending orchestrator's and the replay of a vending pass's buffered inserts all call.
+ * The body takes the cache's first page and, for none, goes to its own code for having no page.
+ * Right before that check the insert asks [FeedAds], and an ad goes the no-page way, which tells the
+ * caller nothing went in. Threads logs every code but success as an insert that didn't happen and
+ * moves on (it retries only one other code), so the ad reads as one Threads itself declined, never
+ * as one to try again.
  */
 private fun BytecodePatchContext.hookAdInserts(item: String) {
-    val declared = classDefBy(FOR_YOU_LOCAL_SOURCE).methods.filter {
+    val source = classDefBy(FOR_YOU_LOCAL_SOURCE)
+    val declared = (listOf(source) + source.interfaces.mapNotNull { classDefByOrNull(it) }).flatMap { it.methods }.filter {
         it.returnType == INSERT_RESULT && it.parameterTypes.size == 2 && it.parameterTypes[1].toString() == "I" &&
             it.parameterTypes[0].startsWith("L")
-    }.singleOrPatchException("$PATCH: For You's insert of one item at a position")
+    }.distinctBy { it.name + it.parameterTypes.joinToString() }
+        .singleOrPatchException("$PATCH: For You's insert of one item at a position")
     if (declared.parameterTypes[0].toString() != item) {
         throw PatchException("$PATCH: For You's insert takes ${declared.parameterTypes[0]}, not the feed item $item")
     }
@@ -175,10 +180,21 @@ private fun BytecodePatchContext.hookAdInserts(item: String) {
     if (handler.superclass != FOR_YOU_LOCAL_SOURCE) {
         throw PatchException("$PATCH: $FEED_CACHE_HANDLER no longer extends $FOR_YOU_LOCAL_SOURCE")
     }
-    val insert = handler.methods.filter {
+    val override = handler.methods.filter {
         it.name == declared.name && it.returnType == INSERT_RESULT &&
             it.parameterTypes.map(CharSequence::toString) == declared.parameterTypes.map(CharSequence::toString)
     }.singleOrPatchException("$PATCH: $FEED_CACHE_HANDLER's insert ${declared.name}")
+    val insert = if (override.noPageChecks().isNotEmpty()) override else {
+        // 459: the override hands the item and position to the feed cache's own insert and returns its code.
+        val forwarded = override.implementation!!.instructions.mapNotNull { it.getReference<MethodReference>() }.filter {
+            it.definingClass == FEED_CACHE && it.returnType == INSERT_RESULT &&
+                it.parameterTypes.map(CharSequence::toString) == declared.parameterTypes.map(CharSequence::toString)
+        }.singleOrPatchException("$PATCH: the feed cache's insert $FEED_CACHE_HANDLER's ${declared.name} hands on to")
+        mutableClassDefBy(FEED_CACHE).methods.filter {
+            it.name == forwarded.name && it.returnType == INSERT_RESULT &&
+                it.parameterTypes.map(CharSequence::toString) == declared.parameterTypes.map(CharSequence::toString)
+        }.singleOrPatchException("$PATCH: $FEED_CACHE's insert ${forwarded.name}")
+    }
     val (check, noPage) = insert.noPageCheck()
     val held = insert.parameterRegisterNumber(0)
     val reaching = insert.reaching(check, setOf(held))
@@ -205,7 +221,10 @@ private fun BytecodePatchContext.hookAdInserts(item: String) {
  * The insert's check for a page to put the item in, and where it goes for none: the `check-cast`
  * of the page right before an `if-eqz` on it, which jumps to a read of a static Integer code.
  */
-private fun Method.noPageCheck(): Pair<Int, Int> {
+private fun Method.noPageCheck(): Pair<Int, Int> =
+    noPageChecks().singleOrPatchException("$PATCH: $definingClass->$name's check for having no page")
+
+private fun Method.noPageChecks(): List<Pair<Int, Int>> {
     val flow = ControlFlow.of(this)
     val body = flow.instructions
     val checks = body.indices.filter { index ->
@@ -218,7 +237,7 @@ private fun Method.noPageCheck(): Pair<Int, Int> {
             read.opcode == Opcode.SGET_OBJECT && read.getReference<FieldReference>()?.type == INSERT_RESULT
         }
     }
-    return checks.singleOrPatchException("$PATCH: $definingClass->$name's check for having no page")
+    return checks
 }
 
 private fun Method.strings(): Set<String> =

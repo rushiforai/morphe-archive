@@ -1,0 +1,125 @@
+{
+  "slug": "messenger",
+  "appName": "Messenger",
+  "packageName": "com.facebook.orca",
+  "versionName": "590.0.0.61.199",
+  "versionCode": 348023597,
+  "sha256": "332b80b0de078f2cf3b500568a32f72cfccfd027da6b457ca31320debaa7ad1e",
+  "applicationClass": "com.facebook.messenger.app.MessengerApplication",
+  "launchableActivity": null,
+  "obfuscationRatio": 0.8558,
+  "topPackages": [
+    {
+      "package": "X",
+      "classCount": 155468
+    },
+    {
+      "package": "com.facebook.messaging",
+      "classCount": 6785
+    },
+    {
+      "package": "com.meta.hatch",
+      "classCount": 2071
+    },
+    {
+      "package": "com.facebook.xapp",
+      "classCount": 1589
+    },
+    {
+      "package": "com.facebook.rsys",
+      "classCount": 724
+    },
+    {
+      "package": "com.facebook.inspiration",
+      "classCount": 644
+    },
+    {
+      "package": "com.facebook.ipc",
+      "classCount": 615
+    },
+    {
+      "package": "com.facebook.wearable",
+      "classCount": 601
+    },
+    {
+      "package": "com.meta.maps",
+      "classCount": 598
+    },
+    {
+      "package": "com.crossapp.graphql",
+      "classCount": 526
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 502
+    },
+    {
+      "package": "com.facebook.payments",
+      "classCount": 388
+    },
+    {
+      "package": "com.mapbox.mapboxsdk",
+      "classCount": 361
+    },
+    {
+      "package": "com.facebook.common",
+      "classCount": 326
+    },
+    {
+      "package": "com.facebook.cameracore",
+      "classCount": 285
+    },
+    {
+      "package": "com.fasterxml.jackson",
+      "classCount": 258
+    },
+    {
+      "package": "androidx.credentials.playservices",
+      "classCount": 257
+    },
+    {
+      "package": "com.facebook.presence",
+      "classCount": 256
+    },
+    {
+      "package": "org.webrtc",
+      "classCount": 243
+    },
+    {
+      "package": "com.facebook.traffic",
+      "classCount": 234
+    },
+    {
+      "package": "com.facebook.browser",
+      "classCount": 229
+    },
+    {
+      "package": "com.google.common",
+      "classCount": 222
+    },
+    {
+      "package": "com.meta.metaai",
+      "classCount": 202
+    },
+    {
+      "package": "com.facebook.messenger",
+      "classCount": 201
+    },
+    {
+      "package": "com.meta.wearable",
+      "classCount": 197
+    }
+  ],
+  "counts": {
+    "classes": 181753,
+    "methods": 609769,
+    "fields": 625195,
+    "strings": 25000,
+    "resources": 19604,
+    "xrefs": 115,
+    "native_libs": 14,
+    "entry_points": 806,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "HIGH"
+}

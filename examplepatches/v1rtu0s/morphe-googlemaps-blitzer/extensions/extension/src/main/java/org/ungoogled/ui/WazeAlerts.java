@@ -189,6 +189,9 @@ public final class WazeAlerts {
             receiver(app);
             listen();
         });
+        if (Shapes.mobileSpeedCamerasPatched() && ON) {
+            MobileCameraOverlay.onSettingsOrStateChanged();
+        }
     }
 
     /** From the navigation camera hook: about once a second while guidance runs, false when it ends. */

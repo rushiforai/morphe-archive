@@ -11,7 +11,6 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.preference.PreferenceFragment;
 import android.util.TypedValue;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toolbar;
@@ -27,8 +26,6 @@ import app.morphe.extension.shared.utils.Utils;
  */
 @SuppressWarnings({"BooleanMethodIsAlwaysInverted", "deprecation"})
 public abstract class BaseHostActivity extends Activity {
-    private static final int ID_REVANCED_SETTINGS_FRAGMENTS =
-            getIdIdentifier("revanced_settings_fragments");
     private static final int ID_REVANCED_TOOLBAR_PARENT =
             getIdIdentifier("revanced_toolbar_parent");
     public static final int LAYOUT_REVANCED_SETTINGS_WITH_TOOLBAR =
@@ -72,13 +69,12 @@ public abstract class BaseHostActivity extends Activity {
             customizeActivityTheme(this);
             setContentView(getContentViewResourceId());
 
-            PreferenceFragment fragment = createPreferenceFragment();
+            PreferenceFragment fragment = BaseActivityHook.findRestoredSettingsFragment(this);
+            if (fragment == null) {
+                fragment = createPreferenceFragment();
+                BaseActivityHook.addSettingsFragment(this, fragment);
+            }
             createToolbar(fragment);
-
-            getFragmentManager()
-                    .beginTransaction()
-                    .replace(ID_REVANCED_SETTINGS_FRAGMENTS, fragment)
-                    .commit();
 
             isInitialized = true;
         } catch (Exception ex) {
@@ -104,7 +100,7 @@ public abstract class BaseHostActivity extends Activity {
         Toolbar toolbar = new Toolbar(toolBarParent.getContext());
         toolbar.setBackgroundColor(getToolbarBackgroundColor());
         toolbar.setNavigationIcon(getNavigationIcon());
-        toolbar.setNavigationOnClickListener(getNavigationClickListener(this));
+        toolbar.setNavigationOnClickListener(view -> BaseActivityHook.closeSettings(this));
         toolbar.setTitle(SettingsNamePatch.getSettingsName());
 
         if (isSDKAbove(24)) {
@@ -119,9 +115,10 @@ public abstract class BaseHostActivity extends Activity {
         }
         setToolbarLayoutParams(toolbar);
 
-        onPostToolbarSetup(this, toolbar, fragment);
-
         toolBarParent.addView(toolbar, 0);
+        if (fragment instanceof ToolbarPreferenceFragment settingsFragment) {
+            settingsFragment.attachSettingsSearch(this, toolbar);
+        }
     }
 
     @Override
@@ -158,26 +155,13 @@ public abstract class BaseHostActivity extends Activity {
     protected abstract Drawable getNavigationIcon();
 
     /**
-     * Returns the click listener for the toolbar's navigation icon.
-     */
-    protected abstract View.OnClickListener getNavigationClickListener(Activity activity);
-
-    /**
      * Creates the PreferenceFragment to be injected into the activity.
      */
     protected PreferenceFragment createPreferenceFragment() {
         return new ToolbarPreferenceFragment();
     }
 
-    /**
-     * Performs additional setup after the toolbar is configured.
-     *
-     * @param activity The activity hosting the toolbar.
-     * @param toolbar  The configured toolbar.
-     * @param fragment The PreferenceFragment associated with the activity.
-     */
-    protected void onPostToolbarSetup(Activity activity, Toolbar toolbar, PreferenceFragment fragment) {
+    protected boolean handleBackPress() {
+        return !BaseActivityHook.handleSettingsSearchBack(this);
     }
-
-    protected abstract boolean handleBackPress();
 }

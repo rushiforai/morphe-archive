@@ -1,15 +1,11 @@
 package dev.jason.gboardpatches.extension.lanftp.runtime.fs;
 
-import java.nio.charset.StandardCharsets;
-import java.util.List;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
-import org.apache.ftpserver.ftplet.FtpFile;
-import org.apache.ftpserver.ftplet.FileSystemView;
-import org.apache.ftpserver.ftplet.FtpException;
-import org.apache.ftpserver.ftplet.FileSystemFactory;
-import org.apache.ftpserver.usermanager.impl.BaseUser;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -110,7 +106,7 @@ public final class LanFtpFileSystemTest {
     public void fileSystemViewContainsWorkingDirectoryAndRejectsUnsafePaths() throws Exception {
         InMemoryLanFtpDocumentStore store = new InMemoryLanFtpDocumentStore();
         store.putDirectory("/資料", 100L);
-        FileSystemView view = new LanFtpFileSystemView(store, "ftpuser", false);
+        FtpFileSystemView view = new LanFtpFileSystemView(store, "ftpuser", false);
 
         Assert.assertEquals("/", view.getHomeDirectory().getAbsolutePath());
         Assert.assertTrue(view.changeWorkingDirectory("資料"));
@@ -122,13 +118,13 @@ public final class LanFtpFileSystemTest {
         try {
             view.getFile("../../escape");
             Assert.fail("Expected traversal outside root to fail");
-        } catch (FtpException expected) {
+        } catch (IOException expected) {
             Assert.assertTrue(expected.getMessage().contains("Unsafe FTP path"));
         }
         try {
             view.getFile("/.lanftp-private");
             Assert.fail("Expected reserved internal path to fail");
-        } catch (FtpException expected) {
+        } catch (IOException expected) {
             Assert.assertTrue(expected.getMessage().contains("Unsafe FTP path"));
         }
     }
@@ -136,19 +132,17 @@ public final class LanFtpFileSystemTest {
     @Test
     public void factoryCreatesViewsOnlyForTheConfiguredUser() throws Exception {
         InMemoryLanFtpDocumentStore store = new InMemoryLanFtpDocumentStore();
-        FileSystemFactory factory = new LanFtpFileSystemFactory(store, "ftpuser", false);
-        BaseUser configuredUser = new BaseUser();
-        configuredUser.setName("ftpuser");
+        FtpFileSystemFactory factory = new LanFtpFileSystemFactory(store, "ftpuser", false);
+        FtpUser configuredUser = testUser("ftpuser");
 
         Assert.assertEquals("/",
                 factory.createFileSystemView(configuredUser).getHomeDirectory().getAbsolutePath());
 
-        BaseUser otherUser = new BaseUser();
-        otherUser.setName("other");
+        FtpUser otherUser = testUser("other");
         try {
             factory.createFileSystemView(otherUser);
             Assert.fail("Expected filesystem owner mismatch to fail");
-        } catch (FtpException expected) {
+        } catch (IOException expected) {
             Assert.assertTrue(expected.getMessage().contains("does not match"));
         }
     }
@@ -156,21 +150,30 @@ public final class LanFtpFileSystemTest {
     @Test
     public void factoryAcceptsAnonymousOnlyWhenExplicitlyEnabled() throws Exception {
         InMemoryLanFtpDocumentStore store = new InMemoryLanFtpDocumentStore();
-        FileSystemFactory disabled = new LanFtpFileSystemFactory(
+        FtpFileSystemFactory disabled = new LanFtpFileSystemFactory(
                 store, "ftpuser", false, false);
-        FileSystemFactory enabled = new LanFtpFileSystemFactory(
+        FtpFileSystemFactory enabled = new LanFtpFileSystemFactory(
                 store, "ftpuser", false, true);
-        BaseUser anonymous = new BaseUser();
-        anonymous.setName("anonymous");
+        FtpUser anonymous = testUser("anonymous");
 
         try {
             disabled.createFileSystemView(anonymous);
             Assert.fail("Expected disabled anonymous filesystem access to fail");
-        } catch (FtpException expected) {
+        } catch (IOException expected) {
             Assert.assertTrue(expected.getMessage().contains("does not match"));
         }
         Assert.assertEquals("/",
                 enabled.createFileSystemView(anonymous).getHomeDirectory().getAbsolutePath());
+    }
+
+    private static FtpUser testUser(String name) {
+        return new FtpUser() {
+            @Override public String getName() { return name; }
+            @Override public boolean isEnabled() { return true; }
+            @Override public int getMaxIdleTime() { return 300; }
+            @Override public boolean canWrite() { return true; }
+            @Override public int getMaxConcurrentLogins() { return 4; }
+        };
     }
 
     private static void assertSeekRejected(IoAction action) throws Exception {

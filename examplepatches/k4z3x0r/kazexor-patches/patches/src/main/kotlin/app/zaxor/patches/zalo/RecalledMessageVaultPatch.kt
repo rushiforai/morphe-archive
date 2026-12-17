@@ -178,16 +178,32 @@ internal val recalledMessageVaultPatch = patch {
             }.name
 
         // 5. Structurally resolve local message repository field & (MessageId)->messageType lookup on processor.
+        // Prefer the exact (MessageId)->messageType method actually invoked inside undo/control (handles
+        // repos that expose multiple (MessageId)->messageType overloads like Zalo 26.12.01's Lxng;.l / .m).
+        val invokedLookups = listOf(undo, control)
+            .flatMap { it.implementation?.instructions ?: emptyList() }
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .filter {
+                it.parameterTypes.map(CharSequence::toString) == listOf(ZALO_MESSAGE_ID) &&
+                    it.returnType == messageType
+            }
+            .map { it.definingClass to it.name }
+            .distinct()
+            .toSet()
+
         val repoBinding = processorClass.fields.mapNotNull { f ->
             if (!f.type.startsWith("L") || f.type.startsWith("Ljava/") || f.type.startsWith("Landroid/")) {
                 return@mapNotNull null
             }
             val repoCls = classDefByOrNull(f.type) ?: return@mapNotNull null
-            val lookupMethod = repoCls.methods.singleOrNull { m ->
+            val candidates = repoCls.methods.filter { m ->
                 m.parameterTypes.map(CharSequence::toString) == listOf(ZALO_MESSAGE_ID) &&
                     m.returnType == messageType &&
                     AccessFlags.PUBLIC.isSet(m.accessFlags)
-            } ?: return@mapNotNull null
+            }
+            val lookupMethod = candidates.singleOrNull { (f.type to it.name) in invokedLookups }
+                ?: candidates.singleOrNull()
+                ?: return@mapNotNull null
             f.name to lookupMethod.name
         }.singleOrNull()
 

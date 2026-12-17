@@ -32,6 +32,11 @@ public final class MessengerLinkCleaner {
             "sender_device", "mc_cid", "mc_eid", "_branch_match_id", "_branch_referrer"
     ));
 
+    private static final Set<String> EXTENDED_AD_ATTRIBUTION_PARAMS = new HashSet<>(Arrays.asList(
+            "sfnsn", "fb_source", "fb_action_ids", "fb_action_types",
+            "__cft__[0]", "__tn__", "ref", "fref", "h", "epa", "extid"
+    ));
+
     private static final Set<String> SHIM_HOSTS = new HashSet<>(Arrays.asList(
             "l.facebook.com", "lm.facebook.com", "l.messenger.com", "l.instagram.com"
     ));
@@ -41,7 +46,8 @@ public final class MessengerLinkCleaner {
     /** Entry point invoked by CleanTrackingUrlsPatch bytecode hook on MessengerBrowserLauncher. */
     public static Uri cleanUri(Uri uri) {
         if (uri == null) return null;
-        if (!MessengerSettings.isActive(MessengerPatchFeature.CLEAN_TRACKING_URLS)) {
+        if (!MessengerSettings.isActive(MessengerPatchFeature.CLEAN_TRACKING_URLS)
+                && !MessengerSettings.isActive(MessengerPatchFeature.X0R_BLOCK_AD_ATTRIBUTION_LINKS)) {
             return uri;
         }
         try {
@@ -159,7 +165,12 @@ public final class MessengerLinkCleaner {
     }
 
     private static boolean isTrackingKey(String keyLower) {
-        if (keyLower.startsWith("utm_") || keyLower.startsWith("fb_action_") || keyLower.startsWith("fb_ref")) {
+        if (keyLower.startsWith("utm_") || keyLower.startsWith("fb_action_")
+                || keyLower.startsWith("fb_ref") || keyLower.startsWith("__cft__")) {
+            return true;
+        }
+        if (EXTENDED_AD_ATTRIBUTION_PARAMS.contains(keyLower)
+                && MessengerSettings.isActive(MessengerPatchFeature.X0R_BLOCK_AD_ATTRIBUTION_LINKS)) {
             return true;
         }
         return TRACKING_PARAMS.contains(keyLower);

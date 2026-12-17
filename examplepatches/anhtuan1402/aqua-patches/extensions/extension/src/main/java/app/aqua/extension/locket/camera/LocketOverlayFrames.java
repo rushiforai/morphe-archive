@@ -8,10 +8,16 @@ import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -39,8 +45,13 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -61,6 +72,8 @@ public final class LocketOverlayFrames {
     public static final String ASSET_DIR = "aqua_frames";
     private static final String CUSTOM_FILE_NAME = "aqua_custom_frame.webp";
 
+    public static final String CAT_FEATURE = "feature";
+    public static final String CAT_LOCKET_VN = "locket_vn";
     public static final String CAT_IOS = "ios";
     public static final String CAT_IDOL = "idol";
     public static final String CAT_CUTE = "cute";
@@ -68,12 +81,44 @@ public final class LocketOverlayFrames {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService IO_EXEC = Executors.newSingleThreadExecutor();
+    private static final Random RNG = new Random();
+    private static volatile int dynamicSeed = 1;
+
+    private static final String[] LOVE_FORTUNES = {
+        "Đào Hoa Nở Rộ • Sắp Gặp Chân Ái",
+        "Người Ấy Đang Nghĩ Về Bạn Đó!",
+        "Tín Hiệu Vũ Trụ: Đỏ Tình Đỏ Bạc",
+        "Hôm Nay Crush Nhắn Tin Trước",
+        "Tình Cảm Ngọt Ngào • 100% Hợp Đôi",
+        "Ai Đó Đang Chờ Locket Của Bạn",
+        "Sắp Có Cuộc Hẹn Bất Ngờ Cực Vui",
+        "Duyên Lành Tới • Mở Lòng Đón Nhận",
+        "Đừng Ngại Chủ Động • Tỷ Lệ Đổ 99%",
+        "Một Cái Ôm Ấm Áp Đang Chờ Đón",
+        "Tâm Đầu Ý Hợp • Mãi Bên Nhau Nhé",
+        "Chú Ý Tin Nhắn Tối Nay Nha!",
+    };
+
+    private static final String[] HOROSCOPE_NOTES = {
+        "Năng lượng đỉnh cao • Làm gì cũng suôn sẻ",
+        "Quý nhân phù trợ • Gặp toàn chuyện vui",
+        "Tài lộc gõ cửa • May mắn bất ngờ",
+        "Tâm trạng phơi phới • Tỏa sáng cả ngày",
+        "Bình yên nhẹ nhàng • Thích hợp chill",
+        "Cơ hội mới mở ra • Cứ tự tin bước tới",
+        "Đỏ cả tình lẫn tiền • Cháy hết mình!",
+        "Một ngày dịu dàng đầy cảm hứng sáng tạo",
+    };
+
+    private static final String[] LUCKY_COLORS = {
+        "Vàng Gold", "Hồng Pastel", "Xanh Bơ", "Trắng Kem", "Xanh Trời", "Tím Lavender", "Đỏ Cherry"
+    };
 
     private static final Object FULL_CACHE_LOCK = new Object();
     private static String cachedFullId;
     private static Bitmap cachedFullBitmap;
 
-    private static final LruCache<String, Bitmap> THUMB_CACHE = new LruCache<>(36);
+    private static final LruCache<String, Bitmap> THUMB_CACHE = new LruCache<>(64);
 
     public static final class FrameItem {
         public final String id;
@@ -89,9 +134,30 @@ public final class LocketOverlayFrames {
             this.assetName = assetName;
             this.previewBg = previewBg;
         }
+
+        public boolean isDynamicFeature() {
+            return CAT_FEATURE.equals(category);
+        }
     }
 
     public static final FrameItem[] BUILTIN_FRAMES = {
+        // ✨ Tính Năng Locket (Dynamic Real-Time Live Overlays)
+        new FrameItem("feat_weekday", "Hiện Thứ Trong Ảnh", CAT_FEATURE, null, 0xFF1F3854),
+        new FrameItem("feat_clock", "Giờ & Thứ Trên Ảnh", CAT_FEATURE, null, 0xFF202B48),
+        new FrameItem("feat_bokeh", "Chụp Ảnh Xóa Phông", CAT_FEATURE, null, 0xFF1E1E28),
+        new FrameItem("feat_love_fortune", "Quẻ Tình Duyên 💘", CAT_FEATURE, null, 0xFF4A1024),
+        new FrameItem("feat_horoscope", "Tử Vi Hôm Nay 🔮", CAT_FEATURE, null, 0xFF2D1652),
+        // 💛 Locket.vn & Viral Cute 1-Slot WebP Frames
+        new FrameItem("locket_gold_1", "Locket 1 ô", CAT_LOCKET_VN, "locket_gold_1.webp", 0xFF332608),
+        new FrameItem("hello_kitty_1", "Hello Kitty Hồng", CAT_LOCKET_VN, "hello_kitty_1.webp", 0xFF3B1A28),
+        new FrameItem("loopy_1", "Loopy Cute", CAT_LOCKET_VN, "loopy_1.webp", 0xFF3A1D2C),
+        new FrameItem("my_melody_1", "My Melody Nơ Hồng", CAT_LOCKET_VN, "my_melody_1.webp", 0xFF381E2B),
+        new FrameItem("cinnamoroll_1", "Cinnamoroll Xanh", CAT_LOCKET_VN, "cinnamoroll_1.webp", 0xFF1A2D3E),
+        new FrameItem("locket_news", "Locket News", CAT_LOCKET_VN, "locket_news.webp", 0xFF2B2823),
+        new FrameItem("dom_dom", "Đom Đóm Night", CAT_LOCKET_VN, "dom_dom.webp", 0xFF121422),
+        new FrameItem("sweet_cute_1", "Photobooth Cute", CAT_LOCKET_VN, "sweet_cute_1.webp", 0xFF342228),
+        new FrameItem("seal_cute", "Hải Cẩu Đáng Yêu", CAT_LOCKET_VN, "seal_cute.webp", 0xFF162235),
+        new FrameItem("polaroid_lidi", "Polaroid Cổ Điển", CAT_LOCKET_VN, "polaroid_lidi.webp", 0xFF2B2A28),
         // iOS Locket & Dazz Viral Frames
         new FrameItem("ios_camera", "iOS Camera Pro", CAT_IOS, "ios_camera.webp", 0xFF141418),
         new FrameItem("macos_y2k", "MacOS Y2K", CAT_IOS, "macos_y2k.webp", 0xFF232630),
@@ -184,21 +250,57 @@ public final class LocketOverlayFrames {
         THUMB_CACHE.remove(CUSTOM_ID);
     }
 
+    public static boolean isDynamicFeature(String frameId) {
+        FrameItem item = findById(frameId);
+        return item != null && item.isDynamicFeature();
+    }
+
+    public static void rerollDynamicFeature(String frameId) {
+        if ("feat_love_fortune".equals(frameId) || "feat_horoscope".equals(frameId)) {
+            dynamicSeed = Math.abs(RNG.nextInt(10000)) + 1;
+            synchronized (FULL_CACHE_LOCK) {
+                cachedFullId = null;
+                cachedFullBitmap = null;
+            }
+        }
+    }
+
+    public static String getOverlayStateKey(Context ctx, String frameId) {
+        if (!isActive(frameId)) return NONE_ID;
+        if (CUSTOM_ID.equals(frameId)) {
+            File f = getCustomFrameFile(ctx);
+            return CUSTOM_ID + ":" + (f != null ? f.lastModified() : 0L);
+        }
+        if ("feat_clock".equals(frameId)) {
+            return frameId + ":" + (System.currentTimeMillis() / 30000L);
+        }
+        if ("feat_weekday".equals(frameId)) {
+            return frameId + ":" + Calendar.getInstance().get(Calendar.DAY_OF_YEAR);
+        }
+        if ("feat_love_fortune".equals(frameId) || "feat_horoscope".equals(frameId)) {
+            return frameId + ":" + dynamicSeed + ":" + Calendar.getInstance().get(Calendar.DAY_OF_YEAR);
+        }
+        return frameId;
+    }
+
     /**
-     * Loads full-resolution transparent WebP frame (cached in a single active slot).
+     * Loads full-resolution transparent WebP frame or generates a dynamic live feature overlay.
      */
     public static Bitmap loadFullBitmap(Context ctx, String frameId) {
         if (ctx == null || !isActive(frameId)) return null;
+        String cacheKey = getOverlayStateKey(ctx, frameId);
         synchronized (FULL_CACHE_LOCK) {
-            if (frameId.equals(cachedFullId) && cachedFullBitmap != null && !cachedFullBitmap.isRecycled()) {
+            if (cacheKey.equals(cachedFullId) && cachedFullBitmap != null && !cachedFullBitmap.isRecycled()) {
                 return cachedFullBitmap;
             }
         }
 
-        Bitmap decoded = decodeFrame(ctx, frameId, 1);
+        Bitmap decoded = isDynamicFeature(frameId)
+            ? renderDynamicFeatureBitmap(frameId, 1080)
+            : decodeFrame(ctx, frameId, 1);
         if (decoded != null) {
             synchronized (FULL_CACHE_LOCK) {
-                cachedFullId = frameId;
+                cachedFullId = cacheKey;
                 cachedFullBitmap = decoded;
             }
         }
@@ -218,7 +320,9 @@ public final class LocketOverlayFrames {
         target.setTag(frameId);
         Context appCtx = ctx.getApplicationContext();
         IO_EXEC.execute(() -> {
-            Bitmap bmp = decodeFrame(appCtx, frameId, 4);
+            Bitmap bmp = isDynamicFeature(frameId)
+                ? renderFeatureIconBitmap(frameId, 240)
+                : decodeFrame(appCtx, frameId, 4);
             if (bmp != null) {
                 THUMB_CACHE.put(frameId, bmp);
                 MAIN.post(() -> {
@@ -243,7 +347,7 @@ public final class LocketOverlayFrames {
                 return null;
             }
             FrameItem item = findById(frameId);
-            if (item == null) return null;
+            if (item == null || item.assetName == null) return null;
             try (InputStream is = ctx.getAssets().open(ASSET_DIR + "/" + item.assetName)) {
                 return BitmapFactory.decodeStream(is, null, opts);
             }
@@ -253,17 +357,13 @@ public final class LocketOverlayFrames {
     }
 
     /**
-     * Composites the active WebP frame onto a captured Locket bitmap.
+     * Composites the active WebP frame or dynamic feature onto a captured Locket bitmap.
      */
     public static Bitmap compositeOnBitmap(Context ctx, Bitmap photo, String frameId) {
         if (ctx == null || photo == null || photo.isRecycled() || !isActive(frameId)) {
             return photo;
         }
         try {
-            Bitmap overlay = loadFullBitmap(ctx, frameId);
-            if (overlay == null || overlay.isRecycled()) {
-                return photo;
-            }
             int w = photo.getWidth();
             int h = photo.getHeight();
             if (w <= 0 || h <= 0) return photo;
@@ -276,6 +376,15 @@ public final class LocketOverlayFrames {
                 new Canvas(out).drawBitmap(photo, 0f, 0f, null);
             }
 
+            if ("feat_bokeh".equals(frameId)) {
+                applyPortraitEdgeBokeh(out);
+            }
+
+            Bitmap overlay = loadFullBitmap(ctx, frameId);
+            if (overlay == null || overlay.isRecycled()) {
+                return out;
+            }
+
             Canvas canvas = new Canvas(out);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             canvas.drawBitmap(overlay, null, new Rect(0, 0, w, h), p);
@@ -283,6 +392,336 @@ public final class LocketOverlayFrames {
         } catch (Throwable ignored) {
             return photo;
         }
+    }
+
+    /**
+     * Soft radial portrait bokeh blur around outer edges while keeping the center subject sharp.
+     */
+    private static void applyPortraitEdgeBokeh(Bitmap photo) {
+        try {
+            int w = photo.getWidth();
+            int h = photo.getHeight();
+            int tinyW = Math.max(24, w / 22);
+            int tinyH = Math.max(24, h / 22);
+            Bitmap tiny = Bitmap.createScaledBitmap(photo, tinyW, tinyH, true);
+            Bitmap blurred = Bitmap.createScaledBitmap(tiny, w, h, true);
+            if (tiny != photo && !tiny.isRecycled()) tiny.recycle();
+
+            Bitmap layer = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas lc = new Canvas(layer);
+            lc.drawBitmap(blurred, 0f, 0f, null);
+            if (!blurred.isRecycled()) blurred.recycle();
+
+            Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            maskPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
+            maskPaint.setShader(new RadialGradient(
+                w * 0.5f, h * 0.48f, Math.min(w, h) * 0.52f,
+                new int[]{0xFFFFFFFF, 0xE8FFFFFF, 0x00FFFFFF},
+                new float[]{0f, 0.55f, 1.0f},
+                Shader.TileMode.CLAMP
+            ));
+            lc.drawRect(0f, 0f, w, h, maskPaint);
+
+            new Canvas(photo).drawBitmap(layer, 0f, 0f, null);
+            if (!layer.isRecycled()) layer.recycle();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String vietnameseWeekdayUpper(Calendar cal) {
+        switch (cal.get(Calendar.DAY_OF_WEEK)) {
+            case Calendar.MONDAY: return "THỨ HAI";
+            case Calendar.TUESDAY: return "THỨ BA";
+            case Calendar.WEDNESDAY: return "THỨ TƯ";
+            case Calendar.THURSDAY: return "THỨ NĂM";
+            case Calendar.FRIDAY: return "THỨ SÁU";
+            case Calendar.SATURDAY: return "THỨ BẢY";
+            default: return "CHỦ NHẬT";
+        }
+    }
+
+    private static String vietnameseWeekdayTitle(Calendar cal) {
+        switch (cal.get(Calendar.DAY_OF_WEEK)) {
+            case Calendar.MONDAY: return "Thứ Hai";
+            case Calendar.TUESDAY: return "Thứ Ba";
+            case Calendar.WEDNESDAY: return "Thứ Tư";
+            case Calendar.THURSDAY: return "Thứ Năm";
+            case Calendar.FRIDAY: return "Thứ Sáu";
+            case Calendar.SATURDAY: return "Thứ Bảy";
+            default: return "Chủ Nhật";
+        }
+    }
+
+    private static Bitmap renderDynamicFeatureBitmap(String frameId, int size) {
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Calendar cal = Calendar.getInstance();
+        Date now = cal.getTime();
+        float s = size / 1080f;
+
+        if ("feat_weekday".equals(frameId)) {
+            Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
+            shade.setShader(new LinearGradient(0f, 0f, 0f, 360f * s,
+                0x88000000, 0x00000000, Shader.TileMode.CLAMP));
+            c.drawRect(0f, 0f, size, 360f * s, shade);
+
+            String day = vietnameseWeekdayUpper(cal);
+            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            tp.setColor(0xF5FFFFFF);
+            tp.setTextAlign(Paint.Align.CENTER);
+            tp.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+            tp.setTextSize(148f * s);
+            tp.setLetterSpacing(0.06f);
+            tp.setShadowLayer(18f * s, 0f, 6f * s, 0x99000000);
+            c.drawText(day, size / 2f, 232f * s, tp);
+
+            String subDate = new SimpleDateFormat("dd • MM • yyyy", Locale.US).format(now);
+            Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            sp.setColor(0xE0F4F4F5);
+            sp.setTextAlign(Paint.Align.CENTER);
+            sp.setTypeface(Typeface.DEFAULT_BOLD);
+            sp.setTextSize(34f * s);
+            sp.setLetterSpacing(0.18f);
+            sp.setShadowLayer(8f * s, 0f, 2f * s, 0xAA000000);
+            c.drawText(subDate, size / 2f, 286f * s, sp);
+            return bmp;
+        }
+
+        if ("feat_clock".equals(frameId)) {
+            Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
+            shade.setShader(new LinearGradient(0f, 0f, 0f, 410f * s,
+                0x80000000, 0x00000000, Shader.TileMode.CLAMP));
+            c.drawRect(0f, 0f, size, 410f * s, shade);
+
+            String header = vietnameseWeekdayTitle(cal) + ", " + cal.get(Calendar.DAY_OF_MONTH)
+                + " thg " + (cal.get(Calendar.MONTH) + 1);
+            Paint hp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            hp.setColor(0xEEFFFFFF);
+            hp.setTextAlign(Paint.Align.CENTER);
+            hp.setTypeface(Typeface.DEFAULT_BOLD);
+            hp.setTextSize(42f * s);
+            hp.setShadowLayer(10f * s, 0f, 3f * s, 0x99000000);
+            c.drawText(header, size / 2f, 152f * s, hp);
+
+            String timeStr = new SimpleDateFormat("HH:mm", Locale.US).format(now);
+            Paint cp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            cp.setColor(0xF8FFFFFF);
+            cp.setTextAlign(Paint.Align.CENTER);
+            cp.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+            cp.setTextSize(196f * s);
+            cp.setShadowLayer(20f * s, 0f, 6f * s, 0x99000000);
+            c.drawText(timeStr, size / 2f, 336f * s, cp);
+            return bmp;
+        }
+
+        if ("feat_bokeh".equals(frameId)) {
+            // Subtle warm optical bokeh vignette & portrait ring indicator
+            Paint vig = new Paint(Paint.ANTI_ALIAS_FLAG);
+            vig.setShader(new RadialGradient(
+                size * 0.5f, size * 0.48f, size * 0.62f,
+                new int[]{0x00000000, 0x00000000, 0x55090910},
+                new float[]{0f, 0.62f, 1.0f},
+                Shader.TileMode.CLAMP
+            ));
+            c.drawRect(0f, 0f, size, size, vig);
+
+            // Soft translucent golden bokeh orbs in outer corners
+            Paint orb = new Paint(Paint.ANTI_ALIAS_FLAG);
+            float[][] orbs = {
+                {110, 125, 42, 0x26FFE8B0}, {190, 90, 24, 0x22FFFFFF},
+                {960, 140, 48, 0x26FFD480}, {910, 92, 22, 0x24FFFFFF},
+                {120, 940, 50, 0x24FFB8D2}, {955, 930, 44, 0x26FFE4A8},
+            };
+            for (float[] o : orbs) {
+                orb.setColor((int) o[3]);
+                c.drawCircle(o[0] * s, o[1] * s, o[2] * s, orb);
+            }
+
+            // Clean top portrait badge "PORTRAIT f/1.4"
+            RectF badge = new RectF(size / 2f - 148f * s, 44f * s, size / 2f + 148f * s, 96f * s);
+            Paint bBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bBg.setColor(0x99121216);
+            c.drawRoundRect(badge, 26f * s, 26f * s, bBg);
+            Paint bStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bStroke.setStyle(Paint.Style.STROKE);
+            bStroke.setStrokeWidth(2.5f * s);
+            bStroke.setColor(0xAAFFB000);
+            c.drawRoundRect(badge, 26f * s, 26f * s, bStroke);
+
+            Paint bt = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bt.setColor(0xFFFFD166);
+            bt.setTextAlign(Paint.Align.CENTER);
+            bt.setTypeface(Typeface.DEFAULT_BOLD);
+            bt.setTextSize(26f * s);
+            c.drawText("PORTRAIT  •  f/1.4", size / 2f, 79f * s, bt);
+            return bmp;
+        }
+
+        if ("feat_love_fortune".equals(frameId)) {
+            int idx = Math.abs(dynamicSeed + cal.get(Calendar.DAY_OF_YEAR)) % LOVE_FORTUNES.length;
+            String msg = LOVE_FORTUNES[idx];
+
+            RectF card = new RectF(78f * s, size - 246f * s, size - 78f * s, size - 68f * s);
+            Paint cardBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+            cardBg.setShader(new LinearGradient(card.left, card.top, card.right, card.bottom,
+                0xE65A0D28, 0xE68C1438, Shader.TileMode.CLAMP));
+            c.drawRoundRect(card, 38f * s, 38f * s, cardBg);
+
+            Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(4f * s);
+            stroke.setColor(0xFFFFD166);
+            c.drawRoundRect(card, 38f * s, 38f * s, stroke);
+
+            Paint hdr = new Paint(Paint.ANTI_ALIAS_FLAG);
+            hdr.setColor(0xFFFFD166);
+            hdr.setTextAlign(Paint.Align.CENTER);
+            hdr.setTypeface(Typeface.DEFAULT_BOLD);
+            hdr.setTextSize(28f * s);
+            c.drawText("QUẺ TÌNH DUYÊN HÔM NAY  ♥", size / 2f, card.top + 54f * s, hdr);
+
+            Paint body = new Paint(Paint.ANTI_ALIAS_FLAG);
+            body.setColor(0xFFFFFFFF);
+            body.setTextAlign(Paint.Align.CENTER);
+            body.setTypeface(Typeface.DEFAULT_BOLD);
+            body.setTextSize(38f * s);
+            c.drawText(msg, size / 2f, card.top + 114f * s, body);
+
+            Paint sub = new Paint(Paint.ANTI_ALIAS_FLAG);
+            sub.setColor(0xDDFFD6E4);
+            sub.setTextAlign(Paint.Align.CENTER);
+            sub.setTextSize(24f * s);
+            c.drawText("Độ may mắn: " + (88 + (idx * 3) % 12) + "%   •   Locket Love", size / 2f, card.bottom - 26f * s, sub);
+            return bmp;
+        }
+
+        if ("feat_horoscope".equals(frameId)) {
+            int daySeed = Math.abs(dynamicSeed + cal.get(Calendar.DAY_OF_YEAR) * 7);
+            String note = HOROSCOPE_NOTES[daySeed % HOROSCOPE_NOTES.length];
+            String lucky = LUCKY_COLORS[(daySeed / 3) % LUCKY_COLORS.length];
+            int score = 86 + (daySeed % 14);
+            String dateStr = new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(now);
+
+            RectF card = new RectF(78f * s, size - 252f * s, size - 78f * s, size - 68f * s);
+            Paint cardBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+            cardBg.setShader(new LinearGradient(card.left, card.top, card.right, card.bottom,
+                0xE622144A, 0xE64B207E, Shader.TileMode.CLAMP));
+            c.drawRoundRect(card, 38f * s, 38f * s, cardBg);
+
+            Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(4f * s);
+            stroke.setColor(0xFFD0A8FF);
+            c.drawRoundRect(card, 38f * s, 38f * s, stroke);
+
+            Paint hdr = new Paint(Paint.ANTI_ALIAS_FLAG);
+            hdr.setColor(0xFFFFD875);
+            hdr.setTextAlign(Paint.Align.CENTER);
+            hdr.setTypeface(Typeface.DEFAULT_BOLD);
+            hdr.setTextSize(28f * s);
+            c.drawText("★  TỬ VI HÔM NAY (" + dateStr + ")  ★", size / 2f, card.top + 54f * s, hdr);
+
+            Paint body = new Paint(Paint.ANTI_ALIAS_FLAG);
+            body.setColor(0xFFFFFFFF);
+            body.setTextAlign(Paint.Align.CENTER);
+            body.setTypeface(Typeface.DEFAULT_BOLD);
+            body.setTextSize(34f * s);
+            c.drawText(note, size / 2f, card.top + 112f * s, body);
+
+            Paint sub = new Paint(Paint.ANTI_ALIAS_FLAG);
+            sub.setColor(0xE0E5D4FF);
+            sub.setTextAlign(Paint.Align.CENTER);
+            sub.setTextSize(24f * s);
+            c.drawText("Vận may: " + score + "%   •   Màu hợp: " + lucky, size / 2f, card.bottom - 26f * s, sub);
+            return bmp;
+        }
+
+        return bmp;
+    }
+
+    /**
+     * Vibrant rounded icon thumbnail for "✨ Tính Năng Locket" cards in the Bottom Sheet.
+     */
+    private static Bitmap renderFeatureIconBitmap(String frameId, int size) {
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        float s = size / 240f;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        if ("feat_weekday".equals(frameId)) {
+            p.setShader(new LinearGradient(0f, 0f, 0f, size, 0xFF3E78A8, 0xFF1D3554, Shader.TileMode.CLAMP));
+            c.drawRect(0f, 0f, size, size, p);
+            Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+            t.setColor(0xFFFFFFFF);
+            t.setTextAlign(Paint.Align.CENTER);
+            t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setTextSize(46f * s);
+            c.drawText("THỨ HAI", size / 2f, 118f * s, t);
+            t.setTextSize(22f * s);
+            t.setColor(0xCCFFFFFF);
+            c.drawText("LIVE DATE", size / 2f, 166f * s, t);
+            return bmp;
+        }
+        if ("feat_clock".equals(frameId)) {
+            p.setShader(new LinearGradient(0f, 0f, 0f, size, 0xFF32467A, 0xFF1A223A, Shader.TileMode.CLAMP));
+            c.drawRect(0f, 0f, size, size, p);
+            Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+            t.setColor(0xCCFFFFFF);
+            t.setTextAlign(Paint.Align.CENTER);
+            t.setTextSize(20f * s);
+            c.drawText("Thứ Tư, 16", size / 2f, 78f * s, t);
+            t.setColor(0xFFFFFFFF);
+            t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setTextSize(62f * s);
+            c.drawText("09:41", size / 2f, 152f * s, t);
+            return bmp;
+        }
+        if ("feat_bokeh".equals(frameId)) {
+            p.setShader(new LinearGradient(0f, 0f, size, size, 0xFF2B2340, 0xFF14141C, Shader.TileMode.CLAMP));
+            c.drawRect(0f, 0f, size, size, p);
+            Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(18f * s);
+            ring.setShader(new LinearGradient(40f * s, 40f * s, 200f * s, 200f * s,
+                0xFFFF9840, 0xFFC048FF, Shader.TileMode.CLAMP));
+            c.drawCircle(size / 2f, size / 2f, 62f * s, ring);
+            Paint core = new Paint(Paint.ANTI_ALIAS_FLAG);
+            core.setColor(0xFF111118);
+            c.drawCircle(size / 2f, size / 2f, 40f * s, core);
+            core.setColor(0xFFFFB000);
+            c.drawCircle(size / 2f, size / 2f, 18f * s, core);
+            return bmp;
+        }
+        if ("feat_love_fortune".equals(frameId)) {
+            p.setShader(new LinearGradient(0f, 0f, size, size, 0xFF8E1436, 0xFF3E0A1B, Shader.TileMode.CLAMP));
+            c.drawRect(0f, 0f, size, size, p);
+            Paint heart = new Paint(Paint.ANTI_ALIAS_FLAG);
+            heart.setColor(0xFFFF5C8A);
+            heart.setTextAlign(Paint.Align.CENTER);
+            heart.setTextSize(92f * s);
+            c.drawText("♥", size / 2f, 146f * s, heart);
+            Paint lbl = new Paint(Paint.ANTI_ALIAS_FLAG);
+            lbl.setColor(0xFFFFD166);
+            lbl.setTextAlign(Paint.Align.CENTER);
+            lbl.setTypeface(Typeface.DEFAULT_BOLD);
+            lbl.setTextSize(22f * s);
+            c.drawText("QUẺ TÌNH DUYÊN", size / 2f, 198f * s, lbl);
+            return bmp;
+        }
+        p.setShader(new LinearGradient(0f, 0f, size, size, 0xFF6B32C4, 0xFF28124D, Shader.TileMode.CLAMP));
+        c.drawRect(0f, 0f, size, size, p);
+        Paint star = new Paint(Paint.ANTI_ALIAS_FLAG);
+        star.setColor(0xFFFFD875);
+        star.setTextAlign(Paint.Align.CENTER);
+        star.setTextSize(84f * s);
+        c.drawText("★", size / 2f, 140f * s, star);
+        Paint lbl = new Paint(Paint.ANTI_ALIAS_FLAG);
+        lbl.setColor(0xFFEBD8FF);
+        lbl.setTextAlign(Paint.Align.CENTER);
+        lbl.setTypeface(Typeface.DEFAULT_BOLD);
+        lbl.setTextSize(22f * s);
+        c.drawText("TỬ VI HÔM NAY", size / 2f, 198f * s, lbl);
+        return bmp;
     }
 
     /**

@@ -914,20 +914,9 @@ Limitations :
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Ce paramètre impose un délai avant le chargement de l'interface utilisateur du lecteur
 
 Cela peut être utilisé pour tester quelque chose sur le MainThread"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Activer ce paramètre désactive le bouton 'Paramètres' dans l'onglet 'Vous'
-
-Dans ce cas, veuillez utiliser le chemin suivant pour accéder aux paramètres :
-Vous → Afficher la chaîne → Menu → Paramètres"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">La barre de recherche large est désactivé dans l\'onglet \'Vous\'</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"La barre de recherche large est activée dans l'onglet 'Vous'
-
-Pour accéder aux paramètres, vous devez utiliser le chemin suivant :
-Vous → Afficher la chaîne → Menu → Paramètres"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"La barre de recherche large est activée dans l'onglet 'Vous'"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Activer la barre de recherche large dans l\'onglet \'Vous\'</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"Activer ce paramètre désactive le bouton 'Paramètres' dans l'onglet 'Vous'
-
-Dans ce cas, vous devez utiliser le chemin suivant pour accéder aux paramètres :
-Vous → Afficher la chaîne → Menu → Paramètres"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">La barre de recherche large est désactivée</string>
     <string name="revanced_enable_wide_search_bar_summary_on">La barre de recherche large est activée</string>
     <string name="revanced_enable_wide_search_bar_title">Activer la barre de recherche large</string>
@@ -2556,11 +2545,6 @@ Elle peut ne pas fonctionner dans les cas suivants :
     <string name="revanced_settings_search_recent_searches">Recherches récentes</string>
     <string name="revanced_settings_search_remove">Supprimer de l\'historique de recherche</string>
     <string name="revanced_settings_search_remove_message">Supprimer de l\'historique de recherche ?</string>
-    <string name="revanced_settings_search_tips_summary">"• Appuyez sur un chemin pour y naviguer
-• Appuyez longuement sur un paramètre pour l'ouvrir
-• Appuyez sur Entrée pour enregistrer une recherche dans l'historique
-• La recherche ignore la distinction entre majuscules et minuscules ainsi que la ponctuation
-• Les paramètres principaux s'affichent au-dessus des sous-paramètres désactivés"</string>
     <string name="revanced_settings_search_tips_title">Conseils de recherche</string>
     <string name="revanced_settings_search_title">Rechercher %s</string>
     <string name="revanced_settings_show_slider_summaries_summary_off">Les résumés situés sous les paramètres du curseur sont masqués</string>

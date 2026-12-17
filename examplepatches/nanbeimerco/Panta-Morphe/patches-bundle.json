@@ -1,7 +1,7 @@
 {
-  "version": "1.4.4",
-  "created_at": "2026-12-16T15:00:00",
-  "description": "### Panta-Morphe (v1.4.4)\n\n* **Symbols from the ?123 page mid-sentence**: The part being converted stays as shown (昨日・, not きのう・), and tapping a segment converts it even on the ?123 page; a segment that does not convert is no longer lost.\n* **Brackets from the full list**: Picking 『』 from the full candidate list brings the keyboard back.\n* **English inside brackets**: With automatic English detection on, letters typed between brackets go to it instead of temporary English (the あ key).\n",
+  "version": "1.4.5",
+  "created_at": "2026-12-17T10:00:00",
+  "description": "### Panta-Morphe (v1.4.5)\n\n* **Picks kept with automatic English detection**: A candidate picked for a segment (＞ for dainari) stays when typing goes on after it.\n* **Back from the full candidate list**: Tapping the selected segment again with Gboard's full candidate list open brings the keyboard back.\n* **No text written twice**: Moving the cursor out of the sentence no longer writes it again at the new place.\n* **Cursor after corrections**: A correction of the part after the cursor (着て → 来て) no longer moves the cursor to the end, and a quick tap right after typing puts the cursor where text goes in.\n",
   "download_url": "https://github.com/nanbeimerco/Panta-Morphe/releases/latest/download/Panta-Morphe.mpp",
   "signature_download_url": ""
 }

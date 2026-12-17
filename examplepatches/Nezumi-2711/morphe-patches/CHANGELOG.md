@@ -1,3 +1,16 @@
+## [2.0.0-dev.5](https://github.com/Nezumi-2711/morphe-patches/compare/v2.0.0-dev.4...v2.0.0-dev.5) (2026-12-16)
+
+### ✨ New Features
+
+* **Zalo:** add private notes for each conversation ([a88fec2](https://github.com/Nezumi-2711/morphe-patches/commit/a88fec279fdfb59c354f9c18ef75e65f6affc1e5)), closes [#100](https://github.com/Nezumi-2711/morphe-patches/issues/100)
+* **Zalo:** hide Zalo Video tray in feed ([4cc5b48](https://github.com/Nezumi-2711/morphe-patches/commit/4cc5b48ea8d23765a40852980f7cb344b844577a)), closes [#99](https://github.com/Nezumi-2711/morphe-patches/issues/99)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** Find the label bar views by type as well as name ([6f63ddd](https://github.com/Nezumi-2711/morphe-patches/commit/6f63ddd6b833e910ed79e1f311aa84d4a8b29897))
+* **Zalo:** match Hide Zalo Video in feed bug log id to its patch name ([120d3a9](https://github.com/Nezumi-2711/morphe-patches/commit/120d3a9ba15518f894bdeeaee1c1e25be86d83aa))
+* **Zalo:** Stop the crash when opening a chat with microG maps ([c336133](https://github.com/Nezumi-2711/morphe-patches/commit/c3361332e999fc532f7d3c64a3613b7de0da70bd)), closes [#105](https://github.com/Nezumi-2711/morphe-patches/issues/105)
+
 ## [2.0.0-dev.4](https://github.com/Nezumi-2711/morphe-patches/compare/v2.0.0-dev.3...v2.0.0-dev.4) (2026-12-15)
 
 ### ✨ New Features

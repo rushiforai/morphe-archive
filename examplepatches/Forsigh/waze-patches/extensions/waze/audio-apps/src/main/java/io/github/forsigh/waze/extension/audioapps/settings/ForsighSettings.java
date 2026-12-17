@@ -65,6 +65,9 @@ public final class ForsighSettings {
     /** {@code resume_drive_prompt}: true means Waze may offer the last trip again. */
     public static final String KEY_RESUME_DRIVE_PROMPT = "resume_drive_prompt";
 
+    /** {@code panel_lang}: panel language override ("fr", "zh_TW", ...); empty means Waze's own. */
+    public static final String KEY_PANEL_LANG = "panel_lang";
+
     private ForsighSettings() {
     }
 
@@ -103,6 +106,28 @@ public final class ForsighSettings {
     public static void setValue(Context context, String key, String value) {
         try {
             prefs(context).edit().putString("val_" + key, value).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** {@link #setValue} for the bytecode side, which has no Context of its own. */
+    public static void storeValue(String key, String value) {
+        try {
+            SharedPreferences current = store();
+            if (current != null) {
+                current.edit().putString("val_" + key, value).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Writes one flag without a {@link Context}, for the bytecode side. */
+    public static void storeFlag(String key, boolean value) {
+        try {
+            SharedPreferences current = store();
+            if (current != null) {
+                current.edit().putBoolean(key, value).apply();
+            }
         } catch (Throwable ignored) {
         }
     }

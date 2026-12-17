@@ -1,0 +1,45 @@
+name: New App to Patch
+description: Request support for an app that is not currently patched.
+title: "new-app: "
+labels: [new-app]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share the app link and the patches you'd like to see. Please check existing requests first.
+  - type: input
+    id: app
+    attributes:
+      label: App name
+      placeholder: Example App
+    validations:
+      required: true
+  - type: input
+    id: app_url
+    attributes:
+      label: App URL
+      description: Link to the Google Play listing or the app's official page.
+      placeholder: https://play.google.com/store/apps/details?id=...
+    validations:
+      required: true
+  - type: textarea
+    id: patches
+    attributes:
+      label: Patches wanted
+      description: List the changes or features you'd like patched.
+      placeholder: Remove ads; unlock themes; add customization options
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: Android package name
+      description: Optional if it is not shown in the app link.
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional details
+    validations:
+      required: false

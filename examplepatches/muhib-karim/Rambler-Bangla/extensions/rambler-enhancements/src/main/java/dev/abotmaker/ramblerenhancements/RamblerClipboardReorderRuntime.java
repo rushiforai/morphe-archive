@@ -58,7 +58,7 @@ public final class RamblerClipboardReorderRuntime {
     private static final AtomicLong PERSIST_GENERATION = new AtomicLong(0L);
     private static final Map<Class<?>, Object> HOLDER_ITEM_VIEW_FIELDS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Object> HOLDER_ADAPTER_POS_METHODS = new ConcurrentHashMap<>();
-    private static volatile AdapterReflection cachedReflection;
+    private static final Map<Class<?>, Object> ADAPTER_REFLECTIONS = new ConcurrentHashMap<>();
 
     private RamblerClipboardReorderRuntime() {
     }
@@ -780,13 +780,16 @@ public final class RamblerClipboardReorderRuntime {
     }
 
     private static AdapterReflection reflectionFor(Object adapter) {
-        AdapterReflection cached = cachedReflection;
-        if (cached != null && cached.adapterClass == adapter.getClass()) return cached;
+        Class<?> cls = adapter.getClass();
+        Object cached = ADAPTER_REFLECTIONS.get(cls);
+        if (cached == NOT_FOUND) return null;
+        if (cached instanceof AdapterReflection ar) return ar;
         try {
-            AdapterReflection created = new AdapterReflection(adapter.getClass());
-            cachedReflection = created;
+            AdapterReflection created = new AdapterReflection(cls);
+            ADAPTER_REFLECTIONS.put(cls, created);
             return created;
         } catch (Throwable err) {
+            ADAPTER_REFLECTIONS.put(cls, NOT_FOUND);
             logWarn("Failed to bind clipboard adapter reflection", err);
             return null;
         }
@@ -804,8 +807,8 @@ public final class RamblerClipboardReorderRuntime {
         final Field contextField, editModeField, itemsField, keyboardField, clipIdField, clipTimestampField;
         final Method notifyItemMovedMethod, clipViewTypeMethod, clipIsPinnedMethod, clipIsSpecialMethod,
                 clipUriMethod, buildUriMethod, buildUpsertOpMethod;
-        private volatile InstantReflection cachedInstantReflection;
-        private volatile KeyboardRenameCache cachedKeyboardRename;
+        private final Map<Class<?>, Object> instantReflections = new ConcurrentHashMap<>();
+        private final Map<Class<?>, Object> keyboardRenameMethods = new ConcurrentHashMap<>();
 
         private static final class InstantReflection {
             final Class<?> instantClass;
@@ -815,16 +818,6 @@ public final class RamblerClipboardReorderRuntime {
                 this.instantClass = instantClass;
                 this.toEpochMilli = toEpochMilli;
                 this.ofEpochMilli = ofEpochMilli;
-            }
-        }
-
-        private static final class KeyboardRenameCache {
-            final Class<?> keyboardClass;
-            final Method method;
-
-            KeyboardRenameCache(Class<?> keyboardClass, Method method) {
-                this.keyboardClass = keyboardClass;
-                this.method = method;
             }
         }
 
@@ -883,12 +876,12 @@ public final class RamblerClipboardReorderRuntime {
         }
 
         private InstantReflection instantReflectionFor(Class<?> instantClass) throws Throwable {
-            InstantReflection cur = cachedInstantReflection;
-            if (cur != null && cur.instantClass == instantClass) return cur;
+            Object cur = instantReflections.get(instantClass);
+            if (cur instanceof InstantReflection ir) return ir;
             InstantReflection created = new InstantReflection(instantClass,
                     instantClass.getMethod("toEpochMilli"),
                     instantClass.getMethod("ofEpochMilli", long.class));
-            cachedInstantReflection = created;
+            instantReflections.put(instantClass, created);
             return created;
         }
 
@@ -933,8 +926,9 @@ public final class RamblerClipboardReorderRuntime {
         }
 
         private Method resolveKeyboardRenameMethod(Class<?> keyboardClass, Class<?> instantClass) {
-            KeyboardRenameCache cur = cachedKeyboardRename;
-            if (cur != null && cur.keyboardClass == keyboardClass) return cur.method;
+            Object cur = keyboardRenameMethods.get(keyboardClass);
+            if (cur == NOT_FOUND) return null;
+            if (cur instanceof Method cachedMethod) return cachedMethod;
             Method found = null;
             try {
                 Method direct = keyboardClass.getDeclaredMethod("ab", clipClass, instantClass);
@@ -951,7 +945,7 @@ public final class RamblerClipboardReorderRuntime {
                     }
                 }
             }
-            cachedKeyboardRename = new KeyboardRenameCache(keyboardClass, found);
+            keyboardRenameMethods.put(keyboardClass, found != null ? found : NOT_FOUND);
             return found;
         }
 

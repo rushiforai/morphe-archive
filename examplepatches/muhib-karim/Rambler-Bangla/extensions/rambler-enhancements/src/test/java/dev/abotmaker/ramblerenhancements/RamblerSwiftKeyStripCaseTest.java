@@ -4,32 +4,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.junit.After;
 import org.junit.Test;
 
 public final class RamblerSwiftKeyStripCaseTest {
-    static final class FakeCandidate {
-        CharSequence text;
-        Object payload;
-
-        FakeCandidate(String text, Object payload) {
-            this.text = text;
-            this.payload = payload;
-        }
-    }
-
-    static final class UnrelatedHolder {
-        CharSequence other;
-    }
-
     @After
     public void tearDown() {
         RamblerSwiftKeyStripCase.resetForTesting();
@@ -96,20 +78,25 @@ public final class RamblerSwiftKeyStripCaseTest {
     }
 
     @Test
-    public void offersEveryCasingAtOnceSoTheStripIsNotLeftWithOneWord() {
+    public void buildCaseCandidatesReturnsSingleCenteredFallbackChipPerMode() {
         RamblerSwiftKeyStripCase.resetForTesting();
         RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_TITLE);
         List<String> title = RamblerSwiftKeyStripCase.buildCaseCandidates("say hello", "", 3);
         assertNotNull(title);
-        assertEquals(3, title.size());
+        assertEquals(1, title.size());
         assertEquals("Hello", title.get(0));
-        assertTrue(title.contains("HELLO"));
 
         RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_UPPER);
         List<String> upper = RamblerSwiftKeyStripCase.buildCaseCandidates("say hello", "", 3);
         assertNotNull(upper);
-        assertEquals(3, upper.size());
+        assertEquals(1, upper.size());
         assertEquals("HELLO", upper.get(0));
+
+        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_LOWER);
+        List<String> lower = RamblerSwiftKeyStripCase.buildCaseCandidates("say HELLO", "", 3);
+        assertNotNull(lower);
+        assertEquals(1, lower.size());
+        assertEquals("hello", lower.get(0));
 
         RamblerSwiftKeyStripCase.resetForTesting();
     }
@@ -230,78 +217,110 @@ public final class RamblerSwiftKeyStripCaseTest {
     }
 
     @Test
-    public void thirdShiftTapDirectlyRestoresRecasedCandidatesWithoutLeavingMutations()
-            throws Exception {
-        Field textField = FakeCandidate.class.getDeclaredField("text");
-        textField.setAccessible(true);
-        Field payloadField = FakeCandidate.class.getDeclaredField("payload");
-        payloadField.setAccessible(true);
-        RamblerAtMentionStripRuntime.setTestRestoreFieldsForTesting(textField, payloadField);
+    public void nextModeOnShiftTapMatchesSwiftKeyCyclesAcrossLowerTitleAndCapsLock() {
+        long off = RamblerSwiftKeyStripCase.KEYBOARD_SHIFT_OFF;
+        long single = RamblerSwiftKeyStripCase.KEYBOARD_SHIFT_SINGLE;
+        long autoCap = RamblerSwiftKeyStripCase.KEYBOARD_AUTO_CAPS;
+        long shiftLock = RamblerSwiftKeyStripCase.KEYBOARD_SHIFT_LOCK;
+        long caps = RamblerSwiftKeyStripCase.KEYBOARD_CAPS_LOCK;
 
-        Object origPayload = new Object();
-        FakeCandidate hello = new FakeCandidate("hello", origPayload);
-        List<Object> candidates = new ArrayList<Object>(Arrays.asList(hello));
+        // Bitmask helpers distinguish single shift / auto-cap from both Caps Lock representations.
+        assertFalse(RamblerSwiftKeyStripCase.isCapsLockState(off));
+        assertFalse(RamblerSwiftKeyStripCase.isCapsLockState(single));
+        assertFalse(RamblerSwiftKeyStripCase.isCapsLockState(autoCap));
+        assertTrue(RamblerSwiftKeyStripCase.isCapsLockState(caps));
+        assertTrue(RamblerSwiftKeyStripCase.isCapsLockState(shiftLock));
+        assertTrue(RamblerSwiftKeyStripCase.isSingleShiftState(single));
+        assertTrue(RamblerSwiftKeyStripCase.isSingleShiftState(0x41L));
+        assertTrue(RamblerSwiftKeyStripCase.isSingleShiftState(autoCap));
+        assertFalse(RamblerSwiftKeyStripCase.isSingleShiftState(caps));
+        assertFalse(RamblerSwiftKeyStripCase.isSingleShiftState(shiftLock));
 
-        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_TITLE);
-        assertEquals(1, RamblerSwiftKeyStripRecase.recaseInPlace(
-                candidates, FakeCandidate.class, textField, payloadField,
-                RamblerSwiftKeyStripCase.CASE_TITLE, 5, 0));
-        assertEquals("Hello", hello.text.toString());
+        // Lowercase word ("how"): OFF -> Title -> UPPER -> OFF (original).
+        assertEquals(RamblerSwiftKeyStripCase.CASE_TITLE,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_NONE, off, false, true));
+        assertEquals(RamblerSwiftKeyStripCase.CASE_UPPER,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_TITLE, single, false, true));
+        assertEquals(RamblerSwiftKeyStripCase.CASE_NONE,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_UPPER, caps, false, true));
 
-        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_UPPER);
-        assertEquals(1, RamblerSwiftKeyStripRecase.recaseInPlace(
-                candidates, FakeCandidate.class, textField, payloadField,
-                RamblerSwiftKeyStripCase.CASE_UPPER, 5, 0));
-        assertEquals("HELLO", hello.text.toString());
-        assertTrue(RamblerSwiftKeyStripRecase.hasMutations());
+        // Title-case word ("Helo"): OFF -> Title -> UPPER -> explicit lower -> Title.
+        assertEquals(RamblerSwiftKeyStripCase.CASE_TITLE,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_NONE, off, true, true));
+        assertEquals(RamblerSwiftKeyStripCase.CASE_UPPER,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_TITLE, single, true, true));
+        assertEquals(RamblerSwiftKeyStripCase.CASE_LOWER,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_UPPER, caps, true, true));
+        assertEquals(RamblerSwiftKeyStripCase.CASE_TITLE,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_LOWER, off, true, true));
 
-        // 3rd Shift tap (CASE_UPPER -> CASE_NONE) must directly restore original text & payload.
-        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_NONE);
-        assertEquals("hello", hello.text.toString());
-        assertSame(origPayload, hello.payload);
-        assertFalse(RamblerSwiftKeyStripRecase.hasMutations());
+        // Already ALL CAPS ("HOW") or Caps Lock next-word prediction: CAPS_LOCK -> lower -> Title -> UPPER.
+        assertEquals(RamblerSwiftKeyStripCase.CASE_LOWER,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_NONE, caps, true, true));
+        assertEquals(RamblerSwiftKeyStripCase.CASE_LOWER,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_NONE, caps, true, false));
+
+        // Auto-Caps sentence start (0x1L or 0x20000000000L): 1 tap cancels to lowercase/OFF, never jumps to Caps Lock.
+        assertEquals(RamblerSwiftKeyStripCase.CASE_LOWER,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_NONE, single, true, false));
+        assertEquals(RamblerSwiftKeyStripCase.CASE_NONE,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_NONE, single, false, false));
+        assertEquals(RamblerSwiftKeyStripCase.CASE_LOWER,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_NONE, autoCap, true, false));
+        assertEquals(RamblerSwiftKeyStripCase.CASE_NONE,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_NONE, autoCap, false, false));
+        // Both Caps Lock masks (0x60000000000L and 0x3L) unlock cleanly in one Shift tap.
+        assertEquals(RamblerSwiftKeyStripCase.CASE_LOWER,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_UPPER, shiftLock, true, true));
+        assertEquals(RamblerSwiftKeyStripCase.CASE_NONE,
+                RamblerSwiftKeyStripCase.nextModeOnShiftTap(
+                        RamblerSwiftKeyStripCase.CASE_NONE, shiftLock, false, true));
     }
 
     @Test
-    public void recaseInPlaceRecordsOriginalsOnlyAfterRealMutationAndRevertsHelloFromUpper()
-            throws Exception {
-        Field textField = FakeCandidate.class.getDeclaredField("text");
-        textField.setAccessible(true);
-        Field payloadField = FakeCandidate.class.getDeclaredField("payload");
-        payloadField.setAccessible(true);
+    public void hyphenatedWordsStayNonRecasableSoWordBoundariesNeverCorrupt() {
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("e-mail"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("well-known"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("e-mail@example.com"));
+        RamblerSwiftKeyStripCase.setShiftCaseMode(null, RamblerSwiftKeyStripCase.CASE_TITLE);
+        assertNull(RamblerSwiftKeyStripCase.buildCaseCandidates("e-mail", "", 5));
+    }
 
-        // 1. No-op recase ("Hello" under CASE_TITLE) must NOT record mutations.
-        Object origPayload = new Object();
-        FakeCandidate proper = new FakeCandidate("Hello", origPayload);
-        List<Object> list = new ArrayList<Object>(Arrays.asList(proper));
-        assertEquals(0, RamblerSwiftKeyStripRecase.recaseInPlace(
-                list, FakeCandidate.class, textField, payloadField,
-                RamblerSwiftKeyStripCase.CASE_TITLE, 5, 0));
-        assertFalse(RamblerSwiftKeyStripRecase.hasMutations());
-        assertSame(origPayload, proper.payload);
+    @Test
+    public void curlyApostropheAndMultiWordPhrasesFollowSentenceCaseNotTitlePerWord() {
+        assertTrue(RamblerSwiftKeyStripCase.isRecasable("how\u2019s"));
+        assertTrue(RamblerSwiftKeyStripCase.isRecasable("how are"));
+        assertEquals("How\u2019s",
+                RamblerSwiftKeyStripCase.applyCase("how\u2019s", RamblerSwiftKeyStripCase.CASE_TITLE));
+        assertEquals("HOW\u2019S",
+                RamblerSwiftKeyStripCase.applyCase("how\u2019s", RamblerSwiftKeyStripCase.CASE_UPPER));
+        assertEquals("how\u2019s",
+                RamblerSwiftKeyStripCase.applyCase("HOW\u2019S", RamblerSwiftKeyStripCase.CASE_LOWER));
 
-        // 2. Failed write (wrong declaring class field) must NOT record mutations.
-        Field unrelatedField = UnrelatedHolder.class.getDeclaredField("other");
-        unrelatedField.setAccessible(true);
-        FakeCandidate lower = new FakeCandidate("hello", origPayload);
-        assertEquals(0, RamblerSwiftKeyStripRecase.recaseInPlace(
-                new ArrayList<Object>(Arrays.asList(lower)),
-                FakeCandidate.class, unrelatedField, payloadField,
-                RamblerSwiftKeyStripCase.CASE_UPPER, 5, 0));
-        assertFalse(RamblerSwiftKeyStripRecase.hasMutations());
+        assertEquals("How are",
+                RamblerSwiftKeyStripCase.applyCase("how are", RamblerSwiftKeyStripCase.CASE_TITLE));
+        assertEquals("HOW ARE",
+                RamblerSwiftKeyStripCase.applyCase("how are", RamblerSwiftKeyStripCase.CASE_UPPER));
+        assertEquals("are you",
+                RamblerSwiftKeyStripCase.applyCase("ARE YOU", RamblerSwiftKeyStripCase.CASE_LOWER));
 
-        // 3. "Hello" -> CASE_UPPER ("HELLO") -> CASE_TITLE reverts back to "Hello" + original payload!
-        assertEquals(1, RamblerSwiftKeyStripRecase.recaseInPlace(
-                list, FakeCandidate.class, textField, payloadField,
-                RamblerSwiftKeyStripCase.CASE_UPPER, 5, 0));
-        assertEquals("HELLO", proper.text.toString());
-        assertTrue(RamblerSwiftKeyStripRecase.hasMutations());
-
-        assertEquals(1, RamblerSwiftKeyStripRecase.recaseInPlace(
-                list, FakeCandidate.class, textField, payloadField,
-                RamblerSwiftKeyStripCase.CASE_TITLE, 5, 0));
-        assertEquals("Hello", proper.text.toString());
-        assertSame(origPayload, proper.payload);
-        assertFalse(RamblerSwiftKeyStripRecase.hasMutations());
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("\ud83c\udd98"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("\ud83e\udec2 \ud83d\udc4b"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("50%"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("foo.bar"));
     }
 }

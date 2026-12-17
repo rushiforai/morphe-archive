@@ -164,7 +164,6 @@ public final class LocketPatchesEntry {
             }
         } catch (Throwable ignored) {}
         try { LocketMicrophone.requestIfNeeded(activity); } catch (Throwable ignored) {}
-        try { LocketGridDrawable.scanAndAttachNativePreview(activity); } catch (Throwable ignored) {}
         try {
             if (activity.getWindow() != null && activity.getWindow().getDecorView() != null) {
                 activity.getWindow().getDecorView().postDelayed(() -> {
@@ -174,11 +173,19 @@ public final class LocketPatchesEntry {
                         }
                     } catch (Throwable ignored) {}
                 }, 450L);
+                if (!shortcutRegistered) {
+                    activity.getWindow().getDecorView().postDelayed(() -> {
+                        try {
+                            if (!activity.isFinishing() && !activity.isDestroyed()) {
+                                registerLauncherShortcut(activity);
+                            }
+                        } catch (Throwable ignored) {}
+                    }, 1200L);
+                }
             }
         } catch (Throwable ignored) {}
         try { LocketGridDrawable.refreshAll(); } catch (Throwable ignored) {}
         try { syncFloatingHubPill(activity); } catch (Throwable ignored) {}
-        try { registerLauncherShortcut(activity); } catch (Throwable ignored) {}
         try { handleIntent(activity, activity.getIntent()); } catch (Throwable ignored) {}
     }
 

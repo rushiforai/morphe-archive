@@ -943,6 +943,11 @@ private val rvxPreferenceKey = mapOf(
         "M 450 410 H 660 V 840 H 450 Z M 485 445 V 805 H 625 V 445 Z " +
         "M 530 750 H 580 V 785 H 530 Z",
     "morphe_restore_cast_play_queue" to "revanced_hide_player_cast_button",
+    "rvx_cast_screen" to "revanced_hide_player_cast_button",
+    "rvx_restore_old_cast_behavior" to "revanced_hide_player_cast_button",
+    "rvx_cast_ad_free_cast_menu" to "revanced_hide_video_ads",
+    "rvx_cast_ad_free_quality" to "video_quality_settings_key",
+    "rvx_cast_ad_free_codecs" to "revanced_disable_vp9_codec",
     "revanced_hide_toolbar_create_button" to "revanced_hide_navigation_create_button",
     "revanced_hide_toolbar_messages_button" to "revanced_hide_quick_actions_comment_button",
     "revanced_hide_toolbar_notification_button" to "notification_key",

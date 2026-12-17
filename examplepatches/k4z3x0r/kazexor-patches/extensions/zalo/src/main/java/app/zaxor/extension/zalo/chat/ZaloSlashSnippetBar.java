@@ -396,7 +396,8 @@ public final class ZaloSlashSnippetBar {
         if (existing != null) bodyEt.setText(existing.body);
         box.addView(bodyEt);
 
-        new AlertDialog.Builder(ctx)
+        new AlertDialog.Builder(ctx, app.zaxor.extension.zalo.ui.ZaloUi.dialogTheme(
+                app.zaxor.extension.zalo.ui.ZaloUi.isDarkMode(ctx)))
             .setTitle(existing == null
                 ? (vi ? "Thêm mẫu trả lời nhanh" : "Add quick reply snippet")
                 : (vi ? "Sửa mẫu " + existing.slashTrigger() : "Edit " + existing.slashTrigger()))

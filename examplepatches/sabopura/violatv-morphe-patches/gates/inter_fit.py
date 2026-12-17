@@ -32,6 +32,8 @@ usage: python -I gates/inter_fit.py <twitch-versions.json> <folder of APKMs> <ou
            lack; without it, VIOLATV_TOOLS/fonts/android, else Android Studio's layoutlib fonts.
 Exit 0: all as it should be; 1: not; 2: nothing could be measured.
 """
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import io
 import json
 import math
@@ -42,6 +44,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import unicodedata
 import zipfile
 
@@ -88,7 +91,7 @@ TEXTS = {
     "stream_uptime_label": ["#9:99:99", "#99:99:99", "#99:99", "#3:35:55"],
     # A callout's call to action above chat (the callout's own string: these are the short ones).
     "pc_cta_button_as_text": ["@follow", "@share", "@subscribe", "@private_callout_drop_ins_cta", "@private_callout_mod_view_open",
-                              "@private_callout_claim_community_moment", "@creator_shoutout_callout_cta_v2", "@recap_callout_edit_cta",
+                              "@private_callout_claim_community_moment", "@creator_shoutout_callout_send_cta", "@recap_callout_edit_cta",
                               "@stream_manager_callout_cta"],
     # Its icon twin shows a drawable and no text.
     "pc_cta_button_as_icon": [],
@@ -167,19 +170,22 @@ class Font:
 
     def __init__(self, data, name):
         self.name = name
-        font = TTFont(io.BytesIO(data), lazy=False)
-        self.upem = font["head"].unitsPerEm
-        self.cmap = font.getBestCmap()
-        self.advance = {g: m[0] for g, m in font["hmtx"].metrics.items()}
-        hhea, os2 = font["hhea"], font["OS/2"]
-        if os2.fsSelection & (1 << 7):
-            self.ascent, self.descent = os2.sTypoAscender, -os2.sTypoDescender
-        else:
-            self.ascent, self.descent = hhea.ascent, -hhea.descent
-        self.weight = os2.usWeightClass
-        self.pairs = []  # (first glyph -> {second glyph: value}) or class based (cov, class1, class2, values)
-        if "GPOS" in font:
-            self._read_kerning(font["GPOS"].table)
+        font = TTFont(io.BytesIO(data), lazy=True)
+        try:
+            self.upem = font["head"].unitsPerEm
+            self.cmap = dict(font.getBestCmap() or {})
+            self.advance = {g: m[0] for g, m in font["hmtx"].metrics.items()}
+            hhea, os2 = font["hhea"], font["OS/2"]
+            if os2.fsSelection & (1 << 7):
+                self.ascent, self.descent = os2.sTypoAscender, -os2.sTypoDescender
+            else:
+                self.ascent, self.descent = hhea.ascent, -hhea.descent
+            self.weight = os2.usWeightClass
+            self.pairs = []  # (first glyph -> {second glyph: value}) or class based (cov, class1, class2, values)
+            if "GPOS" in font:
+                self._read_kerning(font["GPOS"].table)
+        finally:
+            font.close()
 
     def _read_kerning(self, gpos):
         if not gpos.FeatureList:
@@ -868,32 +874,63 @@ FALLBACKS = ("Roboto-Regular.ttf", "NotoNaskhArabic-Regular.ttf", "NotoSansHebre
 class System:
     """Android's fallback fonts from [folder], each variable one at the weight of the font that falls back to it."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, cache_dir=None):
         self.folder = folder
         self.by_weight = {}
+        self._lock = threading.Lock()
+        if cache_dir is not None:
+            self.cache_dir = pathlib.Path(cache_dir) if cache_dir else None
+        elif os.environ.get("VIOLATV_NO_FONT_CACHE"):
+            self.cache_dir = None
+        else:
+            self.cache_dir = pathlib.Path(os.environ.get("BUILD_TEMP", ROOT / "build" / "tmp")) / "violatv-inter-fit-fonts"
+
+    def _instantiated_bytes(self, raw, weight):
+        digest = hashlib.sha256(raw).hexdigest()[:16]
+        cached = self.cache_dir / f"{digest}-w{weight}.ttf" if self.cache_dir else None
+        if cached and cached.is_file() and cached.stat().st_size > 0:
+            return cached.read_bytes()
+        font = TTFont(io.BytesIO(raw), lazy=True)
+        try:
+            from fontTools.varLib import instancer
+            axes = {a.axisTag: a.defaultValue for a in font["fvar"].axes}
+            if "wght" in axes:
+                low, high = [(a.minValue, a.maxValue) for a in font["fvar"].axes if a.axisTag == "wght"][0]
+                axes["wght"] = min(high, max(low, weight))
+            inst = instancer.instantiateVariableFont(font, axes)
+            buffer = io.BytesIO()
+            inst.save(buffer)
+            data = buffer.getvalue()
+        finally:
+            font.close()
+        if cached:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            tmp = self.cache_dir / f".{cached.name}.{os.getpid()}.{threading.get_ident()}"
+            tmp.write_bytes(data)
+            try:
+                os.replace(tmp, cached)
+            except OSError:
+                tmp.unlink(missing_ok=True)
+        return data
 
     def at(self, weight):
-        if weight not in self.by_weight:
-            fonts = []
-            for name in FALLBACKS:
-                path = self.folder / name if self.folder else None
-                if not path or not path.exists():
-                    continue
-                font = TTFont(str(path))
-                if "fvar" in font:
-                    from fontTools.varLib import instancer
-                    axes = {a.axisTag: a.defaultValue for a in font["fvar"].axes}
-                    if "wght" in axes:
-                        low, high = [(a.minValue, a.maxValue) for a in font["fvar"].axes if a.axisTag == "wght"][0]
-                        axes["wght"] = min(high, max(low, weight))
-                    font = instancer.instantiateVariableFont(font, axes)
-                    buffer = io.BytesIO()
-                    font.save(buffer)
-                    fonts.append(Font(buffer.getvalue(), name))
-                else:
-                    fonts.append(Font(path.read_bytes(), name))
-            self.by_weight[weight] = fonts
-        return self.by_weight[weight]
+        with self._lock:
+            if weight not in self.by_weight:
+                fonts = []
+                for name in FALLBACKS:
+                    path = self.folder / name if self.folder else None
+                    if not path or not path.exists():
+                        continue
+                    raw = path.read_bytes()
+                    probe = TTFont(io.BytesIO(raw), lazy=True)
+                    has_fvar = "fvar" in probe
+                    probe.close()
+                    if has_fvar:
+                        fonts.append(Font(self._instantiated_bytes(raw, weight), name))
+                    else:
+                        fonts.append(Font(raw, name))
+                self.by_weight[weight] = fonts
+            return self.by_weight[weight]
 
 
 def system_folder(given):
@@ -912,14 +949,15 @@ def dump_of(apk, tool, temp):
         return subprocess.run([tool, "dump", "resources", str(base)], capture_output=True, text=True, encoding="utf-8", check=True).stdout
 
 
-def scan(apk, fallbacks):
+def scan(apk, fallbacks, framework=None):
     """Every text view of [apk] in a Roobert Nocturne replaces, whose width the layout fixes and that shows one line:
     (rows of view, text and font scale; views of unknown text; strings named but missing; views seen)."""
     tool = aapt2()
     temp = pathlib.Path(os.environ.get("BUILD_TEMP", ROOT / "build" / "tmp"))
     temp.mkdir(parents=True, exist_ok=True)
     dump = dump_of(apk, tool, temp)
-    framework = subprocess.run([tool, "dump", "resources", platform_jar()], capture_output=True, text=True, encoding="utf-8").stdout
+    if framework is None:
+        framework = subprocess.run([tool, "dump", "resources", platform_jar()], capture_output=True, text=True, encoding="utf-8").stdout
     resources = Resources(dump, framework)
     fonts = {}
     with zipfile.ZipFile(io.BytesIO(apk)) as z:
@@ -1126,13 +1164,22 @@ def declared(versions_json, folder_of_apkms, out, fonts, write):
     if not entries:
         print(f"inter_fit: {versions_json} declares no Twitch version")
         return 2
-    names, every, problems, absent = [], [], [], []
+    apks = []
     for entry in entries:
         apk = found.get(versions_tool.version_of(entry["version"]))
         if apk is None:
             print(f"inter_fit: no APKM of Twitch {entry['version']} in {folder_of_apkms}")
             return 2
-        rows, unknown, missing, seen = scan(load(apk), fonts)
+        apks.append((entry, apk))
+    framework = subprocess.run([aapt2(), "dump", "resources", platform_jar()], capture_output=True, text=True, encoding="utf-8").stdout
+    if len(apks) <= 1:
+        scanned = [scan(load(apk), fonts, framework=framework) for _, apk in apks]
+    else:
+        with ThreadPoolExecutor(max_workers=len(apks)) as pool:
+            futs = [pool.submit(lambda p=apk: scan(load(p), fonts, framework=framework)) for _, apk in apks]
+            scanned = [f.result() for f in futs]
+    names, every, problems, absent = [], [], [], []
+    for (entry, _), (rows, unknown, missing, seen) in zip(apks, scanned):
         if not rows:
             print(f"inter_fit: Twitch {entry['version']}: nothing measured")
             return 2

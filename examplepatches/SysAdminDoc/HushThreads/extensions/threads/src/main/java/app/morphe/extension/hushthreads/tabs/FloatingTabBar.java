@@ -65,6 +65,7 @@ public final class FloatingTabBar {
     static final String PAINTED = "drew the floating bar";
     static final String HIGHLIGHTED = "highlighted the tab you're on";
     static final String FADED = "faded the compose button under the bar";
+    static final String NO_SLIDE = "left the compose button as drawn: no slide to fade it by";
     /** Prefix for a refusal's count label; one label per fixed reason from offBecause(). */
     static final String LEFT_TO_THREADS = "left the tab bar to Threads: ";
 
@@ -160,14 +161,20 @@ public final class FloatingTabBar {
 
     /**
      * The modifier of the compose button Threads keeps under the overlaid bar, with how far the bar
-     * has slid away: 0 while it's all there, 1 once it's gone. While the switch is on, the button
-     * shows only as much as the bar has slid away, so it doesn't show through the see-through pill,
-     * and while none of it shows it's shrunk to nothing, so it takes no taps. Never throws.
+     * has slid away, as the Float Threads' own lambda for it answers: 0 while it's all there, 1 once
+     * it's gone. While the switch is on, the button shows only as much as the bar has slid away, so
+     * it doesn't show through the see-through pill, and while none of it shows it's shrunk to
+     * nothing, so it takes no taps. Anything but a number leaves the button as Threads draws it.
+     * Never throws.
      */
-    public static Object button(Object modifier, float hidden) {
+    public static Object button(Object modifier, Object hidden) {
         try {
             if (modifier == null || !on()) return modifier;
-            float alpha = buttonAlpha(hidden);
+            if (!(hidden instanceof Number)) {
+                HookStatus.counted(FamilyNames.FLOATING_TAB_BAR, NO_SLIDE);
+                return modifier;
+            }
+            float alpha = buttonAlpha(((Number) hidden).floatValue());
             Object faded = fade(modifier, buttonScale(alpha), alpha);
             HookStatus.counted(FamilyNames.FLOATING_TAB_BAR, FADED);
             return faded;

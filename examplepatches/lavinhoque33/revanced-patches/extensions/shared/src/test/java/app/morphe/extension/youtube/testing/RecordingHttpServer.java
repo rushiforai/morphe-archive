@@ -32,13 +32,17 @@ public final class RecordingHttpServer {
     public static final class Request {
         public final String method;
         public final String path;
+        /** Request target as sent, including the raw query when present. */
+        public final String target;
         /** Header names in lower case. */
         public final Map<String, String> headers;
         public final String body;
 
-        Request(String method, String path, Map<String, String> headers, String body) {
+        Request(String method, String target, Map<String, String> headers, String body) {
             this.method = method;
-            this.path = path;
+            this.target = target;
+            int queryStart = target.indexOf('?');
+            this.path = queryStart < 0 ? target : target.substring(0, queryStart);
             this.headers = headers;
             this.body = body;
         }
@@ -134,8 +138,7 @@ public final class RecordingHttpServer {
             if (count < 0) throw new IOException("Request body ended early");
             read += count;
         }
-        return new Request(requestLine[0], requestLine[1].split("\\?")[0], headers,
-                new String(body, StandardCharsets.UTF_8));
+        return new Request(requestLine[0], requestLine[1], headers, new String(body, StandardCharsets.UTF_8));
     }
 
     private static String readLine(InputStream in) throws IOException {

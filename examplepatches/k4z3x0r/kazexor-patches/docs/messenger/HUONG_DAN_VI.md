@@ -192,7 +192,7 @@ Tài liệu tiếng Việt đầy đủ dành cho **Messenger X0R** (`com.facebo
 139. **Hiện mục Cài đặt trên thanh điều hướng dưới** (`Tùy chọn` • Khởi động lại) — Đặt mục Cài đặt tài khoản ở cuối thanh điều hướng đáy để mở chỉ với 1 chạm.
 140. **Hiện mục Instants giữa thanh điều hướng** (`Tùy chọn` • Khởi động lại) — Đưa mục Instants vào vị trí chính giữa thanh điều hướng dưới cùng.
 141. **Ẩn chữ dưới biểu tượng thanh điều hướng** (`Tùy chọn` • Khởi động lại) — Gỡ dòng chữ mô tả dưới thanh điều hướng dưới, chỉ giữ biểu tượng gọn gàng (vẫn giữ trợ năng đọc màn hình).
-142. **Ẩn chấm đỏ & số đếm trên thanh điều hướng** (`Tùy chọn` • Khởi động lại) — Ẩn các chấm thông báo đỏ và số đếm trên thanh điều hướng dưới cùng và nút Facebook ở góc trên.
+142. **Ẩn chấm đỏ & số đếm trên thanh điều hướng** (`Tùy chọn` • Khởi động lại) — Ẩn chấm đỏ và số đếm trên thanh điều hướng, nút Facebook và biểu tượng ứng dụng trên Vivo. Vẫn giữ thông báo tin nhắn.
 143. **Dùng bộ Emoji gốc của điện thoại** (`Tùy chọn` • Khởi động lại) — Hiển thị biểu tượng cảm xúc theo bộ phông Emoji của hệ thống thay vì bộ Emoji của Meta (giữ nguyên biểu tượng Thích).
 144. **Dùng phông chữ hệ thống hoặc tệp .ttf/.otf riêng** (`Tùy chọn` • Khởi động lại) — Hiển thị văn bản Messenger theo phông chữ của điện thoại hoặc tệp phông .ttf/.otf bạn chọn (giữ nguyên Emoji).
 145. **Cho phép xoay ngang màn hình** (`Tùy chọn` • Khởi động lại) — Mở khóa xoay ngang theo cài đặt tự động xoay của máy để gõ phím rộng và xem ảnh/video thoải mái hơn.

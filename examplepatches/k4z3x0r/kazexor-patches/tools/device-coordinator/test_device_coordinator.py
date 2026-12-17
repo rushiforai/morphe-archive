@@ -3,6 +3,7 @@
 
 import json
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -18,20 +19,54 @@ class DeviceCoordinatorTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.env = dict(os.environ)
         self.env["KAZEXOR_DEVICE_COORD_DIR"] = self.tmp.name
+        self.env.pop("KAZEXOR_QUEUE_SECRET", None)
+        self.env.pop("KAZEXOR_LEASE_TOKEN", None)
+        self.job_secrets = {}
+        self.leases = {}
         self.serial = "TEST_SERIAL_49D8C506"
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def run_cli(self, *args):
+        env = dict(self.env)
+        if args[0] == "enqueue":
+            env["KAZEXOR_QUEUE_SECRET"] = secrets.token_hex(32)
+        elif args[0] == "acquire":
+            env["KAZEXOR_LEASE_TOKEN"] = secrets.token_hex(32)
+        args = list(args)
+        for option, name in [("--queue-secret", "KAZEXOR_QUEUE_SECRET"), ("--token", "KAZEXOR_LEASE_TOKEN")]:
+            if option in args:
+                pos = args.index(option)
+                env[name] = args[pos + 1]
+                del args[pos:pos + 2]
         proc = subprocess.run(
             [sys.executable, str(SCRIPT), *args],
-            env=self.env,
+            env=env,
             capture_output=True,
             text=True,
             check=False,
         )
+        for name in ("KAZEXOR_QUEUE_SECRET", "KAZEXOR_LEASE_TOKEN"):
+            if name in env and len(env[name]) == 64:
+                self.assertFalse(env[name] in proc.stdout or env[name] in proc.stderr, "Secret in CLI output")
+        if proc.returncode == 0 and args[0] in ("enqueue", "acquire"):
+            data = json.loads(proc.stdout)
+            self.assertNotIn("queue_secret", data)
+            self.assertNotIn("token", data)
+            if args[0] == "enqueue" and not data["duplicate"]:
+                self.job_secrets[data["job_id"]] = env["KAZEXOR_QUEUE_SECRET"]
+            if args[0] == "acquire":
+                self.leases[data["job_id"]] = env["KAZEXOR_LEASE_TOKEN"]
         return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+
+    def test_missing_secret_never_creates_a_job(self):
+        result = subprocess.run([sys.executable, str(SCRIPT), "enqueue", "--serial", self.serial,
+            "--project", "test", "--package", "example.test", "--sha256", "sample", "--owner", "test"],
+            env=self.env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 3)
+        self.assertFalse(json.loads(result.stdout)["ok"])
+        self.assertFalse(list(Path(self.tmp.name).glob("device_*.json")))
 
     def test_fifo_ordering_duplicate_prevention_stale_token_and_release(self):
         # 1. Enqueue Job 1 and duplicate Job 1
@@ -68,19 +103,19 @@ class DeviceCoordinatorTest(unittest.TestCase):
         # 3. Job 2 MUST NOT jump ahead of Job 1 in FIFO queue, and wrong queue_secret MUST fail!
         rc, _, _ = self.run_cli("acquire", "--serial", self.serial, "--job-id", j1["job_id"], "--queue-secret", "wrong-secret")
         self.assertEqual(rc, 3)
-        rc, out, _ = self.run_cli("acquire", "--serial", self.serial, "--job-id", j2["job_id"], "--queue-secret", j2["queue_secret"])
+        rc, out, _ = self.run_cli("acquire", "--serial", self.serial, "--job-id", j2["job_id"], "--queue-secret", self.job_secrets[j2["job_id"]])
         self.assertEqual(rc, 1)
         self.assertFalse(json.loads(out)["acquired"])
 
         # 4. Job 1 acquires cleanly and raw bearer token MUST NOT appear in state JSON on disk
         rc, out, _ = self.run_cli(
             "acquire", "--serial", self.serial, "--job-id", j1["job_id"],
-            "--queue-secret", j1["queue_secret"], "--pid", str(os.getpid()),
+            "--queue-secret", self.job_secrets[j1["job_id"]], "--pid", str(os.getpid()),
         )
         self.assertEqual(rc, 0)
         acq1 = json.loads(out)
         self.assertTrue(acq1["acquired"])
-        tok1 = acq1["token"]
+        tok1 = self.leases[acq1["job_id"]]
         state_files = list(Path(self.tmp.name).glob("device_*.json"))
         self.assertEqual(len(state_files), 1)
         self.assertNotIn(tok1, state_files[0].read_text(encoding="utf-8"))
@@ -89,7 +124,7 @@ class DeviceCoordinatorTest(unittest.TestCase):
         rc, out, _ = self.run_cli("recover", "--serial", self.serial)
         self.assertEqual(rc, 0)
         self.assertFalse(json.loads(out)["recovered"])
-        rc, _, _ = self.run_cli("acquire", "--serial", self.serial, "--job-id", j2["job_id"], "--queue-secret", j2["queue_secret"])
+        rc, _, _ = self.run_cli("acquire", "--serial", self.serial, "--job-id", j2["job_id"], "--queue-secret", self.job_secrets[j2["job_id"]])
         self.assertEqual(rc, 1)
 
         # 6. Heartbeat succeeds with valid token, fails with wrong token
@@ -112,10 +147,10 @@ class DeviceCoordinatorTest(unittest.TestCase):
         # 8. Job 2 can now acquire and rejects forbidden kill-server/reboot/forward commands
         rc, out, _ = self.run_cli(
             "acquire", "--serial", self.serial, "--job-id", j2["job_id"],
-            "--queue-secret", j2["queue_secret"], "--pid", str(os.getpid()),
+            "--queue-secret", self.job_secrets[j2["job_id"]], "--pid", str(os.getpid()),
         )
         self.assertEqual(rc, 0)
-        tok2 = json.loads(out)["token"]
+        tok2 = self.leases[j2["job_id"]]
         for forbidden in (["kill-server"], ["reboot"], ["sideload", "x.zip"], ["forward", "tcp:1", "tcp:2"]):
             rc, _, err = self.run_cli("adb", "--serial", self.serial, "--token", tok2, "--", *forbidden)
             self.assertEqual(rc, 4)
@@ -135,7 +170,7 @@ class DeviceCoordinatorTest(unittest.TestCase):
         j_dead = json.loads(out)
         rc, _, _ = self.run_cli(
             "acquire", "--serial", self.serial, "--job-id", j_dead["job_id"],
-            "--queue-secret", j_dead["queue_secret"], "--pid", "9999999",
+            "--queue-secret", self.job_secrets[j_dead["job_id"]], "--pid", "9999999",
         )
         self.assertEqual(rc, 0)
 
@@ -156,7 +191,7 @@ class DeviceCoordinatorTest(unittest.TestCase):
         def contender(job):
             rc_c, out_c, _ = self.run_cli(
                 "acquire", "--serial", self.serial, "--job-id", job["job_id"],
-                "--queue-secret", job["queue_secret"], "--pid", str(os.getpid()),
+                "--queue-secret", self.job_secrets[job["job_id"]], "--pid", str(os.getpid()),
             )
             results[job["job_id"]] = (rc_c, json.loads(out_c))
 
@@ -169,7 +204,7 @@ class DeviceCoordinatorTest(unittest.TestCase):
 
         winners = [jid for jid, (rc_c, _) in results.items() if rc_c == 0]
         self.assertEqual(winners, [jobs[0]["job_id"]], "Exactly the FIFO head must win after dead-owner recovery")
-        tok = results[jobs[0]["job_id"]][1]["token"]
+        tok = self.leases[jobs[0]["job_id"]]
         rc, _, _ = self.run_cli("release", "--serial", self.serial, "--token", tok, "--status", "COMPLETED")
         self.assertEqual(rc, 0)
 
@@ -207,10 +242,10 @@ class DeviceCoordinatorTest(unittest.TestCase):
 
         rc, out, _ = self.run_cli(
             "acquire", "--serial", self.serial, "--job-id", live_job["job_id"],
-            "--queue-secret", live_job["queue_secret"], "--pid", str(os.getpid()),
+            "--queue-secret", self.job_secrets[live_job["job_id"]], "--pid", str(os.getpid()),
         )
         self.assertEqual(rc, 0)
-        tok = json.loads(out)["token"]
+        tok = self.leases[live_job["job_id"]]
 
         # 2. Leading global flags (-s, -H) and disruptive subcommands MUST be blocked!
         for bad in (["-s", "OTHER", "shell", "id"], ["-H", "localhost", "kill-server"], ["disconnect"], ["tcpip", "5555"], ["root"], ["reboot-bootloader"], ["remount"], ["reverse", "tcp:1", "tcp:2"]):
@@ -234,7 +269,7 @@ class DeviceCoordinatorTest(unittest.TestCase):
         # 5. Cancel requires valid queue_secret; wrong secret fails with exit 3.
         rc, _, _ = self.run_cli("cancel", "--serial", self.serial, "--job-id", live_tail["job_id"], "--queue-secret", "forged")
         self.assertEqual(rc, 3)
-        rc, out, _ = self.run_cli("cancel", "--serial", self.serial, "--job-id", live_tail["job_id"], "--queue-secret", live_tail["queue_secret"])
+        rc, out, _ = self.run_cli("cancel", "--serial", self.serial, "--job-id", live_tail["job_id"], "--queue-secret", self.job_secrets[live_tail["job_id"]])
         self.assertEqual(rc, 0)
         self.assertTrue(json.loads(out)["canceled"])
 

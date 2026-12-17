@@ -24,7 +24,6 @@ internal val gboardLanFtpManifestPatch = resourcePatch(
     finalize {
         applyLanFtpManifest()
         copyLanFtpTileDrawable()
-        copyLanFtpStatusMessages()
         copyLanFtpBackupRules()
     }
 }
@@ -135,17 +134,6 @@ private fun copyLanFtpTileDrawable() = with(context) {
         stream.readBytes()
     } ?: error("LAN FTP tile drawable resource \"$resourcePath\" not found")
     val targetFile = this["res/drawable/ic_lan_ftp_tile.xml", false]
-    targetFile.parentFile?.mkdirs()
-    targetFile.outputStream().use { output -> output.write(bytes) }
-}
-
-context(context: ResourcePatchContext)
-private fun copyLanFtpStatusMessages() = with(context) {
-    val resourcePath = "$LAN_FTP_RESOURCE_ROOT/FtpStatus.properties"
-    val bytes = object {}.javaClass.classLoader.getResourceAsStream(resourcePath)?.use { stream ->
-        stream.readBytes()
-    } ?: error("LAN FTP status message resource \"$resourcePath\" not found")
-    val targetFile = this["org/apache/ftpserver/message/FtpStatus.properties", false]
     targetFile.parentFile?.mkdirs()
     targetFile.outputStream().use { output -> output.write(bytes) }
 }

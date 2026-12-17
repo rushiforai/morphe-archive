@@ -1,5 +1,9 @@
 /*
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 RyuuseiAkira (https://github.com/RyuuseiAkira/locket-patches)
  * Copyright (C) 2026 toidicakhia
+ * Modified by https://github.com/toidicakhia/morphe-app-patches
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This file is part of morphe-app-patches.
  *
@@ -42,6 +46,8 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
  * Transforms Locket 2.5.1 widget models ({@code Ljqg;} / {@code Lctg;} / {@code Lxpg;})
  * at widget renderer entry ({@code Lerg;->j}) to hide captions, sender avatar, badges/streak,
  * or decorative frames, and optionally apply a frosted privacy blur to the widget photo.
+ *
+ * <p>Adapted from {@code RyuuseiAkira/locket-patches} / {@code k4z3x0r/kazexor-patches} (GPL-3.0).
  */
 @SuppressWarnings("unused")
 public final class LocketCustomWidget {

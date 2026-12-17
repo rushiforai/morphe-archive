@@ -1,0 +1,12 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.google.android.apps.maps",
+  "baselineVersion": "26.49.00.1032234246",
+  "baselineSha256": "6a1d9904b7bf92ba5007d04549bf65198bd19a16a937389d8a2de5d51f734527",
+  "totalPatchFiles": 9,
+  "matchedReferencedClasses": 3,
+  "totalReferencedClasses": 4,
+  "missingUniqueClasses": [
+    "io.grpc.Metadata"
+  ]
+}

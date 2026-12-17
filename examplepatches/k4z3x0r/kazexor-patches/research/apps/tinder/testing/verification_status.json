@@ -1,0 +1,11 @@
+{
+  "packageName": "com.tinder",
+  "baselineVersion": "17.47.0",
+  "versionCode": 17470025,
+  "baseApkSha256": "264b4d8503c8f6c3b02859362c888300451f9223f802b022b37e017adb2d5be0",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

@@ -162,9 +162,15 @@ final class BestPart {
         final long at = posMs;
         new Thread(() -> {
             try {
-                long auto = auto(id, durMs);
+                long[] found = new long[2];
+                long auto = auto(id, durMs, found);
                 long own = own(id);
                 if (!id.equals(forId)) return;
+                // (the song's own target, kept only while it is still the song: audit B5-5)
+                if (auto >= 0) {
+                    autoTarget = found[0];
+                    snappedToLines = found[1] != 0;
+                }
                 autoMs = auto;
                 mine = own >= 0;
                 partMs = own >= 0 ? own : auto;
@@ -185,7 +191,7 @@ final class BestPart {
     }
 
     /** The most replayed stretch, else the chorus, snapped; -1 for none. */
-    private static long auto(String id, long durMs) {
+    private static long auto(String id, long durMs, long[] found) {
         double[] heat = curve(id);
         long target = -1;
         if (heat != null && heat.length >= 3) {
@@ -202,8 +208,8 @@ final class BestPart {
         Log.i(TAG, "best part: " + id + " curve " + (heat == null ? "none" : heat.length / 3 + " points") + ", synced lyrics "
                 + (lyr == null ? "none" : ((long[]) lyr[0]).length + " lines") + ", target " + target);
         if (target < 0) return -1;
-        autoTarget = target;
-        snappedToLines = lyr != null;
+        found[0] = target;
+        found[1] = lyr != null ? 1 : 0;
         return snap(target, lyr == null ? null : (long[]) lyr[0], null, false, 0);
     }
 

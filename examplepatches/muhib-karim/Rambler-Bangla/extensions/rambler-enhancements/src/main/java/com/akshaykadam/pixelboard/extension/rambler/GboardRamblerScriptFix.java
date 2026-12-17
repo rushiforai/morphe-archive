@@ -868,8 +868,8 @@ public final class GboardRamblerScriptFix {
                 }
             }
             if (outTok == null) {
-                String normDisp = tok.replace("c", "k").replace("C", "K").replace("x", "ks").replace("X", "Ks");
-                String normLo = tok.toLowerCase(Locale.US).replace("c", "k").replace("x", "ks");
+                String normDisp = replaceCxToKs(tok, false);
+                String normLo = replaceCxToKs(tok, true);
                 outTok = convertTokenLoan(normDisp, normLo);
             }
             if (outTok != null && !GboardRamblerSentenceLang.wellFormed(outTok)) {
@@ -1250,7 +1250,8 @@ public final class GboardRamblerScriptFix {
         int blobPos = 0, count = 0;
         boolean inWord = false;
         byte[] ioBuf = new byte[16384];
-        try (GZIPInputStream gis = GboardRamblerPayloadCodec.openGzip(GboardRamblerEnglishWords.GZIP_BASE64_CHUNKS, 16384)) {
+        try (GZIPInputStream gis = GboardRamblerPayloadCodec.openGzipAsset(
+                GboardRamblerEnglishWords.assetName(), 16384)) {
             int n;
             while ((n = gis.read(ioBuf)) >= 0) {
                 for (int i = 0; i < n; i++) {
@@ -1324,8 +1325,58 @@ public final class GboardRamblerScriptFix {
             String g2p = GboardRamblerEnglishG2P.transliterate(str2, ENGLISH);
             if (g2p != null && !g2p.isEmpty()) return g2p;
         }
-        if (JHA_WORDS.contains(str2)) str = str.replace('j', 'z').replace('J', 'Z');
+        if (JHA_WORDS.contains(str2)) str = replaceCharsJZ(str);
         return transliterate(str);
+    }
+
+    private static String replaceCxToKs(String tok, boolean lowercase) {
+        int n = tok.length();
+        if (lowercase) {
+            for (int i = 0; i < n; i++) {
+                char ch = tok.charAt(i);
+                if (ch >= 128) {
+                    return replaceCxToKs(tok.toLowerCase(Locale.US), false);
+                }
+            }
+        }
+        int first = -1;
+        for (int i = 0; i < n; i++) {
+            char ch = tok.charAt(i);
+            if (ch == 'c' || ch == 'C' || ch == 'x' || ch == 'X'
+                    || (lowercase && ch >= 'A' && ch <= 'Z')) {
+                first = i;
+                break;
+            }
+        }
+        if (first < 0) return tok;
+        StringBuilder sb = new StringBuilder(n + 4);
+        sb.append(tok, 0, first);
+        for (int i = first; i < n; i++) {
+            char ch = tok.charAt(i);
+            if (ch == 'c') sb.append('k');
+            else if (ch == 'C') sb.append(lowercase ? 'k' : 'K');
+            else if (ch == 'x') sb.append("ks");
+            else if (ch == 'X') sb.append(lowercase ? "ks" : "Ks");
+            else if (lowercase && ch >= 'A' && ch <= 'Z') sb.append((char) (ch + 32));
+            else sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    private static String replaceCharsJZ(String str) {
+        int n = str.length(), first = -1;
+        for (int i = 0; i < n; i++) {
+            char ch = str.charAt(i);
+            if (ch == 'j' || ch == 'J') { first = i; break; }
+        }
+        if (first < 0) return str;
+        StringBuilder sb = new StringBuilder(n);
+        sb.append(str, 0, first);
+        for (int i = first; i < n; i++) {
+            char ch = str.charAt(i);
+            sb.append(ch == 'j' ? 'z' : (ch == 'J' ? 'Z' : ch));
+        }
+        return sb.toString();
     }
 
     private static String transliterate(String str) {
@@ -1408,16 +1459,21 @@ public final class GboardRamblerScriptFix {
     }
 
     private static String[] matchTable(String[][] table, String str, int i) {
+        int len = str.length();
+        char first = i < len ? str.charAt(i) : 0;
         String[] best = null;
         for (String[] row : table) {
-            if (matchAt(str, i, row[0]) && (best == null || row[0].length() > best[0].length())) best = row;
+            String pat = row[0];
+            int plen = pat.length();
+            if (plen == 0 || (i < len && pat.charAt(0) == first)) {
+                if (matchAt(str, i, pat) && (best == null || plen > best[0].length())) best = row;
+            }
         }
-        if (best == null && i < str.length()) {
-            char ch = str.charAt(i);
-            if (ch >= 'A' && ch <= 'Z') {
-                String lo = String.valueOf((char) (ch + ' '));
+        if (best == null && i < len) {
+            if (first >= 'A' && first <= 'Z') {
+                char lo = (char) (first + ' ');
                 for (String[] row : table) {
-                    if (row[0].length() == 1 && row[0].equals(lo)) return row;
+                    if (row[0].length() == 1 && row[0].charAt(0) == lo) return row;
                 }
             }
         }
@@ -1477,10 +1533,18 @@ public final class GboardRamblerScriptFix {
     private static boolean[] markProtectedSpans(String text, Pattern... extra) {
         int n = text.length();
         boolean[] prot = new boolean[n];
-        markSpan(prot, URL_SPAN.matcher(text), n);
-        markSpan(prot, EMAIL_SPAN.matcher(text), n);
-        markSpan(prot, GboardRamblerSegmentLock.HANDLE_SPAN.matcher(text), n);
-        markSpan(prot, HASHTAG_SPAN.matcher(text), n);
+        boolean hasDot = false, hasColon = false, hasAt = false, hasHash = false;
+        for (int i = 0; i < n; i++) {
+            char c = text.charAt(i);
+            if (c == '.') hasDot = true;
+            else if (c == ':') hasColon = true;
+            else if (c == '@') hasAt = true;
+            else if (c == '#') hasHash = true;
+        }
+        if (hasDot || hasColon) markSpan(prot, URL_SPAN.matcher(text), n);
+        if (hasAt && hasDot) markSpan(prot, EMAIL_SPAN.matcher(text), n);
+        if (hasAt) markSpan(prot, GboardRamblerSegmentLock.HANDLE_SPAN.matcher(text), n);
+        if (hasHash) markSpan(prot, HASHTAG_SPAN.matcher(text), n);
         for (Pattern p : extra) markSpan(prot, p.matcher(text), n);
         return prot;
     }

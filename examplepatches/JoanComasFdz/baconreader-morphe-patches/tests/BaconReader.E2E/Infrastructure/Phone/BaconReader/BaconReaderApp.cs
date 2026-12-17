@@ -96,6 +96,9 @@ public sealed class BaconReaderApp(
     /// <summary>"Submit a Post", which "Submit post" in the left menu opens.</summary>
     public SubmitPost SubmitPost { get; } = new(driver);
 
+    /// <summary>"Download this media file?", which a long press on a gallery's image opens.</summary>
+    public DownloadThisMediaFile DownloadThisMediaFile { get; } = new(driver);
+
     /// <summary>"Where do you want to save?", which "Save" in the media viewer's "More options" opens.</summary>
     public WhereToSave WhereToSave { get; } = new(driver);
 

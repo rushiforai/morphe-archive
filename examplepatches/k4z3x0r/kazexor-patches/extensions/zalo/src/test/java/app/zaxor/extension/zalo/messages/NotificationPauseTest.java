@@ -75,4 +75,53 @@ public class NotificationPauseTest {
             ZaloDynamicIsland.dismissActiveCapsuleNow();
         }
     }
+
+    @Test
+    @org.robolectric.annotation.Config(sdk = 36)
+    public void permissionScreenUsesPlatformActionAndKeepsCallWindowClear() throws Exception {
+        java.lang.reflect.Field action = ZaloDynamicIsland.class.getDeclaredField("ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS");
+        action.setAccessible(true);
+        assertEquals(android.provider.Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS, action.get(null));
+        try (org.robolectric.android.controller.ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            ZaloDynamicIsland.setEnabled(activity, true);
+            controller.windowFocusChanged(false);
+            ZaloDynamicIsland.showInAppCapsule(activity, "Test", "Incoming", true, null);
+            assertNull(activity.getWindow().getDecorView().findViewWithTag("zaxor_zalo_dynamic_island_pill"));
+        }
+    }
+
+    @Test
+    @org.robolectric.annotation.Config(sdk = {35, 36}, shadows = PromotedManager.class)
+    public void inlineReplyKeepsOriginalPopupAndAction() {
+        android.app.Application app = RuntimeEnvironment.getApplication();
+        ZaloDynamicIsland.setEnabled(app, true);
+        Notification message = new Notification();
+        message.category = Notification.CATEGORY_MESSAGE;
+        message.flags = Notification.FLAG_ONLY_ALERT_ONCE;
+        android.app.RemoteInput input = new android.app.RemoteInput.Builder("reply").build();
+        Notification.Action reply = new Notification.Action.Builder(
+                (android.graphics.drawable.Icon) null, "Reply", null).addRemoteInput(input).build();
+        message.actions = new Notification.Action[] {null, reply};
+        Notification result = ZaloDynamicIsland.enhanceNotification(app, message, false);
+        assertSame(message, result);
+        assertSame(reply, result.actions[1]);
+        assertEquals("reply", result.actions[1].getRemoteInputs()[0].getResultKey());
+        assertFalse(result.extras.getBoolean("android.requestPromotedOngoing"));
+
+        Notification ringing = new Notification();
+        ringing.category = Notification.CATEGORY_CALL;
+        ringing.extras.putCharSequence(Notification.EXTRA_TITLE, "Alice");
+        ringing.extras.putCharSequence(Notification.EXTRA_TEXT, "Incoming call");
+        ZaloDynamicIsland.enhanceNotification(app, ringing, false);
+        assertFalse(ringing.extras.getBoolean("android.requestPromotedOngoing"));
+    }
+
+    @org.robolectric.annotation.Implements(android.app.NotificationManager.class)
+    public static class PromotedManager extends org.robolectric.shadows.ShadowNotificationManager {
+        @org.robolectric.annotation.Implementation(minSdk = 36)
+        protected boolean canPostPromotedNotifications() {
+            return true;
+        }
+    }
 }

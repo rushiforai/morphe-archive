@@ -1,0 +1,25 @@
+name: Question
+description: Ask a question about the patches or repository.
+title: "question: "
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: Tell us what you need help understanding.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App name
+      description: Optional. Include it if your question is about a specific app.
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+    validations:
+      required: false

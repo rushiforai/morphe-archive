@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -47,44 +46,45 @@ final class Changelog {
         }
     }
 
-    private static final Pattern LINK = Pattern.compile("\\[([^\\]]*)\\]\\([^)]*\\)");
-    private static final Pattern PR_REF = Pattern.compile("\\s*\\(#\\d+\\)");
-    /** A commit reference left after link removal, e.g. {@code (af52017)} or {@code (af52017, 1b2c3d4)}. */
-    private static final Pattern COMMIT_REF = Pattern.compile("\\s*\\(\\s*[0-9a-f]{7,40}(\\s*,\\s*[0-9a-f]{7,40})*\\s*\\)");
-    private static final Pattern HEADING = Pattern.compile("^(#{1,6})\\s*(.*)$");
-    private static final Pattern BULLET = Pattern.compile("^[*-]\\s+(.*)$");
-    private static final Pattern SCOPE = Pattern.compile("^\\*\\*([^*]+?):\\*\\*\\s*(.*)$");
+    private static final int MAX_ITEM = 4096;
+    private static final Pattern REFERENCE = Pattern.compile(
+            "#[0-9]{1,20}|[0-9a-f]{7,40}(?:[ \\t]*+,[ \\t]*+[0-9a-f]{7,40}){0,32}");
 
     static List<Section> parse(String markdown) {
-        if (markdown == null || markdown.trim().isEmpty()) return Collections.emptyList();
+        if (markdown == null) return Collections.emptyList();
+        if (markdown.length() > 262144) markdown = markdown.substring(0, 262144);
+        if (markdown.trim().isEmpty()) return Collections.emptyList();
         List<Section> sections = new ArrayList<>();
         Section current = null;
         Item last = null;
         for (String raw : markdown.split("\\r?\\n")) {
-            String line = clean(raw).trim();
+            String line = clean(raw.substring(0, Math.min(MAX_ITEM, raw.length()))).trim();
             if (line.isEmpty()) continue;
-            Matcher heading = HEADING.matcher(line);
-            if (heading.matches()) {
-                // # and ## carry the version title, already shown by the dialog.
-                if (heading.group(1).length() <= 2) continue;
-                String title = heading.group(2).trim();
+            if (line.charAt(0) == '#') {
+                int level = 1;
+                while (level < 6 && level < line.length() && line.charAt(level) == '#') level++;
+                if (level <= 2) continue;
+                String title = line.substring(level).trim();
                 current = new Section(kindOf(title), title);
                 sections.add(current);
                 last = null;
                 continue;
             }
-            Matcher bullet = BULLET.matcher(line);
-            if (bullet.matches()) {
+            if (line.length() > 1 && (line.charAt(0) == '*' || line.charAt(0) == '-')
+                    && Character.isWhitespace(line.charAt(1))) {
                 if (current == null) {
                     current = new Section(Kind.OTHER, "");
                     sections.add(current);
                 }
-                last = item(bullet.group(1).trim());
+                last = item(line.substring(1).trim());
                 if (!last.text.isEmpty() || last.scope != null) current.items.add(last);
                 continue;
             }
             // A wrapped line continues the item above it.
-            if (last != null) last.text = (last.text + " " + line.replace("**", "")).trim();
+            if (last != null && last.text.length() < MAX_ITEM) {
+                String joined = (last.text + " " + line.replace("**", "")).trim();
+                last.text = joined.substring(0, Math.min(joined.length(), MAX_ITEM));
+            }
         }
         List<Section> filled = new ArrayList<>();
         for (Section section : sections) {
@@ -107,16 +107,45 @@ final class Changelog {
     }
 
     private static Item item(String text) {
-        Matcher scope = SCOPE.matcher(text);
-        if (scope.matches()) return new Item(scope.group(1).trim(), scope.group(2).replace("**", "").trim());
+        int end = text.startsWith("**") ? text.indexOf(":**", 2) : -1;
+        if (end > 2 && text.indexOf('*', 2) == end + 1) {
+            return new Item(text.substring(2, end).trim(), text.substring(end + 3).replace("**", "").trim());
+        }
         return new Item(null, text.replace("**", "").trim());
     }
 
-    /** Links to their text, backticks and PR/commit references removed. */
+    /** Parse a bounded line once, preserving unmatched delimiters. */
     private static String clean(String line) {
-        String text = LINK.matcher(line).replaceAll("$1");
-        text = text.replace("`", "");
-        text = PR_REF.matcher(text).replaceAll("");
-        return COMMIT_REF.matcher(text).replaceAll("");
+        StringBuilder out = new StringBuilder(line.length());
+        int linkStart = -1;
+        int refStart = -1;
+        for (int i = 0; i < line.length(); i++) {
+            char ch = line.charAt(i);
+            if (ch == '`') continue;
+            if (ch == '[') linkStart = out.length();
+            if (ch == ']' && linkStart >= 0 && i + 1 < line.length() && line.charAt(i + 1) == '(') {
+                int close = line.indexOf(')', i + 2);
+                if (close >= 0) {
+                    out.deleteCharAt(linkStart);
+                    if (refStart > linkStart) refStart--;
+                    linkStart = -1;
+                    i = close;
+                    continue;
+                }
+            }
+            if (ch == '(') refStart = out.length();
+            if (ch == ')' && refStart >= 0) {
+                if (REFERENCE.matcher(out.substring(refStart + 1).trim()).matches()) {
+                    while (refStart > 0 && Character.isWhitespace(out.charAt(refStart - 1))) refStart--;
+                    out.setLength(refStart);
+                    linkStart = -1;
+                    refStart = -1;
+                    continue;
+                }
+                refStart = -1;
+            }
+            out.append(ch);
+        }
+        return out.toString();
     }
 }

@@ -34,7 +34,7 @@ internal object Warp1111Constants {
     val COMPATIBILITY = Compatibility(
         name = "1.1.1.1 WARP",
         packageName = PACKAGE_NAME,
-        description = "Cloudflare 1.1.1.1 WARP 6.38.12 — 5-patch consolidated suite (18 live Hub controls): Zero-Telemetry Shield, TLS Pinning Guard, Local WARP+ Unlimited UI, Instant Launch, WireGuard/MASQUE & Local Domain Shortcuts, Pure OLED Black, 120Hz, Biometric Lock, and Clone.",
+        description = "Cloudflare 1.1.1.1 WARP 6.38.12 — 5-patch consolidated suite (19 live Hub controls): Live /cdn-cgi/trace Edge & RTT Studio, Tunnel Command Deck, Accidental Disconnect & Double-Back Guards, Upsell Interstitial Declutter, Zero-Telemetry Shield, Pure OLED Black, 120Hz, Biometric Lock, and Clone.",
         appIconColor = 0xF38020,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(
@@ -46,9 +46,9 @@ internal object Warp1111Constants {
 internal object Warp1111FeatureId {
     const val SETTINGS_HUB = "wp_settings_hub"
     const val FAST_SPLASH_BYPASS = "wp_fast_splash"
-    const val UNLIMITED_UI_PREVIEW = "wp_unlimited_ui_preview"
+    const val EDGE_TRACE_DIAGNOSTICS = "wp_edge_trace_diagnostics"
     const val REFERRAL_UPSELL_HIDER = "wp_referral_upsell_hider"
-    const val SSL_PINNING_BYPASS = "wp_ssl_pinning_bypass"
+    const val DISCONNECT_CONFIRM_GUARD = "wp_disconnect_confirm_guard"
     const val TELEMETRY_SHIELD = "wp_telemetry_shield"
     const val LINK_SANITIZER = "wp_link_sanitizer"
     const val ANTIPHISHING_GUARD = "wp_antiphishing_guard"
@@ -59,6 +59,7 @@ internal object Warp1111FeatureId {
     const val BEDTIME_DIMMER = "wp_bedtime_dimmer"
     const val REFRESH_120HZ = "wp_refresh_120hz"
     const val KEEP_SCREEN_AWAKE = "wp_keep_awake"
+    const val DOUBLE_BACK_EXIT = "wp_double_back_exit"
     const val CLONE_PACKAGE = "wp_clone_package"
     const val CUSTOM_APP_NAME = "wp_custom_app_name"
     const val PLAY_STORE_SHIELD = "wp_play_store_shield"

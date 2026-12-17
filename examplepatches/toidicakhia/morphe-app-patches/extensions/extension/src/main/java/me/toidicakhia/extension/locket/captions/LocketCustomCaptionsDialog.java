@@ -1,5 +1,9 @@
 /*
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 RyuuseiAkira (https://github.com/RyuuseiAkira/locket-patches)
  * Copyright (C) 2026 toidicakhia
+ * Modified by https://github.com/toidicakhia/morphe-app-patches
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This file is part of morphe-app-patches.
  *

@@ -338,7 +338,7 @@ private fun titlePages(settings: MutableClass, context: MethodReference) {
  */
 internal val githubSettingsPatch = patch {
     extendWith("extensions/extension.mpe")
-    dependsOn(featuresPatch)
+    dependsOn(featuresPatch, githubClonedAppPatch)
 
     execute {
         // The switches are GitHub's own preferences, which save themselves in its settings file.

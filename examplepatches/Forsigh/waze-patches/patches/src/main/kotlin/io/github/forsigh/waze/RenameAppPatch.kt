@@ -16,8 +16,7 @@ import org.w3c.dom.Element
  */
 val renameAppPatch = resourcePatch(
     name = "Rename app",
-    description = "Stock name by default. Type your own to replace what the launcher shows. " +
-        "The package stays com.waze.",
+    description = "Changes the app's name in your launcher. The package stays com.waze.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)

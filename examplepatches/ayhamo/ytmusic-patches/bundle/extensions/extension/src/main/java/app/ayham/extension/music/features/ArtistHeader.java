@@ -22,6 +22,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.InputStream;
+import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -85,6 +86,19 @@ final class ArtistHeader {
             if (trusted(v, ".m3u8")) return v;
         }
         return null;
+    }
+
+    /**
+     * The connection after its redirects, refused when it landed off Apple's hosts (HttpURLConnection
+     * follows an https hop to any host by itself: audit B5-8).
+     */
+    static HttpURLConnection landed(HttpURLConnection c) throws IOException {
+        c.getResponseCode();
+        if (!trusted(c.getURL().toString(), null)) {
+            c.disconnect();
+            throw new IOException("redirected off Apple's hosts");
+        }
+        return c;
     }
 
     static boolean trusted(String u, String ext) {
@@ -203,6 +217,7 @@ final class ArtistHeader {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(10_000);
         c.setReadTimeout(15_000);
+        landed(c);
         try (InputStream in = c.getInputStream()) {
             java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
             // the iTunes search answer (200 artists at most): a few hundred KB
@@ -302,6 +317,7 @@ final class ArtistHeader {
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(10_000);
             c.setReadTimeout(15_000);
+            landed(c);
             try (InputStream in = c.getInputStream()) {
                 return BitmapFactory.decodeStream(in);
             } finally {

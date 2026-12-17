@@ -7,12 +7,12 @@ import app.morphe.patcher.literal
 import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.Opcode
 
-// Match the purchase-state store structurally: R8 uses Unicode class/method names.
+// Match the purchase-state store structurally: R8 uses Unicode class/method names
+// and Shima 0.7.0 moved the SharedPreferences keys out of the constructor.
 internal object ProStateConstructorFingerprint : Fingerprint(
     name = "<init>",
     parameters = listOf("Landroid/content/Context;"),
     returnType = "V",
-    strings = listOf("purchase", "signature"),
     filters = listOf(
         literal(4096L),
         opcode(Opcode.IPUT, MatchAfterImmediately()),
@@ -32,7 +32,7 @@ internal object ProStateUpdateFingerprint : Fingerprint(
 // Independent, inlined checks protect alerts, gesture rules, the overlay's
 // initial/refreshed feature mask, backup export, and backup restore.
 internal object FeatureGuardFingerprint : Fingerprint(
-    strings = listOf("island_integrity", "island_pro", "pro_unlock", "purchaseState"),
+    strings = listOf("island_integrity", "island_pro", "purchase", "signature", "purchaseState"),
     filters = listOf(
         opcode(Opcode.NEG_INT),
         opcode(Opcode.OR_INT_2ADDR, MatchAfterImmediately()),

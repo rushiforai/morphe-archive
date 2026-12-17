@@ -1,0 +1,22 @@
+# Google Maps — Feature Research & Patch Catalog
+
+- **Active Baseline:** `26.49.00.1032234246` (`versionCode=1068916962`)
+- **Live Registered Patches:** `50` (source: `patches-list.json`)
+- **Patch Constants:** `patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsConstants.kt`
+- **Existing Project Docs Linked:** 16
+  - `docs/maps/BUG_TRACKER.md`
+  - `docs/maps/FEATURE_MATRIX.md`
+  - `docs/maps/NON_ROOT_COMPATIBILITY.md`
+  - `docs/maps/PATCH_CATALOG.md`
+  - `docs/maps/RESEARCH.md`
+  - `docs/maps/TASK_REGISTRY.json`
+  - `docs/maps/TEST_RESULTS.md`
+  - `docs/maps/THIRD_PARTY_NOTICES.md`
+  - `engineering/2026-12-11-google-maps-20-cleanroom-suites-checkpoint.md`
+  - `engineering/2026-12-11-google-maps-apex-23-original-suites-checkpoint.md`
+  - `engineering/2026-12-11-google-maps-aurora-v51-revival-checkpoint.md`
+  - `engineering/2026-12-11-maps-issues-84-85-fix-checkpoint.md`
+  - `engineering/2026-12-12-maps-x0r-all-features-device-verified-checkpoint.md`
+  - `engineering/2026-12-12-photos-maps-issues-118-120-checkpoint.md`
+  - `engineering/2026-12-12-zalo-maps-issues-107-112-113-114-115-checkpoint.md`
+  - `engineering/2026-12-14-maps-x0r-13-patch-apex-expansion-checkpoint.md`

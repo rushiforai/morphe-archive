@@ -80,7 +80,7 @@ val playerFeaturesPatch = patch(
         classDefForEach { c ->
             if (!c.type.startsWith("Lapp/")) c.methods.forEach { m ->
                 m.implementation?.instructions?.forEach { i ->
-                    if (i.opcode == Opcode.INVOKE_VIRTUAL && (i as ReferenceInstruction).reference.toString() == sysUi) owners += c.type
+                    if (i.opcode.isVirtualCall() && (i as ReferenceInstruction).reference.toString() == sysUi) owners += c.type
                 }
             }
         }
@@ -89,9 +89,8 @@ val playerFeaturesPatch = patch(
             mutableClassDefBy(type).methods.forEach { m ->
                 val impl = m.implementation ?: return@forEach
                 impl.instructions.forEachIndexed { idx, i ->
-                    if (i.opcode == Opcode.INVOKE_VIRTUAL && (i as ReferenceInstruction).reference.toString() == sysUi) {
-                        val r = i as com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
-                        m.replaceInstruction(idx, "invoke-static { v${r.registerC}, v${r.registerD} }, " +
+                    if (i.opcode.isVirtualCall() && (i as ReferenceInstruction).reference.toString() == sysUi) {
+                        m.replaceInstruction(idx, staticCallOf(i) +
                                 "Lapp/ayham/extension/music/features/SystemBars;->systemUi(Landroid/view/View;I)V")
                         routed++
                     }
@@ -107,7 +106,7 @@ val playerFeaturesPatch = patch(
         classDefForEach { c ->
             if (!c.type.startsWith("Lapp/")) c.methods.forEach { m ->
                 m.implementation?.instructions?.forEach { i ->
-                    if (i.opcode == Opcode.INVOKE_VIRTUAL && padRef.matches((i as ReferenceInstruction).reference.toString())) padOwners += c.type
+                    if (i.opcode.isVirtualCall() && padRef.matches((i as ReferenceInstruction).reference.toString())) padOwners += c.type
                 }
             }
         }
@@ -116,9 +115,8 @@ val playerFeaturesPatch = patch(
             mutableClassDefBy(type).methods.forEach { m ->
                 val impl = m.implementation ?: return@forEach
                 impl.instructions.forEachIndexed { idx, i ->
-                    if (i.opcode == Opcode.INVOKE_VIRTUAL && padRef.matches((i as ReferenceInstruction).reference.toString())) {
-                        val r = i as com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
-                        m.replaceInstruction(idx, "invoke-static { v${r.registerC}, v${r.registerD}, v${r.registerE}, v${r.registerF}, v${r.registerG} }, " +
+                    if (i.opcode.isVirtualCall() && padRef.matches((i as ReferenceInstruction).reference.toString())) {
+                        m.replaceInstruction(idx, staticCallOf(i) +
                                 "Lapp/ayham/extension/music/features/SystemBars;->padding(Landroid/view/View;IIII)V")
                         padded++
                     }
@@ -134,7 +132,7 @@ val playerFeaturesPatch = patch(
         mutableClassDefByOrNull(MORPHE_JAM_BRIDGE)?.methods?.firstOrNull {
             it.name == "capture" && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.size == 1
         }?.let { method ->
-            method.addInstruction(0, "invoke-static { p0 }, Lapp/ayham/extension/music/automix/MorpheQueue;->capture(Ljava/lang/Object;)V")
+            method.addInstruction(0, "invoke-static/range { p0 .. p0 }, Lapp/ayham/extension/music/automix/MorpheQueue;->capture(Ljava/lang/Object;)V")
             log.info("Features: hooked Morphe's queue capture")
         } ?: log.warning("Features: Morphe's queue capture not found: automix reads Morphe's own queue field")
 
@@ -280,8 +278,6 @@ val playerFeaturesPatch = patch(
                         Triple("ayham_canvas", "Animated covers", "The album's motion art from Apple Music plays muted over YT's art, where the album has one. Off: Apple is never asked. Also in the player's … menu."),
                         Triple("ayham_canvasSpotify", "Canvas", "A full-screen video behind the player where the song has one (its Spotify canvas, or a loop of its music video). Off: neither is looked up. Also in the player's … menu."),
                         Triple("ayham_artistArt", "Artist colours", "The player takes the artist's colours and photo from their Apple Music page."),
-                    )),
-                    Triple("ayham_cat_lyrics", "Lyrics", listOf(
                     )),
                     Triple("ayham_cat_playback", "Playback", listOf(
                         Triple("ayham_eq", "Equalizer", "A preset on YT's audio output and on automix's mixes. A change applies at once."),
@@ -615,4 +611,16 @@ val playerFeaturesPatch = patch(
         )?.also { log.info("Features: hooked Morphe LyricsManager.computeExpectedPositionMs") }
             ?: log.warning("Features: Morphe LyricsManager.computeExpectedPositionMs not found, the lyrics follow YT's player during mixes")
     }
+}
+
+/** invoke-virtual and its /range form (a call with registers past v15 is compiled as the range one: audit B1-6). */
+private fun Opcode.isVirtualCall() = this == Opcode.INVOKE_VIRTUAL || this == Opcode.INVOKE_VIRTUAL_RANGE
+
+/** The same registers as [i], as a static call's head ("invoke-static {..}, " or its /range form). */
+private fun staticCallOf(i: com.android.tools.smali.dexlib2.iface.instruction.Instruction): String = when (i) {
+    is com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc ->
+        "invoke-static/range { v${i.startRegister} .. v${i.startRegister + i.registerCount - 1} }, "
+    is com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c ->
+        "invoke-static { " + listOf(i.registerC, i.registerD, i.registerE, i.registerF, i.registerG).take(i.registerCount).joinToString { "v$it" } + " }, "
+    else -> error("not an invoke: ${i.opcode}")
 }

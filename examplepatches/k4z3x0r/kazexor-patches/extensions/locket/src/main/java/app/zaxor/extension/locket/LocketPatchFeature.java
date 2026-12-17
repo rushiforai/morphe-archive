@@ -2269,6 +2269,110 @@ public enum LocketPatchFeature {
             false,
             "Smart Locket Storage Quota & Auto-Cleaner",
             "Prunes stale temporary thumbnails older than 7 days automatically while strictly preserving login and Vaults."
+    ),
+    MULTI_WINDOW_SUPPORT(
+            "multi_window_support",
+            "multi_window_support",
+            "lp_w15_multi_window",
+            null,
+            false,
+            Section.SYSTEM_TOOLS,
+            ToggleMode.PATCH_TIME,
+            "ic_shield",
+            false,
+            "Split-Screen & Freeform Multi-Window",
+            "Enables Android split-screen, freeform, and foldable multi-window support across Locket activities."
+    ),
+    MOTION_PHOTO_VIDEO_EXTRACTOR(
+            "motion_photo_video_extractor",
+            "motion_photo_video_extractor",
+            "lp_w15_motion_photo_video",
+            null,
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_video",
+            false,
+            "Motion Photo Live-Video Extractor",
+            "Detects Motion Photos picked from the gallery, extracts the embedded MP4 stream, and stages it as a video moment."
+    ),
+    CAMERA_ROLL_VIDEO_UPLOAD(
+            "camera_roll_video_upload",
+            "camera_roll_video_upload",
+            "lp_w15_camera_roll_video",
+            null,
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_video",
+            false,
+            "Camera Roll Video Moment Uploader",
+            "Expands the gallery picker to select MP4 videos up to 60 seconds and stages them for Locket upload."
+    ),
+    SETTINGS_PRIVACY_MASKER(
+            "settings_privacy_masker",
+            "settings_privacy_masker",
+            "lp_w15_settings_privacy_mask",
+            null,
+            false,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_shield_locked",
+            false,
+            "Settings Contact & PII Masker",
+            "Masks personal email addresses and phone numbers in Settings and exported diagnostics so screenshots stay private."
+    ),
+    CAMERA_FILM_STYLES(
+            "camera_film_styles",
+            "camera_film_styles",
+            "lp_w15_camera_film_styles",
+            null,
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_camera",
+            false,
+            "Camera Film Styles & Theme Studio",
+            "Unlocks Locket's native camera theme gate and adds 6 curated film styles (Classic, 90s, CineStill, Pastel, Noir, Sunset)."
+    ),
+    STREAK_COUNTER_SPOOFER(
+            "streak_counter_spoofer",
+            "streak_counter_spoofer",
+            "lp_w15_streak_spoofer",
+            null,
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_sparkle",
+            false,
+            "Custom Streak Counter Spoofer",
+            "Overrides local streak configuration and dynamic streak badge counts with your chosen custom streak number."
+    ),
+    MOMENT_TIME_SPOOFER(
+            "moment_time_spoofer",
+            "moment_time_spoofer",
+            "lp_w15_moment_time_spoofer",
+            null,
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_clock",
+            false,
+            "Moment Capture Timestamp Spoofer",
+            "Lets you pin a custom HH:mm time or apply an hour offset to retro date stamps and time overlay badges."
+    ),
+    COVER_SCREEN_COMPACT_LAYOUT(
+            "cover_screen_compact_layout",
+            "cover_screen_compact_layout",
+            "lp_w15_cover_screen_compact",
+            null,
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_camera",
+            false,
+            "Foldable Cover Screen & Compact Viewfinder",
+            "Adapts camera viewfinder spacing and control margins automatically for foldable cover screens, compact phones, and split-screen windows."
     );
 
     public enum Section {
@@ -2310,6 +2414,25 @@ public enum LocketPatchFeature {
             map.put(f.id, f);
         }
         BY_ID = Collections.unmodifiableMap(map);
+    }
+
+    /** Chỉ đăng ký công tắc khi đã có mã xử lý. Giữ nguyên tùy chọn cũ khi nâng cấp. */
+    boolean hasRuntimeControl() {
+        switch (this) {
+            case BIRTHDAY_COUNTDOWN_RIBBON:
+            case CAPTION_BILINGUAL_TRANSLATOR:
+            case CLOSE_FRIENDS_FEED_FILTER:
+            case FRIEND_NICKNAME_ALIASES:
+            case HISTORY_INSTANT_DATE_JUMPER:
+            case MONTHLY_ARCHIVE_EXPORTER:
+            case PER_FRIEND_FOLDER_ORGANIZER:
+            case PIN_FAVORITE_MOMENTS_TOP:
+            case SOCIAL_STORY_CROSS_SHARE:
+            case VIP_QUICK_REACT_MACROS:
+                return false;
+            default:
+                return true;
+        }
     }
 
     public final String id;

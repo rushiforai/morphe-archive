@@ -80,7 +80,7 @@ internal object CommentSheetHeightFingerprint : Fingerprint(
  * 47.4.3). It asks the config for the mode, and when the mode is above 0 it sets the panel's
  * height from the method above and lets the list fill it by weight. A mode of 0 takes a fixed
  * height instead and never asks. 48.0.3 moved the sizing into the sheet's configuration pass
- * (`eQ(Configuration)V`), which `v20(IZ)V` now only calls. On 48.2.3 `p30(IZ)V` and
+ * (`eQ(Configuration)V`), which `v20(IZ)V` now only calls. On 48.2.4 `p30(IZ)V` and
  * `XP(Configuration)V` set the same weight but size the panel other ways; `eQ(Configuration)V` is
  * still the one that asks the height method, so the panel is the one calling a static `(Context)I`.
  */
@@ -177,7 +177,7 @@ internal fun modeReadIndex(method: Method, mode: MethodReference): Int {
 /**
  * The method whose mode read decides whether the panel is sized from the height method, with the
  * index of that read. Up to 48.1.5 the panel method reads the mode itself. On 48.2.3 it asks a
- * static `(Context)Z` beside the height method first (`LX/0Jm5;->LIZ(Context)Z`, called only by the
+ * static `(Context)Z` beside the height method first (`LX/0Jlk;->LIZ(Context)Z`, called only by the
  * sheet's sizing passes), which reads the mode as its first call and answers whether it is above 0.
  */
 internal fun sheetModeLift(panel: Method, heightClass: ClassDef, mode: MethodReference): Pair<Method, Int> {

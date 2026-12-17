@@ -48,17 +48,32 @@ class LocketWave14PatchesTest {
     )
 
     @Test
-    fun `all 35 Wave 14 patches target Locket 2_4_1 with unique clean names and recommended defaults`() {
+    fun `all 35 Wave 14 patches target Locket 2_5_1 with unique clean names and recommended defaults`() {
         assertEquals(35, wave14Patches.size)
+        val pending = setOf(
+            locketCaptionBilingualTranslatorPatch,
+            locketCloseFriendsFeedFilterPatch,
+            locketFriendNicknameAliasesPatch,
+            locketBirthdayCountdownRibbonPatch,
+            locketHistoryInstantDateJumperPatch,
+            locketMonthlyArchiveExporterPatch,
+            locketSocialStoryCrossSharePatch,
+            locketPerFriendFolderOrganizerPatch,
+            locketPinFavoriteMomentsTopPatch,
+            locketVipQuickReactMacrosPatch,
+        )
+        assertEquals(10, pending.size)
+        assertTrue(wave14Patches.containsAll(pending))
         val names = mutableSetOf<String>()
         for (p in wave14Patches) {
             val n = assertNotNull(p.name)
             assertTrue(names.add(n), "Duplicate Wave 14 patch name: $n")
             assertTrue(!n.contains("X0R", ignoreCase = true), "Patch name must not contain X0R prefix: $n")
-            assertTrue(p.default, "Runtime Wave 14 patch must default=true: $n")
+            assertEquals(p !in pending, p.default, "Unexpected recommendation for $n")
+            assertEquals(p in pending, p.description?.startsWith("Experimental registration only.") == true)
             val compat = p.compatibility?.singleOrNull()
             assertEquals("com.locket.Locket", compat?.packageName)
-            assertTrue(compat?.targets?.any { it.version == "2.4.1" } == true, "Missing 2.4.1 target on $n")
+            assertTrue(compat?.targets?.any { it.version == "2.5.1" } == true, "Missing 2.5.1 target on $n")
         }
     }
 }

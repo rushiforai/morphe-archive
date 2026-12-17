@@ -1,7 +1,11 @@
 package app.morphe.patches.shared.gms
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
+import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
 import app.morphe.util.indexOfFirstInstruction
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -17,8 +21,58 @@ internal val gmsCoreSupportFingerprint = Fingerprint(
     }
 )
 
-internal val castContextFetchFingerprint = Fingerprint(
-    strings = listOf("Error fetching CastContext.")
+/** AndroidX RegisteredMediaRouteProviderWatcher.scan(), where providers without a service are skipped. */
+internal object MediaRouteProviderScanFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        string("android.media.MediaRouteProviderService"),
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            smali = "Landroid/content/pm/ResolveInfo;->serviceInfo:Landroid/content/pm/ServiceInfo;",
+        ),
+        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+    ),
+)
+
+/** AndroidX MediaRoute2Provider.refreshRoutes(), across direct and R8-outlined getRoutes calls. */
+internal object MediaRoute2ProviderRefreshRoutesFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = emptyList(),
+    strings = listOf(
+        "androidx.mediarouter.media.KEY_ORIGINAL_ROUTE_ID",
+        "Cannot find the original route Id. route=",
+    ),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = "Landroid/media/MediaRouter2;"),
+        methodCall(returnType = "Ljava/util/List;", location = MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+    ),
+)
+
+private object CastSdkClientFingerprint : Fingerprint(
+    strings = listOf("Error fetching CastContext."),
+)
+
+internal object InitializeCastSdkClientFingerprint : Fingerprint(
+    classFingerprint = CastSdkClientFingerprint,
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", type = "Landroid/content/Context;"),
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = "Ljava/util/concurrent/Executor;",
+            location = MatchAfterImmediately(),
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("Landroid/content/Context;", "Ljava/util/concurrent/Executor;"),
+            returnType = "L",
+            location = MatchAfterImmediately(),
+        ),
+    ),
 )
 
 internal val droidGuardSignatureFingerprint = Fingerprint(

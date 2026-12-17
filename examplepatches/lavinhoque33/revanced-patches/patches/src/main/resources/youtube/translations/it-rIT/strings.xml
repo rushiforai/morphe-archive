@@ -931,23 +931,9 @@ Note:
     <string name="revanced_enable_watch_next_processing_delay_title">Attiva il ritardo di elaborazione del video successivo</string>
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"Questa impostazione impone un ritardo prima del caricamento dell'interfaccia utente
 Può essere usata quando si testa qualcosa sul MainThread"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"L'attivazione di questa impostazione disattiverà il pulsante Impostazioni nella scheda Tu
-
-In questo caso, seguire questi percorsi per accedere alle impostazioni:
-• Scheda Tu → Visualizza canale → 3 punti verticali → Impostazioni
-• Scheda Home → Pulsante Esplora → Tendenze → 3 punti verticali → Impostazioni"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">La barra di ricerca estesa nella scheda Tu è disattivato</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"La barra di ricerca estesa nella scheda Tu è attivato
-
-Segui questi percorsi per accedere alle impostazioni:
-• Scheda Tu → Visualizza canale → 3 punti verticali → Impostazioni
-• Scheda Home → Pulsante Esplora → Tendenze → 3 punti verticali → Impostazioni"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"La barra di ricerca estesa nella scheda Tu è attivato"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">Attiva la barra di ricerca estesa nella scheda Tu</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"L'attivazione di questa impostazione disattiverà il pulsante Impostazioni nella scheda Tu
-
-Perciò segui questi percorsi per accedere alle impostazioni:
-• Scheda Tu → Visualizza canale → 3 punti verticali → Impostazioni
-• Scheda Home → Pulsante Esplora → Tendenze → 3 punti verticali → Impostazioni"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">La barra di ricerca estesa è disattivata</string>
     <string name="revanced_enable_wide_search_bar_summary_on">La barra di ricerca estesa è attivata</string>
     <string name="revanced_enable_wide_search_bar_title">Attiva la barra di ricerca estesa</string>
@@ -2638,11 +2624,6 @@ Note:
     <string name="revanced_settings_search_recent_searches">Ricerche recenti</string>
     <string name="revanced_settings_search_remove">Rimuovere dalla cronologia di ricerca</string>
     <string name="revanced_settings_search_remove_message">Rimuovere dalla cronologia di ricerca?</string>
-    <string name="revanced_settings_search_tips_summary">"• Tocca un percorso per accedervi
-• Premi a lungo un'impostazione per accedervi
-• Premi Invio per salvare una query di ricerca nella cronologia
-• La ricerca ignora maiuscole/minuscole e punteggiatura
-• Le impostazioni padre appaiono sopra le impostazioni figlio disabilitate"</string>
     <string name="revanced_settings_search_tips_title">Suggerimenti per la ricerca</string>
     <string name="revanced_settings_search_title">Cerca su %s</string>
     <string name="revanced_settings_show_slider_summaries_summary_off">I riassunti sotto le impostazioni dello slider sono nascosti</string>

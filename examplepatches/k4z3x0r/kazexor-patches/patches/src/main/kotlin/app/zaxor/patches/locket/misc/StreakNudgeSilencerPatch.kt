@@ -39,6 +39,7 @@ import app.zaxor.patches.locket.shared.LocketPolicyKernel
 private const val DAILY_REMINDER_MODULE_CLASS = "Lcom/locket/Locket/DailyReminder/DailyReminderModule;"
 private const val DAILY_REMINDER_WORKER_CLASS = "Lcom/locket/Locket/DailyReminder/DailyReminderWorker;"
 private const val NOTIFICATION_HANDLER_CLASS = "Lcom/locket/Locket/NotificationHandler;"
+private const val WIDGET_PUSH_SERVICE_CLASS = "Lcom/locket/data/firebase/WidgetPushService;"
 private const val REACT_PROMISE_TYPE = "Lcom/facebook/react/bridge/Promise;"
 private const val MAP_TYPE = "Ljava/util/Map;"
 
@@ -129,140 +130,148 @@ internal val streakNudgeSilencerPatch = patch {
 
         // 2. DEX: DailyReminderModule.scheduleReminders — cancel queued reminders & resolve Promise(null) live (RN builds).
         val reminderModule = runCatching { mutableClassDefBy(DAILY_REMINDER_MODULE_CLASS) }.getOrNull()
-            ?: return@execute
-        val removeAllMethod = reminderModule.methods.firstOrNull { method ->
-            method.name == "removeAllReminders" &&
-                method.parameterTypes.size == 1 &&
-                method.parameterTypes[0].toString() == REACT_PROMISE_TYPE &&
-                method.implementation != null
-        } ?: throw PatchException("Could not locate removeAllReminders(Promise)V on $DAILY_REMINDER_MODULE_CLASS.")
+        if (reminderModule != null) {
+            val removeAllMethod = reminderModule.methods.firstOrNull { method ->
+                method.name == "removeAllReminders" &&
+                    method.parameterTypes.size == 1 &&
+                    method.parameterTypes[0].toString() == REACT_PROMISE_TYPE &&
+                    method.implementation != null
+            } ?: throw PatchException("Could not locate removeAllReminders(Promise)V on $DAILY_REMINDER_MODULE_CLASS.")
 
-        val schedulerFieldRef = removeAllMethod.instructions.firstNotNullOfOrNull { insn ->
-            if (insn.opcode == Opcode.IGET_OBJECT) {
-                (insn as? ReferenceInstruction)?.reference as? FieldReference
-            } else {
-                null
-            }
-        } ?: throw PatchException("Could not locate scheduler field in $DAILY_REMINDER_MODULE_CLASS->removeAllReminders.")
-
-        val cancelAllRef = removeAllMethod.instructions.firstNotNullOfOrNull { insn ->
-            if (insn.opcode == Opcode.INVOKE_VIRTUAL) {
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                if (ref != null && ref.definingClass == schedulerFieldRef.type && ref.parameterTypes.isEmpty() && ref.returnType == "V") {
-                    ref
+            val schedulerFieldRef = removeAllMethod.instructions.firstNotNullOfOrNull { insn ->
+                if (insn.opcode == Opcode.IGET_OBJECT) {
+                    (insn as? ReferenceInstruction)?.reference as? FieldReference
                 } else {
                     null
                 }
-            } else {
-                null
-            }
-        } ?: throw PatchException("Could not locate cancelAll()V method on ${schedulerFieldRef.type}.")
+            } ?: throw PatchException("Could not locate scheduler field in $DAILY_REMINDER_MODULE_CLASS->removeAllReminders.")
 
-        val scheduleMethod = reminderModule.methods.firstOrNull { method ->
-            method.name == "scheduleReminders" &&
-                method.parameterTypes.size == 3 &&
-                method.parameterTypes[2].toString() == REACT_PROMISE_TYPE &&
-                method.implementation != null
-        } ?: throw PatchException("Could not locate scheduleReminders(String, Z, Promise)V on $DAILY_REMINDER_MODULE_CLASS.")
-        val scheduleLocals = scheduleMethod.localRegisterCount()
-        if (scheduleLocals < 1 || scheduleLocals + 3 > 15) {
-            throw PatchException(
-                "$DAILY_REMINDER_MODULE_CLASS->scheduleReminders locals=$scheduleLocals incompatible with 4-bit invoke/iget.",
+            val cancelAllRef = removeAllMethod.instructions.firstNotNullOfOrNull { insn ->
+                if (insn.opcode == Opcode.INVOKE_VIRTUAL) {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    if (ref != null && ref.definingClass == schedulerFieldRef.type && ref.parameterTypes.isEmpty() && ref.returnType == "V") {
+                        ref
+                    } else {
+                        null
+                    }
+                } else {
+                    null
+                }
+            } ?: throw PatchException("Could not locate cancelAll()V method on ${schedulerFieldRef.type}.")
+
+            val scheduleMethod = reminderModule.methods.firstOrNull { method ->
+                method.name == "scheduleReminders" &&
+                    method.parameterTypes.size == 3 &&
+                    method.parameterTypes[2].toString() == REACT_PROMISE_TYPE &&
+                    method.implementation != null
+            } ?: throw PatchException("Could not locate scheduleReminders(String, Z, Promise)V on $DAILY_REMINDER_MODULE_CLASS.")
+            val scheduleLocals = scheduleMethod.localRegisterCount()
+            if (scheduleLocals < 1 || scheduleLocals + 3 > 15) {
+                throw PatchException(
+                    "$DAILY_REMINDER_MODULE_CLASS->scheduleReminders locals=$scheduleLocals incompatible with 4-bit invoke/iget.",
+                )
+            }
+            scheduleMethod.addInstructions(
+                0,
+                """
+                    invoke-static {}, $LOCKET_NUDGE_SILENCER_CLASS->shouldSilenceDailyReminders()Z
+                    move-result v0
+                    if-eqz v0, :cond_daily_schedule_stock
+                    iget-object v0, p0, ${schedulerFieldRef.definingClass}->${schedulerFieldRef.name}:${schedulerFieldRef.type}
+                    invoke-virtual {v0}, ${cancelAllRef.definingClass}->${cancelAllRef.name}()V
+                    const/4 v0, 0x0
+                    invoke-interface {p3, v0}, $REACT_PROMISE_TYPE->resolve(Ljava/lang/Object;)V
+                    return-void
+                    :cond_daily_schedule_stock
+                """.trimIndent(),
+            )
+
+            // 3. DEX: DailyReminderWorker.doWork() — return Result.success() live without posting notification.
+            val reminderWorker = mutableClassDefBy(DAILY_REMINDER_WORKER_CLASS)
+            val doWorkMethod = reminderWorker.methods.firstOrNull { method ->
+                method.parameterTypes.isEmpty() &&
+                    method.returnType != "V" &&
+                    method.implementation != null &&
+                    method.instructions.any { insn ->
+                        ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                            "Notifications disabled; dropping daily reminder"
+                    }
+            } ?: throw PatchException("Could not locate doWork() method on $DAILY_REMINDER_WORKER_CLASS.")
+            if (doWorkMethod.localRegisterCount() < 1) {
+                throw PatchException("$DAILY_REMINDER_WORKER_CLASS->${doWorkMethod.name} needs >= 1 local register.")
+            }
+
+            val workerInsns = doWorkMethod.instructions
+            val dropStrIdx = workerInsns.indexOfFirst { insn ->
+                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                    "Notifications disabled; dropping daily reminder"
+            }
+            val successResultRef = workerInsns.drop(dropStrIdx + 1).firstNotNullOfOrNull { insn ->
+                if (insn.opcode == Opcode.INVOKE_STATIC) {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    if (ref != null && ref.parameterTypes.isEmpty() && ref.returnType == doWorkMethod.returnType) {
+                        ref
+                    } else {
+                        null
+                    }
+                } else {
+                    null
+                }
+            } ?: throw PatchException("Could not resolve ListenableWorker.Result.success() from $DAILY_REMINDER_WORKER_CLASS.")
+
+            doWorkMethod.addInstructions(
+                0,
+                """
+                    invoke-static {}, $LOCKET_NUDGE_SILENCER_CLASS->shouldSilenceDailyReminders()Z
+                    move-result v0
+                    if-eqz v0, :cond_daily_worker_stock
+                    invoke-static {}, ${successResultRef.definingClass}->${successResultRef.name}()${successResultRef.returnType}
+                    move-result-object v0
+                    return-object v0
+                    :cond_daily_worker_stock
+                """.trimIndent(),
             )
         }
-        scheduleMethod.addInstructions(
-            0,
-            """
-                invoke-static {}, $LOCKET_NUDGE_SILENCER_CLASS->shouldSilenceDailyReminders()Z
-                move-result v0
-                if-eqz v0, :cond_daily_schedule_stock
-                iget-object v0, p0, ${schedulerFieldRef.definingClass}->${schedulerFieldRef.name}:${schedulerFieldRef.type}
-                invoke-virtual {v0}, ${cancelAllRef.definingClass}->${cancelAllRef.name}()V
-                const/4 v0, 0x0
-                invoke-interface {p3, v0}, $REACT_PROMISE_TYPE->resolve(Ljava/lang/Object;)V
-                return-void
-                :cond_daily_schedule_stock
-            """.trimIndent(),
-        )
 
-        // 3. DEX: DailyReminderWorker.doWork() — return Result.success() live without posting notification.
-        val reminderWorker = mutableClassDefBy(DAILY_REMINDER_WORKER_CLASS)
-        val doWorkMethod = reminderWorker.methods.firstOrNull { method ->
-            method.parameterTypes.isEmpty() &&
-                method.returnType != "V" &&
-                method.implementation != null &&
-                method.instructions.any { insn ->
-                    ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
-                        "Notifications disabled; dropping daily reminder"
-                }
-        } ?: throw PatchException("Could not locate doWork() method on $DAILY_REMINDER_WORKER_CLASS.")
-        if (doWorkMethod.localRegisterCount() < 1) {
-            throw PatchException("$DAILY_REMINDER_WORKER_CLASS->${doWorkMethod.name} needs >= 1 local register.")
-        }
-
-        val workerInsns = doWorkMethod.instructions
-        val dropStrIdx = workerInsns.indexOfFirst { insn ->
-            ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ==
-                "Notifications disabled; dropping daily reminder"
-        }
-        val successResultRef = workerInsns.drop(dropStrIdx + 1).firstNotNullOfOrNull { insn ->
-            if (insn.opcode == Opcode.INVOKE_STATIC) {
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                if (ref != null && ref.parameterTypes.isEmpty() && ref.returnType == doWorkMethod.returnType) {
-                    ref
-                } else {
-                    null
-                }
-            } else {
-                null
-            }
-        } ?: throw PatchException("Could not resolve ListenableWorker.Result.success() from $DAILY_REMINDER_WORKER_CLASS.")
-
-        doWorkMethod.addInstructions(
-            0,
-            """
-                invoke-static {}, $LOCKET_NUDGE_SILENCER_CLASS->shouldSilenceDailyReminders()Z
-                move-result v0
-                if-eqz v0, :cond_daily_worker_stock
-                invoke-static {}, ${successResultRef.definingClass}->${successResultRef.name}()${successResultRef.returnType}
-                move-result-object v0
-                return-object v0
-                :cond_daily_worker_stock
-            """.trimIndent(),
-        )
-
-        // 4. DEX: NotificationHandler.onMessageReceived — drop ONLY rollcall-prompt / daily-reminder FCM nudges.
-        val notificationHandler = mutableClassDefBy(NOTIFICATION_HANDLER_CLASS)
+        // 4. DEX: NotificationHandler / WidgetPushService.onMessageReceived — drop ONLY rollcall-prompt / daily-reminder FCM nudges.
+        val notificationHandler = runCatching { mutableClassDefBy(NOTIFICATION_HANDLER_CLASS) }.getOrNull()
+            ?: runCatching { mutableClassDefBy(WIDGET_PUSH_SERVICE_CLASS) }.getOrNull()
+            ?: return@execute
+        val handlerType = notificationHandler.type
         val onMessageReceived = notificationHandler.methods.firstOrNull { method ->
             method.name == "onMessageReceived" &&
                 method.returnType == "V" &&
                 method.parameterTypes.size == 1 &&
                 method.implementation != null
-        } ?: throw PatchException("Could not locate onMessageReceived(RemoteMessage)V on $NOTIFICATION_HANDLER_CLASS.")
+        } ?: throw PatchException("Could not locate onMessageReceived(RemoteMessage)V on $handlerType.")
         val onMsgLocals = onMessageReceived.localRegisterCount()
         if (onMsgLocals < 1) {
-            throw PatchException("$NOTIFICATION_HANDLER_CLASS->onMessageReceived needs >= 1 local register.")
+            throw PatchException("$handlerType->onMessageReceived needs >= 1 local register.")
         }
 
         val remoteMessageType = onMessageReceived.parameterTypes[0].toString()
-        val getDataRef = onMessageReceived.instructions.firstNotNullOfOrNull { insn ->
-            if (insn.opcode == Opcode.INVOKE_VIRTUAL) {
+        val remoteMessageClass = runCatching { mutableClassDefBy(remoteMessageType) }.getOrNull()
+        val getDataName = onMessageReceived.instructions.firstNotNullOfOrNull { insn ->
+            if (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
                 if (ref != null &&
                     ref.definingClass == remoteMessageType &&
                     ref.parameterTypes.isEmpty() &&
                     ref.returnType == MAP_TYPE
                 ) {
-                    ref
+                    ref.name
                 } else {
                     null
                 }
             } else {
                 null
             }
-        } ?: throw PatchException("Could not locate getData()Map on $remoteMessageType from $NOTIFICATION_HANDLER_CLASS.")
+        } ?: remoteMessageClass?.methods?.singleOrNull { m ->
+            !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                m.parameterTypes.isEmpty() &&
+                m.returnType == MAP_TYPE
+        }?.name ?: throw PatchException("Could not locate getData()Map on $remoteMessageType from $handlerType.")
 
-        val remoteMessageClass = runCatching { mutableClassDefBy(remoteMessageType) }.getOrNull()
         val innerPrefix = remoteMessageType.removeSuffix(";") + "$"
         val notifGetters = remoteMessageClass?.methods?.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) &&
@@ -276,7 +285,7 @@ internal val streakNudgeSilencerPatch = patch {
             onMessageReceived.addInstructions(
                 0,
                 """
-                    invoke-virtual/range { p1 .. p1 }, ${getDataRef.definingClass}->${getDataRef.name}()$MAP_TYPE
+                    invoke-virtual/range { p1 .. p1 }, $remoteMessageType->$getDataName()$MAP_TYPE
                     move-result-object v0
                     invoke-virtual/range { p1 .. p1 }, $remoteMessageType->${getNotifMethod.name}()${getNotifMethod.returnType}
                     move-result-object v1
@@ -297,7 +306,7 @@ internal val streakNudgeSilencerPatch = patch {
             onMessageReceived.addInstructions(
                 0,
                 """
-                    invoke-virtual/range { p1 .. p1 }, ${getDataRef.definingClass}->${getDataRef.name}()$MAP_TYPE
+                    invoke-virtual/range { p1 .. p1 }, $remoteMessageType->$getDataName()$MAP_TYPE
                     move-result-object v0
                     invoke-static {v0}, $LOCKET_NUDGE_SILENCER_CLASS->shouldSuppressRemoteMessage($MAP_TYPE)Z
                     move-result v0

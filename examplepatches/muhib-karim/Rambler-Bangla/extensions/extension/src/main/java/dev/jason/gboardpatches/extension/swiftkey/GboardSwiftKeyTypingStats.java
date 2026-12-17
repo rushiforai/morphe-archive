@@ -87,6 +87,15 @@ public final class GboardSwiftKeyTypingStats {
         } catch (Throwable ignored) {}
     }
 
+    /** Flushes any buffered on-device stats immediately (called when keyboard session hides). */
+    public static void flushPending() {
+        synchronized (LOCK) {
+            if (pendingPrefs != null) {
+                flushLocked(pendingPrefs, System.currentTimeMillis());
+            }
+        }
+    }
+
     /**
      * Opens credential-encrypted (CE) {@link SharedPreferences} only, never falling back to
      * device-protected (DE) storage while the device is locked in Direct Boot.
@@ -163,7 +172,7 @@ public final class GboardSwiftKeyTypingStats {
 
     private static int addSat(int current, int delta) {
         long sum = (long) current + (long) delta;
-        if (sum >= Integer.MAX_VALUE - 1) return 0;
+        if (sum >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
         return (int) Math.max(0L, sum);
     }
 }

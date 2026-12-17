@@ -28,6 +28,25 @@ import static org.junit.Assert.assertTrue;
  * Smart Auto-Reply &amp; Quiet Mode, Confirm before Like, MediaView HD Saver).
  */
 public class MessengerWave6Test {
+    @Test public void privateValuesAreRandomizedAndBoundToTheirPreference() throws Exception {
+        javax.crypto.KeyGenerator generator = javax.crypto.KeyGenerator.getInstance("AES");
+        generator.init(256);
+        javax.crypto.SecretKey key = generator.generateKey();
+        String name = MessengerSettings.KEY_SCHEDULED_QUEUE_JSON;
+        String sealed = app.zaxor.aurora.AuroraSealedValues.seal(name, "private sample", key);
+        assertFalse(sealed.contains("private sample"));
+        assertFalse(sealed.equals(app.zaxor.aurora.AuroraSealedValues.seal(name, "private sample", key)));
+        assertEquals("private sample", app.zaxor.aurora.AuroraSealedValues.open(name, sealed, key));
+        assertTrue(MessengerPrivateValues.protects("msg_x0r_decoy_pin"));
+        assertFalse(MessengerPrivateValues.protects(MessengerSettings.KEY_LANGUAGE));
+        try {
+            app.zaxor.aurora.AuroraSealedValues.open(MessengerSettings.KEY_E2EE_PINS_JSON, sealed, key);
+            org.junit.Assert.fail("Mismatched preference name");
+        } catch (javax.crypto.AEADBadTagException expected) {
+            assertNotNull(expected);
+        }
+    }
+
     private File tempDir;
 
     @Before
@@ -109,10 +128,12 @@ public class MessengerWave6Test {
         assertEquals(1, MessengerRecalledVaultStore.listEntries("", MessengerRecalledVaultStore.CAT_ALL, "t:ONE_TO_ONE:10:20").size());
         assertEquals(1, MessengerRecalledVaultStore.listEntries("", MessengerRecalledVaultStore.CAT_ALL, "t:ONE_TO_ONE:10:99").size());
 
-        // Amber edited mustache badge + anti-suppression
+        // Amber edited mustache badge + exact edit timestamp + original text chain
         String editBadge = MessengerRecalledMessageKeeper.formatEditedMustacheBadge(reloaded);
-        assertTrue(editBadge.contains("[Đã sửa · Gốc:"));
+        assertTrue(editBadge.contains("[Đã sửa"));
+        assertTrue(editBadge.contains("Tin cũ:"));
         assertTrue(editBadge.contains("Hẹn 7h tối nhé"));
+        assertTrue(reloaded.editedTimestampMs > 0L);
 
         // Regression: sentinel offlineId ("0") must NEVER cross-match unrelated messages or cause false [Đã sửa]
         assertFalse(MessengerRecalledVaultStore.isUsableOfflineId("0"));
@@ -298,17 +319,17 @@ public class MessengerWave6Test {
 
         // 1. Same-day exact HH:mm:ss (same timezone -> no duplicate UTC tag)
         String sameZone = MessengerTimestampHelper.formatSentBadgeWithZones(sentMs, vn, vn, sameDayNowMs);
-        assertEquals("🕒 04:05:24", sameZone);
+        assertEquals("◷ 04:05:24", sameZone);
         assertTrue(MessengerTimestampHelper.containsTimestampBadge(sameZone));
         assertFalse(MessengerRecalledMessageKeeper.shouldSuppressMustache(sameZone, true));
 
         // 2. Same-day with different contact timezone -> shows both device and contact time
         String dualZone = MessengerTimestampHelper.formatSentBadgeWithZones(sentMs, vn, jp, sameDayNowMs);
-        assertEquals("🕒 04:05:24 · UTC+9: 06:05:24", dualZone);
+        assertEquals("◷ 04:05:24 · UTC+9: 06:05:24", dualZone);
 
         // 3. Previous day -> includes dd/MM
         String prevDay = MessengerTimestampHelper.formatSentBadgeWithZones(sentMs, vn, vn, nextDayNowMs);
-        assertEquals("🕒 04:05:24 · 13/12", prevDay);
+        assertEquals("◷ 04:05:24 · 13/12", prevDay);
 
         // 4. Recalled inline time -> shows both recalled HH:mm:ss and sent HH:mm:ss + contact TZ
         String recSame = MessengerTimestampHelper.formatRecalledInlineTimeWithZones(recalledMs, sentMs, vn, vn);
@@ -430,6 +451,11 @@ public class MessengerWave6Test {
         assertTrue(MessengerWave8Helpers.isSupportedInlineVideoUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
         assertTrue(MessengerWave8Helpers.isSupportedInlineVideoUrl("https://youtu.be/dQw4w9WgXcQ"));
         assertTrue(MessengerWave8Helpers.isSupportedInlineVideoUrl("https://www.tiktok.com/@demo/video/123"));
+        assertFalse(MessengerWave8Helpers.isSupportedInlineVideoUrl("https://example.org/?next=youtu.be/video"));
+        assertFalse(MessengerWave8Helpers.isSupportedInlineVideoUrl("https://notyoutube.com/watch?v=test"));
+        assertFalse(MessengerWave8Helpers.isSupportedInlineVideoUrl("http://youtu.be/video"));
+        assertFalse(MessengerWave8Helpers.isSupportedInlineVideoUrl("https://user@youtube.com/watch"));
+        assertFalse(MessengerWave8Helpers.isSupportedInlineVideoUrl("https://youtube.com:9443/watch"));
         assertFalse(MessengerWave8Helpers.isSupportedInlineVideoUrl("https://example.com/article"));
 
         MessengerSettings.markApplied(MessengerPatchFeature.X0R_NATIVE_CAMERA_STORY.id);
@@ -753,7 +779,7 @@ public class MessengerWave6Test {
         assertEquals("com.google.android.apps.photos", MessengerSettings.getWave14CustomPickerPkg());
 
         // 5. Meta One App Icons metadata & benefit bypass guard
-        assertEquals(8, MessengerWave13Helpers.META_ONE_ICON_OPTIONS.length);
+        assertEquals(13, MessengerWave13Helpers.META_ONE_ICON_OPTIONS.length);
         assertFalse(MessengerWave13Helpers.shouldBypassCustomAppIconBenefit("CUSTOM_APP_ICON"));
         MessengerSettings.markApplied(MessengerPatchFeature.X0R_META_ONE_APP_ICONS.id);
         MessengerSettings.setFeatureEnabled(MessengerPatchFeature.X0R_META_ONE_APP_ICONS, true);

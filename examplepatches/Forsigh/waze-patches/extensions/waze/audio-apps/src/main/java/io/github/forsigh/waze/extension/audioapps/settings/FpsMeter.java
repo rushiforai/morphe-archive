@@ -42,11 +42,24 @@ public final class FpsMeter {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static volatile boolean started, broken;
+    private static volatile boolean visible;
+    private static boolean tickScheduled;
     private static Field usage;
     private static Activity resumed;
     private static TextView box;
+    private static final Runnable TICK = new Runnable() {
+        @Override
+        public void run() {
+            tick();
+        }
+    };
 
     private FpsMeter() {
+    }
+
+    /** True while the FPS pill is drawn on the map screen, so overlays below can clear it. */
+    public static boolean isVisible() {
+        return visible;
     }
 
     /** Hook, first thing in {@code WazeMapRenderer.l()}: this thread renders [renderer] now. */
@@ -102,7 +115,7 @@ public final class FpsMeter {
                         .getMethod("getInitialApplication").invoke(null);
                 app.registerActivityLifecycleCallbacks(LIFECYCLE);
                 resumed = foreground(); // Waze's screen is usually up before its first frame
-                MAIN.postDelayed(FpsMeter::tick, TICK_MS);
+                scheduleTick();
                 Log.i(TAG, "fps: counting map frames");
             } catch (Throwable t) {
                 broken = true;
@@ -131,7 +144,21 @@ public final class FpsMeter {
         return null;
     }
 
+    private static void scheduleTick() {
+        if (broken || tickScheduled) return;
+        Activity a = resumed;
+        if (a == null || !MAP_SCREEN.equals(a.getClass().getName())) return;
+        tickScheduled = true;
+        MAIN.postDelayed(TICK, TICK_MS);
+    }
+
+    private static void cancelTick() {
+        tickScheduled = false;
+        MAIN.removeCallbacks(TICK);
+    }
+
     private static void tick() {
+        tickScheduled = false;
         int phone, car;
         synchronized (FRAMES) {
             phone = FRAMES[PHONE];
@@ -141,14 +168,16 @@ public final class FpsMeter {
         }
         try {
             if (ConfigGate.isOn(KEY)) {
-                show((car > 0 ? "Phone " : "Map ") + phone + " fps" + (car > 0 ? "  ·  Car " + car + " fps" : ""));
+                // with a car screen up the phone shows Waze's step list, not a map: its 0 fps is no map, not a stall
+                show(car > 0 && phone == 0 ? "Car " + car + " fps"
+                        : (car > 0 ? "Phone " : "Map ") + phone + " fps" + (car > 0 ? "  ·  Car " + car + " fps" : ""));
             } else {
                 remove();
             }
         } catch (Throwable t) {
             Log.w(TAG, "fps: box failed", t);
         }
-        if (!broken) MAIN.postDelayed(FpsMeter::tick, TICK_MS);
+        scheduleTick();
     }
 
     private static void show(String text) {
@@ -187,9 +216,11 @@ public final class FpsMeter {
         }
         box.setText(text);
         box.bringToFront();
+        visible = true;
     }
 
     private static void remove() {
+        visible = false;
         TextView t = box;
         box = null;
         if (t != null && t.getParent() instanceof ViewGroup) ((ViewGroup) t.getParent()).removeView(t);
@@ -200,12 +231,19 @@ public final class FpsMeter {
                 @Override
                 public void onActivityResumed(Activity activity) {
                     resumed = activity;
+                    if (MAP_SCREEN.equals(activity.getClass().getName())) {
+                        scheduleTick();
+                    } else {
+                        cancelTick();
+                        remove();
+                    }
                 }
 
                 @Override
                 public void onActivityPaused(Activity activity) {
                     if (resumed == activity) {
                         resumed = null;
+                        cancelTick();
                         remove();
                     }
                 }

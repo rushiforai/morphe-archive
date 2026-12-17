@@ -5,6 +5,10 @@ Host-wide Shared-Device Coordinator, FIFO Testing Queue & Enforced ADB Broker.
 Uses a Windows OS-backed named mutex (kernel32.CreateMutexW) + atomic fsync/os.replace
 JSON state persistence so multiple concurrent agents/projects safely serialize exclusive
 physical Android device ownership per ADB serial number.
+
+Bên gọi tạo riêng 32 byte ngẫu nhiên cho mỗi lần xếp hàng và mỗi lượt cấp quyền.
+Truyền dạng hex qua KAZEXOR_QUEUE_SECRET khi gọi enqueue và KAZEXOR_LEASE_TOKEN
+khi gọi acquire. Giữ các giá trị trong bộ nhớ của bên gọi. JSON chỉ trả trạng thái.
 """
 
 from __future__ import annotations
@@ -412,7 +416,10 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
                 return 0
 
         job_id = f"job-{int(now_ts)}-{secrets.token_hex(4)}"
-        queue_secret = secrets.token_hex(16)
+        queue_secret = _resolve_queue_secret(None)
+        if not queue_secret or not re.fullmatch(r"[0-9a-fA-F]{64}", queue_secret):
+            print(json.dumps({"ok": False, "error": "Set a fresh 32-byte hex KAZEXOR_QUEUE_SECRET"}))
+            return 3
         job = {
             "job_id": job_id,
             "queue_secret_sha256": _sha256_hex(queue_secret),
@@ -436,7 +443,6 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
                     "duplicate": False,
                     "status": "QUEUED",
                     "job_id": job_id,
-                    "queue_secret": queue_secret,
                     "position": pos,
                 }
             )
@@ -471,8 +477,11 @@ def cmd_acquire(args: argparse.Namespace) -> int:
                 return 3
 
             if state["active_lease"] is None and idx == 0:
+                token = _resolve_token(None)
+                if not token or not re.fullmatch(r"[0-9a-fA-F]{64}", token) or token == queue_secret:
+                    print(json.dumps({"ok": False, "error": "Set a distinct 32-byte hex KAZEXOR_LEASE_TOKEN"}))
+                    return 3
                 job = queue.pop(0)
-                token = secrets.token_hex(24)
                 lease = {
                     "job_id": job["job_id"],
                     "token_sha256": _sha256_hex(token),
@@ -493,7 +502,7 @@ def cmd_acquire(args: argparse.Namespace) -> int:
                 save_state_atomic(path, state)
                 public_lease = dict(lease)
                 public_lease.pop("token_sha256", None)
-                print(json.dumps({"ok": True, "acquired": True, "job_id": job["job_id"], "token": token, "lease": public_lease}))
+                print(json.dumps({"ok": True, "acquired": True, "job_id": job["job_id"], "lease": public_lease}))
                 return 0
 
             if recovered is not None:
@@ -691,7 +700,10 @@ def cmd_adb(args: argparse.Namespace) -> int:
 
     timeout = max(1, int(args.timeout))
     try:
-        proc = subprocess.run([adb_bin, "-s", args.serial, *adb_args], timeout=timeout)
+        child_env = os.environ.copy()
+        child_env.pop("KAZEXOR_QUEUE_SECRET", None)
+        child_env.pop("KAZEXOR_LEASE_TOKEN", None)
+        proc = subprocess.run([adb_bin, "-s", args.serial, *adb_args], timeout=timeout, env=child_env)
         return proc.returncode
     except subprocess.TimeoutExpired:
         sys.stderr.write(f"ERROR: ADB command timed out after {timeout}s.\n")
@@ -702,7 +714,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="KazeXor Host-Wide Shared-Device FIFO Coordinator & ADB Broker")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    enq = sub.add_parser("enqueue", help="Register a ready-to-test job in the FIFO queue")
+    enq = sub.add_parser("enqueue", help="Register a job using a fresh 32-byte hex KAZEXOR_QUEUE_SECRET")
     enq.add_argument("--serial", required=True)
     enq.add_argument("--project", required=True)
     enq.add_argument("--package", required=True)
@@ -711,7 +723,7 @@ def build_parser() -> argparse.ArgumentParser:
     enq.add_argument("--pid", type=int, default=None)
     enq.set_defaults(func=cmd_enqueue)
 
-    acq = sub.add_parser("acquire", help="Atomically acquire exclusive ownership when at FIFO head")
+    acq = sub.add_parser("acquire", help="Acquire at FIFO head with a distinct 32-byte hex KAZEXOR_LEASE_TOKEN")
     acq.add_argument("--serial", required=True)
     acq.add_argument("--job-id", required=True)
     acq.add_argument("--queue-secret", default=None)

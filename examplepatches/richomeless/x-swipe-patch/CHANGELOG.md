@@ -1,3 +1,51 @@
+## [1.7.1](https://github.com/richomeless/x-swipe-patch/compare/v1.7.0...v1.7.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** describe the PiP patch for short videos ([8075b0c](https://github.com/richomeless/x-swipe-patch/commit/8075b0c02c096df374a23b6e5cdb9a70db1b3059))
+
+## [1.7.0](https://github.com/richomeless/x-swipe-patch/compare/v1.6.7...v1.7.0) (2026-12-17)
+
+### ✨ New Features
+
+* **Twitter:** add PiP for short videos patch ([7cb7f6e](https://github.com/richomeless/x-swipe-patch/commit/7cb7f6e892bb079d9dbf5795f8ffa6d8c4d96144))
+
+## [1.6.7](https://github.com/richomeless/x-swipe-patch/compare/v1.6.6...v1.6.7) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** test update, describe swipe-down dismiss in the patch description ([7dd5bd2](https://github.com/richomeless/x-swipe-patch/commit/7dd5bd2efc9552fff0e96d5f54c6a224495e48a0))
+
+## [1.6.6](https://github.com/richomeless/x-swipe-patch/compare/v1.6.5...v1.6.6) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** name the app Twitter so Morphe flags patch updates ([4a9938b](https://github.com/richomeless/x-swipe-patch/commit/4a9938b3dc5218897d450569137b1e5a93ab095e))
+
+## [1.6.5](https://github.com/richomeless/x-swipe-patch/compare/v1.6.4...v1.6.5) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **X:** close the viewer with its own close event instead of Back ([4601f62](https://github.com/richomeless/x-swipe-patch/commit/4601f62f94c7200b9a79e8f9bf98e20dd0244fdc))
+
+## [1.6.4](https://github.com/richomeless/x-swipe-patch/compare/v1.6.3...v1.6.4) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **X:** do not exit the app on dismiss, restore safe close timing ([191cecd](https://github.com/richomeless/x-swipe-patch/commit/191cecd99ea2b16d82e0ab7fc665b1bf106779b1))
+
+## [1.6.3](https://github.com/richomeless/x-swipe-patch/compare/v1.6.2...v1.6.3) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **X:** shorten dismiss delay when the overlay is hidden ([a1e6af1](https://github.com/richomeless/x-swipe-patch/commit/a1e6af15a8b5b79d5963b4a1e9c1290a17c583de))
+
+## [1.6.2](https://github.com/richomeless/x-swipe-patch/compare/v1.6.1...v1.6.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **X:** dismiss square and wider videos reliably ([a539e1d](https://github.com/richomeless/x-swipe-patch/commit/a539e1db51a5b1fbd73c216e88f2576080bd008e))
+
 ## [1.6.1](https://github.com/richomeless/x-swipe-patch/compare/v1.6.0...v1.6.1) (2026-12-15)
 
 ### 🐛 Bug Fixes

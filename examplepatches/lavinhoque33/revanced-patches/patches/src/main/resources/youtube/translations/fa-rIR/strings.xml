@@ -992,11 +992,6 @@
     <string name="revanced_settings_search_recent_searches">جست‌وجوهای اخیر</string>
     <string name="revanced_settings_search_remove">حذف از تاریخچه جستجو</string>
     <string name="revanced_settings_search_remove_message">از سابقهٔ جست‌وجو حذف شود؟</string>
-    <string name="revanced_settings_search_tips_summary">"• برای پیمایش به یک مسیر، روی آن ضربه بزنید
-• برای پیمایش به یک تنظیم، آن را طولانی فشار دهید
-• برای ذخیرهٔ عبارت جست‌وجو در سابقه، Enter را فشار دهید
-• جست‌وجو به بزرگی حروف و نشانه‌گذاری توجه نمی‌کند
-• تنظیمات والد بالاتر از تنظیمات فرزندِ غیرفعال نمایش داده می‌شوند"</string>
     <string name="revanced_settings_search_tips_title">نکات جست‌وجو</string>
     <string name="revanced_share_copy_url_success">URL در کلیپ‌بورد کپی شد</string>
     <string name="revanced_share_copy_url_timestamp_success">URL به همراه برچسب زمانی کپی شد</string>

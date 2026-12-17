@@ -60,9 +60,8 @@ public final class InstagramSettings {
     }
 
     public static void markApplied(String featureId) {
-        if (featureId != null && !featureId.isEmpty()) {
-            APPLIED_IDS.add(featureId);
-        }
+        InstagramPatchFeature feature = InstagramPatchFeature.byId(featureId);
+        if (feature != null && feature.hasRuntimeControl()) APPLIED_IDS.add(feature.id);
     }
 
     public static boolean isApplied(InstagramPatchFeature f) {
@@ -187,7 +186,7 @@ public final class InstagramSettings {
             obj.put("doomscrollLimitMin", getDoomscrollLimitMinutes());
             JSONObject feats = new JSONObject();
             for (InstagramPatchFeature f : InstagramPatchFeature.values()) {
-                feats.put(f.id, isFeatureEnabled(f));
+                if (f.hasRuntimeControl()) feats.put(f.id, isFeatureEnabled(f));
             }
             obj.put("features", feats);
             return obj.toString(2);
@@ -224,7 +223,7 @@ public final class InstagramSettings {
             JSONObject feats = obj.optJSONObject("features");
             if (feats != null) {
                 for (InstagramPatchFeature f : InstagramPatchFeature.values()) {
-                    if (feats.has(f.id)) {
+                    if (f.hasRuntimeControl() && feats.has(f.id)) {
                         setFeatureEnabled(f, feats.optBoolean(f.id, f.defaultEnabled));
                         imported++;
                     }

@@ -24,7 +24,7 @@ import java.util.Map;
 
 /**
  * Debug spike for Phase 4's Direct mode: plays a progressive file (an addon's stream, or a local
- * file) on a separate player built from YT Music 9.30.53's own media3 classes (obfuscated names
+ * file) on a separate player built from YT Music 9.35.54's own media3 classes (obfuscated names
  * from the APK), starting at an offset, then stops and releases it. Only registered when
  * spike.properties holds directSpike=1, so it never runs in normal use.
  *
@@ -137,10 +137,10 @@ public final class DirectSpike {
         try {
             release();
             ClassLoader cl = ctx.getClassLoader();
-            Class<?> crg = cl.loadClass("crg"), ctb = cl.loadClass("ctb"), cms = cl.loadClass("cms"), cnf = cl.loadClass("cnf"),
-                    dvp = cl.loadClass("dvp"), dme = cl.loadClass("dme"), cmj = cl.loadClass("cmj"), dvy = cl.loadClass("dvy"),
-                    cdv = cl.loadClass("cdv"), ceg = cl.loadClass("ceg"), dkt = cl.loadClass("dkt"), cmq = cl.loadClass("cmq"),
-                    djj = cl.loadClass("djj"), djm = cl.loadClass("djm"), cdw = cl.loadClass("cdw"), cev = cl.loadClass("cev");
+            Class<?> crg = cl.loadClass("bwp"), ctb = cl.loadClass("bxi"), cms = cl.loadClass("bth"), cnf = cl.loadClass("cmp"),
+                    dvp = cl.loadClass("cpf"), dme = cl.loadClass("cjb"), cmj = cl.loadClass("bsz"), dvy = cl.loadClass("cpm"),
+                    cdv = cl.loadClass("bnf"), ceg = cl.loadClass("bnp"), dkt = cl.loadClass("cih"), cmq = cl.loadClass("btf"),
+                    djj = cl.loadClass("aujg"), djm = cl.loadClass("chi"), cdw = cl.loadClass("bng"), cev = cl.loadClass("boc");
             Object data;
             if (url.startsWith("file:")) {
                 data = cmq.getConstructor(Context.class).newInstance(ctx);
@@ -150,7 +150,7 @@ public final class DirectSpike {
                 // cross-protocol redirects stay off (field e): https only, never down to http
                 Field g = cms.getDeclaredField("g");
                 g.setAccessible(true);
-                Method set = cnf.getMethod("c", String.class, String.class);
+                Method set = cnf.getMethod("g", String.class, String.class);
                 for (Map.Entry<String, String> e : headers.entrySet()) {
                     if (!e.getKey().equalsIgnoreCase("User-Agent")) set.invoke(g.get(data), e.getKey(), e.getValue());
                 }
@@ -175,7 +175,7 @@ public final class DirectSpike {
             }));
             if (clip && startMs > 0) {
                 Object cb = djj.getConstructor(dkt).newInstance(src);
-                cdw.getMethod("d", long.class).invoke(djj.getField("b").get(cb), startMs);
+                cdw.getMethod("d", long.class).invoke(djj.getField("c").get(cb), startMs);
                 Object clipped = djm.getConstructor(djj).newInstance(cb);
                 ctb.getMethod("af", List.class).invoke(p, Collections.singletonList(clipped));
             } else {

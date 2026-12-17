@@ -275,6 +275,10 @@ class Anywhere(unittest.TestCase):
     def test_a_batch_that_left_on_another_screen_is_no_difference(self):
         variant = {"home.on": screen(tls={"firebaselogging.googleapis.com"}), "vod": screen(tls={"gql.twitch.tv"})}
         self.assertEqual({}, offtour.compare([self.BASE] * 3, [variant] * 3, anywhere=True))
+        base_integrity = {"home": screen(tls={"gql.twitch.tv"}), "channel": screen(tls={"gql.twitch.tv", "passport.twitch.tv"})}
+        var_integrity = {"home.on": screen(tls={"gql.twitch.tv"}), "stream.on": screen(tls={"passport.twitch.tv"}),
+                         "channel": screen(tls={"gql.twitch.tv"})}
+        self.assertEqual({}, offtour.compare([base_integrity] * 3, [var_integrity] * 3, anywhere=True))
 
     def test_a_host_the_variant_never_reached_is_a_difference(self):
         variant = {"home.on": screen(), "vod": screen(tls={"gql.twitch.tv"})}
@@ -628,6 +632,88 @@ class ViewServerNodes(unittest.TestCase):
                 + struct.pack(">H", len(ext)) + ext)
         rec = b"\x16\x03\x01" + struct.pack(">H", len(body) + 4) + b"\x01" + len(body).to_bytes(3, "big") + body
         self.assertIsNone(netlog.tls_server_name(rec))
+
+
+class ParallelWatchAndPageAliases(unittest.TestCase):
+    def test_resolve_pages_maps_registry_group_aliases_and_flags_unknown_names(self):
+        self.assertEqual((["player"], False, []), offtour.resolve_pages("playback"))
+        self.assertEqual((["home"], True, []), offtour.resolve_pages("interface,restart"))
+        self.assertEqual((list(offtour.tour.GROUPS), True, []), offtour.resolve_pages(None))
+        self.assertEqual(([], False, ["not_a_page"]), offtour.resolve_pages("not_a_page"))
+
+    def test_unknown_pages_exits_2_instead_of_running_zero_variants(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as out:
+            code = offtour.main(["offtour.py", "emulator-5578", "t.apkm", "p.apk", out, "--part", "watch", "--pages", "bogus"])
+        self.assertEqual(2, code)
+
+    def test_run_watch_overlaps_baseline_and_first_variant_runs_across_workers(self):
+        import argparse
+        from unittest import mock
+        good = {"home": screen(tls={"gql.twitch.tv"}), "stream": screen({"Player#p"}, {"gql.twitch.tv"})}
+        good_var = {"home.on": screen(tls={"gql.twitch.tv"}), "stream": screen({"Player#p"}, {"gql.twitch.tv"})}
+        ran_by_worker = {0: [], 1: []}
+
+        class FakeWorker:
+            def __init__(self, idx):
+                self.idx = idx
+                self.serial = f"emulator-{5578 + 2 * idx}"
+                self.out = pathlib.Path(".")
+                self.clear_or_install_patched = lambda: True
+
+            def run(self, label, install, settings, journey, use_views=False):
+                ran_by_worker[self.idx].append(label)
+                return good if label.startswith("base-") else good_var
+
+        a = argparse.Namespace(runs=3, pages="playback", watch_keep_on="")
+        with mock.patch.object(offtour.tour, "titles", return_value=({"Sw": "playback.speed"}, set())), \
+                mock.patch.object(offtour, "needs_restart", return_value=set()), \
+                mock.patch.object(offtour, "group_of", side_effect=lambda k: "player" if k.startswith("playback.") else "other"):
+            rep = offtour._run_watch(a, [FakeWorker(0), FakeWorker(1)], ["playback.speed", offtour.SIGNED_OUT])
+        self.assertEqual(["player"], list(rep["variants"]))
+        self.assertEqual({}, rep["variants"]["player"]["differences"])
+        self.assertEqual([], rep["blind"])
+        self.assertEqual([], rep["variants"]["player"]["blind"])
+        # Exactly 3 baselines + 1 initial variant run = 4 total journeys across the two workers, no duplicate take(0).
+        all_labels = sorted(ran_by_worker[0] + ran_by_worker[1])
+        self.assertEqual(["base-0", "base-1", "base-2", "page-player-0"], all_labels)
+
+    def test_wait_out_stream_ad_waits_for_preroll_to_end_and_restarts_capture_only_when_ad_seen(self):
+        restarts, sleeps = [], []
+
+        class FakeRec:
+            def restart(self):
+                restarts.append(1)
+
+        class FakeTour:
+            views_available = True
+
+            def __init__(self, frames):
+                self.frames = list(frames)
+
+            def view_nodes(self):
+                return self.frames.pop(0) if self.frames else []
+
+        no_ad = FakeTour([[{"id": "player_wrapper"}]])
+        self.assertFalse(offtour._wait_out_stream_ad(no_ad, FakeRec(), sleep=sleeps.append))
+        self.assertEqual([], restarts)
+        self.assertEqual([], sleeps)
+
+        with_ad = FakeTour([
+            [{"id": "ad_countdown_text"}],
+            [{"id": "ad_progress_bar"}],
+            [{"id": "player_wrapper"}],
+        ])
+        self.assertTrue(offtour._wait_out_stream_ad(with_ad, FakeRec(), sleep=sleeps.append))
+        self.assertEqual([1], restarts)
+        self.assertEqual([2, 2], sleeps)
+
+    def test_switches_that_redraw_includes_features_with_subcontrols_and_presets(self):
+        redraw = offtour.switches_that_redraw()
+        self.assertIn("playback.live_captions", redraw)
+        self.assertIn("playback.hide_buttons", redraw)
+        self.assertIn("playback.default_quality", redraw)
+        self.assertNotIn("playback.clip_download", redraw)
 
 
 if __name__ == "__main__":

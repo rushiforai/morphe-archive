@@ -48,7 +48,7 @@ private const val PATCH = "Disable login requirement"
 /**
  * PineDrama's new user step asks which sign-in mode the install is in. The answers are the enum
  * constants NON_LOGIN and FORCED_LOGIN. Up to 48.0.4 this getter of the step's service loads both
- * itself. 48.2.3 keeps the answer in a lazy, so the getter only reads the lazy and casts it to the
+ * itself. 48.2.4 keeps the answer in a lazy, so the getter only reads the lazy and casts it to the
  * mode, and [modePick] follows it to the lambda that loads both.
  */
 internal object DramaNujModeFingerprint : Fingerprint(
@@ -80,7 +80,7 @@ private fun List<Instruction>.readsLazyAs(type: String) = size == 5 &&
     this[4].opcode == Opcode.RETURN_OBJECT
 
 /**
- * The method that turns the server's answer into a mode: the [getter] itself, or on 48.2.3 the
+ * The method that turns the server's answer into a mode: the [getter] itself, or on 48.2.4 the
  * lambda behind the lazy it reads. The service's constructor stores that lazy, built from the
  * lambda object made just before it, and one method of the lambda's class loads both modes.
  */

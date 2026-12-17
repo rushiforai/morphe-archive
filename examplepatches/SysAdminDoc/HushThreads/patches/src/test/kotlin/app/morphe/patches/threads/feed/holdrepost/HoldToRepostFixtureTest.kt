@@ -8,12 +8,15 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.threads.misc.extension.SETTINGS_STATUS
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -27,8 +30,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Hold to repost on each declared build: the repost button's one hold, found by the strings its
@@ -85,10 +90,12 @@ class HoldToRepostFixtureTest {
             assertEquals("$where: factories the repost menu builds", 1, factories.size)
             val factory = factories.single()
             val create = factory.methods.single { it.makes(model) }
+            // 459 copies the new object into a range before its constructor runs, so the constructor
+            // is the first <init> call on the register the allocation filled or a copy still holding it.
             val inits = sheets.flatMap { sheet ->
                 val body = sheet.body()
                 body.indices.filter { body[it].opcode == Opcode.NEW_INSTANCE && body[it].getReference<TypeReference>()?.type == factory.type }
-                    .map { body[it + 1].getReference<MethodReference>()!!.signature() }
+                    .map { at -> body.constructorOf(at).getReference<MethodReference>()!!.signature() }
             }.distinct()
             assertEquals("$where: the factory's constructor call", 1, inits.size)
             val reposts = models.single().methods.filter { method ->
@@ -126,20 +133,32 @@ class HoldToRepostFixtureTest {
             assertEquals(where, patchedAddresses[9], patchedAddresses[7] + (body[7] as OffsetInstruction).codeOffset)
             assertEquals(where, stockBody.kinds(), body.drop(9).kinds())
 
-            // The stubs: the menu opens through the handler's tap, with the ten registers it takes.
+            // The stubs: the menu opens through the handler's tap, with the eleven registers it takes,
+            // and no repost snapshot, which the tap only logs its event from.
             val openMenu = context.stub("openMenu")
             val call = openMenu.single { it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
             assertEquals(where, tap.signature(), call.getReference<MethodReference>()!!.signature())
-            assertEquals(where, 10, (call as RegisterRangeInstruction).registerCount)
+            assertEquals(where, 11, (call as RegisterRangeInstruction).registerCount)
+            val snapshot = call.startRegister + 2
+            val snapshotWrite = openMenu.subList(0, openMenu.indexOf(call)).last { (it as? OneRegisterInstruction)?.registerA == snapshot }
+            assertEquals(where, Opcode.CONST_4, snapshotWrite.opcode)
+            assertEquals(where, 0, (snapshotWrite as NarrowLiteralInstruction).narrowLiteral)
             // The model is the factory's, built as the menu builds it, and asked by its own method.
             val model0 = context.stub("repostMenuModel")
+            val idRegister = context.mutableClassDefBy(HOLD_TO_REPOST).methods.single { it.name == "repostMenuModel" }
+                .implementation!!.registerCount - 1
             assertEquals(where, factory.type, model0.single { it.opcode == Opcode.NEW_INSTANCE }.getReference<TypeReference>()!!.type)
-            assertEquals(where, inits.single(), model0.single { it.opcode == Opcode.INVOKE_DIRECT }.getReference<MethodReference>()!!.signature())
+            val construct = model0.single { it.getReference<MethodReference>()?.name == "<init>" }
+            assertEquals(where, inits.single(), construct.getReference<MethodReference>()!!.signature())
             assertEquals(where, create.signature(), model0.single { it.opcode == Opcode.INVOKE_VIRTUAL }.getReference<MethodReference>()!!.signature())
-            val filled = model0.filter { it.opcode == Opcode.IPUT_OBJECT }.map { it.getReference<FieldReference>()!! }
-            assertEquals(where, setOf(factory.type), filled.map { it.definingClass }.toSet())
-            assertEquals(where, 3, filled.map { it.name }.distinct().size)
-            assertTrue(where, filled.any { it.type == STRING } && filled.any { it.type == USER_SESSION })
+            // The id, the session and the module reach three of the factory's fields: through 458 the
+            // stub stored them after a constructor taking nothing, and 459's constructor takes them,
+            // its other arguments null or false.
+            val filled = factoryFields(factory, construct, model0)
+            assertEquals(where, setOf(factory.type), filled.map { it.first.definingClass }.toSet())
+            assertEquals(where, 3, filled.map { it.first.name }.distinct().size)
+            assertEquals(where, STRING, filled.single { it.second == idRegister }.first.type)
+            assertEquals(where, USER_SESSION, filled.single { it.second == 0 }.first.type)
             // The repost is the model's own, and the reads are of the model and its post.
             assertEquals(where, reposts.single().signature(),
                 context.stub("repostWith").single { it.opcode == Opcode.INVOKE_STATIC }.getReference<MethodReference>()!!.signature())
@@ -152,6 +171,39 @@ class HoldToRepostFixtureTest {
         }
     }
 
+    /**
+     * The stubs open the menu without a repost snapshot, so a tap that reads the snapshot on the way
+     * to the menu even when it has none is refused before anything changes.
+     */
+    @Test
+    fun `a tap that reads its repost snapshot without one is refused`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val where = build.name
+            val classes = classes(build)
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            val tap = classes.flatMap { it.methods }.single { it.loads(REPOST_BUTTON_TAP) }
+            val mutable = context.mutableClassDefBy(tap.definingClass).methods.single { it.signature() == tap.signature() }
+            // The parameters sit last: this, the kind, then the snapshot.
+            val words = mutable.parameterTypes.sumOf { type -> if (type.toString() == "J" || type.toString() == "D") 2 else 1 }
+            val snapshot = mutable.implementation!!.registerCount - words - 1 + 2
+            mutable.addInstructions(0, "invoke-virtual/range { v$snapshot .. v$snapshot }, Ljava/lang/Object;->hashCode()I")
+            val refused = assertThrows(where, PatchException::class.java) { holdToRepostPatch.execute(context) }
+            assertTrue(refused.message, refused.message!!.contains("doesn't branch past its own work when it has no repost snapshot"))
+            assertEquals(where, 0, status(context))
+        }
+    }
+
+    /** The classes logging the tap, the menu's Repost tap or its row, and what the menu's function builds. */
+    private fun classes(build: File): List<ClassDef> {
+        val strings = listOf(REPOST_BUTTON_TAP, REPOST_MENU_TAP, REPOST_MENU_ROW)
+        val holders = FixtureDex.classesWhere(build, { true }) { method -> strings.any { method.loads(it) } }
+        val built = holders.flatMap { it.methods }.filter { it.loads(REPOST_MENU_ROW) }.flatMap { sheet ->
+            sheet.body().mapNotNull { it.takeIf { it.opcode == Opcode.NEW_INSTANCE }?.getReference<TypeReference>()?.type }
+        }.toSet()
+        val held = holders.map { it.type }.toSet()
+        return holders + FixtureDex.classes(build, built).values.filter { it.type !in held }
+    }
+
     private fun Method.loads(value: String): Boolean =
         implementation?.instructions?.any { it.getReference<StringReference>()?.string == value } == true
 
@@ -160,6 +212,55 @@ class HoldToRepostFixtureTest {
             implementation?.instructions?.any { it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == model } == true
 
     private fun Method.body(): List<Instruction> = implementation!!.instructions.toList()
+
+    /** Whether this calls a constructor on the object in one of [registers]. */
+    private fun Instruction.constructs(registers: Set<Int>): Boolean {
+        if (getReference<MethodReference>()?.name != "<init>") return false
+        return when (opcode) {
+            Opcode.INVOKE_DIRECT -> (this as FiveRegisterInstruction).registerC in registers
+            Opcode.INVOKE_DIRECT_RANGE -> (this as RegisterRangeInstruction).startRegister in registers
+            else -> false
+        }
+    }
+
+    /** The constructor call on the object the `new-instance` at [at] makes, read down through its copies. */
+    private fun List<Instruction>.constructorOf(at: Int): Instruction {
+        val made = mutableSetOf((this[at] as OneRegisterInstruction).registerA)
+        for (next in drop(at + 1)) {
+            if (next.constructs(made)) return next
+            val written = (next as? OneRegisterInstruction)?.registerA?.takeIf { next.opcode.setsRegister() } ?: continue
+            val copied = next.opcode in OBJECT_MOVES && (next as TwoRegisterInstruction).registerB in made
+            if (copied) made += written else made -= written
+        }
+        throw AssertionError("no constructor call on the object made at $at")
+    }
+
+    /**
+     * The factory's fields [stub] fills, each with the register its value came from: what it stores
+     * itself, or what it hands [construct] where the factory's constructor keeps that parameter in
+     * a field. Every other argument is a null or a false.
+     */
+    private fun factoryFields(factory: ClassDef, construct: Instruction, stub: List<Instruction>): List<Pair<FieldReference, Int>> {
+        val init = construct.getReference<MethodReference>()!!
+        if (init.parameterTypes.isEmpty()) {
+            return stub.filter { it.opcode == Opcode.IPUT_OBJECT }.map { it.getReference<FieldReference>()!! to (it as TwoRegisterInstruction).registerA }
+        }
+        val constructor = factory.methods.single { it.signature() == init.signature() }
+        val words = init.parameterTypes.map { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+        val first = constructor.implementation!!.registerCount - words.sum()
+        val before = stub.subList(0, stub.indexOf(construct))
+        return init.parameterTypes.indices.mapNotNull { index ->
+            val register = (construct as RegisterRangeInstruction).startRegister + 1 + words.take(index).sum()
+            val load = before.last { (it as? OneRegisterInstruction)?.registerA == register }
+            if (load.opcode != Opcode.MOVE_OBJECT_FROM16) {
+                assertTrue("argument $index is ${load.opcode}", (load as? NarrowLiteralInstruction)?.narrowLiteral == 0)
+                return@mapNotNull null
+            }
+            val parameter = first + words.take(index).sum()
+            val store = constructor.body().single { it.opcode in FIELD_STORES && (it as TwoRegisterInstruction).registerA == parameter }
+            store.getReference<FieldReference>()!! to (load as TwoRegisterInstruction).registerB
+        }
+    }
 
     private fun BytecodePatchContext.stub(name: String): List<Instruction> =
         mutableClassDefBy(HOLD_TO_REPOST).methods.single { it.name == name }.body()
@@ -179,5 +280,9 @@ class HoldToRepostFixtureTest {
 
     private companion object {
         const val STRING = "Ljava/lang/String;"
+        val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+        val FIELD_STORES = setOf(
+            Opcode.IPUT, Opcode.IPUT_WIDE, Opcode.IPUT_OBJECT, Opcode.IPUT_BOOLEAN, Opcode.IPUT_BYTE, Opcode.IPUT_CHAR, Opcode.IPUT_SHORT,
+        )
     }
 }

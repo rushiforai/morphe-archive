@@ -258,7 +258,9 @@ public final class RamblerBorderWaveformRenderer {
         String effectiveBrand = RamblerWaveformSettings.resolveEffectiveBrand(activeStyle, activeColor);
         SweepGradient staticGrad = null;
         float gradAlpha = 0.84f;
-        if (RamblerWaveformSettings.isBrandStyle(activeStyle) || effectiveBrand != null) {
+        if (RamblerWaveformSettings.isBrandStyle(activeStyle)
+                || RamblerWaveformSettings.isPlasmaStyle(activeStyle)
+                || effectiveBrand != null) {
             staticGrad = sweepCache.getForBrandOrHarmonic(effectiveBrand, baseRgb, coreRgb, contour.cx, contour.cy);
             gradAlpha = 0.84f + 0.14f * voiceLift;
         } else if (listening && RamblerWaveformSettings.LISTENING_STOCK_GRADIENT.equals(activeStyle)) {
@@ -315,6 +317,24 @@ public final class RamblerBorderWaveformRenderer {
             case RamblerWaveformSettings.LISTENING_SIRI_AURA:
             case RamblerWaveformSettings.LISTENING_LIQUID_GLASS:
                 drawListeningBrandBorder(canvas, d, isDark, snap, compactScale, eff, baseRgb, coreRgb); break;
+            case RamblerWaveformSettings.LISTENING_MATRIX_WAVE:
+            case RamblerWaveformSettings.LISTENING_MATRIX_CORNER:
+            case RamblerWaveformSettings.LISTENING_MATRIX_FRAME:
+            case RamblerWaveformSettings.LISTENING_MATRIX_DIAMOND:
+            case RamblerWaveformSettings.LISTENING_MATRIX_SPARKLE:
+                drawFullAreaMatrixBorder(canvas, d, isDark, snap, compactScale, eff, baseRgb, coreRgb, true); break;
+            case RamblerWaveformSettings.LISTENING_PLASMA_FILAMENT:
+            case RamblerWaveformSettings.LISTENING_PLASMA_RIPPLES:
+            case RamblerWaveformSettings.LISTENING_PLASMA_HALO:
+            case RamblerWaveformSettings.LISTENING_PLASMA_VORTEX:
+            case RamblerWaveformSettings.LISTENING_PLASMA_FLARE:
+                drawFullAreaPlasmaBorder(canvas, d, isDark, snap, compactScale, eff, baseRgb, coreRgb, true); break;
+            case RamblerWaveformSettings.LISTENING_SPHERE_FIBONACCI:
+            case RamblerWaveformSettings.LISTENING_SPHERE_MORPH:
+            case RamblerWaveformSettings.LISTENING_SPHERE_MERIDIAN:
+            case RamblerWaveformSettings.LISTENING_SPHERE_SWARM:
+            case RamblerWaveformSettings.LISTENING_SPHERE_GYRO:
+                drawFullAreaSphereBorder(canvas, d, isDark, snap, compactScale, eff, baseRgb, coreRgb, true); break;
             default:
                 drawListeningHexDotScope(canvas, d, isDark, snap, compactScale, eff, baseRgb); break;
         }
@@ -777,6 +797,24 @@ public final class RamblerBorderWaveformRenderer {
             case RamblerWaveformSettings.PROCESSING_SIRI_AURA:
             case RamblerWaveformSettings.PROCESSING_LIQUID_GLASS:
                 drawProcessingBrandBorder(canvas, d, isDark, snap, compactScale, eff, baseRgb, coreRgb); break;
+            case RamblerWaveformSettings.PROCESSING_MATRIX_WAVE:
+            case RamblerWaveformSettings.PROCESSING_MATRIX_CORNER:
+            case RamblerWaveformSettings.PROCESSING_MATRIX_FRAME:
+            case RamblerWaveformSettings.PROCESSING_MATRIX_DIAMOND:
+            case RamblerWaveformSettings.PROCESSING_MATRIX_SPARKLE:
+                drawFullAreaMatrixBorder(canvas, d, isDark, snap, compactScale, eff, baseRgb, coreRgb, false); break;
+            case RamblerWaveformSettings.PROCESSING_PLASMA_FILAMENT:
+            case RamblerWaveformSettings.PROCESSING_PLASMA_RIPPLES:
+            case RamblerWaveformSettings.PROCESSING_PLASMA_HALO:
+            case RamblerWaveformSettings.PROCESSING_PLASMA_VORTEX:
+            case RamblerWaveformSettings.PROCESSING_PLASMA_FLARE:
+                drawFullAreaPlasmaBorder(canvas, d, isDark, snap, compactScale, eff, baseRgb, coreRgb, false); break;
+            case RamblerWaveformSettings.PROCESSING_SPHERE_FIBONACCI:
+            case RamblerWaveformSettings.PROCESSING_SPHERE_MORPH:
+            case RamblerWaveformSettings.PROCESSING_SPHERE_MERIDIAN:
+            case RamblerWaveformSettings.PROCESSING_SPHERE_SWARM:
+            case RamblerWaveformSettings.PROCESSING_SPHERE_GYRO:
+                drawFullAreaSphereBorder(canvas, d, isDark, snap, compactScale, eff, baseRgb, coreRgb, false); break;
             default:
                 drawProcessingFlow(canvas, d, isDark, snap, eff, baseRgb, coreRgb); break;
         }
@@ -974,6 +1012,144 @@ public final class RamblerBorderWaveformRenderer {
         }
     }
 
+    // -------------------------------------------------------------------------
+    // Full-Area Studio Families (Matrix, Plasma, 3D Sphere) Border Renderers
+    // -------------------------------------------------------------------------
+
+    private void drawFullAreaMatrixBorder(
+            Canvas canvas, float d, boolean isDark, RamblerWaveformSettings.SettingsSnapshot snap,
+            float compactScale, float eff, int baseRgb, int coreRgb, boolean listening) {
+        drawSubtleBaseTrack(canvas, d, isDark, eff * 0.24f, baseRgb);
+        String style = listening ? snap.getListeningStyle() : snap.getProcessingStyle();
+        int stepCount = RamblerWaveformPrimitives.clampInt(
+                Math.round(contour.perimeterLength / (Math.max(4.8f, snap.getDotSpacingDp() * 2.2f) * d)), 16, 48);
+        float segSpan = contour.perimeterLength / stepCount;
+        float blockLen = segSpan * 0.62f;
+        float glowScale = snap.getGlowIntensity();
+        float drive = listening ? RamblerWaveformPrimitives.clamp(0.32f + 0.72f * envelope, 0.26f, 1.18f) : 0.78f;
+        float ph = listening ? phase : (time * 2.5f);
+        boolean corner = RamblerWaveformSettings.LISTENING_MATRIX_CORNER.equals(style);
+        boolean frameChase = RamblerWaveformSettings.LISTENING_MATRIX_FRAME.equals(style);
+        boolean diamond = RamblerWaveformSettings.LISTENING_MATRIX_DIAMOND.equals(style);
+        boolean sparkle = RamblerWaveformSettings.LISTENING_MATRIX_SPARKLE.equals(style);
+
+        for (int i = 0; i < stepCount; i++) {
+            float u = i / (float) stepCount;
+            float e;
+            if (corner) {
+                e = 0.5f + 0.5f * (float) Math.sin(u * TAU * 2.0f - ph * 1.15f);
+            } else if (frameChase) {
+                e = Math.max(0.18f, (float) Math.pow(0.5f + 0.5f * (float) Math.sin(u * TAU * 3.0f - ph * 1.55f), 1.6f));
+            } else if (diamond) {
+                e = 0.5f + 0.5f * (float) Math.cos(u * TAU * 4.0f - ph * 1.35f);
+            } else if (sparkle) {
+                float h = RamblerWaveformPrimitives.positiveMod((float) Math.sin(i * 19.37f) * 4375.54f, 1.0f);
+                e = 0.30f + 0.70f * (0.5f + 0.5f * (float) Math.sin(time * (3.2f + h * 3.5f) + h * TAU));
+            } else {
+                e = 0.5f + 0.5f * (float) Math.sin(u * TAU * 2.5f + ph * 1.25f);
+            }
+            float power = RamblerWaveformPrimitives.clamp(e * drive, 0.14f, 1.0f);
+            float startD = i * segSpan;
+            float strokeW = (1.5f + 1.45f * power * compactScale) * d;
+            if (glowScale > 0.01f && power > 0.42f) {
+                drawSegmentStroke(canvas, glowPaint, startD, blockLen, baseRgb,
+                        (isDark ? 0.24f : 0.14f) * power * Math.min(1.6f, glowScale) * eff, 0.65f, strokeW + 2.8f * d);
+            }
+            int col = RamblerWaveformPrimitives.lerpRgb(frameBaseRgb, frameCoreRgb, RamblerWaveformPrimitives.clamp((power - 0.35f) * 1.5f, 0.0f, 1.0f));
+            drawSegmentStroke(canvas, strokePaint, startD, blockLen, col, (0.36f + 0.62f * power) * eff, 1.0f, strokeW);
+        }
+        RamblerWaveformPrimitives.drawStrokePath(canvas, strokePaint, contour.path, coreRgb, 0.22f * eff, 0.45f, 1.0f * d);
+    }
+
+    private void drawFullAreaPlasmaBorder(
+            Canvas canvas, float d, boolean isDark, RamblerWaveformSettings.SettingsSnapshot snap,
+            float compactScale, float eff, int baseRgb, int coreRgb, boolean listening) {
+        String style = listening ? snap.getListeningStyle() : snap.getProcessingStyle();
+        String colorSpec = listening ? snap.getListeningColorValue() : snap.getProcessingColorValue();
+        String brand = RamblerWaveformSettings.resolveEffectiveBrand(style, colorSpec);
+        int gradBase = HexDotScopeRenderer.packRgb(
+                listening ? listenBaseRgb[0] : processBaseRgb[0],
+                listening ? listenBaseRgb[1] : processBaseRgb[1],
+                listening ? listenBaseRgb[2] : processBaseRgb[2]);
+        int gradCore = HexDotScopeRenderer.packRgb(
+                listening ? listenCoreRgb[0] : processCoreRgb[0],
+                listening ? listenCoreRgb[1] : processCoreRgb[1],
+                listening ? listenCoreRgb[2] : processCoreRgb[2]);
+        SweepGradient grad = sweepCache.getForBrandOrHarmonic(brand, gradBase, gradCore, contour.cx, contour.cy);
+
+        float pulse = listening ? RamblerWaveformPrimitives.clamp(0.22f + 0.80f * envelope, 0.20f, 1.18f)
+                : (0.60f + 0.26f * (float) Math.sin(time * 2.5f));
+        float angleDeg = (time * (listening ? 54.0f : 92.0f) + phase * 14.0f) % 360.0f;
+        float coreStrokePx = (1.90f + 1.05f * pulse) * d;
+
+        shaderMatrix.setRotate(angleDeg, contour.cx, contour.cy);
+        grad.setLocalMatrix(shaderMatrix);
+        shaderPaint.setShader(grad);
+        drawGaussianSweepContour(canvas, d, isDark, snap.getGlowIntensity() * 1.10f, compactScale, eff, coreStrokePx, pulse);
+
+        float perim = contour.perimeterLength;
+        if (RamblerWaveformSettings.LISTENING_PLASMA_RIPPLES.equals(style)) {
+            float maxRippleOut = (4.2f + 2.4f * Math.min(1.0f, pulse)) * compactScale * d;
+            for (int r = 0; r < 2; r++) {
+                float p = RamblerWaveformPrimitives.positiveMod(time * 0.56f + r * 0.5f, 1.0f);
+                float fade = RamblerWaveformPrimitives.smoothstep(0.0f, 0.16f, p) * (1.0f - RamblerWaveformPrimitives.smoothstep(0.26f, 1.0f, p));
+                drawParallelStroke(canvas, strokePaint, (1.0f - (1.0f - p) * (1.0f - p)) * maxRippleOut,
+                        coreRgb, fade * 0.65f * eff, 0.82f, (1.55f - 0.65f * p) * d);
+            }
+        } else if (RamblerWaveformSettings.LISTENING_PLASMA_FLARE.equals(style)) {
+            for (int k = 0; k < 4; k++) {
+                float dist = (time * 0.42f + k * 0.25f) * perim;
+                contour.sample(dist, posScratch, normalScratch);
+                float flareOff = (1.0f + 1.8f * pulse) * compactScale * d;
+                RamblerWaveformPrimitives.drawFillCircle(canvas, fillPaint,
+                        posScratch[0] + normalScratch[0] * flareOff, posScratch[1] + normalScratch[1] * flareOff,
+                        (1.6f + 0.9f * pulse) * d, coreRgb, 0.90f * eff, 0.98f);
+            }
+        } else {
+            drawOpposingArcs(canvas, (time * 0.34f + phase * 0.08f) * perim, perim * (0.20f + 0.08f * pulse),
+                    coreRgb, (0.72f + 0.22f * pulse) * eff, 0.94f, 1.35f * d);
+            drawSegmentStroke(canvas, strokePaint, time * -0.26f * perim, perim * 0.18f,
+                    baseRgb, 0.68f * eff, 0.90f, 1.45f * d);
+        }
+    }
+
+    private void drawFullAreaSphereBorder(
+            Canvas canvas, float d, boolean isDark, RamblerWaveformSettings.SettingsSnapshot snap,
+            float compactScale, float eff, int baseRgb, int coreRgb, boolean listening) {
+        drawSubtleBaseTrack(canvas, d, isDark, eff * 0.22f, baseRgb);
+        int beadCount = RamblerWaveformPrimitives.clampInt(
+                Math.round(contour.perimeterLength / (Math.max(4.4f, snap.getDotSpacingDp() * 2.1f) * d)), 20, 56);
+        float maxRadialPx = (2.8f + (listening ? 2.6f * envelope : 1.6f)) * compactScale * d;
+        float glowScale = snap.getGlowIntensity();
+        float spin = listening ? phase * 1.15f : time * 2.6f;
+
+        for (int pass = 0; pass < 2; pass++) {
+            boolean frontPass = pass == 1;
+            for (int i = 0; i < beadCount; i++) {
+                float u = i / (float) beadCount;
+                float depthAngle = u * TAU * 3.0f + spin;
+                float z = (float) Math.sin(depthAngle);
+                if ((z >= 0.0f) != frontPass) {
+                    continue;
+                }
+                contour.sample(u * contour.perimeterLength, posScratch, normalScratch);
+                float radial = (float) Math.cos(depthAngle) * maxRadialPx;
+                float bx = posScratch[0] + normalScratch[0] * radial;
+                float by = posScratch[1] + normalScratch[1] * radial;
+                float depth01 = (z + 1.0f) * 0.5f;
+                float dotR = (0.75f + 1.05f * depth01) * d;
+                if (frontPass && glowScale > 0.01f && depth01 > 0.60f) {
+                    RamblerWaveformPrimitives.drawFillCircle(canvas, fillPaint, bx, by, dotR * 2.15f,
+                            baseRgb, (isDark ? 0.24f : 0.14f) * Math.min(1.6f, glowScale) * eff, 0.65f);
+                }
+                int col = frontPass ? RamblerWaveformPrimitives.lerpRgb(frameBaseRgb, frameCoreRgb, depth01) : baseRgb;
+                RamblerWaveformPrimitives.drawFillCircle(canvas, fillPaint, bx, by, dotR,
+                        col, (0.24f + 0.72f * depth01) * eff, 0.98f);
+            }
+        }
+        drawSegmentStroke(canvas, strokePaint, time * 0.40f * contour.perimeterLength,
+                contour.perimeterLength * 0.16f, coreRgb, 0.56f * eff, 0.85f, 1.15f * d);
+    }
     // -------------------------------------------------------------------------
     // 280 ms Celebratory Commit Sweep
     // -------------------------------------------------------------------------

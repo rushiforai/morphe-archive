@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.1",
+  "version": "1.7.1",
   "patches": [
     {
       "name": "Ambient mode",
@@ -10,7 +10,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -37,7 +37,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -150,7 +150,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -177,7 +177,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -224,6 +224,33 @@
       "options": []
     },
     {
+      "name": "PiP for short videos",
+      "description": "Short videos also go picture-in-picture when you leave X while they play, the same way long videos already do. The video still has to be playing and unmuted.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.50.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Swipe Patches settings",
       "description": "Adds a \"Swipe Patches\" section to Piko's settings (Piko NewX) with a switch for each Swipe Patches feature: swipe to fullscreen, haptic feedback, ambient mode, follow device rotation and keep audio playing. Needs the Piko NewX settings patch in the same build.",
       "default": true,
@@ -231,7 +258,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -252,13 +279,13 @@
     },
     {
       "name": "Swipe to fullscreen",
-      "description": "In the video viewer, swipe up to enter fullscreen landscape and swipe down to return to portrait.",
+      "description": "In the video viewer, swipe up to enter fullscreen landscape, swipe down to return to portrait, and swipe down in portrait to dismiss the viewer.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",
@@ -285,7 +312,7 @@
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
-          "name": "X",
+          "name": "Twitter",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#000000",

@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4840
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
@@ -36,8 +37,7 @@ import app.morphe.extension.youtube.settings.Settings;
  * DeArrow account of the user. The preferences declared by the patch, such as the private user id,
  * are kept, and the username and number of submissions are loaded and added after them.
  * <p>
- * The loaded preferences do not show in search results, since they are not available
- * when the settings first load.
+ * The loaded preferences are transient and are excluded from the search index.
  */
 @SuppressWarnings({"unused", "deprecation"})
 public class DeArrowAccountPreferenceCategory extends RvxChapterPreferenceCategory {
@@ -180,6 +180,10 @@ public class DeArrowAccountPreferenceCategory extends RvxChapterPreferenceCatego
                 null,
                 true
         ).first.show();
+    }
+
+    public boolean isTransientAccountPreference(Preference preference) {
+        return accountPreferences.contains(preference);
     }
 
     private void addAccountPreference(Preference preference) {

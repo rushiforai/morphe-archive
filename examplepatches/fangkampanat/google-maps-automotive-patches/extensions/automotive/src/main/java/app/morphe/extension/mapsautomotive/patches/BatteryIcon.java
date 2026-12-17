@@ -41,13 +41,17 @@ import app.morphe.extension.shared.Utils;
  * A charger's battery on departure (Maps' charging stop details: arrive with, leave with) gets the same look:
  * {@link #departureText} and {@link #numberedText} on its own text and icon.
  * <p>
- * The dialog also switches the speed and battery on the map ({@link MapChip}), on by default, at once.
+ * The dialog also switches the speed and battery on the map ({@link MapChip}), on by default, and moves it between the
+ * bottom corner (the default) and the top one, both at once.
  */
 @SuppressWarnings("unused")
 public final class BatteryIcon {
     private static final String TAG = "MorpheBatteryIcon";
     static final String MAPS = "maps", NUMBER = "number";
-    private static final String PREFERENCES = "morphe_battery_icon", KEY_STYLE = "style", KEY_MAP = "map";
+    private static final String PREFERENCES = "morphe_battery_icon", KEY_STYLE = "style", KEY_MAP = "map",
+            KEY_MAP_PLACE = "map_place";
+    /** The speed and battery on the map: the bottom corner (the default) or the top one. */
+    private static final String BOTTOM = "bottom", TOP = "top";
     /** Until the owner chooses in the dialog: the number in a battery, and the speed and battery on the map. */
     private static final String DEFAULT_STYLE = NUMBER;
     private static final boolean DEFAULT_MAP = true;
@@ -55,6 +59,8 @@ public final class BatteryIcon {
     private static final String MAPS_UNKNOWN_DIGITS = "2147483648";
     /** The speed and battery on the map, read once; null until then. */
     private static volatile Boolean mapOn;
+    /** Its corner, read once; null until then. */
+    private static volatile String mapPlace;
     /** The levels the battery draws; Maps shows no percentage below -99%. */
     private static final int LOWEST = -99, HIGHEST = 100;
     /** A sample level for the chooser. */
@@ -148,6 +154,29 @@ public final class BatteryIcon {
         boolean saved = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(KEY_MAP, value).commit();
         ReportLog.i(TAG, "speed and battery on the map switched " + (value ? "on" : "off") + " (saved " + saved + ")");
         MapChip.switched(value);
+        ReportBuilder.saveSnapshot(context.getApplicationContext(), true);
+    }
+
+    /** Whether the speed and battery on the map go to the top corner (the dialog's choice), else the bottom one. */
+    static boolean mapAtTop(Context context) {
+        String value = mapPlace;
+        if (value == null) {
+            try {
+                value = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_MAP_PLACE, BOTTOM);
+            } catch (Throwable error) {
+                value = BOTTOM;
+            }
+            value = TOP.equals(value) ? TOP : BOTTOM;
+            mapPlace = value;
+        }
+        return TOP.equals(value);
+    }
+
+    // The pill moves at its next tick (0.5 s).
+    private static void setMapPlace(Context context, String value) {
+        mapPlace = value;
+        boolean saved = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(KEY_MAP_PLACE, value).commit();
+        ReportLog.i(TAG, "speed and battery on the map moved to the " + value + " (saved " + saved + ")");
         ReportBuilder.saveSnapshot(context.getApplicationContext(), true);
     }
 
@@ -305,7 +334,8 @@ public final class BatteryIcon {
 
     /**
      * The Settings dialog: the battery's look (Maps' icon or the number in a battery; Maps restarts for a change) as a
-     * segmented button, then the speed and battery on the map as a switch that applies at once.
+     * segmented button, then the speed and battery on the map as a switch and its corner as a segmented button, both
+     * applied at once.
      */
     private static final class Settings {
         final ScrollView root;
@@ -315,8 +345,9 @@ public final class BatteryIcon {
         private final M3.Colors colors;
         private final boolean thai;
         private final M3.Switch mapToggle;
-        private final LinearLayout mapRow;
+        private final LinearLayout mapRow, placeRow;
         private final TextView mapStatus;
+        private final TextView[] places;
 
         Settings(Activity host, Context themed, M3.Colors colors, boolean thai) {
             this.host = host;
@@ -389,7 +420,38 @@ public final class BatteryIcon {
                 update();
             });
             content.addView(mapRow);
+
+            // Its corner, on the side away from Maps' cards: the bottom one first (the default).
+            boolean right = MapChip.onRight();
+            String[] corners = {BOTTOM, TOP};
+            placeRow = new LinearLayout(themed);
+            placeRow.setOrientation(LinearLayout.HORIZONTAL);
+            placeRow.setPadding(0, 0, 0, px(8));
+            places = new TextView[corners.length];
+            for (int i = 0; i < corners.length; i++) {
+                String corner = corners[i];
+                TextView segment = M3.text(themed, 15, colors.onSurface, false);
+                segment.setGravity(Gravity.CENTER);
+                segment.setMinHeight(px(48));
+                segment.setPadding(px(8), px(4), px(8), px(4));
+                segment.setText(cornerLabel(TOP.equals(corner), right, thai));
+                segment.setOnClickListener(view -> {
+                    if (TOP.equals(corner) == mapAtTop(host)) return;
+                    setMapPlace(host, corner);
+                    update();
+                });
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                params.setMargins(i == 0 ? 0 : -Math.max(1, px(1)), px(4), 0, px(4));
+                placeRow.addView(segment, params);
+                places[i] = segment;
+            }
+            content.addView(placeRow);
             update();
+        }
+
+        private static String cornerLabel(boolean top, boolean right, boolean thai) {
+            if (thai) return (right ? "มุมขวา" : "มุมซ้าย") + (top ? "บน" : "ล่าง");
+            return (top ? "Top " : "Bottom ") + (right ? "right" : "left");
         }
 
         private void choose(String choice, String current) {
@@ -402,7 +464,6 @@ public final class BatteryIcon {
         private void update() {
             boolean on = mapOn(host);
             mapToggle.setChecked(on);
-            boolean right = MapChip.onRight();
             // Where the pill can never show, the row says why and does not switch.
             String unavailable = null;
             if (!SafeMode.on(host, SafeMode.BATTERY_ICON) || !MapChip.installed()) {
@@ -416,10 +477,14 @@ public final class BatteryIcon {
                 mapStatus.setText(unavailable);
             } else if (!on) {
                 mapStatus.setText(thai ? "ปิดอยู่" : "Off");
-            } else if (thai) {
-                mapStatus.setText((right ? "มุมขวาบน" : "มุมซ้ายบน") + "ของ Maps ไม่มีความเร็วตอนเกียร์ P แตะเพื่อเปิดแบต BYD");
             } else {
-                mapStatus.setText((right ? "Top right" : "Top left") + " of Maps, no speed in P. Tap it for BYD battery.");
+                mapStatus.setText(thai ? "ไม่มีความเร็วตอนเกียร์ P แตะเพื่อเปิดแบต BYD" : "No speed in P. Tap it for BYD battery.");
+            }
+            // The corner only while the pill can show.
+            placeRow.setVisibility(unavailable == null && on ? View.VISIBLE : View.GONE);
+            boolean top = mapAtTop(host);
+            for (int i = 0; i < places.length; i++) {
+                M3.segment(places[i], colors, (i == 1) == top, i == 0, i == places.length - 1);
             }
         }
 
@@ -482,7 +547,8 @@ public final class BatteryIcon {
         Boolean feature = on;
         String unreadText = lastUnread;
         int level = lastLevel;
-        JSONObject map = MapChip.report(context).put("chosen", chosen(context, KEY_MAP));
+        JSONObject map = MapChip.report(context).put("chosen", chosen(context, KEY_MAP))
+                .put("place_chosen", chosen(context, KEY_MAP_PLACE));
         return new JSONObject()
                 .put("on", feature != null ? feature : JSONObject.NULL)
                 .put("style", stored(context))

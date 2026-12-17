@@ -13,6 +13,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30
  *
@@ -50,11 +51,13 @@ package app.morphe.extension.youtube.settings.search;
 import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.graphics.drawable.Drawable;
 import android.preference.Preference;
 import android.preference.PreferenceScreen;
-import android.view.View;
 import android.widget.Toolbar;
+
+import androidx.annotation.Nullable;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -66,9 +69,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Future;
+import java.util.function.BooleanSupplier;
 
+import app.morphe.extension.shared.settings.preference.ToolbarPreferenceFragment;
+import app.morphe.extension.shared.settings.search.AiSearchType;
 import app.morphe.extension.shared.settings.search.BaseSearchResultItem;
-import app.morphe.extension.shared.settings.search.BaseSearchResultsAdapter;
 import app.morphe.extension.shared.settings.search.BaseSearchViewController;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.youtube.patches.utils.PatchStatus;
@@ -76,7 +81,7 @@ import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.settings.icons.SettingsIcons;
 import app.morphe.extension.youtube.settings.icons.SettingsIconStyle;
 import app.morphe.extension.youtube.settings.preference.AboutPreference;
-import app.morphe.extension.youtube.settings.preference.YouTubePreferenceFragment;
+import app.morphe.extension.youtube.settings.preference.DeArrowAccountPreferenceCategory;
 import app.morphe.extension.youtube.sponsorblock.ui.SponsorBlockPreferenceGroup;
 import app.morphe.extension.youtube.utils.GeminiUtils;
 
@@ -90,21 +95,19 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
 
     private Future<?> geminiSearchTask;
     private Runnable pendingGeminiSearch;
-    private long geminiSearchGeneration;
+    private volatile long geminiSearchGeneration;
+    private List<Preference> geminiMatches = List.of();
 
-    public static YouTubeSearchViewController addSearchViewComponents(Activity activity, Toolbar toolbar,
-                                                                      YouTubePreferenceFragment fragment) {
-        return new YouTubeSearchViewController(activity, toolbar, fragment);
-    }
-
-    private YouTubeSearchViewController(Activity activity, Toolbar toolbar, YouTubePreferenceFragment fragment) {
-        super(activity, toolbar, new PreferenceFragmentAdapter(fragment));
+    public YouTubeSearchViewController(Activity activity, Toolbar toolbar, ToolbarPreferenceFragment fragment,
+                                       List<PreferenceScreen> pagePath, @Nullable Dialog dialog,
+                                       @Nullable BaseSearchViewController rootController) {
+        super(activity, toolbar, fragment, pagePath, dialog, rootController);
     }
 
     @Override
-    protected void addGroupedToolbarShortcuts() {
-        addGroupedToolbarShortcut("revanced_language", "revanced_language_title", "revanced_settings_section_language");
-        addGroupedToolbarShortcut("revanced_preference_screen_about", "revanced_preference_screen_about_title",
+    protected void addToolbarShortcuts() {
+        addToolbarShortcut("revanced_language", "revanced_language_title", "revanced_settings_section_language");
+        addToolbarShortcut("revanced_preference_screen_about", "revanced_preference_screen_about_title",
                 "revanced_settings_section_info");
     }
 
@@ -123,11 +126,6 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
     }
 
     @Override
-    protected BaseSearchResultsAdapter createSearchResultsAdapter() {
-        return new YouTubeSearchResultsAdapter(activity, filteredSearchItems, fragment, this);
-    }
-
-    @Override
     protected boolean isSpecialPreferenceGroup(Preference preference) {
         return preference instanceof SponsorBlockPreferenceGroup;
     }
@@ -135,18 +133,13 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
     @Override
     protected boolean shouldIncludePreference(Preference preference, int currentDepth, int includeDepth) {
         return !(preference instanceof AboutPreference)
+                && !isTransientAccountRow(preference)
                 && super.shouldIncludePreference(preference, currentDepth, includeDepth);
     }
 
-    public void onPreferenceVisibilityChanged() {
-        initializeSearchData();
-        if (isSearchActive && !isShowingSearchHistory) {
-            super.filterAndShowResults(searchView.getQuery().toString());
-        }
-    }
-
-    @Override
-    protected void setupSpecialPreferenceListeners(BaseSearchResultItem item) {
+    private static boolean isTransientAccountRow(Preference preference) {
+        return preference.getParent() instanceof DeArrowAccountPreferenceCategory account
+                && account.isTransientAccountPreference(preference);
     }
 
     /**
@@ -156,14 +149,11 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
     @Override
     protected void filterAndShowResults(String query) {
         cancelGeminiSearch();
-        super.filterAndShowResults(query);
-
-        if (!PatchStatus.Gemini() || !Settings.GEMINI_SETTINGS_SEARCH.get()) {
-            return;
-        }
+        if (filterLocalResults(query)) return;
+        if (!allowsCloudGemini()) return;
 
         List<String> apiKeys = GeminiUtils.parseApiKeys(Settings.GEMINI_API_KEY.get());
-        if (isShowingNoResults() && !apiKeys.isEmpty()) {
+        if (!apiKeys.isEmpty()) {
             showSearchStatus(str("revanced_settings_search_gemini_searching_title"));
             scheduleGeminiSearch(query.trim(), apiKeys);
         }
@@ -181,11 +171,20 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
         super.closeSearch();
     }
 
-    private boolean isShowingNoResults() {
-        if (filteredSearchItems.size() != 1) return false;
-        BaseSearchResultItem item = filteredSearchItems.get(0);
-        return item instanceof BaseSearchResultItem.PreferenceSearchItem prefItem
-                && "no_results_placeholder".equals(prefItem.preference.getKey());
+    @Override
+    public void onSearchDataChanged() {
+        if (!isSearchActive || isShowingSearchHistory) return;
+
+        String query = getCurrentQuery();
+        if (query.isEmpty()) return;
+
+        if (filterLocalResults(query) || !allowsCloudGemini()) {
+            cancelGeminiSearch();
+        } else if (pendingGeminiSearch != null || geminiSearchTask != null) {
+            showSearchStatus(str("revanced_settings_search_gemini_searching_title"));
+        } else if (!geminiMatches.isEmpty()) {
+            showGeminiResults(query, geminiMatches);
+        }
     }
 
     private void scheduleGeminiSearch(String query, List<String> apiKeys) {
@@ -194,7 +193,7 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
             pendingGeminiSearch = null;
             if (!isCurrentGeminiSearch(requestGeneration, query)) return;
 
-            List<BaseSearchResultItem> candidates = new ArrayList<>();
+            List<Preference> candidates = new ArrayList<>();
             final String prompt;
             try {
                 prompt = buildGeminiSearchPrompt(query, candidates);
@@ -204,23 +203,16 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
                 return;
             }
 
-            geminiSearchTask = GeminiUtils.generateJson(prompt, apiKeys, new GeminiUtils.Callback() {
+            BooleanSupplier maySend = () -> allowsCloudGemini() && geminiSearchGeneration == requestGeneration;
+            geminiSearchTask = GeminiUtils.generateJson(prompt, apiKeys, maySend, new GeminiUtils.Callback() {
                 @Override
                 public void onSuccess(String result) {
                     if (!isCurrentGeminiSearch(requestGeneration, query)) return;
                     geminiSearchTask = null;
 
                     try {
-                        List<BaseSearchResultItem> matches = parseGeminiSearchResults(result, candidates);
-                        if (!matches.isEmpty()) {
-                            showAlternativeSearchResults(
-                                    query,
-                                    matches,
-                                    str("revanced_settings_search_gemini_results")
-                            );
-                        } else {
-                            showAlternativeSearchResults(query, Collections.emptyList(), null);
-                        }
+                        geminiMatches = parseGeminiSearchResults(result, candidates);
+                        showGeminiResults(query, geminiMatches);
                     } catch (JSONException ex) {
                         Logger.printException(() -> "Failed to parse Gemini settings search results", ex);
                         showAlternativeSearchResults(query, Collections.emptyList(), null);
@@ -243,14 +235,14 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
      * Builds a numbered catalog from visible setting text. Numeric IDs let the response be
      * validated locally without sharing internal preference keys or any saved values.
      */
-    private String buildGeminiSearchPrompt(String query, List<BaseSearchResultItem> candidates)
+    private String buildGeminiSearchPrompt(String query, List<Preference> candidates)
             throws JSONException {
         JSONArray settingsCatalog = new JSONArray();
         for (BaseSearchResultItem item : allSearchItems) {
             if (!(item instanceof BaseSearchResultItem.PreferenceSearchItem prefItem)) continue;
 
             int id = candidates.size();
-            candidates.add(item);
+            candidates.add(prefItem.preference);
             settingsCatalog.put(new JSONObject()
                     .put("id", id)
                     .put("text", prefItem.getSemanticSearchText()));
@@ -270,15 +262,15 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
                 + "are absent from the input.\n\nInput JSON:\n" + input;
     }
 
-    private List<BaseSearchResultItem> parseGeminiSearchResults(
+    private List<Preference> parseGeminiSearchResults(
             String result,
-            List<BaseSearchResultItem> candidates
+            List<Preference> candidates
     ) throws JSONException {
         String trimmedResult = result.trim();
         JSONArray ids = trimmedResult.startsWith("[")
                 ? new JSONArray(trimmedResult)
                 : new JSONObject(trimmedResult).optJSONArray("ids");
-        List<BaseSearchResultItem> matches = new ArrayList<>();
+        List<Preference> matches = new ArrayList<>();
         if (ids == null) return matches;
 
         Set<Integer> addedIds = new LinkedHashSet<>();
@@ -291,15 +283,43 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
         return matches;
     }
 
+    private void showGeminiResults(String query, List<Preference> preferences) {
+        List<BaseSearchResultItem> matches = new ArrayList<>(preferences.size());
+        // Resolve against the current index, not the rows captured before the remote request.
+        for (BaseSearchResultItem item : allSearchItems) {
+            if (item instanceof BaseSearchResultItem.PreferenceSearchItem prefItem
+                    && preferences.contains(prefItem.preference)) {
+                matches.add(item);
+            }
+        }
+        showAlternativeSearchResults(query, matches,
+                matches.isEmpty() ? null : str("revanced_settings_search_gemini_results"));
+    }
+
+    @Override
+    protected boolean isOnDeviceSearchSelected() {
+        // If the optional patch was removed, a saved enum no longer represents an available choice.
+        return PatchStatus.SettingsAssistant() && Settings.AI_SEARCH_TYPE.get() != AiSearchType.NONE;
+    }
+
+    private boolean allowsCloudGemini() {
+        return mayShareSearchQuery()
+                && !isOnDeviceSearchSelected()
+                && PatchStatus.Gemini()
+                && Settings.GEMINI_SETTINGS_SEARCH.get();
+    }
+
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     private boolean isCurrentGeminiSearch(long requestGeneration, String query) {
         return geminiSearchGeneration == requestGeneration
                 && isSearchActive()
-                && query.contentEquals(searchView.getQuery().toString().trim());
+                && query.equals(getCurrentQuery())
+                && allowsCloudGemini();
     }
 
     private void cancelGeminiSearch() {
         geminiSearchGeneration++;
+        geminiMatches = List.of();
         if (pendingGeminiSearch != null) {
             searchView.removeCallbacks(pendingGeminiSearch);
             pendingGeminiSearch = null;
@@ -310,39 +330,4 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
         }
     }
 
-    public static boolean handleBackPress(YouTubeSearchViewController searchViewController) {
-        if (searchViewController != null && searchViewController.isSearchActive()) {
-            searchViewController.closeSearch();
-            return false;
-        }
-        return true;
-    }
-
-    // Static method for Activity finish.
-    public static boolean handleFinish(YouTubeSearchViewController searchViewController) {
-        if (searchViewController != null && searchViewController.isSearchActive()) {
-            searchViewController.closeSearch();
-            return true;
-        }
-        return false;
-    }
-
-    // Adapter to wrap YouTubePreferenceFragment to BasePreferenceFragment interface.
-    private record PreferenceFragmentAdapter(
-            YouTubePreferenceFragment fragment) implements BasePreferenceFragment {
-        @Override
-        public PreferenceScreen getPreferenceScreenForSearch() {
-            return fragment.getPreferenceScreenForSearch();
-        }
-
-        @Override
-        public View getView() {
-            return fragment.getView();
-        }
-
-        @Override
-        public Activity getActivity() {
-            return fragment.getActivity();
-        }
-    }
 }

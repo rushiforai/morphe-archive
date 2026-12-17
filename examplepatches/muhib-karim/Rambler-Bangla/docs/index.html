@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rambler Bangla v40.17.0: On-Device Bangla Voice Typing and 70 Morphe 2.6 Patches</title>
-<meta name="description" content="Rambler Bangla v40.17.0 brings 3-mode on-device Bangla voice typing, optional Bangla (Bangladesh) Akkhor layout, a floating Voice Orb with 26 waveforms, emoji row in every app, Top-Row Swipe, and 70 fail-closed Morphe 2.6 patches for Gboard 18.5.4. GPL-3.0.">
+<title>Rambler Bangla v40.22.0: On-Device Bangla Voice Typing and 70 Morphe 2.6 Patches</title>
+<meta name="description" content="Rambler Bangla v40.22.0 brings strict 1:1 opt-in SwiftKey Mode (suggestion-strip Shift/Caps Lock cycling, Spacebar Quick Predict, Backspace Undo, standalone I auto-cap, and Spacebar shortcut expansion), flagship Pixel/S25 language model predictions ON by default, 56 zero-alloc waveforms in Visual Voice Animations Studio, 75% lighter extension DEX, zero-copy mmap ML caching, pure-Java LAN FTP, 3-mode on-device Bangla voice typing, optional Bangla (Bangladesh) Akkhor layout, a floating Voice Orb, emoji row in every app, Top-Row Swipe, and 70 fail-closed Morphe 2.6 patches for Gboard 18.5.4. GPL-3.0.">
 <meta name="theme-color" content="#071222">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://muhib-karim.github.io/Rambler-Bangla/">
-<meta property="og:title" content="Rambler Bangla v40.17.0">
-<meta property="og:description" content="On-device 3-mode Bangla voice typing, optional Bangla (Bangladesh) Akkhor layout, movable Floating Voice Orb with 26 waveforms, Top-Row Swipe, QuickJS scripts, and 70 fail-closed Morphe 2.6 patches for Gboard 18.5.4.">
+<meta property="og:title" content="Rambler Bangla v40.22.0">
+<meta property="og:description" content="On-device 3-mode Bangla voice typing, strict 1:1 SwiftKey Mode (opt-in Shift/Caps Lock strip cycling, Quick Predict, Backspace Undo, Auto-Cap I, Shortcut Expansion), flagship Pixel/S25 language models on by default, 56 zero-alloc waveforms, zero-copy mmap ML cache, optional Akkhor layout, movable Floating Voice Orb, Top-Row Swipe, QuickJS scripts, and 70 fail-closed Morphe 2.6 patches for Gboard 18.5.4.">
 <meta property="og:image" content="https://muhib-karim.github.io/Rambler-Bangla/assets/hero-banner.png">
-<meta property="og:image:alt" content="Rambler Bangla v40.17.0 hero preview showing the Floating Voice Toolbar, Circular Rambler+ Orb with split wings, live Bangla dictation without a bottom popup, and GTA 5 radial wheel">
+<meta property="og:image:alt" content="Rambler Bangla v40.22.0 hero preview showing the Floating Voice Toolbar, Circular Rambler+ Orb with split wings, live Bangla dictation without a bottom popup, and GTA 5 radial wheel">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/4-favicon.png">
 <style>
@@ -266,15 +266,15 @@ footer p{margin:0 0 10px;max-width:78ch}
 <div class="wrap">
 <div class="hero-inner">
 <h1>Dictate in Bangla. <span class="accent">Get Bangla.</span></h1>
-<p class="lede">On-device 3-mode Bangla dictation, optional Akkhor layout, a floating Voice Orb with 26 waveforms, and 70 fail-closed Morphe 2.6 patches for Gboard 18.5.4.</p>
+<p class="lede">On-device 3-mode Bangla dictation, optional Akkhor layout, a floating Voice Orb with 56 full-area waveforms, and 70 fail-closed Morphe 2.6 patches for Gboard 18.5.4.</p>
 <div class="hero-action">
-<a class="btn" href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">Download v40.17.0 APK</a>
+<a class="btn" href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">Download v40.22.0 APK</a>
 <a class="hero-link" href="https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&amp;name=Rambler%20Bangla&amp;app=com.google.android.inputmethod.latin&amp;appName=Gboard">Add to Morphe</a>
 <a class="hero-link" href="https://buymeacoffee.com/muhib.karim">Buy Me a Coffee</a>
 </div>
 </div>
 
-<figure class="hero-visual"><img src="assets/hero-banner.png" alt="Rambler Bangla v40.17.0 hero preview showing the vertical Floating Voice Toolbar, Circular Rambler+ Orb with split wings, live Bangla dictation with no bottom popup, and GTA 5 hold radial wheel" width="1280" height="420"></figure>
+<figure class="hero-visual"><img src="assets/hero-banner.png" alt="Rambler Bangla v40.22.0 hero preview showing the vertical Floating Voice Toolbar, Circular Rambler+ Orb with split wings, live Bangla dictation with no bottom popup, and GTA 5 hold radial wheel" width="1280" height="420"></figure>
 
 <!-- Pure-CSS interactive dictation workbench (zero JavaScript) -->
 <div class="workbench" role="region" aria-label="Interactive offline dictation preview">
@@ -285,7 +285,7 @@ footer p{margin:0 0 10px;max-width:78ch}
 <input class="wb-radio" type="radio" name="nb-mode" id="m3">
 
 <div class="wb-bar">
-<span class="wb-title">Verified on-device outputs (v40.17.0, under 1 ms)</span>
+<span class="wb-title">Verified on-device outputs (v40.22.0, under 1 ms)</span>
 <div class="wb-tabs">
 <label class="wb-tab" for="m0">Pure Bangla</label>
 <label class="wb-tab" for="m1">Mixed Bangla</label>
@@ -368,7 +368,7 @@ footer p{margin:0 0 10px;max-width:78ch}
 </div>
 <div class="prose">
 <ul class="ticks">
-<li><b>Signed release APK (fastest):</b> Download <code>RamblerBangla-v40.17.0-gboard-18.5.4-arm64-v8a.apk</code> from <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">GitHub Releases</a>. Future updates verify <code>SHA256SUMS.txt</code> in 1 tap under <b>Settings → About → App updates</b>.</li>
+<li><b>Signed release APK (fastest):</b> Download <code>RamblerBangla-v40.22.0-gboard-18.5.4-arm64-v8a.apk</code> from <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">GitHub Releases</a>. Future updates verify <code>SHA256SUMS.txt</code> in 1 tap under <b>Settings → About → App updates</b>.</li>
 <li><b>Self-patch with Morphe Manager:</b> Install <a href="https://morphe.software">Morphe Manager</a>, add <code>https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json</code>, choose official Gboard <code>18.5.4.993608717-release-arm64-v8a</code>, and tap Patch.</li>
 <li><b>Zero extra downloads:</b> Everything runs locally right after install. Upgrading from <code>v37.0.0</code> cleans any legacy 248 MB cache automatically.</li>
 </ul>
@@ -393,8 +393,8 @@ footer p{margin:0 0 10px;max-width:78ch}
 <section id="layouts" aria-labelledby="layouts-h">
 <div class="wrap">
 <h2 id="layouts-h">One keyboard per script, zero guesswork</h2>
-<p class="sub">Enable <b>Rambler+</b> under Voice typing and keep 3 keyboards under <b>Languages</b>. Zero API keys, zero model downloads, and 26 zero-allocation waveforms.</p>
-<figure class="visual"><img src="assets/bangla-modes-waveforms.png" alt="Rambler Bangla v40.17.0 showing Pure Bangla, Mixed abc to Bangla, and English dictation modes alongside 26 zero-allocation waveforms and AI Studio themes" width="1280" height="460"></figure>
+<p class="sub">Enable <b>Rambler+</b> under Voice typing and keep 3 keyboards under <b>Languages</b>. Zero API keys, zero model downloads, and 56 zero-allocation waveforms.</p>
+<figure class="visual"><img src="assets/bangla-modes-waveforms.png" alt="Rambler Bangla v40.22.0 showing Pure Bangla, Mixed abc to Bangla, and English dictation modes alongside 56 zero-allocation waveforms and Full-Area Studio themes" width="1280" height="460"></figure>
 <div class="table" role="region" aria-label="Keyboard dictation modes table" tabindex="0">
 <table>
 <tr><th scope="col">Active keyboard</th><th scope="col">Mode</th><th scope="col">Output when you speak</th></tr>
@@ -410,12 +410,12 @@ footer p{margin:0 0 10px;max-width:78ch}
 <div class="wrap">
 <h2 id="features-h">Voice controls, scripting, and power tools built in</h2>
 <p class="sub">70 Morphe 2.6 patches unifying Rambler Bangla's offline ML engine with GboardWu v4.7.0, QuickJS-NG v0.18.0, PixelBoard v1.4.0, optional Bangla Akkhor layout, and clean Patches menus.</p>
-<figure class="visual"><img src="feature-showcase.svg" alt="Rambler Bangla v40.17.0 six-pillar feature overview poster" width="1280" height="560"></figure>
+<figure class="visual"><img src="feature-showcase.svg" alt="Rambler Bangla v40.22.0 six-pillar feature overview poster" width="1280" height="560"></figure>
 <ul class="features">
 <li><h3>Offline Bangla language engine</h3><p>150,887-word BD spoken lexicon, <code>RBLM v5</code>, <code>RBLR v2</code>, Viterbi <code>RBCS v2</code> and <code>RBPN v2</code> CRFs, spoken Bangla ITN, Live Dictation Playground, and Fix &amp; Learn 2.0 in 14.43 MB flat arrays.</p><div class="level"><strong>&lt;1 ms mean</strong>6,726 V37-V40 cases</div></li>
-<li><h3>Zero-allocation waveforms and sounds</h3><p>14 Listening and 12 Processing visualizers across the keyboard bar, Floating Toolbar pill, and Orb perimeter with Gaussian glow, 280 ms Commit Sweep, and 5 procedural 44.1 kHz sounds.</p><div class="level"><strong>0 allocs/frame</strong>Android 10 to 16</div></li>
+<li><h3>Zero-allocation full-area waveforms</h3><p>29 Listening and 27 Processing visualizers (56 total — incl. 15 Full-Area Studio 3×5 LED Matrix, Plasma, and 3D Sphere styles) across the dictation bar, Floating Toolbar pill, and Orb with Gaussian glow, 280 ms Commit Sweep, and 5 procedural 44.1 kHz sounds.</p><div class="level"><strong>0 allocs/frame</strong>Android 10 to 16</div></li>
 <li><h3>Toolbar, scripting, and emoji controls</h3><p>Second Toolbar Row, QuickJS-NG v0.18 Snippets &amp; Scripts (34 APIs including radio and checkbox pickers), Top-Row Horizontal Swipe with group selector, top-toolbar drag-remove, Emoji Kitchen Browse, Unlimited Undo/Translate, Stable Emoji Fast-Access Row, and <code>Show in all apps</code>.</p><div class="level"><strong>70 patches</strong>Morphe 2.6.0</div></li>
-<li><h3>Personalized strip and inline calculator</h3><p>Native strip learning for <code>@mentions</code>, <code>#hashtags</code>, <code>/snippets</code>, and live <code>/date</code> or <code>/bdate</code> macros (50 pins), inline Calculator 2.0 (<code>%</code>, <code>^</code>, Bengali digits), Per-App Autocorrect Disable, Ridmik Spacebar swipe, and opt-in SwiftKey Mode.</p><div class="level"><strong>Fail-closed</strong>Zero password leaks</div></li>
+<li><h3>Personalized strip and inline calculator</h3><p>Native strip learning for <code>@mentions</code>, <code>#hashtags</code>, <code>/snippets</code>, and live <code>/date</code> or <code>/bdate</code> macros (50 pins), inline Calculator 2.0 (<code>%</code>, <code>^</code>, Bengali digits), flagship Pixel/S25 language model predictions ON by default, Per-App Autocorrect Disable, Ridmik Spacebar swipe, and opt-in SwiftKey Mode (1:1 Shift/Caps Lock cycling, Spacebar Quick Predict, Backspace Undo, standalone I auto-cap, and Spacebar shortcut expansion).</p><div class="level"><strong>Fail-closed</strong>Zero password leaks</div></li>
 <li><h3>AMOLED theme, backups, and verified updates</h3><p>Live AMOLED <code>#000000</code>, Frosted Glass, Hide launcher icon, Direct Boot CE-only PII storage, 5 MB JSON/ZIP backup and restore, and 1-tap <code>SHA256SUMS.txt</code> updates.</p><div class="level"><strong>Zero telemetry</strong>GPL-3.0 open source</div></li>
 </ul>
 </div>
@@ -429,7 +429,7 @@ footer p{margin:0 0 10px;max-width:78ch}
 <li><h3>Fingerprint guard</h3><p>SHA-256 string hashes, method anchors, and register-alias checks verify the exact target build before patching starts.</p></li>
 <li><h3>Smali and Dexlib2 patch</h3><p>Applies all 70 Morphe 2.6 bytecode and resource patches cleanly while keeping stock strings as fail-safe inputs.</p></li>
 <li><h3>Policy and ML runtime</h3><p>Embeds <code>.rve</code> extensions for AI Studio 2.0, the 150k lexicon, <code>RBLM v5</code>, <code>RBLR v2</code>, Viterbi CRFs, 26 waveforms, Strip 2.0, and Calc 2.0.</p></li>
-<li><h3>Automated verification</h3><p>Runs Gradle Dexlib2 and Robolectric suites, 6,726-case benchmarks, Android Lint, 235 Python unit tests, and ART <code>VerifyError</code> checks.</p></li>
+<li><h3>Automated verification</h3><p>Runs Gradle Dexlib2 and Robolectric suites, 6,726-case benchmarks, Android Lint, 244 Python unit tests, and ART <code>VerifyError</code> checks.</p></li>
 </ol>
 <p class="abort"><b>Any mismatch at step 1:</b> <code>FAIL-CLOSED ABORT</code> with zero partial output. Full blueprint: <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/ARCHITECTURE.md">ARCHITECTURE.md</a>.</p>
 </div>
@@ -445,7 +445,7 @@ footer p{margin:0 0 10px;max-width:78ch}
 <ul class="ticks">
 <li><b>6,726-case benchmarks (V37 to V40):</b> 46/46 hard production gates (0.00% pure-English FP, 100% NFC/idempotent, under 1 ms mean) plus 3,150 fuzz and 1,600 idempotency tests.</li>
 <li><b>Morphe and Android extensions:</b> <code>:patches:test</code>, capability wiring, Calculator 2.0, Gboard Patches, Rambler Enhancements Robolectric tests, and Android Lint.</li>
-<li><b>235 Python unit tests (stdlib only):</b> patcher helpers, AXML UTF-16 safety, ML table sync, stats card, Orb &amp; Akkhor E2E guards, release parity, workflow SHA-pinning, and homepage contracts.</li>
+<li><b>244 Python unit tests (stdlib only):</b> patcher helpers, AXML UTF-16 safety, ML table sync, stats card, Orb &amp; Akkhor E2E guards, release parity, workflow SHA-pinning, and homepage contracts.</li>
 <li><b>Static suite, 22 checks:</b> 51 JVM policy assertions, zero-Google synthetic fixture APK build, fail-closed negative tests, v2 signing, and <code>verify_apk.sh</code>.</li>
 </ul>
 </div>
@@ -460,7 +460,7 @@ footer p{margin:0 0 10px;max-width:78ch}
 python3 -W default -m unittest discover -s tests/python -v
 bash .github/scripts/ci_gate_selftest.sh &amp;&amp; bash .github/scripts/url_allowlist_selftest.sh
 
-<span class="c"># 2. Build extensions, run Gradle tests and lint, and package patches-40.17.0.mpp</span>
+<span class="c"># 2. Build extensions, run Gradle tests and lint, and package patches-40.22.0.mpp</span>
 ./gradlew --no-daemon \
   :extensions:extension:syncExtension \
   :extensions:calculator:testDebugUnitTest :extensions:calculator:syncExtension \
@@ -515,10 +515,15 @@ bash .github/scripts/ci_gate_selftest.sh &amp;&amp; bash .github/scripts/url_all
 <section id="roadmap" aria-labelledby="roadmap-h">
 <div class="wrap">
 <h2 id="roadmap-h">Release history and live traction</h2>
-<p class="sub"><b>Completed production release: <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">v40.17.0</a></b> (2026-12-16) for Gboard 18.5.4.</p>
+<p class="sub"><b>Completed production release: <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">v40.22.0</a></b> (2026-12-17) for Gboard 18.5.4.</p>
 <figure class="visual"><a href="https://github.com/muhib-karim/Rambler-Bangla/releases"><img src="stats-card.svg" alt="Rambler Bangla live GitHub traction card showing all-time downloads, published releases, GitHub stars, issue resolution rate, and release download momentum" width="1280" height="316"></a></figure>
 <ul class="ticks note-gap">
-<li><b>v40.17.0 (2026-12-16, Completed):</b> Added optional two-page <b>Akkhor</b> keyboard layout under <b>Bangla (Bangladesh)</b> (patch #70, unchecked by default) with full Android 15 KVM emulator verification.</li>
+<li><b>v40.22.0 (2026-12-17, Completed):</b> Fixed strict 1:1 Microsoft SwiftKey Shift &amp; Caps Lock parity (1-tap Shift drops to lower after suggestion/Spacebar; double-tap or long-press locks Caps Lock until a single Shift tap unlocks) and added 4 opt-in <b>SwiftKey Mode</b> toggles under <b>Patches &rarr; Keyboard &rarr; SwiftKey Mode</b>: Quick Prediction on Spacebar, Backspace Undoes Suggestion, Auto-Capitalize Standalone &quot;I&quot;, and Expand Text Shortcuts on Spacebar (with per-shortcut removal).</li>
+<li><b>v40.21.0 (2026-12-16, Completed):</b> Upgraded opt-in <b>SwiftKey-style Shift</b> to 1:1 parity across all 3 live Gboard suggestions (<code>[ Left | *Center* | Right ]</code>) and next-word predictions (<code>lower → Sentence case → ALL CAPS → lower</code>, synced Shift/Caps Lock key state, and Caps Lock persistence on tap), and enabled reviewed flagship Pixel/S25 presets by default under <b>Dictionaries &amp; Predictions</b> (toggleable back to <code>APK default</code>).</li>
+<li><b>v40.20.0 (2026-12-16):</b> Overhauled the <b>Voice animations</b> picker into 3 live visual galleries (<b>Full-Area Studio (15)</b>, <b>AI Themes (5)</b>, <b>Classic &amp; Stock</b>) with streamlined 2×2 style/color combo cards, removed "Hex" from user-facing tabs/labels, fixed high-DPI 3D sphere dot scaling &amp; Plasma glow clouds, and kept neutral tile palettes clean.</li>
+<li><b>v40.19.0 (2026-12-16):</b> Added <b>15 new Full-Area Studio animations</b> across a 3×5 live visual picker (5×5 LED Matrix, Luminous Plasma Fields, 3D Particle Spheres/Orbits; 56 total visualizer styles) + edge-to-edge full-bar ambient glow across classic animations, Floating Toolbar, Circular Orb, and perimeter borders.</li>
+<li><b>v40.18.0 (2026-12-16):</b> Cut extension DEX size by <b>75.2%</b> (<code>17.25 MB</code> → <code>4.27 MB</code>), added Direct-Boot CE-only <code>mmap</code> ML index caching (<b>3.95x–16.1x faster</b> cold load, <b>-54.4%</b> V40 p95 latency), replaced 728 Apache FTPServer/MINA classes with pure-Java LAN FTP, and cached single-pass DEX scans with zero feature loss.</li>
+<li><b>v40.17.0 (2026-12-16):</b> Added optional two-page <b>Akkhor</b> keyboard layout under <b>Bangla (Bangladesh)</b> (patch #70, unchecked by default) with full Android 15 KVM emulator verification.</li>
 <li><b>v40.15.0 to v40.16.0 (2026-12-15):</b> Polished <b>Settings → About</b> with an ordered <b>Rambler Bangla</b> section (Patch Version, Author, App updates, Buy Me a Coffee), wired <b>Help &amp; feedback</b> directly to <a href="https://github.com/muhib-karim/Rambler-Bangla/issues">GitHub Issues</a>, and added Maven Central mirror fallback for CI.</li>
 <li><b>v40.13.0 to v40.14.1 (2026-12-15):</b> Added <b>Stable Emoji Fast-Access Row</b> (patch #69) plus a <code>Show in all apps</code> switch under <b>Emoji, Stickers &amp; GIFs</b> lifting Gboard's messaging whitelist, fixed Gboard preference-store sync, and surfaced the installed version on the first settings page.</li>
 <li><b>v40.10.0 to v40.12.0:</b> Shipped AI Studio 2.0 (Perplexity Liquid, Gemini plasma mesh, Siri Aura, Liquid Glass, Full-Bar Glow), customizable <code>⚙</code> Settings, top-toolbar strip drag-remove, restored Top-Row Horizontal Swipe with group selector, and interactive QuickJS selection pop-ups.</li>
@@ -535,7 +540,7 @@ bash .github/scripts/ci_gate_selftest.sh &amp;&amp; bash .github/scripts/url_all
 <li><a href="https://github.com/muhib-karim/Rambler-Bangla">Source on GitHub</a><span>Repository, releases, issues, and pull requests</span></li>
 <li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/USER_GUIDE.md">User guide</a><span>Floating Voice Toolbar, Orb, 3-keyboard setup, Strip 2.0, Calculator 2.0, and settings map</span></li>
 <li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/ARCHITECTURE.md">Architecture</a><span>Morphe 2.6 extensions, RBLM v5 / RBLR v2 / Viterbi CRFs in 14.43 MB, and fail-closed design</span></li>
-<li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/CHANGELOG.md">Changelog</a><span>Full release history from v28 through v40.17.0</span></li>
+<li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/CHANGELOG.md">Changelog</a><span>Full release history from v28 through v40.22.0</span></li>
 <li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/LICENSING-AUDIT.md">Licensing audit</a><span>Third-party licenses (GPL-3.0, Apache-2.0, Morphe §7c, MIT, MPL-2.0, CC-BY, BSD)</span></li>
 <li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/SIDE-BY-SIDE.md">Side-by-side install</a><span>Separate package identity alongside stock Gboard</span></li>
 </ul>
@@ -550,7 +555,7 @@ bash .github/scripts/ci_gate_selftest.sh &amp;&amp; bash .github/scripts/url_all
 
 <footer>
 <div class="wrap">
-<p>Rambler Bangla v40.17.0 is licensed <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/LICENSE">GPL-3.0</a> and credits <a href="https://github.com/jasonwu1994/Gboard-patches">Gboard Patches</a> (v4.7.0), <a href="https://github.com/abotmaker/gboard-rambler-enhancements">Gboard Rambler Enhancements</a> (v2.0), <a href="https://gitlab.com/johninnld/nl-morphe-patches">nl-morphe-patches</a>, <a href="https://github.com/anomalyco/hex">Hex by Anomaly</a> (MIT), <a href="https://github.com/quickjs-ng/quickjs">QuickJS-NG</a> v0.18.0 (MIT), <a href="https://github.com/Akshayykadam/PixelBoard">PixelBoard</a> (v1.4.0), Morphe 2.6.0 (GPL-3.0 + Section 7c), AI4Bharat Aksharantar, OpenBangla, LibreOffice bn_BD, HermitDave FrequencyWords, OPUS OpenSubtitles, Leipzig Corpora Collection, OpenSLR-53, <code>csebuetnlp/banglabert_generator</code> (Apache-2.0, build-time calibration only), Avro, and CMUdict. Full notices: <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/ATTRIBUTION.md">ATTRIBUTION.md</a> and <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>.</p>
+<p>Rambler Bangla v40.22.0 is licensed <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/LICENSE">GPL-3.0</a> and credits <a href="https://github.com/jasonwu1994/Gboard-patches">Gboard Patches</a> (v4.7.0), <a href="https://github.com/abotmaker/gboard-rambler-enhancements">Gboard Rambler Enhancements</a> (v2.0), <a href="https://gitlab.com/johninnld/nl-morphe-patches">nl-morphe-patches</a>, <a href="https://github.com/anomalyco/hex">Hex by Anomaly</a> (MIT), <a href="https://github.com/quickjs-ng/quickjs">QuickJS-NG</a> v0.18.0 (MIT), <a href="https://github.com/Akshayykadam/PixelBoard">PixelBoard</a> (v1.4.0), Morphe 2.6.0 (GPL-3.0 + Section 7c), AI4Bharat Aksharantar, OpenBangla, LibreOffice bn_BD, HermitDave FrequencyWords, OPUS OpenSubtitles, Leipzig Corpora Collection, OpenSLR-53, <code>csebuetnlp/banglabert_generator</code> (Apache-2.0, build-time calibration only), Avro, and CMUdict. Full notices: <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/ATTRIBUTION.md">ATTRIBUTION.md</a> and <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>.</p>
 <p>Not affiliated with Google, Microsoft SwiftKey, or Morphe. Zero trackers, zero scripts, and zero cookies on this page.</p>
 </div>
 <p><a class="bmc-banner-btn" href="https://buymeacoffee.com/muhib.karim" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg><span>Buy Me a Coffee</span></a></p>

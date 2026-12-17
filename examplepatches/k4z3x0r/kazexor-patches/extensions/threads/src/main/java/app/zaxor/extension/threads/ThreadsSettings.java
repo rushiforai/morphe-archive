@@ -25,6 +25,11 @@ public final class ThreadsSettings {
     public static final String KEY_SAFE_MODE = "th_safe_mode";
     public static final String KEY_FLOATING_PILL = "th_floating_pill";
     public static final String KEY_DIMMER_ALPHA = "th_dimmer_alpha";
+    public static final String KEY_SPOILER_KEYWORDS = "th_spoiler_keywords";
+    public static final String KEY_SIM_REGION = "th_sim_region";
+    public static final String KEY_COMMENT_FILTER_KEYWORDS = "th_comment_filter_keywords";
+    public static final String KEY_FONT_STYLE = "th_font_style";
+    public static final String KEY_HIDDEN_POST_BUTTONS = "th_hidden_post_buttons";
 
     private static volatile Context appContext;
     private static volatile SharedPreferences prefs;
@@ -105,6 +110,63 @@ public final class ThreadsSettings {
     public static int getDimmerAlpha() {
         SharedPreferences p = prefs;
         return p != null ? Math.max(10, Math.min(75, p.getInt(KEY_DIMMER_ALPHA, 30))) : 30;
+    }
+
+    public static Context getAppContext() {
+        return appContext;
+    }
+
+    public static String getSpoilerKeywords() {
+        SharedPreferences p = prefs;
+        return p != null ? p.getString(KEY_SPOILER_KEYWORDS, "") : "";
+    }
+
+    public static void setSpoilerKeywords(String csv) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putString(KEY_SPOILER_KEYWORDS, csv != null ? csv.trim() : "").apply();
+    }
+
+    public static String getSimRegionIso() {
+        SharedPreferences p = prefs;
+        String v = p != null ? p.getString(KEY_SIM_REGION, "us") : "us";
+        if (v == null || v.trim().length() != 2) return "us";
+        return v.trim().toLowerCase(java.util.Locale.US);
+    }
+
+    public static void setSimRegionIso(String iso) {
+        SharedPreferences p = prefs;
+        String clean = (iso != null && iso.trim().length() == 2) ? iso.trim().toLowerCase(java.util.Locale.US) : "us";
+        if (p != null) p.edit().putString(KEY_SIM_REGION, clean).apply();
+    }
+
+    public static String getCommentFilterKeywords() {
+        SharedPreferences p = prefs;
+        return p != null ? p.getString(KEY_COMMENT_FILTER_KEYWORDS, "") : "";
+    }
+
+    public static void setCommentFilterKeywords(String csv) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putString(KEY_COMMENT_FILTER_KEYWORDS, csv != null ? csv.trim() : "").apply();
+    }
+
+    public static int getFontStyle() {
+        SharedPreferences p = prefs;
+        return p != null ? Math.max(0, Math.min(3, p.getInt(KEY_FONT_STYLE, 0))) : 0;
+    }
+
+    public static void setFontStyle(int style) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putInt(KEY_FONT_STYLE, Math.max(0, Math.min(3, style))).apply();
+    }
+
+    public static String getHiddenPostButtons() {
+        SharedPreferences p = prefs;
+        return p != null ? p.getString(KEY_HIDDEN_POST_BUTTONS, "share,repost") : "share,repost";
+    }
+
+    public static void setHiddenPostButtons(String csv) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putString(KEY_HIDDEN_POST_BUTTONS, csv != null ? csv.trim().toLowerCase(java.util.Locale.US) : "").apply();
     }
 
     static void clearTestState() {

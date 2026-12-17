@@ -52,4 +52,15 @@ public class ChangelogTest {
         assertTrue(Changelog.parse(null).isEmpty());
         assertTrue(Changelog.parse("## [1.0.0](x) (2026-01-01)").isEmpty());
     }
+
+    @Test public void wrappedLinesAreBoundedAndReferencesRemainReadable() {
+        StringBuilder notes = new StringBuilder("### Fixes\n* **UI:** [open](https://example.org) (#12) (abc1234, deadbee)\n");
+        for (int n = 0; n < 600; n++) notes.append("more content\n");
+        notes.append("* keep (draft) [unfinished\n");
+        List<Changelog.Item> items = Changelog.parse(notes.toString()).get(0).items;
+        assertEquals("UI", items.get(0).scope);
+        assertTrue(items.get(0).text.startsWith("open more"));
+        assertTrue(items.get(0).text.length() <= 4096);
+        assertEquals("keep (draft) [unfinished", items.get(1).text);
+    }
 }

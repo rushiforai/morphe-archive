@@ -190,7 +190,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | Notesnook | `com.streetwriters.notesnook` | `3.4.16` `3.4.17` `3.4.18` |
 | OpenBot | `run.openbot.mobile` | `1.4.13` `1.4.14` `1.4.15` |
 | Orca | `dev.orca.app` | `0.0.76` `0.0.77` `0.0.78` |
-| Titanium Browser | `io.github.jqssun.helium` | `158.0.8127.92` `158.0.8127.107` `159.0.8154.58` |
+| Titanium Browser | `io.github.jqssun.helium` | `158.0.8127.107` `159.0.8154.58` `159.0.8154.107` |
 <!-- VERSIONS_END -->
 
 > [!NOTE]
@@ -199,7 +199,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.5.10](../../releases/tag/v0.5.10)**&nbsp;&nbsp;•&nbsp;&nbsp;25 patches total
+> **[v0.5.11](../../releases/tag/v0.5.11)**&nbsp;&nbsp;•&nbsp;&nbsp;25 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -348,7 +348,7 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 158.0.8127.92 | 158.0.8127.107 | 159.0.8154.58 |
+| 158.0.8127.107 | 159.0.8154.58 | 159.0.8154.107 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

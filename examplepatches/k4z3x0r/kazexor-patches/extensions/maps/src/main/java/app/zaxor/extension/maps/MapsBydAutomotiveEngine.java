@@ -138,6 +138,10 @@ public final class MapsBydAutomotiveEngine {
         int pct = Math.max(0, Math.min(100, socPct));
         int km = Math.max(0, rangeKm);
         String prefix = isBydNative ? "⚡EV " : "🔋EV ";
+        if (ZaxorMapsPrefs.HUD_IMPERIAL) {
+            int mi = (int) Math.round(km * 0.621371);
+            return String.format(Locale.US, "%s%d%% • ~%d mi", prefix, pct, mi);
+        }
         return String.format(Locale.US, "%s%d%% • ~%d km", prefix, pct, km);
     }
 

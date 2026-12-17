@@ -1,0 +1,125 @@
+{
+  "slug": "capcut",
+  "appName": "CapCut",
+  "packageName": "com.lemon.lvoverseas",
+  "versionName": "20.6.0",
+  "versionCode": 20601600,
+  "sha256": "9cad12ba2dafbeea9cd21e71dbf7038f747caa213dd8e920174e431ed08c934f",
+  "applicationClass": "com.vega.launcher.ScaffoldApplication",
+  "launchableActivity": "com.vega.main.MainActivity",
+  "obfuscationRatio": 0.2011,
+  "topPackages": [
+    {
+      "package": "X",
+      "classCount": 60488
+    },
+    {
+      "package": "com.vega.edit",
+      "classCount": 27176
+    },
+    {
+      "package": "com.xt.retouch",
+      "classCount": 21345
+    },
+    {
+      "package": "com.google.android",
+      "classCount": 11751
+    },
+    {
+      "package": "kotlinx.android.synthetic",
+      "classCount": 10108
+    },
+    {
+      "package": "com.vega.middlebridge",
+      "classCount": 9548
+    },
+    {
+      "package": "com.vega.feedx",
+      "classCount": 8111
+    },
+    {
+      "package": "com.lemon.clipmonetize",
+      "classCount": 6942
+    },
+    {
+      "package": "com.vega.audio",
+      "classCount": 6797
+    },
+    {
+      "package": "com.ss.android",
+      "classCount": 6105
+    },
+    {
+      "package": "com.bytedance.sdk",
+      "classCount": 6027
+    },
+    {
+      "package": "com.vega.image",
+      "classCount": 5864
+    },
+    {
+      "package": "com.vega.libsticker",
+      "classCount": 4986
+    },
+    {
+      "package": "com.lemon.lv",
+      "classCount": 4819
+    },
+    {
+      "package": "com.vega.cutsameedit",
+      "classCount": 4679
+    },
+    {
+      "package": "com.xt.edit",
+      "classCount": 4646
+    },
+    {
+      "package": "com.vega.ailabagent",
+      "classCount": 4277
+    },
+    {
+      "package": "com.vega.adeditor",
+      "classCount": 3832
+    },
+    {
+      "package": "com.vega.gallery",
+      "classCount": 3794
+    },
+    {
+      "package": "com.vega.libcutsame",
+      "classCount": 3702
+    },
+    {
+      "package": "com.bytedance.ies",
+      "classCount": 3309
+    },
+    {
+      "package": "com.vega.main",
+      "classCount": 3045
+    },
+    {
+      "package": "com.mbridge.msdk",
+      "classCount": 3037
+    },
+    {
+      "package": "com.facebook.ads",
+      "classCount": 2637
+    },
+    {
+      "package": "com.vega.commonedit",
+      "classCount": 2343
+    }
+  ],
+  "counts": {
+    "classes": 346301,
+    "methods": 1536052,
+    "fields": 835602,
+    "strings": 25000,
+    "resources": 58125,
+    "xrefs": 116,
+    "native_libs": 162,
+    "entry_points": 613,
+    "dependencies": 300
+  },
+  "compatibilityRisk": "LOW"
+}

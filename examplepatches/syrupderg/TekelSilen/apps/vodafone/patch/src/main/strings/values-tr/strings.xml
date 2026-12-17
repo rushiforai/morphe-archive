@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="disable_popups">Açılır pencereleri engelle</string>
+    <string name="disable_popups_description">Kampanya pencerelerini, anlık bildirimlerle açılan pencereleri ve puan verme isteğini engeller.</string>
+    <string name="hide_home_promotions">Ana sayfa reklamlarını gizle</string>
+    <string name="hide_home_promotions_description">Ana sayfadaki teklif afişini, hikayeleri, mağaza ürünlerini, kampanya simgesini ve diğer tanıtımları gizler.</string>
+    <string name="hide_category_tiles">Kategori kutucuklarını gizle</string>
+    <string name="hide_category_tiles_description">Ana sayfadaki Vodafone Pay, Happy, Premium gibi kutucukları gizler.</string>
+    <string name="hide_account_promotions">Hesabım reklamlarını gizle</string>
+    <string name="hide_account_promotions_description">Yanımda Premium ve Puanlar Yanımda kutucuklarını gizler.</string>
+    <string name="hide_tariff_banner">Tarife sayfası reklamlarını gizle</string>
+    <string name="hide_tariff_banner_description">\"Tarifem ve Paketlerim\" ile \"Taahhüt Detaylarım\" sayfalarındaki tanıtımları gizler.</string>
+    <string name="hide_usage_banner">Kalan kullanım reklamını gizle</string>
+    <string name="hide_usage_banner_description">Kalan kullanımlar sayfasındaki tarife reklamını gizler.</string>
+    <string name="limit_notifications">Sadece tarife bildirimleri</string>
+    <string name="limit_notifications_description">Yalnızca \"Tarife ve paketler\" kategorisindeki bildirimleri gösterir. Hatırlatmalar dahil diğer tüm bildirimler de gizlenir.</string>
+    <string name="hide_advantages_tab">Avantajlar sekmesini gizle</string>
+    <string name="hide_advantages_tab_description">Alt menüdeki, kampanyaların listelendiği Avantajlar sekmesini gizler.</string>
+    <string name="hide_digital_services">Dijital servisleri gizle</string>
+    <string name="hide_digital_services_description">Tarife sekmesindeki Dijital servisler girişini gizler.</string>
+    <string name="clean_shortcuts">Reklam kısayollarını kaldır</string>
+    <string name="clean_shortcuts_description">Uygulama simgesine basılı tutunca çıkan \"Eğlence\" ve \"Bana ne var?\" kısayollarını kaldırır.</string>
+    <string name="remove_assistant_button">TOBi düğmesini kaldır</string>
+    <string name="remove_assistant_button_description">TOBi asistanını alt menüden kaldırır.</string>
+    <string name="hide_floating_assistant">Hareketli TOBi simgesini gizle</string>
+    <string name="hide_floating_assistant_description">Fatura, tarife, kullanım, ayarlar ve mağaza sayfalarındaki hareketli TOBi simgesini gizler.</string>
+    <string name="hide_assistant_bubble">TOBi konuşma balonunu gizle</string>
+    <string name="hide_assistant_bubble_description">Ana sayfadaki konuşma balonunu gizler ve TOBi\'nin kendiliğinden açılmasını engeller.</string>
+    <string name="dark_mode">Koyu tema</string>
+    <string name="dark_mode_description">Telefonun temasına uyan koyu tema ekler. Android 12 veya üzerinde uygulama her zaman koyu da olabilir.</string>
+    <string name="usage_on_home">Ana sayfada kalan kullanımlar</string>
+    <string name="usage_on_home_description">Tarife kartını ve ek paketleri ana sayfada gösterir. Yalnızca faturalı hatlarda çalışır.</string>
+    <string name="wheel_on_home">Ana sayfada Hediye Çarkı</string>
+    <string name="wheel_on_home_description">Faturanın yanına Hediye Çarkı kartı ekler. Yalnızca faturalı hatlarda çalışır.</string>
+    <string name="show_used_amounts">Kullanılan miktarları göster</string>
+    <string name="show_used_amounts_description">Yalnızca kalanı değil, ne kadar internet, dakika ve SMS kullandığınızı da gösterir.</string>
+    <string name="skip_happy_animation">Vodafone Happy animasyonunu atla</string>
+    <string name="skip_happy_animation_description">Vodafone Happy veya Hediye Çarkı açılırken oynatılan animasyonu ve sesi atlar.</string>
+    <string name="settings_menu">Ayarlar menüsü</string>
+    <string name="settings_menu_description">Hesabım menüsüne \"Tekel Silen\" sayfasını ekler.</string>
+    <string name="fix_account_menu">Hesabım menüsünü düzelt</string>
+    <string name="fix_account_menu_description">Uygulama Türkçe dil dosyası olmadan yüklendiğinde Hesabım menüsündeki ayarlar, gizlilik ve güvenlik bölümlerinin hiç yüklenmemesi sorununu düzeltir.</string>
+    <string name="disable_update_prompts">Güncelleme isteklerini kapat</string>
+    <string name="disable_update_prompts_description">Uygulamanın güncelleme istemesini veya güncellemeye zorlamasını engeller.</string>
+    <string name="change_package_name">Paket adını değiştir</string>
+    <string name="change_package_name_description">Uygulamanın paket adını com.vodafone.selfservis.tekelsilen yapar. Böylece Play Store bu uygulama için güncelleme sunmaz.</string>
+</resources>

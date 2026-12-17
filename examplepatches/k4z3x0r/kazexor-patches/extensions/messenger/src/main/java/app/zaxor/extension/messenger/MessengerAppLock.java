@@ -39,7 +39,7 @@ import java.util.WeakHashMap;
 /**
  * 100% non-root Biometric & Device-Credential App Lock for Messenger X0R.
  *
- * <p>Uses Android API 29+ {@link BiometricPrompt} with {@code BIOMETRIC_STRONG | BIOMETRIC_WEAK |
+ * <p>Uses Android API 29+ {@link BiometricPrompt} with {@code BIOMETRIC_STRONG |
  * DEVICE_CREDENTIAL} directly on any resumed Activity (zero extra Activity hops) and fails closed
  * behind an elevated, accessibility-isolated, key-intercepting {@code FLAG_SECURE} DecorView shield.
  * Immune to Master Pause and excluded from portable JSON backups.
@@ -236,9 +236,8 @@ public final class MessengerAppLock {
             if (onCancelled != null) onCancelled.run();
             return;
         }
-        KeyguardManager km = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
-        if (km != null && !km.isDeviceSecure()) {
-            if (onConfirmed != null) onConfirmed.run();
+        if (!app.zaxor.aurora.AuroraDeviceAuth.deviceSecure(activity)) {
+            if (onCancelled != null) onCancelled.run();
             return;
         }
         if (Build.VERSION.SDK_INT >= 29) {
@@ -283,7 +282,10 @@ public final class MessengerAppLock {
                 builder.build().authenticate(cs, activity.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
                     @Override
                     public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                        if (onConfirmed != null) onConfirmed.run();
+                        if (result != null && !activity.isFinishing() && !activity.isDestroyed()
+                                && app.zaxor.aurora.AuroraDeviceAuth.deviceSecure(activity)) {
+                            if (onConfirmed != null) onConfirmed.run();
+                        } else if (onCancelled != null) onCancelled.run();
                     }
 
                     @Override
@@ -313,6 +315,8 @@ public final class MessengerAppLock {
                         activeCancellation = null;
                         promptHost = new WeakReference<>(null);
                     }
+                    if (result == null || activity.isFinishing() || activity.isDestroyed()
+                            || !app.zaxor.aurora.AuroraDeviceAuth.deviceSecure(activity)) return;
                     locked = false;
                     removeShield(activity);
                     MessengerRuntime.applyActivityPolicies(activity);
@@ -548,15 +552,10 @@ public final class MessengerAppLock {
 
     private static void triggerBiometricPrompt(final Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        KeyguardManager km = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
-        if (km != null && !km.isDeviceSecure()) {
-            locked = false;
-            removeShield(activity);
-            MessengerRuntime.applyActivityPolicies(activity);
-            MessengerSettingsActivity.onAppLockUnlocked(activity);
+        if (!app.zaxor.aurora.AuroraDeviceAuth.deviceSecure(activity)) {
             Toast.makeText(activity, MessengerI18n.t(
-                    "Thiết bị chưa đặt mật khẩu màn hình — đã mở khóa.",
-                    "No device screen lock set — unlocked."), Toast.LENGTH_SHORT).show();
+                    "Hãy đặt khóa màn hình trong Cài đặt Android rồi thử lại.",
+                    "Set a screen lock in Android Settings and retry."), Toast.LENGTH_LONG).show();
             return;
         }
         if (Build.VERSION.SDK_INT >= 29) {

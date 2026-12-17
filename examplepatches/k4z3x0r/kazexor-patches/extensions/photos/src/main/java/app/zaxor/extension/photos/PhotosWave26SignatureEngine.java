@@ -219,19 +219,14 @@ public final class PhotosWave26SignatureEngine {
         String endpoint = PhotosSettings.getNasEndpointUrl();
         String mode = PhotosSettings.getNasMode();
         boolean valid = isAllowedLanOrHttpsEndpoint(endpoint);
-        String body = PhotosI18n.isVietnamese()
-                ? "• Giao thức: " + ("immich".equals(mode) ? "Immich API (/api/assets)" : "WebDAV / Local NAS (PUT)") + "\n"
-                + "• Địa chỉ máy chủ: " + (endpoint.isEmpty() ? "(Chưa cấu hình)" : endpoint) + "\n"
-                + "• Bảo mật: Chỉ cho phép HTTPS hoặc địa chỉ mạng LAN nội bộ (192.168.x.x / 10.x.x.x / .local).\n"
-                + "• Trạng thái: " + (valid ? "Hợp lệ — sẵn sàng đồng bộ dự phòng" : "Chưa nhập địa chỉ hợp lệ")
-                : "• Protocol: " + ("immich".equals(mode) ? "Immich API (/api/assets)" : "WebDAV / Local NAS (PUT)") + "\n"
-                + "• Server Endpoint: " + (endpoint.isEmpty() ? "(Not configured)" : endpoint) + "\n"
-                + "• Security: Strictly enforces HTTPS or private LAN hosts (192.168.x.x / 10.x.x.x / .local).\n"
-                + "• Status: " + (valid ? "Valid — ready for redundant LAN mirror" : "Enter a valid endpoint URL");
+        String body = PhotosI18n.t(
+                "Protocol: " + mode + "\nEndpoint format: " + (valid ? "valid" : "missing or invalid")
+                        + "\nLocal preview only. No connection is made and no photos are backed up.",
+                "Giao thức: " + mode + "\nĐịnh dạng địa chỉ: " + (valid ? "hợp lệ" : "thiếu hoặc sai")
+                        + "\nChỉ xem trước trên máy. Không kết nối máy chủ hay sao lưu ảnh.");
         PhotosAuroraModal.showMessage(host,
-                PhotosI18n.t("Immich & WebDAV Local NAS Bridge", "Cầu Nối Sao Lưu Immich / NAS"),
-                PhotosI18n.t("Redundant LAN backup independent of Google Cloud",
-                        "Sao lưu dự phòng mạng LAN độc lập khỏi Google Cloud"),
+                PhotosI18n.t("Immich & WebDAV", "Immich và WebDAV"),
+                PhotosI18n.t("Local configuration preview", "Xem trước cấu hình trên máy"),
                 body, false,
                 PhotosI18n.t("Switch Immich / WebDAV", "Đổi Immich / WebDAV"),
                 () -> {

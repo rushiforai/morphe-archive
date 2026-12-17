@@ -12,8 +12,10 @@
                            this exists for: the `check-cast` fix was in the source while the .mpp had
                            been built with those files moved aside, so a green run shipped the crash.
       1b. role match       With `-Roles <json>` (tools/dexaudit/roles/<version>.json): the injected-site
-                           set must equal the verified build's exactly -- same sites, same extension call
-                           at each. This is the version-bump check: a re-anchor whose fingerprint matched
+                           set must equal the verified build's exactly -- same sites, and every recorded
+                           extension call at each. A site with more than one reference records a `calls`
+                           array; a single-reference site keeps `call`. This is the version-bump check:
+                           a re-anchor whose fingerprint matched
                            the wrong-shaped-but-wrong method keeps every other check green, and only this
                            one notices the hook moved house. scripts/check-apk.ps1 supplies the file.
       2. reachability      For every app method we injected into: how many app methods call it, and
@@ -48,8 +50,9 @@ param(
     [switch] $SkipXml,
     # A tools/dexaudit/roles/<version>.json file: the injected-site set of the verified build
     # for this app version. When given, the inventory above must match it exactly (same sites,
-    # same extension call at each site) -- the check that catches a re-anchor whose fingerprint
-    # matched the wrong-shaped-but-wrong method while every other check stayed green.
+    # same extension calls at each site; multi-reference sites list every call in `calls`) --
+    # the check that catches a re-anchor whose fingerprint matched the wrong-shaped-but-wrong
+    # method while every other check stayed green.
     [string] $Roles = '',
     # Check that the cast lint itself still fires (on a fixture). Cheap, needs no APK, so CI runs it.
     [switch] $SelfTest
@@ -329,8 +332,13 @@ Info "auditing $Apk ($dexCount dex file(s))"
 # Every extension call injected into app code, keyed by the app method it was injected into: this is
 # the inventory a human reconciles with the patch list, and the input to the reachability check.
 $sites = [ordered]@{}
+$siteCalls = [ordered]@{}
 foreach ($line in (& $java -cp $toolClasspath DexAudit inventory @dexFiles)) {
     $parts = $line -split '\|'
+    if (-not $siteCalls.Contains($parts[0])) {
+        $siteCalls[$parts[0]] = [System.Collections.Generic.List[string]]::new()
+    }
+    [void]$siteCalls[$parts[0]].Add($parts[2])
     $sites[$parts[0]] = $parts[2]
 }
 
@@ -414,8 +422,18 @@ if ($Roles) {
         $expectedNames = @($expectedSites | ForEach-Object { $_.site })
         $missingSites = @($expectedNames | Where-Object { -not $sites.Contains($_) })
         $unexpectedSites = @($sites.Keys | Where-Object { $expectedNames -notcontains $_ })
-        $wrongCalls = @($expectedSites |
-            Where-Object { $sites.Contains($_.site) -and $sites[$_.site] -ne $_.call })
+        $wrongCalls = @($expectedSites | Where-Object {
+            $site = $_.site
+            if (-not $sites.Contains($site)) {
+                $false
+            } elseif ($_.PSObject.Properties['calls']) {
+                $expected = @($_.calls | Sort-Object -Unique)
+                $actual = @($siteCalls[$site] | Sort-Object -Unique)
+                ($expected -join "`n") -ne ($actual -join "`n")
+            } else {
+                $sites[$site] -ne $_.call
+            }
+        })
         if ($missingSites.Count -gt 0) {
             foreach ($site in $missingSites) {
                 $role = ($expectedSites | Where-Object { $_.site -eq $site }).role
@@ -429,8 +447,14 @@ if ($Roles) {
         }
         if ($wrongCalls.Count -gt 0) {
             foreach ($entry in $wrongCalls) {
+                $actual = @($siteCalls[$entry.site] | Sort-Object -Unique) -join ', '
+                $expected = if ($entry.PSObject.Properties['calls']) {
+                    @($entry.calls | Sort-Object -Unique) -join ', '
+                } else {
+                    $entry.call
+                }
                 Write-Line 'FAIL' ("  role check: {0} now calls {1}; expected {2} ({3})" -f `
-                    $entry.site, $sites[$entry.site], $entry.call, $entry.role)
+                    $entry.site, $actual, $expected, $entry.role)
             }
         }
         if ($missingSites.Count -gt 0 -or $unexpectedSites.Count -gt 0 -or $wrongCalls.Count -gt 0) {

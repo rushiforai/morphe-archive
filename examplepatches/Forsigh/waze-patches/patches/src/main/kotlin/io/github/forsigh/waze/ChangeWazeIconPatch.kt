@@ -25,8 +25,7 @@ import java.io.File
  */
 val changeWazeIconPatch = resourcePatch(
     name = "Change Waze icon",
-    description = "Reaper artwork, the stock ghost in any colour, or your own image " +
-        "(square PNG/JPG/WebP, 432x432 recommended, 192x192 minimum).",
+    description = "Swap the Waze icon for the Reaper, a recoloured ghost or your own picture.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)

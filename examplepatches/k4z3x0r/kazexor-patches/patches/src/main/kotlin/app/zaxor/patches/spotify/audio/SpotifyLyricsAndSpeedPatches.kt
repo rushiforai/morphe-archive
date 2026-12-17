@@ -35,3 +35,16 @@ val spotifyLyricsLrcAndSpeedStudioPatch = patch(
         markSpotifyFeatureApplied(SpotifyFeatureId.CUSTOM_SPEED_STUDIO)
     }
 }
+
+@Suppress("unused")
+val spotifyPodcastSponsorPatch = patch(
+    name = "Podcast Sponsor Chapters",
+    description = "Opt in to skip sponsored sections of matching Spotify podcast episodes via SponsorBlock. Off by default.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_SPOTIFY)
+    category(CATEGORY_AUDIO)
+    dependsOn(spotifySettingsMenuPatch)
+    extendWith(EXTENSION_FILE)
+    execute { markSpotifyFeatureApplied(SpotifyFeatureId.PODCAST_SPONSORS) }
+}

@@ -35,6 +35,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -45,6 +46,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import app.bin0culars.extension.reddit.GlassTemplates;
+import app.bin0culars.extension.reddit.NavigationBarPreview;
 import app.bin0culars.extension.reddit.SettingsNamePatch;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -290,6 +292,10 @@ public final class BinocularsMods {
             cachedPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         }
         return cachedPrefs;
+    }
+
+    public static boolean hasSetting(String key) {
+        return findEntry(key) != null;
     }
 
     public static boolean isEnabled(String key) {
@@ -690,6 +696,8 @@ public final class BinocularsMods {
         ImageButton clearButton;
         TextView aiStatusView;
         ProgressBar aiProgressBar;
+        FrameLayout previewContainer;
+        NavigationBarPreview navigationPreview;
         ScrollView scrollView;
         LinearLayout contentLayout;
         final List<RowViewHolder> viewHolders = new ArrayList<>();
@@ -761,6 +769,7 @@ public final class BinocularsMods {
             if (state.aiSearchIconDrawable != null) {
                 state.aiSearchIconDrawable.cancelPulse();
             }
+            hideNavigationPreview(state);
             SettingsAssistant.onDialogDismissed();
         });
         state.context = dialog.getContext();
@@ -815,6 +824,12 @@ public final class BinocularsMods {
         aiProgressBar.setVisibility(View.GONE);
         state.aiProgressBar = aiProgressBar;
         rootLayout.addView(aiProgressBar);
+
+        FrameLayout previewContainer = new FrameLayout(state.context);
+        previewContainer.setLayoutParams(newPreviewMargins(state.context));
+        previewContainer.setVisibility(View.GONE);
+        state.previewContainer = previewContainer;
+        rootLayout.addView(previewContainer);
 
         ScrollView scrollView = new ScrollView(state.context);
         scrollView.setLayoutParams(new LinearLayout.LayoutParams(
@@ -1151,8 +1166,29 @@ public final class BinocularsMods {
         return restartBanner;
     }
 
+    private static LinearLayout.LayoutParams newPreviewMargins(Context context) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        int side = dp(context, 16);
+        params.setMargins(side, dp(context, 4), side, dp(context, 8));
+        params.setMarginStart(side);
+        params.setMarginEnd(side);
+        return params;
+    }
+
+    private static void hideNavigationPreview(DialogState state) {
+        if (state.previewContainer != null) {
+            state.previewContainer.removeAllViews();
+            state.previewContainer.setVisibility(View.GONE);
+        }
+        state.navigationPreview = null;
+    }
+
     static void showRoot(DialogState state) {
         SettingsAssistant.detachSearch(state);
+        hideNavigationPreview(state);
         state.searchReturnState = null;
         state.searching = false;
         state.currentSectionId = null;
@@ -1265,6 +1301,7 @@ public final class BinocularsMods {
 
     private static void showSection(DialogState state, String sectionId, String scrollToKey) {
         SettingsAssistant.detachSearch(state);
+        hideNavigationPreview(state);
         state.searching = false;
         state.currentSectionId = sectionId;
         state.searchContainer.setVisibility(View.GONE);
@@ -1302,6 +1339,20 @@ public final class BinocularsMods {
             }
         }
         updateSubSwitches(state.viewHolders);
+        if ("navigation".equals(sectionId) && NavigationBarPreview.isSupported()) {
+            NavigationBarPreview preview = new NavigationBarPreview(state.context);
+            state.navigationPreview = preview;
+            if (state.context.getResources().getConfiguration().screenHeightDp < 480) {
+                state.contentLayout.addView(preview, 0, newPreviewMargins(state.context));
+            } else {
+                state.previewContainer.addView(
+                        preview,
+                        new FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT));
+                state.previewContainer.setVisibility(View.VISIBLE);
+            }
+        }
 
         if (targetRow != null) {
             View scrollTarget = targetRow;
@@ -1333,6 +1384,7 @@ public final class BinocularsMods {
     }
 
     private static void openSearch(DialogState state) {
+        hideNavigationPreview(state);
         state.searchReturnState = null;
         state.searchOriginSectionId = state.currentSectionId;
         if (state.aiSearchIconDrawable != null) {
@@ -1364,6 +1416,7 @@ public final class BinocularsMods {
     }
 
     private static void restoreSearch(DialogState state, SearchReturnState saved) {
+        hideNavigationPreview(state);
         state.currentSectionId = saved.originSectionId;
         state.searchOriginSectionId = saved.originSectionId;
         if (state.aiSearchIconDrawable != null) {
@@ -1813,6 +1866,12 @@ public final class BinocularsMods {
             public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
                 int val = entry.sliderMin + p * entry.sliderStep;
                 valueLabel.setText(val + entry.sliderUnit);
+                if (fromUser && state.navigationPreview != null && val != getInt(entry.key)) {
+                    if (state.prefs != null) {
+                        state.prefs.edit().putInt(entry.key, val).apply();
+                    }
+                    state.navigationPreview.refresh();
+                }
             }
 
             @Override
@@ -2104,6 +2163,9 @@ public final class BinocularsMods {
             }
         }
         updateSubSwitches(state.viewHolders);
+        if (state.navigationPreview != null) {
+            state.navigationPreview.refresh();
+        }
     }
 
     private static void highlightRow(DialogState state, View row) {

@@ -96,5 +96,30 @@ class FloatingPillAndSettingsEntryRuleTest {
         assertTrue(fbDialog.contains("FbLiteSettings.isFloatingPillEnabled()"), "Facebook Lite Hub must expose live Floating Pill toggle")
         val fbRt = File(root, "extensions/fblite/src/main/java/app/zaxor/extension/fblite/FbLiteRuntime.java").readText()
         assertTrue(fbRt.contains("AuroraExclusiveSettingsEntry.attachToSettingsActivity"), "Facebook Lite must mount AuroraExclusiveSettingsEntry in Settings")
+
+        // 8–17. All 10 newer Aurora Hub extensions default KEY_FLOATING_PILL to false and mount AuroraExclusiveSettingsEntry
+        val modernSuiteApps = listOf(
+            "booking" to "Booking",
+            "duolingo" to "Duolingo",
+            "facebook" to "Facebook",
+            "reddit" to "Reddit",
+            "soundcloud" to "SoundCloud",
+            "threads" to "Threads",
+            "tinder" to "Tinder",
+            "warp1111" to "Warp1111",
+            "waze" to "Waze",
+        )
+        for ((slug, prefix) in modernSuiteApps) {
+            val settingsSrc = File(root, "extensions/$slug/src/main/java/app/zaxor/extension/$slug/${prefix}Settings.java").readText()
+            assertTrue(
+                settingsSrc.contains("getBoolean(KEY_FLOATING_PILL, false)"),
+                "$prefix KEY_FLOATING_PILL must default strictly to false",
+            )
+            val runtimeSrc = File(root, "extensions/$slug/src/main/java/app/zaxor/extension/$slug/${prefix}Runtime.java").readText()
+            assertTrue(
+                runtimeSrc.contains("AuroraExclusiveSettingsEntry.attachToSettingsActivity"),
+                "$prefix must mount AuroraExclusiveSettingsEntry in host Settings",
+            )
+        }
     }
 }

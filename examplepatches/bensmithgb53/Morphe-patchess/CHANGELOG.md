@@ -1,3 +1,69 @@
+## [1.8.5](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.4...v1.8.5) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* skip already-played ring-buffer overlap when stitching TS streams ([172be49](https://github.com/bensmithgb53/Morphe-patchess/commit/172be49402427e8182275ae2875bdb8dbbe6ad52))
+
+## [1.8.4](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.3...v1.8.4) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* raise stitch pre-calibration buffer to 4096 packets with fallback PTS ([10cb12d](https://github.com/bensmithgb53/Morphe-patchess/commit/10cb12d94273b040d43fbee41e456af3535ec1a8))
+
+## [1.8.3](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.2...v1.8.3) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* require 2-packet TS sync and drop pre-PUSI video packets on stitch ([58689eb](https://github.com/bensmithgb53/Morphe-patchess/commit/58689eb92a034e233010dc767c6e2ecd78cac9d1))
+
+## [1.8.2](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.1...v1.8.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* calibrate TS stitch PTS offset on first audio PES packet ([3d5ec7c](https://github.com/bensmithgb53/Morphe-patchess/commit/3d5ec7c7a27f2d99722bacbc1527ec5560b2dc31))
+
+## [1.8.1](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.0...v1.8.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* rewrite MPEG-TS PCR/PTS/DTS timestamps across proxy stitches ([8e71413](https://github.com/bensmithgb53/Morphe-patchess/commit/8e7141319f43e16ac279ee26257af846472ef750))
+
+## [1.8.0](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.7.5...v1.8.0) (2026-12-16)
+
+### ✨ New Features
+
+* add localhost MPEG-TS stitching proxy for seamless reconnects ([14dc47f](https://github.com/bensmithgb53/Morphe-patchess/commit/14dc47fd28e136b72a30b7e6532ac95cd642c14e))
+
+## [1.7.5](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.7.4...v1.7.5) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* use Lt24.L0 first match + 4 for M3uParserFingerprint ([ec73db9](https://github.com/bensmithgb53/Morphe-patchess/commit/ec73db9932eabba1f2efbb5ca513ea7b9f3d345c))
+
+## [1.7.4](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.7.3...v1.7.4) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* support EXTVLCOPT headers and 0ms initial STATE_ENDED reload ([cd67573](https://github.com/bensmithgb53/Morphe-patchess/commit/cd67573901e0347ec50a6859795caa10e2a5bd4f))
+
+## [1.7.3](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.7.2...v1.7.3) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* invert c33.l background check so watchdog and Play recovery run in foreground ([fa25b33](https://github.com/bensmithgb53/Morphe-patchess/commit/fa25b3368151dc88fc44da2615d891ce8eadfb97))
+
+## [1.7.2](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.7.1...v1.7.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* reload live streams with TIME_UNSET and hook channel-open path ([c43cf49](https://github.com/bensmithgb53/Morphe-patchess/commit/c43cf49f3313a8278379baf33f4424bc756621a4))
+
+## [1.7.1](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.7.0...v1.7.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* monitor STATE_READY stalls and recover on manual Play ([9d92384](https://github.com/bensmithgb53/Morphe-patchess/commit/9d92384a589165f042879b8b828ecc3e269106ba))
+
 ## [1.7.0](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.6.0...v1.7.0) (2026-12-16)
 
 ### ✨ New Features

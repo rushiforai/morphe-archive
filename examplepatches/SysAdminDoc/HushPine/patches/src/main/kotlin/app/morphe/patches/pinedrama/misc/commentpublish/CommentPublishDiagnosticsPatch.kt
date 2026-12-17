@@ -80,8 +80,8 @@ internal fun Method.continuationsIn(owner: ClassDef): List<Method> {
 /**
  * Where the entry hands the comment on. Up to 48.0.4 that is a call into the request builder of
  * its own class, the method that takes the comment replied to, the publish parameters and a flag.
- * 48.2.3 builds the request inside coroutines the second part launches instead. Everything before
- * a hand-off is a check that can return without a word. The click part's own launch on 48.2.3
+ * 48.2.4 builds the request inside coroutines the second part launches instead. Everything before
+ * a hand-off is a check that can return without a word. The click part's own launch on 48.2.4
  * only calls the second part, so [launches] is set for the second part alone.
  */
 internal fun Instruction.isHandOff(owner: String, launches: Boolean): Boolean {

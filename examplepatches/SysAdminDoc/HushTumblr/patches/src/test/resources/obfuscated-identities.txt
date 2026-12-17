@@ -3,10 +3,14 @@
 # short class with no package at all.
 # One path|descriptor per line. ObfuscatedIdentityTest fails on a descriptor found in the code
 # that is not listed here, and on a line here that no longer matches the code.
-# The exceptions below are restricted to Tumblr 47.5.0.107. Their native preflights and exact
+# The exceptions below are restricted to Tumblr 47.6.0.109. Their native preflights and exact
 # DEX fixture tests bind the descriptors to the stated behavior and refuse changed shapes.
+# Only the path|descriptor lines and the descriptors written with a semicolon carry 47.6.0.109's
+# names (checked 2026-12-16). A bare name in the notes (Lqib, Lgcg, Ljam and the like) is from
+# the build the note was first written against. The code no longer names those classes, so
+# retargets didn't carry them, and they don't match 47.6.0.109.
 
-# Mature content. Lkl4.k(Ljeg;)Z is the checked four-register content-label cover predicate.
+# Mature content. Lkl4.k(Ljgg;)Z is the checked four-register content-label cover predicate.
 # Lbqn.b returns Ldtn and calls Laf1.Y0()Z before the cover predicate, preserving the separate
 # NSFW restriction. The repository a constructor binds its CommunityLabelService field and
 # retains Ltn7 only as that constructor's other verified parameter. The service method is GET.
@@ -14,52 +18,52 @@
 # Lzy5/Lrg5 are the checked continuation/context ABI. Llc8 carries EmptyCoroutineContext;
 # Ljcb extends Llcb, whose g() returns Lqe6.COROUTINE_SUSPENDED. The continuation bridge uses
 # those verified singleton and suspension paths without changing native coroutine outcomes.
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Ldeb;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lnfb;
 patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lcom/tumblr/communitylabel/data/settings/a;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lxwn;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lijb;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lcm4;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lvtn;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lu36;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lqo7;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lif6;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lkd8;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lre6;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lgf1;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lbeb;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Ljeg;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lszn;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lskb;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lqm4;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lqwn;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lv46;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lrp7;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Ljg6;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lse8;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lsf6;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Lof1;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Llfb;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mature/RevealAllowedMatureContentPatch.kt|Ljgg;
 
-# Mutual markers. PostCardHeader.t2(Ljeg;Lgeo;ZBlogInfo;Z)V has the checked 21-register
+# Mutual markers. PostCardHeader.t2(Ljgg;Lbho;ZBlogInfo;Z)V has the checked 21-register
 # displayed-blog/name/TextView flow; full bind and detach provide unconditional cleanup.
 # Lqib is the Moshi writer ABI used to bind primary/following/name/uuid getters to JSON keys.
 # Lw77 is the synthetic constructor marker in the field-bound false defaults for primary and
 # following. Lhbm is returned by the native Retrofit Call.timeout() ABI and accepts the bounded
 # millisecond timeout before the annotated followers GET is executed.
-patches/src/main/kotlin/app/morphe/patches/tumblr/mutual/ShowMutualMarkersPatch.kt|Likb;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mutual/ShowMutualMarkersPatch.kt|Lgeo;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mutual/ShowMutualMarkersPatch.kt|Lxem;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mutual/ShowMutualMarkersPatch.kt|Lo87;
-patches/src/main/kotlin/app/morphe/patches/tumblr/mutual/ShowMutualMarkersPatch.kt|Ljeg;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mutual/ShowMutualMarkersPatch.kt|Lslb;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mutual/ShowMutualMarkersPatch.kt|Lbho;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mutual/ShowMutualMarkersPatch.kt|Lphm;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mutual/ShowMutualMarkersPatch.kt|Lp97;
+patches/src/main/kotlin/app/morphe/patches/tumblr/mutual/ShowMutualMarkersPatch.kt|Ljgg;
 
 # Account identity. Li06's exact constructor/accept bodies bind Lb06 and UserInfoResponse.
 # Lb06.v -> D constructs UserInfo and calls M; M's immutable UUID field is bound to
 # getUserUuid(), y0(), and Remember's user_uuid key. Lb06.f creates Li06 before Ln6k.t()
 # subscribes to the Ler4 request. Lky0.r has AuthToken2/AuthTokenSecret2 writes inside its
-# checked monitor transaction; p(Lken;) clears credentials inside the same reset boundary.
+# checked monitor transaction; p(Lehn;) clears credentials inside the same reset boundary.
 # Lgfc.m(Context,Z,Lc36) is the verified logout coroutine that calls Remember.b() once.
 patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lqy0;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lken;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lt06;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lu36;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Li9k;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|La16;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lxgc;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lwr4;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lehn;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lu16;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lv46;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lwbk;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lb26;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Liic;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.kt|Lks4;
 
 # Root mutes. Lqib's Post Moshi writer binds reblogged_root_id/reblogged_from_id/id/trail to
 # immutable direct getters. Laf1(Post) captures that canonical ID before its Post parameter
 # is reused. Lgcg extends Lnek, whose l() returns Timelineable for the actual menu card.
-# Lxuh.y's complete 28-register menu ABI includes fragment c, Lbvh, Lu6c and Ll22; checked
+# Lxuh.y's complete 28-register menu ABI includes fragment c, Lbvh, Lu6c and Lt22; checked
 # liveness preserves its fragment/card/context/builder through the final bottomsheet b.
 # Lzl9 is the public invoke()Object callback interface extending Lbm9. Lm5n.a is its native
 # public static final Unit singleton. Ljam's FROM_CACHE/PAGINATION construction and f() branch
@@ -69,79 +73,79 @@ patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/AccountIdentityPatch.
 # builder, clicked card, context and Lcte callback before the bottomsheet finalizer.
 # TimelineFragment$a implements Lcte and retains its final timeline owner through its
 # sole constructor write. Exact-target fixtures and compiled-code refusals cover both menus.
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lf9n;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lzbn;
 patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lcom/tumblr/components/bottomsheet/b;
 patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lcom/tumblr/ui/fragment/c;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Likb;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lken;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Llw2;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Leve;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Ll22;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Ll8c;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lzdm;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lcn9;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Llxh;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lgf1;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Len9;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lpxh;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Le9m;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lhem;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Ljeg;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lslb;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lehn;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Ltw2;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Ltwe;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lt22;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lv9c;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lrgm;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lko9;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lxzh;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lof1;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lmo9;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lb0i;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lwbm;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Lzgm;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/MuteRootPostsPatch.kt|Ljgg;
 
 # Dashboard page, shared by Mute posts locally, Hide liked posts, Hide your own reblogs and Hide
 # reblogs of your posts.
-# TimelineFragment.p4(Lzdm;Lq9u;TimelinePaginationLink;Map;Z)V is found by its kept owner and
+# TimelineFragment.p4(Lrgm;Llcu;TimelinePaginationLink;Map;Z)V is found by its kept owner and
 # exact parameter list, Ljam being the page type enum whose <clinit> names PAGINATION. A page's
 # post cards are Lgcg, which extends Lnek, whose l() returns the Timelineable the card wraps;
 # the cardPayload stub reads it through those two only after an instance-of check.
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/DashboardPagePatch.kt|Lzdm;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/DashboardPagePatch.kt|Lihk;
-patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/DashboardPagePatch.kt|Ljeg;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/DashboardPagePatch.kt|Lrgm;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/DashboardPagePatch.kt|Lwjk;
+patches/src/main/kotlin/app/morphe/patches/tumblr/rootmute/DashboardPagePatch.kt|Ljgg;
 
 # Shared Post JSON presence. Lqhb's 182-register reader has exactly one successful Post
 # allocation/constructor/return path and one null missing-fields return through Lrfb.a(String).
 # Lw77 terminates that verified synthetic constructor; first mask v158 and trail mask v162
 # prove explicit followed/can_edit/trail presence before the single shared setter call.
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/PostJsonPresencePatch.kt|Lijb;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/PostJsonPresencePatch.kt|Ljhb;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/PostJsonPresencePatch.kt|Lo87;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/PostJsonPresencePatch.kt|Lskb;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/PostJsonPresencePatch.kt|Ltib;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/PostJsonPresencePatch.kt|Lp97;
 
-# Collapse long posts. Lgtf lists a post card's rows: h(Ljeg;I)List appends Lem2.g()'s list of the
+# Collapse long posts. Lgtf lists a post card's rows: h(Ljgg;I)List appends Lem2.g()'s list of the
 # post's own rows through e(List,List)Z and adds its Read more row d on the cut flag it tested for
 # Lem2's own cut. Loj2 is one row of blocks, its only list field a. Ly5m is the screen's timeline
 # field m, whose n()Z is Tumblr's own test for drawing a Read more cut (false on a post opened by
 # itself). Checked liveness keeps every register the hook writes dead past Tumblr's own use, and
 # exact-target fixtures cover the hook and the bridge.
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongPostsPatch.kt|Livf;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongPostsPatch.kt|Lmm2;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongPostsPatch.kt|Lwj2;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongPostsPatch.kt|Lo9m;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongPostsPatch.kt|Ljeg;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongPostsPatch.kt|Ldxf;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongPostsPatch.kt|Lum2;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongPostsPatch.kt|Lek2;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongPostsPatch.kt|Lgcm;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongPostsPatch.kt|Ljgg;
 # Unfold long text. Lhm2 is the post card binder: the method that picks a post card's rows reads the
 # post's opened answer (i2) before Tumblr's height cut, the fade with View post, and the hook answers
 # that one read. The exact-target fixture test binds the descriptor and the read, and refuses a
 # changed shape.
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/UnfoldLongTextPatch.kt|Lpm2;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/UnfoldLongTextPatch.kt|Lxm2;
 # Lifh is the reblog trail entry: its constructor splits the entry's blocks into rows (field l), then
 # reads its author's cut (field j), an index into its blocks (field h). Field o is its ask layout.
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongTrails.kt|Lwhh;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/CollapseLongTrails.kt|Likh;
 # Read more in place. Lm9h is the post row composer's d row, the Read more under a post's own rows:
-# i(Ljeg;,ReadMoreViewHolder,List,I) takes the row's Button with f1() and sets its tap to a listener
-# calling the static h(Lach;,View), which calls m(View). m reads field b, the Lwle screen, and hands
+# i(Ljgg;,ReadMoreViewHolder,List,I) takes the row's Button with f1() and sets its tap to a listener
+# calling the static h(Lmeh;,View), which calls m(View). m reads field b, the Lwle screen, and hands
 # the button and field d, a trail entry's id, to its A3. A trail entry's copy of the binder sets d.
 # Lgcg is a timeline item and Lnek its base class, whose l() is the item's post. The timeline screen
 # implements Lwle. Its C5() is the list's adapter Lm9a, a Graywater adapter Lq1a whose y0 and V take
 # an item out and back in, and RecyclerView$h.x() redraws.
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lach;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lxne;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Ljeg;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lihk;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lpaa;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lt2a;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lmeh;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lmpe;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Ljgg;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lwjk;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lxba;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lb4a;
 # Tumblr's own cut on tag pages. Laf1 is the post base class a timeline item's post extends: p2(Z)
 # marks the post opened, k2() reads that back the way Tumblr's inline View post does, and G1() is
 # the server's force_truncate. Lcth is the capped card item, a Lgcg subclass cut to its own height
 # either way. The preflight refuses a build where the post doesn't extend Laf1 or Lcth doesn't
 # extend Lgcg.
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lgf1;
-patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lqvh;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lof1;
+patches/src/main/kotlin/app/morphe/patches/tumblr/timeline/ExpandLongPosts.kt|Lcyh;

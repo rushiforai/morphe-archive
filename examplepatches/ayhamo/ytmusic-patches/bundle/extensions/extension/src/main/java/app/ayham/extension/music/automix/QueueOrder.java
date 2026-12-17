@@ -309,12 +309,16 @@ public final class QueueOrder {
             done.accept("Not sorted: a mix is playing.");
             return;
         }
-        end("pressed again");
+        // the running Best Mix is held (its checks paused), not ended, until the new order is written:
+        // a sort that fails leaves it going (audit B3-03)
+        final BestMix.Run old = run;
+        generation++;
         busy = true;
         String[] listNow = new String[1];
         int[] listIndex = new int[1];
         Consumer<String> finish = line -> main.post(() -> {
             busy = false;
+            if (old != null && run == old) resume(old);
             note = line;
             done.accept(line);
         });
@@ -381,6 +385,7 @@ public final class QueueOrder {
                     }
                     r.written.addAll(queue);
                     r.block = 1;
+                    if (old != null && run == old) end("pressed again");
                     run = r;
                     int gen = ++generation;
                     lastEarlier = null;
@@ -396,6 +401,14 @@ public final class QueueOrder {
                 finish.accept("Not sorted: " + why(t) + ".");
             }
         });
+    }
+
+    /** A held Best Mix [r] goes on checking (a sort or restore that failed). */
+    private static void resume(BestMix.Run r) {
+        int gen = ++generation;
+        lastEarlier = null;
+        Log.i(TAG, "Best Mix goes on: the new order was not written");
+        main.postDelayed(() -> check(gen), CHECK_MS);
     }
 
     /** Rule 9.4, 9.6: every 4 s while it keeps going: the ends, and the next block once 5 or fewer songs are left. */
@@ -459,6 +472,28 @@ public final class QueueOrder {
                     // (a mix armed while it was drawn: the block goes back, drawn again after it)
                     r.pool.addAll(ids);
                     block.clear();
+                    return;
+                }
+                // the draw took 10-30 s: the queue read again before the append (rule 9.4, PC audit 2026-12-16)
+                java.util.concurrent.CountDownLatch reread = new java.util.concurrent.CountDownLatch(1);
+                Snapshot[] now = new Snapshot[1];
+                readNow(j, s -> {
+                    now[0] = s;
+                    reread.countDown();
+                });
+                reread.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                Snapshot q2 = now[0];
+                String before = q2 == null ? "wait" : r.beforeAppend(last, q2.current,
+                        BestMix.shuffled(lastEarlier, q2.earlier) || r.outOfOrder(q2.ids), q2.ids);
+                if (before != null || mixPlaying() || run != r) {
+                    r.pool.addAll(ids);
+                    block.clear();
+                    if (before != null && !"wait".equals(before) && run == r) {
+                        again = false;
+                        end(before);
+                    } else {
+                        Log.i(TAG, "Best Mix: the queue changed while the block was drawn: drawn again next check");
+                    }
                     return;
                 }
                 java.util.concurrent.CountDownLatch added = new java.util.concurrent.CountDownLatch(1);
@@ -543,15 +578,18 @@ public final class QueueOrder {
                 return;
             }
             List<String> ids = r.restore(q.current, q.ids);
-            end("Restore order");
+            // (Best Mix held, not ended, until the order is written back: a failed write keeps it, audit B3-03)
+            main.post(() -> generation++);
             List<String> queue = new ArrayList<>();
             queue.add(q.current);
             queue.addAll(ids);
             main.post(() -> Automix.freshQueue(queue, true, why -> {
                 if (why != null) {
+                    if (run == r) resume(r);
                     finish.accept("Not restored: " + why + ".");
                     return;
                 }
+                if (run == r) end("Restore order");
                 Automix.refreshQueueNow();
                 if (!ids.isEmpty()) Automix.askNext(ids.get(0));
                 finish.accept("Best Mix: the playlist's order is back (" + ids.size() + " songs after this one).");

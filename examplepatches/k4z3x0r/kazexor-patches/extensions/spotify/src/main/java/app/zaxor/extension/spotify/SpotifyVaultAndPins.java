@@ -54,6 +54,24 @@ public final class SpotifyVaultAndPins {
 
     // ---- Personal Track Notes & Podcast Timestamp Bookmarks Vault (100% on-device) ----
 
+    private static final String STUDY_CARDS = "sp_study_cards_csv";
+
+    public static String studyCardsCsv() {
+        return SpotifySettings.getString(STUDY_CARDS, "");
+    }
+
+    public static synchronized boolean addStudyCard(String phrase, String meaning, String source) {
+        if (phrase == null || meaning == null || phrase.trim().isEmpty() || meaning.trim().isEmpty()
+                || phrase.length() > 2048 || meaning.length() > 2048 || (source != null && source.length() > 512)) {
+            return false;
+        }
+        String row = SpotifyAudiophileApexSuite.formatAnkiCsvLine(phrase, meaning, source);
+        String existing = studyCardsCsv();
+        if (existing.length() + row.length() > 128 * 1024) return false;
+        SpotifySettings.putString(STUDY_CARDS, existing + row);
+        return true;
+    }
+
     public static List<NoteEntry> loadNotes() {
         List<NoteEntry> out = new ArrayList<>();
         String raw = SpotifySettings.getString(SpotifySettings.KEY_TRACK_NOTES_JSON, "[]");

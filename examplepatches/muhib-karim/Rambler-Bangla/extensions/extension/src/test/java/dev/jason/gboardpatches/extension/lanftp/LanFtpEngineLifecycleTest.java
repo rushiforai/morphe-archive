@@ -140,7 +140,7 @@ public final class LanFtpEngineLifecycleTest {
             try {
                 engine.start();
                 Assert.fail("a quiesced engine generation must not reopen its listener");
-            } catch (org.apache.ftpserver.ftplet.FtpException expected) {
+            } catch (java.io.IOException expected) {
                 Assert.assertTrue(expected.getMessage().contains("quiesced"));
             }
         } finally {

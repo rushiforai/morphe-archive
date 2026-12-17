@@ -15,6 +15,7 @@ import com.nth.patches.mapswithme.shared.MapsWithMeConstants.COMPATIBILITY_MAPS_
 import com.nth.patches.pitchtrainer.shared.PitchTrainerConstants.COMPATIBILITY_PITCH_TRAINER
 import com.nth.patches.simplypiano.shared.SimplyPianoConstants.COMPATIBILITY_SIMPLY_PIANO
 import com.nth.patches.videoconverter.shared.VideoConverterConstants.COMPATIBILITY_VIDEO_CONVERTER
+import com.nth.patches.chesspatterns.shared.ChessPatternsConstants.COMPATIBILITY_CHESS_PATTERNS
 import com.nth.patches.wps.shared.WpsConstants.COMPATIBILITY_WPS
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -101,6 +102,7 @@ val microGAuthPatch = patch(
         COMPATIBILITY_PITCH_TRAINER,
         COMPATIBILITY_SIMPLY_PIANO,
         COMPATIBILITY_VIDEO_CONVERTER,
+        COMPATIBILITY_CHESS_PATTERNS,
         COMPATIBILITY_WPS
     )
 

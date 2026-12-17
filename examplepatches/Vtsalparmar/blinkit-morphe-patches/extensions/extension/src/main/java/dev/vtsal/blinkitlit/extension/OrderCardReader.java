@@ -4,7 +4,7 @@ import java.lang.reflect.Field;
 import java.util.*;
 
 /** Read the native, widgetized order-history card boundary. The exact classes
- * and fields below are present in the Lit 18.43.0 APK. No actions are invoked.
+ * and fields below are present in the Lit 18.45.1 APK. No actions are invoked.
  * Never descend into the product thumbnail/price containers. */
 final class OrderCardReader {
     static final String WRAPPER="com.blinkit.commonwidgetized.core.models.snippet.CwBaseSnippetModel";

@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.misc.samesubredditmedia
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.AccessFlags
 
@@ -9,7 +10,13 @@ object RecommendedMediaRequestFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     filters = listOf(
         methodCall(definingClass = "Lcom/reddit/domain/model/media/MediaContext;", name = "getSeedSubredditIds"),
-        methodCall(definingClass = "Lcom/reddit/domain/model/media/MediaContext;", name = "getListingType"),
+        anyInstruction(
+            methodCall(definingClass = "Lcom/reddit/domain/model/media/MediaContext;", name = "getListingType"),
+            methodCall(
+                parameters = listOf("Lcom/reddit/domain/model/media/MediaContext;"),
+                returnType = "Lcom/reddit/listing/common/ListingType;",
+            ),
+        ),
         methodCall(definingClass = "Lcom/reddit/domain/model/listing/Listing;", name = "<init>"),
     ),
     custom = { method, _ ->
@@ -26,7 +33,13 @@ object RecommendedVideosRequestFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     filters = listOf(
         methodCall(definingClass = "Lcom/reddit/domain/model/media/MediaContext;", name = "getSeedSubredditIds"),
-        methodCall(definingClass = "Lcom/reddit/domain/model/media/MediaContext;", name = "getListingType"),
+        anyInstruction(
+            methodCall(definingClass = "Lcom/reddit/domain/model/media/MediaContext;", name = "getListingType"),
+            methodCall(
+                parameters = listOf("Lcom/reddit/domain/model/media/MediaContext;"),
+                returnType = "Lcom/reddit/listing/common/ListingType;",
+            ),
+        ),
         methodCall(definingClass = "Lcom/reddit/domain/model/listing/Listing;", name = "<init>"),
     ),
     custom = { method, _ ->

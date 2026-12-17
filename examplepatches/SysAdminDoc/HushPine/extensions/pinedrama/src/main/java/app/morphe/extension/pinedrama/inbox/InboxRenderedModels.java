@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Field-only PineDrama 48.2.3 PowerAdapter list selection, shared with the read-only probe. */
+/** Field-only PineDrama 48.2.4 PowerAdapter list selection, shared with the read-only probe. */
 public final class InboxRenderedModels {
     static final int MAX_ROWS = 4096;
     private static final int MAX_EXTRA_STUBS = 64;
@@ -41,10 +41,10 @@ public final class InboxRenderedModels {
         // The probe has a different loader. Resolve all native owners from the captured adapter.
         ClassLoader loader = adapter.getClass().getClassLoader();
         return read(adapter, new Schema(type("com.bytedance.ies.powerlist.PowerAdapter", loader),
-                type("X.0fYX", loader), type("X.0RQW", loader),
-                type("com.bytedance.ies.powerlist.PowerStub", loader), type("X.0QhI", loader),
-                type("X.0QhE", loader), type("X.0Qh8", loader), type("X.055O", loader),
-                type("X.0Qh6", loader), type("X.0Qh7", loader)));
+                type("X.0ZVm", loader), type("X.0RQH", loader),
+                type("com.bytedance.ies.powerlist.PowerStub", loader), type("X.0Qh3", loader),
+                type("X.0Qgz", loader), type("X.0Qgt", loader), type("X.0550", loader),
+                type("X.0Qgr", loader), type("X.0Qgs", loader)));
     }
 
     static Result read(Object adapter, Schema schema) throws ReflectiveOperationException {

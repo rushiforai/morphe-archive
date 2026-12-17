@@ -457,7 +457,7 @@ private const val SPEED_TWO_POINT_ZERO_BITS = 0x40000000L // 2.0f
 /**
  * Idempotently raises the upper playback speed clamp in PlayerFragment.a(float):
  * {@code clamp(f, 0.5f, 2.0f) -> clamp(f, 0.5f, getMaxPlaybackSpeedCap(2.0f))}.
- * Returns (sessionInterfaceDescriptor, setSpeedMethodName), e.g. ("Lo/lfH;", "d"), so
+ * Returns (sessionInterfaceDescriptor, setSpeedMethodName) resolved structurally from 0.5f/2.0f clamp constants, so
  * ExpandedPlaybackSpeedPatch can also resolve the ExoPlayer session without duplicating hooks.
  */
 internal fun ensurePlaybackSpeedClampRaised(): Pair<String, String> {

@@ -1,0 +1,12 @@
+{
+  "classification": "Historical Research",
+  "slug": "waze",
+  "appName": "Waze",
+  "packageName": "com.waze",
+  "versionName": "5.29.5.0",
+  "supersededBy": "5.30.0.0",
+  "status": "ARCHIVED_HISTORICAL_REFERENCE",
+  "note": "Preserved historical compatibility & research reference. Active patch targets have moved to the current baseline.",
+  "relatedDocs": [],
+  "archivedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

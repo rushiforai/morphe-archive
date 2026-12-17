@@ -38,7 +38,7 @@ internal object WazeConstants {
         appIconColor = 0x33CCFF,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(
-            AppTarget(version = "5.29.5.0", minSdk = 32),
+            AppTarget(version = "5.30.0.0", minSdk = 32),
         ),
     )
 }
@@ -82,4 +82,27 @@ internal object WazeFeatureId {
     const val HIDE_AUDIO_BANNER_OVERLAP = "wz_hide_audio_banner_overlap"
     const val HIDE_RECENT_SEARCH_CLUTTER = "wz_hide_recent_search"
     const val HIGHWAY_OLED_ANTIBURNIN = "wz_highway_oled_antiburnin"
+    const val GEO_URI_SHARE_CONVERTER = "wz_geo_uri_share_converter"
+    const val MIRRORED_WINDSHIELD_HUD = "wz_mirrored_windshield_hud"
+    const val ALERT_DISTANCE_BOOST = "wz_alert_distance_boost"
+    const val SPEED_CAM_SOUND_ALWAYS = "wz_speed_cam_sound_always"
+    const val AVG_SPEED_ZONE_BAR = "wz_avg_speed_zone_bar"
+    const val ENFORCEMENT_FLOCK_ALERTS = "wz_enforcement_flock_alerts"
+    const val EARLY_LANE_GUIDANCE = "wz_early_lane_guidance"
+    const val NATIVE_MAP_FPS = "wz_native_map_fps"
+    const val DISABLE_REROUTE_SUGGESTION = "wz_disable_reroute_suggestion"
+    const val BRIEF_VOICE_GUIDANCE = "wz_brief_voice_guidance"
+    const val DISABLE_AI_ASSISTANT = "wz_disable_ai_assistant"
+    const val UNLOCK_ALL_MOODS = "wz_unlock_all_moods"
+    const val UNIVERSAL_AUDIO_PARTNER = "wz_universal_audio_partner"
+    const val AA_ALLOW_ALL_HOSTS = "wz_aa_allow_all_hosts"
+    const val AA_INSTRUMENT_CLUSTER = "wz_aa_instrument_cluster"
+    const val AA_RECONNECT_KEEPALIVE = "wz_aa_reconnect_keepalive"
+    const val SYSTEM_TTS_NAVIGATION = "wz_system_tts_nav"
+    const val MINIMIZE_SEARCH_BAR = "wz_minimize_search_bar"
+    const val SKIP_RESUME_DRIVE = "wz_skip_resume_drive"
+    const val PIP_NAVIGATION = "wz_pip_navigation"
+    const val BROADCAST_NAV_DATA = "wz_broadcast_nav_data"
+    const val SPEEDOMETER_PRO_GEARSLIP = "wz_speedometer_pro_gearslip"
+    const val MAP_SKIN_THEME_OVERRIDE = "wz_map_skin_theme_override"
 }

@@ -72,7 +72,8 @@ what v2 adds checks `version === 3`, so Original and Advanced plan as before.
 | Kick lock | Over the blend and 8 beats either side, both songs' kick onsets (35-140 Hz, every 1 ms) folded into 256 bins of a beat; the next song's cue moves by the shift that lines them up (under an eighth of a beat), when they match 0.5 and 0.2 better than planned. In the engine, from the decoded songs, on the incoming deck only | `kickLock`, `kickSource`; crossfade.js `kickLockFor` |
 | Tempo too far apart | Over 12% apart (no beatmatch): the beatless bridge, else a filter mix placed at an anchor, else (both would sing over 30% of the filter mix) an echo out at one, else a shorter or earlier filter mix, else an echo out up to 24 s back, else the hand-over. Rules under the table | `unmatchedMix`, `filterMix`, `quieterFilter`, `echoOut` |
 | Adlib outro | A drop-in's exit may cut a voice that sings out: the beat gone over the playing song's last 4 s of music and the voice never pausing 2 s from the exit to there. Rules under the table | `singsOut` |
-| No effect three times in a row | An effect move (filter mix, echo out, drop-in, muffle) heard on both of the last two mixes isn't picked for the next one; the next rung is. Rules under the table | `heard`, `avoidedMove` |
+| No effect three times in a row | An effect move (filter mix, echo out, drop-in, muffle) heard on both of the last two mixes isn't picked for the next one; the next rung is. Since 2026-12-15 the same holds for each of Auto's tools (below). Rules under the table | `heard`, `avoidedMove`, `avoidedTool` |
+| Auto's tools | Auto's own blend dresses itself with the editor's tools where the pair fits them: a preset's lanes (Slam, Rise, Melt, Wave, 3-band fade, a start bass swap), an Effects tail, the Looping lane, a cue jump of the next song to its hook, and a longer window over a long intro. Rules under the table | `autoTools`, `autoBars` |
 | Where the blend sits | From the playing song's own shape, not a fixed bar before its end: candidates over its last min(60 s, 40%) of music, the best by Orchard's score; the rules are under the table | `anchoredMixOut` |
 | Loop or blend | A loop mix that passed its gates keeps priority: the blend must beat it by 0.02 (twice Orchard's loop cost). A blend that fell back (hand-over, bridge, drop-in, muffle) never does. Both are scored as Orchard does (x0.82) on what differs: both singing at once (weight 0.15), the keys (weight 0.13; the loop's instrumental bars score 1, a blend lays both songs' chords over each other) and length (weight 0.02). Fixture rule: Vaina Loca → SI NO ES CONTIGO stays a loop, Stereo Love → Midnight Sun is never one | `loopOrBlend`; scripts/automix_fixtures.mjs |
 
@@ -347,6 +348,131 @@ Prism `MixMoves.pick`. The same effect three mixes running sounds like a trick.
    `crossfade.js` `finishLive` reports a mix to `heard` once it has played
    (phase `mixing`); `abortLive` never does.
 
+### Auto's tools
+
+The user, 2026-12-15: "yes, auto should use all new tools". Until then Auto planned
+every blend with its own fader and filters (`djShape`) and never used what the editor
+plays for presets, Custom and imported mixes: the preset lanes (editor.md §2), the
+Effects lane (§12), the Looping lane (§13), B's cue jumps (mix-file.md rule 2) or a
+length outside 4-8 bars. DJs use exactly these: a loop of the playing song's last bar
+under the next one's entry, the next song cued to its hook, the bass dropped on a
+drop, an echo or reverb on the exit. Spotify's own Auto mixes do too (25 of its
+exported mixes loop, spotify-mixes.md rule 6; its presets are §2's).
+
+1. **[all] Which plans.** Automix v2's own plain blend only: style blend with no
+   ladder shape (drop-in, muffle, echo out), not a fallback, hand-over or bridge,
+   the curator blend included. Nothing of the editor picked for the pair except a
+   length: no preset but Auto, no lanes, no `family`, no window, beat match Auto, no
+   cues and no late entry. Classic, the loop mix, the filter mix and the ladder's
+   moves plan as before. With nothing below fitting, the blend is today's, curve for
+   curve. The tools are decided again on every plan, from the same analysis, so a
+   pair keeps its tools from tick to tick; only the moves heard (rule 8) change them.
+
+2. **[all] What the plan reads.** The blend as placed (mix-out, mix-in, length,
+   glide or stretch), and per side, over the blend's span of that song (A from its
+   mix-out over its bars, B from its mix-in over the same output time):
+   - the level: the loudness curve's mean amplitude over a part of the span
+     (`ampMean`), against the song's usual level (`usualLevel`, its 85th-percentile
+     second); without a loudness curve on both sides no move that compares levels
+     fits (Slam, Rise, Melt, Wave, a tail on Auto's own fader), and without one on A
+     no loop (rule 5), without one on B no cue (rule 6);
+   - the voice: the voice risk over a part (`voiceRisk`, from the sung spans of
+     "Where a song is sung"); unsung is a risk known and under 0.3, sung 0.3 or more;
+     unknown (no lyrics and no mask there) is neither, and a tool asking for unsung
+     doesn't fit;
+   - the beat: the bass curve's mean (`bassMean`; 0.3 or more is a beat, as
+     beatPresence 0.5);
+   - the keys: compatible for a full overlap when both keys are trusted (confidence
+     0.65 or more) and the key score is 0.65 or more (a whole tone or nearer);
+   - the clash: the plan's share both sing (`clash`).
+   Halves and quarters below are fractions x of the window (0 its start, 1 its end).
+
+3. **[all] The lanes: one of these, the first that fits**, in this order (a preset's
+   lanes exactly as editor.md §2 gives them, played as the preset plays them, with the
+   blend's own tempo, window, length and loudness trim):
+
+   | Move | Lanes | Fits when |
+   |---|---|---|
+   | Slam (`slam`) | centerCut, no EQ, no filter | an even number of bars; B drops at the centre: its level over x 0.5-0.75 at least 1.4 x its level over 0.25-0.5 and at least 0.8 of its usual level; A still full there (its 0.25-0.5 at least 0.7 of its usual level); A unsung over the beat before the centre (the cut never cuts a line) |
+   | Rise (`rise`) | overlap, endBassSwap, lpInHpOut | 4 bars or more; keys compatible; clash 0.1 or less; B builds (its 0.5-1 at least 1.2 x its 0-0.5); A not falling (its 0.5-1 over 0.8 x its 0-0.5) |
+   | Melt (`melt`) | fadeInFadeOut, centerBassSwap, hpBoth | 4 bars or more; keys compatible; clash 0.15 or less; A winds down (its 0.5-1 at most 0.8 x its 0-0.5); the bass swap on the middle bar (not moved off a sung line) |
+   | Start bass swap (`bassStart`) | smooth, startBassSwap, none (a Custom set) | A has no beat over its span (bass mean under 0.3) and B has one over its first bar (0.5 or more): B takes the bass on the window's first beat instead of half-way |
+   | 3-band fade (`blend`) | overlap, threeBandFade, none | 4 bars or more; keys compatible; clash over 0.1 and 0.3 or less: A's mids and highs, where its voice sits, fade under B's |
+   | Wave (`wave`) | overlap, centerBassSwap, lpBoth | 4 bars or more; keys compatible; clash 0.1 or less; both steady (each side's 0.5-1 within 1/1.18 to 1.18 x its 0-0.5); the bass swap on the middle bar |
+
+   None fits: Auto's own fader and filters, as before. Slam needs no key check: the
+   songs never overlap.
+
+4. **[all] The Effects tail** (editor.md §12), on top of the lanes, when A leaves at
+   a level that a tail can carry and doesn't sing into it:
+   - Slam: `reverbOutCenter` (A's last beats before the cut ring on over B), when A
+     is unsung over x 0.25-0.5.
+   - Rise, 3-band fade and Wave (A full to its last beat), and Auto's own fader when
+     A is still loud at the end (its 0.85-1 at least 0.6 of its usual level): when A
+     is unsung over x 0.5-1 and B not sung over 0.5-1 (risk under 0.5, or unknown):
+     `reverbOutEnd` when A's exit is calm (its 0.5-1 under 0.7 of its usual level),
+     else `echo1OutEnd`, or `echoHalfOutEnd` when A's beat is 0.55 s or longer (109
+     BPM or slower: the repeats don't drag).
+   - Melt and the start bass swap: none (A is already fading or high-passed out).
+   - The echo's time is set on the mix's beat at its end, where the tail rings over B:
+     the beat of A as it plays in the mix (its bar / 4), on a glide its last step (B's
+     own tempo), so the repeats stay on B's beat.
+
+5. **[all] The Looping lane** (editor.md §13): A's first N beats from its mix-out
+   looped to the window's end, N 8 on a blend of 8 bars or more, else 4 (a bar). Fits when:
+   - no glide (a glide plays no loop, §13 rule 4) and not Slam (A is gone by the
+     centre);
+   - those N beats are unsung, have a beat (bass mean 0.3 or more) and are at least
+     half A's usual level (not a break);
+   - and looping them keeps something out: A sings later in its span (risk 0.3 or
+     more after the N beats), its music ends inside the span (`musicEnd`), or its level
+     after the N beats falls under 0.6 x theirs (its outro drops out under B).
+
+6. **[all] B's cue to its hook** (mix-file.md rule 2's `cues`, one cue): over the
+   window's last bar B jumps to the bar before its hook, so the hook lands as A
+   leaves. The hook is B's first full-energy phrase (the planner's, from
+   `introEndSec`). Fits when:
+   - no glide (cues play only on a plain blend) and not Slam;
+   - B's beat grid is confident (0.6 or more) and the blend is 2 bars or more;
+   - B's intro is long: at the window's end B would still be 8 or more of its bars
+     before the hook (the mix-in was held back, at most a quarter into the song);
+   - the hook is loud (its first 4 bars at least 0.8 of B's usual level) and B holds
+     those 4 bars (they end 0.3 s or more before B's end);
+   - the jump keeps the beat: where B is at the cue and where it lands are a whole
+     number of B's bars apart (within 2% of a bar), and B isn't mid-line before the
+     jump (risk under 0.5 over its last half second, or unknown).
+   The cue is `[t, s]`: t the window's last bar line on the mix's clock ((bars − 1)/bars
+   of the window), s the hook less one of B's bars. The plan carries it as `cuesIn`, so
+   it plays as any cue (on the incoming deck; on YouTube's player B plays straight on
+   from the cue's place). The kick lock's shift moves it with the mix-in.
+
+7. **[all] The length** (Auto's own length only: the "Auto" bar setting, no length
+   picked, not the curator blend, not a key clash): when B's intro (`introEndSec`
+   past its first downbeat) holds 16 or more of its bars, Auto's 16 beats become 32 (a
+   calm join: 32 become 64) and the caps 12 s and 16 s become 16 s and 32 s. So
+   lengths run 2 bars (a key clash), 4, 8 and 16 bars by the songs' energy and B's
+   intro; 40% of the next song stays the limit. A filter mix keeps its own length.
+
+8. **[all] No tool three times running.** Each mix heard (as rule 1 of "No effect
+   three times in a row" counts it) also keeps its tools: its lane move (rule 3), its
+   tail (`echoTail` or `reverbTail`), `looping`, `cue`. A tool heard on both of the
+   last two mixes isn't picked for the next one: a lane move goes to the next lane
+   that fits, a tail, a loop or a cue is left out. Among the lane moves that fit, one
+   not heard on the last mix comes before one that was. With nothing heard yet the
+   order of rule 3 stands.
+
+9. **[all] On the plan:** `tools` `{moves, why, lanes?, fx?, looping?, cue?}` (the
+   moves of rule 8, why each fits, and what was set); a lane move sets `preset` (its
+   preset id; `custom` for the start bass swap) and its curves, as a preset does; a
+   tail adds its send and `fxTime` to the curves; the loop `curves.loopBeats` and
+   `loopSec`; the cue `cuesIn`. The overview draws them as it draws any plan's curves.
+   **[PC]** `autoTools` in `src/automix/automix.js`; the tail on Auto's own fader plays
+   through `crossfade.js` `autoSends` (the preset path plays the rest).
+
+Fixtures: the golden plans of Automix v2 carry the tools each pair gets
+(`scripts/automix_fixtures.mjs`); `scripts/test_automix_plan.mjs` "Auto's tools"
+checks each rule's condition and the rotation.
+
 ### Analysis length
 
 Laya 1a1f324b. Analysing a long mix or an hour-long set takes minutes of work
@@ -395,7 +521,7 @@ Found on the phone (7ea1005, 2026-11-25): it muted YouTube's player 12 ms ahead 
 1. **[all]** Any change of level on YouTube's player at a hand-over (the deck takes A over) or a take-over (the player takes B back) is sent one output latency ahead of the time the deck is heard, so both are heard at the same moment. The player and the deck are never both heard at full level on the same song.
 2. **PC:** nothing to add. YouTube's `<video>` plays through the same audio context as the decks (`equalizer.js` `createMediaElementSource`, then the crossfade gate `__viviAudioGraph.gate`). `crossfade.js` sets every level change at a hand-over or take-over on that gate, on the context's clock, so the gate and the decks reach the speakers through the same output latency. `v.volume` is only read, never set.
 3. **Phone:** YouTube's player and the deck are separate outputs, so the player's volume change is sent one output latency ahead of the deck's heard clock (7ea1005).
-4. **PC, 2026-12-01:** the incoming deck's level is read against the player's over 0.25 s (`matchInLevel`). YouTube's volume and normalisation only lower the player, so a reading that plays the deck louder than its copy can be (x1 for YouTube's copy, the addon fit's level for an addon's, each +1 dB) compares two different moments and is dropped: the deck keeps its level. Found on gmN6PdloyGQ (a music video), where the deck went x1.00 -> x2.22 (+7 dB) at the take-over. `scripts/automix_engine_audit_tests.mjs` "Level match". Since 2026-12-02 both bounds scale with the listener's volume (YouTube's `getVolume`, before its levelling), where the player's output carries it (the mix's measured `base` is at most that volume; else 1): the ceiling, and the floor of 0.05. At volume 3 the floor alone raised the deck 0.03 -> 0.05 (+4.4 dB) and the song fell 6 dB at the take-over (Talking Body -> Heartbeat).
+4. **PC, 2026-12-01:** the incoming deck's level is read against the player's over 0.25 s (`matchInLevel`). YouTube's volume and normalisation only lower the player, so a reading that plays the deck louder than its copy can be (x1 for YouTube's copy; x1 for an addon's too, which the deck already plays at its fit's level, plus what a capped boost left out, `wantDb` − `gainDb`; each +1 dB) compares two different moments and is dropped: the deck keeps its level. (Until 2026-12-16 an addon's ceiling counted the fit's level a second time: +8 dB of fit let the deck go 9 dB over the player.) Found on gmN6PdloyGQ (a music video), where the deck went x1.00 -> x2.22 (+7 dB) at the take-over. `scripts/automix_engine_audit_tests.mjs` "Level match". Since 2026-12-02 both bounds scale with the listener's volume (YouTube's `getVolume`, before its levelling), where the player's output carries it (the mix's measured `base` is at most that volume; else 1): the ceiling, and the floor of 0.05. At volume 3 the floor alone raised the deck 0.03 -> 0.05 (+4.4 dB) and the song fell 6 dB at the take-over (Talking Body -> Heartbeat).
 
 ## The outgoing level after the player moves on [all]
 

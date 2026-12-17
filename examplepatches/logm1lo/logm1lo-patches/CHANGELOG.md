@@ -1,3 +1,15 @@
+## [1.6.1](https://github.com/logm1lo/logm1lo-patches/compare/v1.6.0...v1.6.1) (2026-12-17)
+
+### Bug Fixes
+
+* **calistree:** unlock exercises and add-to-routine for free users ([941a9a6](https://github.com/logm1lo/logm1lo-patches/commit/941a9a60bad1a9d3f849992788483fdb3bda0a87))
+
+## [1.6.1-dev.1](https://github.com/logm1lo/logm1lo-patches/compare/v1.6.0...v1.6.1-dev.1) (2026-12-17)
+
+### Bug Fixes
+
+* **calistree:** unlock exercises and add-to-routine for free users ([941a9a6](https://github.com/logm1lo/logm1lo-patches/commit/941a9a60bad1a9d3f849992788483fdb3bda0a87))
+
 ## [1.6.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.5.0...v1.6.0) (2026-12-11)
 
 ### New Features

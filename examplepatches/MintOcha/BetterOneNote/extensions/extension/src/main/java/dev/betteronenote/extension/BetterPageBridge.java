@@ -1,7 +1,13 @@
 package dev.betteronenote.extension;
 
+import android.content.Context;
+import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
@@ -10,10 +16,12 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 @SuppressWarnings("unused")
@@ -39,6 +47,65 @@ public final class BetterPageBridge {
     public static final int SYNC_ACTIVE = 1;
     public static final int SYNC_ERROR = 2;
     public static final int SYNC_PENDING = 3;
+    public static final int SYNC_OFFLINE = 4;
+    public static final int SYNC_LOCAL = 5;
+    public static final int SYNC_READ_ONLY = 6;
+    public static final int SYNC_CONFLICT = 7;
+
+    public static final class SyncSnapshot {
+        public final int state;
+        public final String headline;
+        public final String detail;
+        public final String pillText;
+        public final String location;
+        public final String lastSynced;
+        public final String notebookObjectId;
+        public final boolean canSyncNow;
+        public final boolean hasNativeErrors;
+
+        SyncSnapshot(
+            int state,
+            String headline,
+            String detail,
+            String pillText,
+            String location,
+            String lastSynced,
+            String notebookObjectId,
+            boolean canSyncNow,
+            boolean hasNativeErrors
+        ) {
+            this.state = state;
+            this.headline = headline;
+            this.detail = detail;
+            this.pillText = pillText;
+            this.location = location;
+            this.lastSynced = lastSynced;
+            this.notebookObjectId = notebookObjectId;
+            this.canSyncNow = canSyncNow;
+            this.hasNativeErrors = hasNativeErrors;
+        }
+    }
+
+    private static final class NativeSyncInfo {
+        Object editRoot;
+        Object notebook;
+        Object section;
+        Object page;
+        String notebookName;
+        String sectionName;
+        String notebookObjectId;
+        String secState;
+        String nbState;
+        boolean hasUnsyncChanges;
+        boolean showSyncError;
+        boolean showSyncing;
+        long lastSyncErrorCode;
+        long lastSuccessTimeMs;
+        boolean isLocal;
+        boolean isReadOnly;
+        boolean isLocked;
+        boolean hasMergeConflict;
+    }
 
     // OneNote native "no shading" color (inverted alpha 0xFF = transparent)
     public static final int NATIVE_NO_COLOR = 0xFF000000;
@@ -71,17 +138,26 @@ public final class BetterPageBridge {
     private static volatile int syncState = SYNC_OK;
     private static volatile boolean hasUnsyncedEdits = false;
     private static volatile boolean dirtyDuringSync = false;
+    private static volatile boolean manualSyncInFlight = false;
+    private static volatile boolean nativeSyncStartedSeen = false;
+    private static volatile boolean justSyncedBanner = false;
     private static volatile long ignoreUndoDirtyUntilMs = 0L;
+    private static volatile long lastLocalEditWallMs = 0L;
+    private static volatile long lastSuccessBeforeManualMs = 0L;
+    private static volatile String lastSyncOutcomeMessage = null;
+    private static volatile String nativeLastSyncTimeText = null;
+    private static volatile String lastErrorNotebookId = null;
+    private static volatile List<String> nativeSyncErrorLines = Collections.emptyList();
+    private static volatile Method cachedEditRootMethod = null;
 
     private static final CopyOnWriteArrayList<FormatListener> listeners = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<SyncListener> syncListeners = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<FontListListener> fontListListeners = new CopyOnWriteArrayList<>();
 
-    private static final Runnable SYNC_FALLBACK_SETTLE = () -> {
-        if (syncState == SYNC_ACTIVE) {
-            setSyncState(hasUnsyncedEdits ? SYNC_PENDING : SYNC_OK);
-        }
-    };
+    private static final Runnable SYNC_EARLY_CHECK = BetterPageBridge::checkManualSyncEarly;
+    private static final Runnable SYNC_WATCHDOG = BetterPageBridge::finishManualSyncTimeout;
+    private static final Runnable SYNC_POST_COMPLETE_VERIFY = BetterPageBridge::verifyAfterSyncCompleted;
+    private static final Runnable SYNC_PAGE_REFRESH = () -> refreshNativeSyncState(null);
 
     private BetterPageBridge() {}
 
@@ -128,30 +204,71 @@ public final class BetterPageBridge {
     public static void onPageViewModelReady(Object pageViewModel) {
         if (pageViewModel != null) {
             activePageViewModel = new WeakReference<>(pageViewModel);
+            MAIN.removeCallbacks(SYNC_PAGE_REFRESH);
+            MAIN.postDelayed(SYNC_PAGE_REFRESH, 350L);
         }
     }
 
     // Hooked from ONMUIAppModelHost.onNotebookSyncStarted / onNotebookSyncCompleted / onSyncErrorDataAvailable / onDirtySave
     public static void onSyncStarted() {
-        MAIN.removeCallbacks(SYNC_FALLBACK_SETTLE);
+        MAIN.removeCallbacks(SYNC_EARLY_CHECK);
+        MAIN.removeCallbacks(SYNC_POST_COMPLETE_VERIFY);
+        nativeSyncStartedSeen = true;
         dirtyDuringSync = false;
-        setSyncState(SYNC_ACTIVE);
+        justSyncedBanner = false;
+        lastSyncOutcomeMessage = null;
+        if (manualSyncInFlight) {
+            MAIN.removeCallbacks(SYNC_WATCHDOG);
+            MAIN.postDelayed(SYNC_WATCHDOG, 12000L);
+        }
+        setSyncState(SYNC_ACTIVE, true);
     }
 
     public static void onSyncCompleted() {
-        MAIN.removeCallbacks(SYNC_FALLBACK_SETTLE);
-        if (dirtyDuringSync) {
-            hasUnsyncedEdits = true;
-            setSyncState(SYNC_PENDING);
-        } else {
-            hasUnsyncedEdits = false;
-            setSyncState(SYNC_OK);
-        }
+        MAIN.removeCallbacks(SYNC_EARLY_CHECK);
+        MAIN.removeCallbacks(SYNC_WATCHDOG);
+        MAIN.removeCallbacks(SYNC_POST_COMPLETE_VERIFY);
+        // Allow native C++ proxy fields (getSyncState / hasUnsyncChanges / getLastSuccessSyncTime)
+        // a brief beat to settle right after the JNI callback.
+        MAIN.postDelayed(SYNC_POST_COMPLETE_VERIFY, 300L);
     }
 
+    // Legacy 0-arg entry point retained for safety; primary hook uses onSyncErrorDataAvailable(Object[], String).
     public static void onSyncError() {
-        MAIN.removeCallbacks(SYNC_FALLBACK_SETTLE);
-        setSyncState(SYNC_ERROR);
+        onSyncErrorDataAvailable(null, null);
+    }
+
+    public static void onSyncErrorDataAvailable(Object[] errors, String lastSyncTime) {
+        if (lastSyncTime != null && !lastSyncTime.trim().isEmpty()) {
+            nativeLastSyncTimeText = lastSyncTime.trim();
+        }
+        List<String> parsed = new ArrayList<>();
+        if (errors != null) {
+            for (Object err : errors) {
+                if (err == null) continue;
+                String title = invokeString(err, "getTitle");
+                String msg = invokeString(err, "getMessage");
+                String line = formatErrorEntry(title, msg);
+                if (line != null) parsed.add(line);
+            }
+        }
+        nativeSyncErrorLines = parsed.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(parsed);
+        if (!parsed.isEmpty()) {
+            NativeSyncInfo cur = queryNativeSyncInfo();
+            lastErrorNotebookId = cur.notebookObjectId;
+            MAIN.removeCallbacks(SYNC_EARLY_CHECK);
+            MAIN.removeCallbacks(SYNC_WATCHDOG);
+            MAIN.removeCallbacks(SYNC_POST_COMPLETE_VERIFY);
+            manualSyncInFlight = false;
+            justSyncedBanner = false;
+            lastSyncOutcomeMessage = parsed.get(0);
+            setSyncState(SYNC_ERROR, true);
+        } else {
+            lastErrorNotebookId = null;
+            // Empty error array from refreshSyncErrors() confirms no active notebook sync errors;
+            // notify open popup so updated lastSyncTime / cleared errors render immediately.
+            notifySyncListeners(syncState);
+        }
     }
 
     public static void onDirtySave() {
@@ -159,48 +276,79 @@ public final class BetterPageBridge {
     }
 
     public static void onLocalEdit() {
+        if (syncState == SYNC_LOCAL || syncState == SYNC_READ_ONLY) return;
         hasUnsyncedEdits = true;
-        if (syncState == SYNC_ACTIVE) {
+        lastLocalEditWallMs = System.currentTimeMillis();
+        justSyncedBanner = false;
+        lastSyncOutcomeMessage = null;
+        if (!isNetworkConnected(null)) {
+            setSyncState(SYNC_OFFLINE, false);
+        } else if (syncState == SYNC_ACTIVE) {
             dirtyDuringSync = true;
-        } else if (syncState != SYNC_ERROR) {
-            setSyncState(SYNC_PENDING);
+        } else if (syncState != SYNC_ERROR && syncState != SYNC_CONFLICT) {
+            setSyncState(SYNC_PENDING, false);
         }
     }
 
     public static void onKeyEdit(KeyEvent event) {
         if (event == null || event.getAction() != KeyEvent.ACTION_DOWN) return;
+        if (event.isAltPressed() || event.isMetaPressed()) return;
         int code = event.getKeyCode();
-        // Ignore pure navigation / modifier / system keys
-        if (KeyEvent.isModifierKey(code)
-            || code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
-            || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
-            || code == KeyEvent.KEYCODE_MOVE_HOME || code == KeyEvent.KEYCODE_MOVE_END
-            || code == KeyEvent.KEYCODE_PAGE_UP || code == KeyEvent.KEYCODE_PAGE_DOWN
-            || code == KeyEvent.KEYCODE_ESCAPE || code == KeyEvent.KEYCODE_BACK) {
+        if (KeyEvent.isModifierKey(code)) return;
+
+        if (event.isCtrlPressed()) {
+            // Only mutating Ctrl shortcuts count as edits (ignore Ctrl+C/A/F/P/Tab, etc.).
+            if (code == KeyEvent.KEYCODE_V || code == KeyEvent.KEYCODE_X
+                || code == KeyEvent.KEYCODE_Z || code == KeyEvent.KEYCODE_Y) {
+                onLocalEdit();
+            }
             return;
         }
-        onLocalEdit();
+
+        if (code == KeyEvent.KEYCODE_DEL
+            || code == KeyEvent.KEYCODE_FORWARD_DEL
+            || code == KeyEvent.KEYCODE_ENTER
+            || code == KeyEvent.KEYCODE_NUMPAD_ENTER
+            || code == KeyEvent.KEYCODE_TAB
+            || code == KeyEvent.KEYCODE_SPACE
+            || event.getUnicodeChar() != 0) {
+            onLocalEdit();
+        }
     }
 
     // Hooked from ONMPageViewCallbacks.onBeforePageChange / onAfterPageChange
     public static void onPageTransition() {
-        ignoreUndoDirtyUntilMs = android.os.SystemClock.uptimeMillis() + 600L;
+        ignoreUndoDirtyUntilMs = SystemClock.uptimeMillis() + 600L;
+        lastSyncOutcomeMessage = null;
+        justSyncedBanner = false;
+        MAIN.removeCallbacks(SYNC_PAGE_REFRESH);
+        MAIN.postDelayed(SYNC_PAGE_REFRESH, 350L);
     }
 
     // Hooked from ONMPageViewCallbacks.onUndoRedoActionAvailabilityChanged(boolean canUndo, boolean canRedo)
     public static void onUndoRedoChanged(boolean canUndo, boolean canRedo) {
         if (!canUndo) return;
-        if (android.os.SystemClock.uptimeMillis() < ignoreUndoDirtyUntilMs) return;
+        if (SystemClock.uptimeMillis() < ignoreUndoDirtyUntilMs) return;
         onDirtySave();
     }
 
     private static void setSyncState(int next) {
-        if (syncState == next) return;
+        setSyncState(next, false);
+    }
+
+    private static void setSyncState(int next, boolean forceNotify) {
+        boolean changed = (syncState != next);
         syncState = next;
+        if (changed || forceNotify) {
+            notifySyncListeners(next);
+        }
+    }
+
+    private static void notifySyncListeners(int state) {
         MAIN.post(() -> {
             for (SyncListener l : syncListeners) {
                 try {
-                    l.onSyncStateChanged(next);
+                    l.onSyncStateChanged(state);
                 } catch (Throwable ignored) {}
             }
         });
@@ -208,7 +356,12 @@ public final class BetterPageBridge {
 
     // Hooked at start of ONMAirspacePageHostWindow's pre-IME shortcut handler (r(KeyEvent))
     public static boolean handleKeyboardShortcut(KeyEvent event) {
-        if (event == null || !event.isCtrlPressed() || event.isAltPressed()) return false;
+        if (event == null) return false;
+        // Hardware keyboard typing bypasses OMInputConnection; detect real editing keys here.
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            onKeyEdit(event);
+        }
+        if (!event.isCtrlPressed() || event.isAltPressed()) return false;
         int code = event.getKeyCode();
         boolean shift = event.isShiftPressed();
         int action = event.getAction();
@@ -701,10 +854,591 @@ public final class BetterPageBridge {
     }
 
     public static void triggerManualSync() {
-        setSyncState(SYNC_ACTIVE);
-        MAIN.removeCallbacks(SYNC_FALLBACK_SETTLE);
-        MAIN.postDelayed(SYNC_FALLBACK_SETTLE, 4000L);
-        callVoid("triggerManualSync");
+        triggerManualSync(null);
+    }
+
+    public static void triggerManualSync(Context context) {
+        Context ctx = context != null ? context : BetterSettings.appContext();
+        NativeSyncInfo info = queryNativeSyncInfo();
+        if (!isNetworkConnected(ctx)) {
+            manualSyncInFlight = false;
+            justSyncedBanner = false;
+            lastSyncOutcomeMessage = "No internet connection. Your edits are saved locally and will upload once you're back online.";
+            setSyncState(SYNC_OFFLINE, true);
+            return;
+        }
+        if (info.isLocal) {
+            manualSyncInFlight = false;
+            justSyncedBanner = false;
+            lastSyncOutcomeMessage = "This notebook is stored locally on this device and isn't connected to OneDrive.";
+            setSyncState(SYNC_LOCAL, true);
+            return;
+        }
+        if (info.isLocked || info.isReadOnly) {
+            manualSyncInFlight = false;
+            justSyncedBanner = false;
+            lastSyncOutcomeMessage = info.isLocked
+                ? "This section is password-locked. Unlock it to sync changes."
+                : "This section is read-only, so changes can't be synced to OneDrive.";
+            setSyncState(SYNC_READ_ONLY, true);
+            return;
+        }
+
+        manualSyncInFlight = true;
+        nativeSyncStartedSeen = false;
+        dirtyDuringSync = false;
+        justSyncedBanner = false;
+        lastSyncOutcomeMessage = null;
+        lastSuccessBeforeManualMs = info.lastSuccessTimeMs;
+        setSyncState(SYNC_ACTIVE, true);
+
+        MAIN.removeCallbacks(SYNC_EARLY_CHECK);
+        MAIN.removeCallbacks(SYNC_WATCHDOG);
+        MAIN.removeCallbacks(SYNC_POST_COMPLETE_VERIFY);
+        MAIN.postDelayed(SYNC_EARLY_CHECK, 2500L);
+        MAIN.postDelayed(SYNC_WATCHDOG, 12000L);
+
+        // Flush buffered canvas edits to the section store before kicking off native sync.
+        callVoid("forceSave");
+        boolean triggeredNative = false;
+        if (info.editRoot != null) {
+            triggeredNative |= tryInvokeVoid(info.editRoot, "uploadLocalChanges");
+        }
+        if (info.page != null) {
+            triggeredNative |= tryInvokeVoid(info.page, "sync");
+        }
+        if (info.section != null) {
+            triggeredNative |= tryInvokeVoid(info.section, "sync");
+        }
+        if (info.notebook != null) {
+            triggeredNative |= tryInvokeVoid(info.notebook, "sync");
+        }
+        if (!triggeredNative) {
+            callVoid("triggerManualSync");
+        }
+    }
+
+    public static SyncSnapshot refreshNativeSyncState(Context context) {
+        NativeSyncInfo info = queryNativeSyncInfo();
+        boolean online = isNetworkConnected(context);
+
+        if (!manualSyncInFlight && syncState != SYNC_ACTIVE) {
+            int derived = deriveStateFromNative(info, online);
+            if (derived == SYNC_ERROR && nativeSyncErrorLines.isEmpty()) {
+                requestNativeSyncErrors(info);
+            }
+            setSyncState(derived, false);
+        } else if (info.showSyncError && nativeSyncErrorLines.isEmpty()) {
+            requestNativeSyncErrors(info);
+        }
+        return buildSnapshot(info, online);
+    }
+
+    public static SyncSnapshot getSyncSnapshot(Context context) {
+        NativeSyncInfo info = queryNativeSyncInfo();
+        return buildSnapshot(info, isNetworkConnected(context));
+    }
+
+    public static boolean openNativeSyncErrors(Context context, String notebookObjectId) {
+        if (context == null || notebookObjectId == null || notebookObjectId.isEmpty()) return false;
+        try {
+            ClassLoader cl = appClassLoader(activePageViewModel.get());
+            Class<?> actCls = Class.forName("com.microsoft.office.onenote.ui.ONMSyncErrorActivity", false, cl);
+            Intent intent = new Intent(context, actCls);
+            intent.putExtra("com.microsoft.office.onenote.object_id", notebookObjectId);
+            context.startActivity(intent);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "openNativeSyncErrors failed", t);
+            return false;
+        }
+    }
+
+    private static void verifyAfterSyncCompleted() {
+        NativeSyncInfo info = queryNativeSyncInfo();
+        boolean online = isNetworkConnected(null);
+        boolean wasManual = manualSyncInFlight;
+        manualSyncInFlight = false;
+
+        if (info.showSyncError || info.lastSyncErrorCode != 0 || !nativeSyncErrorLines.isEmpty()) {
+            requestNativeSyncErrors(info);
+            justSyncedBanner = false;
+            lastSyncOutcomeMessage = bestErrorExplanation(info);
+            setSyncState(SYNC_ERROR, true);
+            return;
+        }
+        if (!online || "SS_Offline".equals(info.secState) || "SS_Offline".equals(info.nbState)) {
+            justSyncedBanner = false;
+            lastSyncOutcomeMessage = "Connection lost during sync. Your edits remain saved on this device.";
+            setSyncState(SYNC_OFFLINE, true);
+            return;
+        }
+        if (dirtyDuringSync) {
+            hasUnsyncedEdits = true;
+            justSyncedBanner = false;
+            lastSyncOutcomeMessage = "New edits were made while syncing. Tap Sync Now to upload them.";
+            setSyncState(SYNC_PENDING, true);
+            return;
+        }
+        if (info.hasUnsyncChanges || "SS_OutOfSync".equals(info.secState) || "SS_WaitingToSync".equals(info.secState)) {
+            hasUnsyncedEdits = true;
+            justSyncedBanner = false;
+            if (wasManual) {
+                requestNativeSyncErrors(info);
+                lastSyncOutcomeMessage = "OneNote finished syncing, but this section still has pending changes ("
+                    + friendlySyncState(info.secState, info.nbState) + "). Try again or open Details.";
+                setSyncState(SYNC_ERROR, true);
+            } else {
+                setSyncState(SYNC_PENDING, true);
+            }
+            return;
+        }
+
+        hasUnsyncedEdits = false;
+        nativeSyncErrorLines = Collections.emptyList();
+        lastSyncOutcomeMessage = wasManual ? "All changes on this page are saved to OneDrive." : null;
+        justSyncedBanner = wasManual;
+        setSyncState(SYNC_OK, true);
+    }
+
+    private static void checkManualSyncEarly() {
+        if (!manualSyncInFlight || nativeSyncStartedSeen) return;
+        NativeSyncInfo info = queryNativeSyncInfo();
+        boolean online = isNetworkConnected(null);
+        if (!online || "SS_Offline".equals(info.secState)) {
+            MAIN.removeCallbacks(SYNC_WATCHDOG);
+            manualSyncInFlight = false;
+            lastSyncOutcomeMessage = "No internet connection. Your edits are saved locally.";
+            setSyncState(SYNC_OFFLINE, true);
+            return;
+        }
+        if (info.showSyncError || info.lastSyncErrorCode != 0 || !nativeSyncErrorLines.isEmpty()) {
+            MAIN.removeCallbacks(SYNC_WATCHDOG);
+            manualSyncInFlight = false;
+            requestNativeSyncErrors(info);
+            lastSyncOutcomeMessage = bestErrorExplanation(info);
+            setSyncState(SYNC_ERROR, true);
+            return;
+        }
+        // If OneNote didn't need to start a network sync because everything was already in sync:
+        boolean nativeClean = "SS_InSync".equals(info.secState)
+            && !info.hasUnsyncChanges
+            && !info.showSyncing
+            && !dirtyDuringSync
+            && (info.lastSuccessTimeMs > lastSuccessBeforeManualMs || !hasUnsyncedEdits);
+        if (nativeClean) {
+            MAIN.removeCallbacks(SYNC_WATCHDOG);
+            manualSyncInFlight = false;
+            hasUnsyncedEdits = false;
+            justSyncedBanner = true;
+            lastSyncOutcomeMessage = "Everything is up to date with OneDrive.";
+            setSyncState(SYNC_OK, true);
+        }
+    }
+
+    private static void finishManualSyncTimeout() {
+        if (!manualSyncInFlight) return;
+        NativeSyncInfo info = queryNativeSyncInfo();
+        boolean online = isNetworkConnected(null);
+
+        if (!online || "SS_Offline".equals(info.secState) || "SS_Offline".equals(info.nbState)) {
+            manualSyncInFlight = false;
+            lastSyncOutcomeMessage = "No internet connection. Your edits are saved locally and will upload when you're back online.";
+            setSyncState(SYNC_OFFLINE, true);
+            return;
+        }
+        if (info.showSyncError || info.lastSyncErrorCode != 0 || !nativeSyncErrorLines.isEmpty()) {
+            manualSyncInFlight = false;
+            requestNativeSyncErrors(info);
+            lastSyncOutcomeMessage = bestErrorExplanation(info);
+            setSyncState(SYNC_ERROR, true);
+            return;
+        }
+        if (info.showSyncing || "SS_Syncing".equals(info.secState) || "SS_Syncing".equals(info.nbState)) {
+            manualSyncInFlight = false;
+            lastSyncOutcomeMessage = "OneNote is still syncing with OneDrive (large page or slow connection)…";
+            setSyncState(SYNC_ACTIVE, true);
+            return;
+        }
+        boolean syncedConfirmed = ("SS_InSync".equals(info.secState) && !info.hasUnsyncChanges && !dirtyDuringSync)
+            || (info.lastSuccessTimeMs > lastSuccessBeforeManualMs && !info.hasUnsyncChanges && !dirtyDuringSync);
+        manualSyncInFlight = false;
+        if (syncedConfirmed) {
+            hasUnsyncedEdits = false;
+            justSyncedBanner = true;
+            lastSyncOutcomeMessage = "All changes on this page are saved to OneDrive.";
+            setSyncState(SYNC_OK, true);
+            return;
+        }
+
+        requestNativeSyncErrors(info);
+        lastSyncOutcomeMessage = "Sync didn't confirm completion after 12s ("
+            + friendlySyncState(info.secState, info.nbState)
+            + "). Check your network or Microsoft account sign-in and retry.";
+        setSyncState(SYNC_ERROR, true);
+    }
+
+    private static int deriveStateFromNative(NativeSyncInfo info, boolean online) {
+        // Clear cached error lines if the user switched to a different notebook.
+        if (lastErrorNotebookId != null
+            && info.notebookObjectId != null
+            && !lastErrorNotebookId.equals(info.notebookObjectId)) {
+            nativeSyncErrorLines = Collections.emptyList();
+            lastErrorNotebookId = null;
+        }
+        if (info.isLocal) {
+            return SYNC_LOCAL;
+        }
+        if (info.isLocked || info.isReadOnly) {
+            return SYNC_READ_ONLY;
+        }
+        if (info.hasMergeConflict) {
+            return SYNC_CONFLICT;
+        }
+        if (info.showSyncError || info.lastSyncErrorCode != 0 || !nativeSyncErrorLines.isEmpty()) {
+            return SYNC_ERROR;
+        }
+        if (!online || "SS_Offline".equals(info.secState) || "SS_Offline".equals(info.nbState)) {
+            return SYNC_OFFLINE;
+        }
+        if (info.showSyncing || "SS_Syncing".equals(info.secState) || "SS_Syncing".equals(info.nbState)) {
+            return SYNC_ACTIVE;
+        }
+        boolean nativePending = info.hasUnsyncChanges
+            || "SS_OutOfSync".equals(info.secState)
+            || "SS_WaitingToSync".equals(info.secState)
+            || "SS_NeverSynced".equals(info.secState);
+        if (nativePending) {
+            hasUnsyncedEdits = true;
+            return SYNC_PENDING;
+        }
+        // If native reports a successful sync newer than our last detected local edit, clear local dirty flag.
+        if (info.lastSuccessTimeMs > 0 && lastLocalEditWallMs > 0 && info.lastSuccessTimeMs >= lastLocalEditWallMs) {
+            hasUnsyncedEdits = false;
+        }
+        return hasUnsyncedEdits ? SYNC_PENDING : SYNC_OK;
+    }
+
+    private static SyncSnapshot buildSnapshot(NativeSyncInfo info, boolean online) {
+        int state = syncState;
+        String headline;
+        String detail;
+        String pillText;
+        boolean canSync = !info.isLocal && !info.isReadOnly && !info.isLocked && state != SYNC_ACTIVE;
+
+        if (state == SYNC_ACTIVE) {
+            headline = "Syncing…";
+            detail = lastSyncOutcomeMessage != null
+                ? lastSyncOutcomeMessage
+                : "Saving local edits and syncing with OneDrive…";
+            pillText = "Syncing…";
+        } else if (state == SYNC_LOCAL) {
+            headline = "Local notebook";
+            detail = "This notebook is stored locally on this device and isn't connected to OneDrive.";
+            pillText = "Local notebook";
+        } else if (state == SYNC_READ_ONLY) {
+            headline = info.isLocked ? "Section locked" : "Read-only";
+            detail = info.isLocked
+                ? "This section is password-locked. Unlock it to edit or sync changes."
+                : "This section is read-only, so changes can't be synced to OneDrive.";
+            pillText = headline;
+        } else if (state == SYNC_CONFLICT) {
+            headline = "Sync conflict";
+            detail = "This page has conflicting edits from another device. Open Details or tap Retry Sync to reconcile.";
+            pillText = "Sync conflict · Tap for details";
+        } else if (state == SYNC_OFFLINE) {
+            headline = "Offline";
+            detail = lastSyncOutcomeMessage != null
+                ? lastSyncOutcomeMessage
+                : "No internet connection. Your edits are saved on this device and will upload when you reconnect.";
+            pillText = "Offline · Saved locally";
+        } else if (state == SYNC_ERROR) {
+            headline = "Sync error";
+            detail = bestErrorExplanation(info);
+            pillText = shortErrorPillText(info);
+        } else if (state == SYNC_PENDING) {
+            headline = "Uncommitted changes";
+            if (lastSyncOutcomeMessage != null) {
+                detail = lastSyncOutcomeMessage;
+            } else if ("SS_NeverSynced".equals(info.secState)) {
+                detail = "This section has never been synced to OneDrive yet. Tap Sync Now to upload.";
+            } else {
+                detail = "You have uncommitted local edits waiting to upload to OneDrive. Tap Sync Now to sync immediately.";
+            }
+            pillText = "Uncommitted changes · Sync";
+        } else {
+            headline = justSyncedBanner ? "Synced just now" : "Synced";
+            if (lastSyncOutcomeMessage != null) {
+                detail = lastSyncOutcomeMessage;
+            } else if (!online) {
+                detail = "Up to date before going offline.";
+            } else {
+                detail = "All changes on this page are saved to OneDrive.";
+            }
+            pillText = "Synced";
+        }
+
+        String location = null;
+        if (info.notebookName != null && info.sectionName != null) {
+            location = info.notebookName + " · " + info.sectionName;
+        } else if (info.notebookName != null) {
+            location = info.notebookName;
+        } else if (info.sectionName != null) {
+            location = info.sectionName;
+        }
+
+        String lastSynced = null;
+        if (info.lastSuccessTimeMs > 0) {
+            lastSynced = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(info.lastSuccessTimeMs));
+        } else if (nativeLastSyncTimeText != null && !nativeLastSyncTimeText.isEmpty()) {
+            lastSynced = nativeLastSyncTimeText;
+        }
+
+        boolean hasNativeErr = info.showSyncError || info.lastSyncErrorCode != 0
+            || !nativeSyncErrorLines.isEmpty() || info.hasMergeConflict;
+        return new SyncSnapshot(state, headline, detail, pillText, location, lastSynced, info.notebookObjectId, canSync, hasNativeErr);
+    }
+
+    private static String shortErrorPillText(NativeSyncInfo info) {
+        String raw = null;
+        if (!nativeSyncErrorLines.isEmpty()) {
+            raw = nativeSyncErrorLines.get(0);
+        } else if (lastSyncOutcomeMessage != null && !lastSyncOutcomeMessage.isEmpty()) {
+            raw = lastSyncOutcomeMessage;
+        }
+        if (raw != null) {
+            int nl = raw.indexOf('\n');
+            if (nl > 0) raw = raw.substring(0, nl);
+            raw = raw.trim();
+            if (raw.length() > 42) {
+                raw = raw.substring(0, 41).trim() + "…";
+            }
+            if (!raw.isEmpty()) {
+                return "Sync error · " + raw;
+            }
+        }
+        if (info.lastSyncErrorCode != 0) {
+            return String.format(Locale.US, "Sync error (0x%08X)", info.lastSyncErrorCode & 0xFFFFFFFFL);
+        }
+        return "Sync error · Tap for details";
+    }
+
+    private static String bestErrorExplanation(NativeSyncInfo info) {
+        if (!nativeSyncErrorLines.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+            int limit = Math.min(2, nativeSyncErrorLines.size());
+            for (int i = 0; i < limit; i++) {
+                if (i > 0) sb.append("\n\n");
+                sb.append(nativeSyncErrorLines.get(i));
+            }
+            return sb.toString();
+        }
+        if (lastSyncOutcomeMessage != null && !lastSyncOutcomeMessage.isEmpty()) {
+            return lastSyncOutcomeMessage;
+        }
+        if (info.lastSyncErrorCode != 0) {
+            return String.format(Locale.US,
+                "OneNote reported sync error 0x%08X (%s). Tap Details for more info or Retry Sync.",
+                info.lastSyncErrorCode & 0xFFFFFFFFL,
+                friendlySyncState(info.secState, info.nbState));
+        }
+        return "OneNote reported a sync problem (" + friendlySyncState(info.secState, info.nbState) + "). Tap Details or Retry Sync.";
+    }
+
+    private static String formatErrorEntry(String title, String msg) {
+        String t = title != null ? title.trim() : "";
+        String m = msg != null ? msg.trim() : "";
+        if (!t.isEmpty() && !m.isEmpty()) {
+            return t.equals(m) ? t : (t + ": " + m);
+        }
+        if (!m.isEmpty()) return m;
+        if (!t.isEmpty()) return t;
+        return null;
+    }
+
+    private static String friendlySyncState(String secState, String nbState) {
+        String s = secState != null ? secState : nbState;
+        if (s == null) return "unknown";
+        switch (s) {
+            case "SS_InSync": return "in sync";
+            case "SS_Syncing": return "syncing";
+            case "SS_WaitingToSync": return "waiting to sync";
+            case "SS_OutOfSync": return "out of sync";
+            case "SS_Offline": return "offline";
+            case "SS_NeverSynced": return "never synced";
+            default: return s;
+        }
+    }
+
+    private static void requestNativeSyncErrors(NativeSyncInfo info) {
+        if (info != null && info.notebook != null) {
+            tryInvokeVoid(info.notebook, "refreshSyncErrors");
+        }
+    }
+
+    private static NativeSyncInfo queryNativeSyncInfo() {
+        NativeSyncInfo info = new NativeSyncInfo();
+        try {
+            ClassLoader cl = appClassLoader(activePageViewModel.get());
+            Class<?> hostCls = Class.forName("com.microsoft.office.onenote.ui.ONMUIAppModelHost", false, cl);
+            Object host = hostCls.getMethod("getInstance").invoke(null);
+            if (host == null) return info;
+            Object appModel = invokeObj(host, "getAppModel");
+            if (appModel == null) return info;
+            Object model = invokeObj(appModel, "getModel");
+            if (model == null) return info;
+
+            Object editRoot = getEditRoot(model);
+            if (editRoot == null) return info;
+            info.editRoot = editRoot;
+
+            String nbId = invokeString(editRoot, "getActiveNotebookGOID");
+            if (nbId != null && !nbId.isEmpty()) {
+                info.notebook = invokeObjWithString(editRoot, "findNotebookByObjectId", nbId);
+            }
+            if (info.notebook == null) {
+                long idx = invokeLong(editRoot, "getActiveNotebookIndex", -1L);
+                if (idx >= 0) {
+                    info.notebook = editRoot.getClass().getMethod("getNotebook", long.class).invoke(editRoot, idx);
+                }
+            }
+
+            String secId = invokeString(editRoot, "getActiveSectionGOID");
+            if (secId != null && !secId.isEmpty()) {
+                info.section = invokeObjWithString(editRoot, "findSectionByObjectId", secId);
+            }
+            if (info.section == null && info.notebook != null) {
+                info.section = tryInvokeObj(info.notebook, "getActiveSection");
+            }
+
+            String pageId = invokeString(editRoot, "getActivePageGOID");
+            if (pageId != null && !pageId.isEmpty()) {
+                info.page = invokeObjWithString(editRoot, "findPageByObjectId", pageId);
+            }
+
+            if (info.notebook == null && info.section != null) {
+                info.notebook = tryInvokeObj(info.section, "getParentNotebook");
+            }
+
+            if (info.notebook != null) {
+                info.notebookName = invokeString(info.notebook, "getDisplayName");
+                info.notebookObjectId = invokeString(info.notebook, "getObjectId");
+                info.nbState = enumName(tryInvokeObj(info.notebook, "getSyncState"));
+                info.hasUnsyncChanges = invokeBool(info.notebook, "hasUnsyncChanges", false);
+                info.showSyncError |= invokeBool(info.notebook, "showSyncErrorIcon", false);
+                info.showSyncing |= invokeBool(info.notebook, "showSyncingIcon", false);
+                info.showSyncing |= invokeBool(info.notebook, "isFullSyncInProgress", false);
+                info.lastSyncErrorCode = invokeLong(info.notebook, "getLastSyncError", 0L);
+                info.isLocal = invokeBool(info.notebook, "isLocal", false);
+                info.isReadOnly |= invokeBool(info.notebook, "isReadOnly", false);
+            }
+
+            if (info.section != null) {
+                info.sectionName = invokeString(info.section, "getDisplayName");
+                info.secState = enumName(tryInvokeObj(info.section, "getSyncState"));
+                info.showSyncError |= invokeBool(info.section, "showSyncErrorIcon", false);
+                info.showSyncing |= invokeBool(info.section, "showSyncingIcon", false);
+                long secErr = invokeLong(info.section, "getLastSyncError", 0L);
+                if (secErr != 0L) info.lastSyncErrorCode = secErr;
+                info.isReadOnly |= invokeBool(info.section, "isReadOnly", false);
+                boolean pwdProtected = invokeBool(info.section, "isPasswordProtected", false);
+                if (pwdProtected && !invokeBool(info.section, "isUnlocked", true)) {
+                    info.isLocked = true;
+                }
+                Object cal = tryInvokeObj(info.section, "getLastSuccessSyncTime");
+                if (cal instanceof Calendar) {
+                    long ms = ((Calendar) cal).getTimeInMillis();
+                    // Guard against epoch/uninitialized native calendars (year < 2005).
+                    if (ms > 1104537600000L) {
+                        info.lastSuccessTimeMs = ms;
+                    }
+                }
+            }
+
+            if (info.page != null) {
+                info.hasMergeConflict = invokeBool(info.page, "hasMergeConflict", false);
+                info.isReadOnly |= invokeBool(info.page, "isParentReadOnly", false);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "queryNativeSyncInfo failed", t);
+        }
+        return info;
+    }
+
+    private static Object getEditRoot(Object model) {
+        try {
+            Method m = cachedEditRootMethod;
+            if (m == null || !m.getDeclaringClass().isInstance(model)) {
+                for (Method cand : model.getClass().getMethods()) {
+                    if (cand.getParameterCount() != 0) continue;
+                    Class<?> ret = cand.getReturnType();
+                    if (ret.isPrimitive() || ret == Object.class || ret == String.class) continue;
+                    try {
+                        ret.getMethod("getActiveNotebookGOID");
+                        cachedEditRootMethod = cand;
+                        m = cand;
+                        break;
+                    } catch (NoSuchMethodException ignored) {}
+                }
+            }
+            return m != null ? m.invoke(model) : null;
+        } catch (Throwable t) {
+            Log.w(TAG, "getEditRoot failed", t);
+            return null;
+        }
+    }
+
+    private static boolean isNetworkConnected(Context context) {
+        Context ctx = context != null ? context : BetterSettings.appContext();
+        if (ctx == null) return true;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            Network active = cm.getActiveNetwork();
+            if (active == null) return false;
+            NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private static String enumName(Object obj) {
+        return obj instanceof Enum ? ((Enum<?>) obj).name() : null;
+    }
+
+    private static boolean tryInvokeVoid(Object target, String name) {
+        try {
+            target.getClass().getMethod(name).invoke(target);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static Object tryInvokeObj(Object target, String name) {
+        try {
+            return target.getClass().getMethod(name).invoke(target);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Object invokeObjWithString(Object target, String name, String arg) {
+        try {
+            return target.getClass().getMethod(name, String.class).invoke(target, arg);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static long invokeLong(Object target, String name, long fallback) {
+        try {
+            Object v = target.getClass().getMethod(name).invoke(target);
+            return v instanceof Long ? (Long) v : fallback;
+        } catch (Throwable t) {
+            return fallback;
+        }
     }
 
     public static boolean insertImage(String filePath) {

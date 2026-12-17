@@ -33,3 +33,17 @@ object PlayServicesUtilLightEnsureFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/content/Context;", "I")
 )
+
+// 5. Obfuscated GooglePlayServicesUtilLight.isGooglePlayServicesAvailable(Context, int) -> int
+object ObfuscatedPlayServicesUtilCheckFingerprint : Fingerprint(
+    returnType = "I",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    strings = listOf("GooglePlayServicesUtil")
+)
+
+// 6. Obfuscated GooglePlayServicesUtilLight.isGooglePlayServicesAvailable(Context) -> int
+object ObfuscatedPlayServicesUtilContextCheckFingerprint : Fingerprint(
+    returnType = "I",
+    parameters = listOf("Landroid/content/Context;"),
+    strings = listOf("GooglePlayServicesUtil")
+)

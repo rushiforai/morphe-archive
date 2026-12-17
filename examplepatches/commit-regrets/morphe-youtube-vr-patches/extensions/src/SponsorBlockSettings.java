@@ -83,6 +83,43 @@ public final class SponsorBlockSettings {
 
     private SponsorBlockSettings() {}
 
+    // The values the patch bakes in at Application.onCreate, written with single-register
+    // const+sput pairs. 1.94.08 slimmed onCreate to a two-register frame (one local + this), so
+    // the old block's multi-register argument marshalling (a second const-string and the five
+    // seekbar ids in v1..v6) did not verify -- the class rejected at load and the app could not
+    // open at all. The fan-out below is the only code that needs more than one register, and it
+    // runs with this class's own Java frame. The overlay's ids ride through here rather than
+    // being sput beside their consumers so this -- the one extension file whose committed shape
+    // already passes the whole-file format gate -- stays the only one the patch touches.
+    public static volatile String patchApiBase;
+    public static volatile String patchBehaviours;
+    public static volatile int patchSeekbarTrackId;
+    public static volatile int patchSeekbarPositionId;
+    public static volatile int patchSeekbarContainerId;
+    public static volatile int patchSeekbarBufferedId;
+    public static volatile int patchSeekbarThumbId;
+    public static volatile int patchSeekbarBgId;
+
+    /**
+     * Called once at Application.onCreate from a patch-injected invoke-static whose only register
+     * need is {@code p0} (the application, as the {@link Context}). Reads the values the patch sput
+     * into the {@code patch*} fields just before the call and fans out to the same sequence the old
+     * inline block performed: baked defaults first, then the overlay's ids, then the settings store
+     * -- which reads the user's own choices over those defaults, so the order inside this one
+     * method matters.
+     */
+    public static void installDefaults(Context appContext) {
+        configure(patchApiBase, patchBehaviours);
+        SponsorBlockOverlay.configure(
+                patchSeekbarTrackId,
+                patchSeekbarPositionId,
+                patchSeekbarContainerId,
+                patchSeekbarBufferedId,
+                patchSeekbarThumbId);
+        SponsorBlockOverlay.setBackgroundId(patchSeekbarBgId);
+        initContext(appContext);
+    }
+
     /**
      * Called once at Application.onCreate from a patch-injected invoke-static, with the option
      * values baked into the dex as string constants.

@@ -1,0 +1,47 @@
+{
+  "packageName": "com.instagram.barcelona",
+  "versionName": "459.0.0.50.69",
+  "versionCode": 512908289,
+  "sha256": "d1c09211960cda3289c0e36597488d7ae806893d6651c4e2a37ff3984b260046",
+  "totalPatchFiles": 3,
+  "totalReferencedClasses": 4,
+  "matchedReferencedClasses": 4,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/threads/shared/ThreadsConstants.kt",
+      "patchNames": [
+        "Threads"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/threads/shared/ThreadsHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 3,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/threads/ThreadsPatches.kt",
+      "patchNames": [
+        "Threads Command Hub & Declutter Suite",
+        "Threads Privacy, Telemetry & Ad Shield",
+        "Threads Media, Browser & Power Tools",
+        "Threads OLED Display & Hardware Studio",
+        "Threads Side-by-Side Clone Package",
+        "Threads Custom App Label & Update Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

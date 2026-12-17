@@ -1,0 +1,47 @@
+{
+  "packageName": "com.lemon.lvoverseas",
+  "versionName": "20.6.0",
+  "versionCode": 20601600,
+  "sha256": "9cad12ba2dafbeea9cd21e71dbf7038f747caa213dd8e920174e431ed08c934f",
+  "totalPatchFiles": 3,
+  "totalReferencedClasses": 10,
+  "matchedReferencedClasses": 10,
+  "missingUniqueClassesCount": 0,
+  "missingUniqueClasses": [],
+  "compatibilityRisk": "LOW",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/capcut/CapCutPatches.kt",
+      "patchNames": [
+        "CapCut Command Hub & Declutter Suite",
+        "CapCut Privacy, Telemetry & Ad Shield",
+        "CapCut Media, Browser & Power Tools",
+        "CapCut OLED Display & Hardware Studio",
+        "CapCut Side-by-Side Clone Package",
+        "CapCut Custom App Label & Update Lock"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/capcut/shared/CapCutConstants.kt",
+      "patchNames": [
+        "CapCut"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 5,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/capcut/shared/CapCutHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 5,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

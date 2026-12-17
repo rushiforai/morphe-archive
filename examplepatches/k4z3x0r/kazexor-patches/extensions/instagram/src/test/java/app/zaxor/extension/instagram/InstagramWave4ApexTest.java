@@ -106,5 +106,14 @@ public class InstagramWave4ApexTest {
 
         enable(InstagramPatchFeature.META_AI_PURGE);
         assertTrue(InstagramLiveGestureEngine.shouldHideResourceEntry("direct_ai_agents_entry_point"));
+
+        assertEquals("459.0", InstagramLiveGestureEngine.resolveHudVersionLabel(null));
+        assertEquals("stories_tray", InstagramDeclutterAndLayoutEngine.serializeSetToCsv(
+                Arrays.asList(" stories_tray ")));
+
+        enable(InstagramPatchFeature.SAVE_INSTANTS_TO_GALLERY);
+        String instantCdn = "https://scontent.cdninstagram.com/v/t51.2885-15/instant_photo_1080.jpg";
+        assertEquals(instantCdn, InstagramHooks.filterTigonUrl(instantCdn));
+        assertTrue(InstagramPowerSuite.getCapturedMediaUrlsSnapshot().contains(instantCdn));
     }
 }

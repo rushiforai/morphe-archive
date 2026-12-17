@@ -16,10 +16,10 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-private const val TAB_ENUM = "LlIlllIIIllIlIll;"
-private const val PREMIUM_TAB_FIELD = "LlIlllIIIllIlIll;->lIIIlIIlIlllIll:$TAB_ENUM"
+private const val TAB_ENUM = "LIlllllIlIlIIllI;"
+private const val PREMIUM_TAB_FIELD = "LIlllllIlIlIIllI;->lIllllIlllIIIII:$TAB_ENUM"
 private const val ARRAY_LIST_ADD = "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
-private const val CONVERSION_ENTRYPOINTS = "LIlIllIlllllIllll;"
+private const val CONVERSION_ENTRYPOINTS = "LIIlIIIIlllIlllIl;"
 private const val CONVERSION_ENTRYPOINT = "Lcore/auth/module/models/AppConversionEntrypoint;"
 private const val FILTER_OFFER = "morpheFilterContextualOffer"
 
@@ -62,7 +62,7 @@ internal val premiumTabPatch = patch {
 
     execute {
         // Braze Content Cards are server-driven marketing cards in Home and Library.
-        val home = mutableClassDefBy("LIlIIIllllIlllIII;")
+        val home = mutableClassDefBy("LllIIllIllIIlI;")
         var contentCardGates = 0
         for (method in home.methods) {
             val instructions = method.implementation?.instructions ?: continue
@@ -77,8 +77,8 @@ internal val premiumTabPatch = patch {
         }
         check(contentCardGates == 2)
 
-        val build = mutableClassDefBy("LlllIIIlllIIlIIl;").methods.single {
-            it.name == "build" && it.parameterTypes.isEmpty() && it.returnType == "LIlIlIlIIlIllIlII;"
+        val build = mutableClassDefBy("LIllllIIlIIllIll;").methods.single {
+            it.name == "build" && it.parameterTypes.isEmpty() && it.returnType == "LlIlIlIIlIIllll;"
         }
         val instructions = checkNotNull(build.implementation).instructions
         val premiumLoad = instructions.indices.single { index ->
@@ -96,14 +96,14 @@ internal val premiumTabPatch = patch {
         build.replaceInstruction(premiumLoad, "nop")
         build.replaceInstruction(premiumLoad + 1, "nop")
 
-        val profileUpgrade = mutableClassDefBy("LllIIIIlIIlI;").methods.single { method ->
+        val profileUpgrade = mutableClassDefBy("LIllIIlIIIllllllI;").methods.single { method ->
             method.returnType == "V" && method.implementation?.instructions?.any {
                 ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "get-premium"
             } == true
         }
         profileUpgrade.addInstructions(0, "return-void")
 
-        val settings = mutableClassDefBy("LllIIllllIlIlIll;").methods.single { method ->
+        val settings = mutableClassDefBy("LIIIIIIlIIIIllIl;").methods.single { method ->
             method.name == "invoke" && method.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
                 method.implementation?.instructions?.any {
                     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "conversion_banner"
@@ -113,7 +113,7 @@ internal val premiumTabPatch = patch {
         val banner = settingsInstructions.indices.single { index ->
             val instruction = settingsInstructions[index]
             instruction.opcode == Opcode.IGET_OBJECT && (instruction as ReferenceInstruction).reference.toString() ==
-                "LIlIllIllIIlIIlIl;->IIllIIllIlllIlII:LIIllIIllIlllllIl;"
+                "LIlIllIIlllIlIl;->IIlIIllIllIlII:LlIlllIIIIlIIll;"
         }
         val bannerRegister = (settingsInstructions[banner] as OneRegisterInstruction).registerA
         check(settingsInstructions[banner + 1].opcode == Opcode.IF_NEZ ||
@@ -125,7 +125,7 @@ internal val premiumTabPatch = patch {
     finalize {
         val offers = mutableClassDefBy(CONVERSION_ENTRYPOINTS)
         val offer = offers.methods.single {
-            it.name == "lIIIIIlIllIIlIll" && it.parameterTypes == listOf("Ljava/lang/String;") &&
+            it.name == "IllllIlIIlIllIll" && it.parameterTypes == listOf("Ljava/lang/String;") &&
                 it.returnType == CONVERSION_ENTRYPOINT
         }
         val offerInstructions = checkNotNull(offer.implementation).instructions

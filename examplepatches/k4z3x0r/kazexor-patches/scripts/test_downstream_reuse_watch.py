@@ -7,6 +7,7 @@ import json
 import pathlib
 import tempfile
 import unittest
+from unittest.mock import patch
 from typing import Any, Dict, List, Optional, Tuple
 
 import downstream_reuse_watch as watch
@@ -61,6 +62,19 @@ class DownstreamReuseWatchTests(unittest.TestCase):
             }),
             encoding="utf-8",
         )
+
+    def test_token_scoped_to_github_origin_without_redirects(self) -> None:
+        client = watch.HttpClient(github_token="fixture")
+        with patch.object(watch.urllib.request, "urlopen", side_effect=OSError) as send:
+            client.request_json("https://morphe-patches.software/data/catalog.json?q=api.github.com")
+            self.assertFalse(send.call_args.args[0].has_header("Authorization"))
+            client.request_json("https://api.github.com/repos/example/project")
+            req = send.call_args.args[0]
+            self.assertTrue(req.has_header("Authorization"))
+            self.assertNotIn("Authorization", req.headers)
+            for url in ["https://api.github.com:8443/", "https://user@api.github.com/"]:
+                with self.assertRaises(ValueError):
+                    client.request_json(url)
 
     def test_url_allowlist_blocks_untrusted_hosts_and_http(self) -> None:
         client = watch.HttpClient()

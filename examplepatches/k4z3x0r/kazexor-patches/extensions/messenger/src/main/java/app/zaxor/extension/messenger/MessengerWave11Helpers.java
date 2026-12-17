@@ -153,6 +153,8 @@ public final class MessengerWave11Helpers {
         content.setOrientation(LinearLayout.VERTICAL);
 
         final EditText et = new EditText(act);
+        et.setSaveEnabled(false);
+        et.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         et.setText(existing);
         et.setHint(MessengerI18n.t(
                 "Nhập ghi chú riêng tư (SĐT, địa chỉ, sinh nhật, công nợ...)...",
@@ -344,22 +346,26 @@ public final class MessengerWave11Helpers {
     }
 
     public static void showEncryptedVaultBackupDialog(final Activity act) {
-        if (act == null || act.isFinishing()) return;
-        final EditText passEt = new EditText(act);
+        if (act == null || act.isFinishing() || act.isDestroyed()) return;
+        final MessengerSettingsUi ui = new MessengerSettingsUi(act, MessengerSettings.resolveUiLight(act));
+        LinearLayout body = ui.column();
+        ui.add(body, ui.notice(MessengerI18n.t(
+                "Toàn bộ Kho tin nhắn thu hồi sẽ được mã hóa AES-256-GCM và lưu vào Download/Zaxor/Messenger/Backups/.",
+                "Your entire Recalled Vault will be encrypted with AES-256-GCM and saved to Download/Zaxor/Messenger/Backups/."), false), 0);
+        final EditText passEt = ui.pillField(MessengerI18n.t(
+                "Nhập mật khẩu mã hóa (tối thiểu 4 ký tự)...",
+                "Enter backup passphrase (min 4 chars)..."), 128, true);
         passEt.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        passEt.setHint(MessengerI18n.t("Nhập mật khẩu mã hóa (tối thiểu 4 ký tự)...", "Enter backup passphrase (min 4 chars)..."));
-        int pad = dp(act, 16);
-        FrameLayout wrap = new FrameLayout(act);
-        wrap.setPadding(pad, dp(act, 8), pad, 0);
-        wrap.addView(passEt);
+        ui.add(body, passEt, 10);
 
-        new AlertDialog.Builder(act)
-                .setTitle(MessengerI18n.t("🔐 Sao Lưu Kho Thu Hồi (AES-256)", "🔐 Encrypted Vault Backup (AES-256)"))
-                .setMessage(MessengerI18n.t(
-                        "Toàn bộ Kho tin nhắn thu hồi sẽ được mã hóa AES-256-GCM và lưu vào Download/Zaxor/Messenger/Backups/.",
-                        "Your entire Recalled Vault will be encrypted with AES-256-GCM and saved to Download/Zaxor/Messenger/Backups/."))
-                .setView(wrap)
-                .setPositiveButton(MessengerI18n.t("Xuất file .x0r", "Export .x0r"), (d, w) -> {
+        MessengerSettingsDialog.showAuroraSheetDialog(
+                act, ui,
+                MessengerI18n.t("🔐 Sao Lưu Kho Thu Hồi (AES-256)", "🔐 Encrypted Vault Backup (AES-256)"),
+                MessengerI18n.t("Xuất tệp .x0r mã hóa đầu-cuối 100% offline",
+                        "Export end-to-end encrypted .x0r archive 100% offline"),
+                body,
+                MessengerI18n.t("Xuất file .x0r", "Export .x0r"),
+                () -> {
                     final char[] pass = passEt.getText().toString().toCharArray();
                     if (pass.length < 4) {
                         Toast.makeText(act, MessengerI18n.t("Mật khẩu phải từ 4 ký tự trở lên.", "Passphrase must be 4+ chars."),
@@ -367,9 +373,8 @@ public final class MessengerWave11Helpers {
                         return;
                     }
                     exportEncryptedVaultAsync(act.getApplicationContext(), pass);
-                })
-                .setNegativeButton(MessengerI18n.t("Hủy", "Cancel"), null)
-                .show();
+                },
+                MessengerI18n.t("Hủy", "Cancel"));
     }
 
     private static void exportEncryptedVaultAsync(final Context ctx, final char[] pass) {
@@ -620,6 +625,7 @@ public final class MessengerWave11Helpers {
     private static Dialog showGlassSheet(Activity act, String title, String subtitle, View body) {
         final Dialog dialog = new Dialog(act);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (dialog.getWindow() != null) dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setCanceledOnTouchOutside(true);
         final boolean hasBlur = Build.VERSION.SDK_INT >= 31;
 

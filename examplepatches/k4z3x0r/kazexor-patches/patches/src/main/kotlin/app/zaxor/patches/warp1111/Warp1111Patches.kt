@@ -26,10 +26,10 @@ import app.zaxor.patches.warp1111.shared.Warp1111Constants.PACKAGE_NAME
 import app.zaxor.patches.warp1111.shared.Warp1111Constants.SETTINGS_ACTIVITY_CLASS
 import app.zaxor.patches.warp1111.shared.Warp1111FeatureId
 import app.zaxor.patches.warp1111.shared.ensureWarp1111AppCreateHook
+import app.zaxor.patches.warp1111.shared.ensureWarp1111MainControlGuardHook
 import app.zaxor.patches.warp1111.shared.ensureWarp1111SplashHook
-import app.zaxor.patches.warp1111.shared.ensureWarp1111SslPinningHook
 import app.zaxor.patches.warp1111.shared.ensureWarp1111TelemetryHook
-import app.zaxor.patches.warp1111.shared.ensureWarp1111UnlimitedUiHook
+import app.zaxor.patches.warp1111.shared.ensureWarp1111UpsellDeclutterHook
 import app.zaxor.patches.warp1111.shared.markWarp1111FeatureApplied
 import org.w3c.dom.Element
 
@@ -69,7 +69,7 @@ private val wpSettingsManifestPatch = resourcePatch {
 @Suppress("unused")
 val wpSettingsHubPatch = bytecodePatch(
     name = "WARP Command Hub & Instant Launch",
-    description = "Adds an in-app Command Hub (IP/DNS Trace, WireGuard/MASQUE, WarpSettings & Local Domain shortcuts, floating pill default OFF), trims SplashActivity launch animations, and hides WARP+/Zero Trust upsell banners.",
+    description = "Adds an in-app Command Hub (floating pill default OFF), trims SplashActivity launch animations, and cleanly dismisses unprompted WARP+ Unlimited & referral upsell interstitials.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY)
@@ -79,18 +79,19 @@ val wpSettingsHubPatch = bytecodePatch(
     execute {
         ensureWarp1111AppCreateHook()
         ensureWarp1111SplashHook()
+        ensureWarp1111UpsellDeclutterHook()
         markWarp1111FeatureApplied(Warp1111FeatureId.SETTINGS_HUB)
         markWarp1111FeatureApplied(Warp1111FeatureId.FAST_SPLASH_BYPASS)
         markWarp1111FeatureApplied(Warp1111FeatureId.REFERRAL_UPSELL_HIDER)
     }
 }
 
-// ── 2 / 5 · Privacy, Telemetry, SSL Pinning & Biometric Security Suite ───────
+// ── 2 / 5 · Privacy, Telemetry, Disconnect Guard & Biometric Security Suite ──
 
 @Suppress("unused")
 val wpPrivacySecuritySuitePatch = bytecodePatch(
-    name = "WARP Zero-Telemetry & TLS Security Shield",
-    description = "Blocks FirebaseAnalytics background telemetry and adds an opt-in OkHttp CertificatePinner bypass for local proxy inspection, plus live switches for Link Sanitizer, Anti-Phishing, Biometric Lock, Recents Privacy Veil, and Flip-to-Hide Panic.",
+    name = "WARP Zero-Telemetry & Privacy Shield",
+    description = "Blocks FirebaseAnalytics and Crashlytics background telemetry while preserving stock TLS certificate pinning, plus Accidental VPN Disconnect Guard, Link Sanitizer, Anti-Phishing, Biometric Lock, Recents Privacy Veil, and Flip-to-Hide Panic.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY)
@@ -99,9 +100,9 @@ val wpPrivacySecuritySuitePatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         ensureWarp1111TelemetryHook()
-        ensureWarp1111SslPinningHook()
+        ensureWarp1111MainControlGuardHook()
         markWarp1111FeatureApplied(Warp1111FeatureId.TELEMETRY_SHIELD)
-        markWarp1111FeatureApplied(Warp1111FeatureId.SSL_PINNING_BYPASS)
+        markWarp1111FeatureApplied(Warp1111FeatureId.DISCONNECT_CONFIRM_GUARD)
         markWarp1111FeatureApplied(Warp1111FeatureId.LINK_SANITIZER)
         markWarp1111FeatureApplied(Warp1111FeatureId.ANTIPHISHING_GUARD)
         markWarp1111FeatureApplied(Warp1111FeatureId.BIOMETRIC_APP_LOCK)
@@ -110,12 +111,12 @@ val wpPrivacySecuritySuitePatch = bytecodePatch(
     }
 }
 
-// ── 3 / 5 · Local WARP+ Unlimited UI & Hardware Display Studio ───────────────
+// ── 3 / 5 · Edge Trace Studio, Tunnel Command Deck & Hardware Display Studio ─
 
 @Suppress("unused")
-val wpUnlimitedUiDisplaySuitePatch = bytecodePatch(
-    name = "WARP Unlimited UI & Pure OLED Studio",
-    description = "Enables an opt-in local WARP+ Unlimited interface mode (UI preview only; server quota unchanged), paired with Pure Black OLED Canvas, Bedtime Warm Dimmer, 120Hz Refresh Rate, and Keep Screen Awake.",
+val wpEdgeTraceDisplaySuitePatch = bytecodePatch(
+    name = "WARP Edge Trace, Tunnel Deck & Pure OLED Studio",
+    description = "Adds a live https://1.1.1.1/cdn-cgi/trace Edge POP/RTT Diagnostics Studio and 1-tap Split-Tunnel, Excluded Apps, DNS Logs, Trusted Wi-Fi, Families & Private DNS Command Deck, paired with Pure Black OLED Canvas, Bedtime Dimmer, 120Hz, Keep Screen Awake, and Double-Back Exit Guard.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY)
@@ -123,12 +124,12 @@ val wpUnlimitedUiDisplaySuitePatch = bytecodePatch(
     dependsOn(wpSettingsHubPatch)
     extendWith(EXTENSION_FILE)
     execute {
-        ensureWarp1111UnlimitedUiHook()
-        markWarp1111FeatureApplied(Warp1111FeatureId.UNLIMITED_UI_PREVIEW)
+        markWarp1111FeatureApplied(Warp1111FeatureId.EDGE_TRACE_DIAGNOSTICS)
         markWarp1111FeatureApplied(Warp1111FeatureId.OLED_BLACK)
         markWarp1111FeatureApplied(Warp1111FeatureId.BEDTIME_DIMMER)
         markWarp1111FeatureApplied(Warp1111FeatureId.REFRESH_120HZ)
         markWarp1111FeatureApplied(Warp1111FeatureId.KEEP_SCREEN_AWAKE)
+        markWarp1111FeatureApplied(Warp1111FeatureId.DOUBLE_BACK_EXIT)
     }
 }
 

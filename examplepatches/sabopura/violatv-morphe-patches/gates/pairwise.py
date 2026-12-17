@@ -165,12 +165,14 @@ def write_settings(serial, keys, values, out, package=PACKAGE):
     local = out / "settings.xml"
     local.write_bytes(xml.encode("utf-8"))  # LF line ends, as Android writes them
     data = f"/data/data/{package}"
-    uid = adb(serial, "shell", "stat", "-c", "%u", data).strip()
-    adb(serial, "push", local, "/data/local/tmp/violatv_settings.xml")
+    remote_tmp = f"/data/local/tmp/violatv_settings_{os.getpid()}_{threading.get_ident()}.xml"
+    adb(serial, "push", local, remote_tmp)
     target = f"{data}/shared_prefs/{SETTINGS}.xml"
-    adb(serial, "shell", f"mkdir -p {data}/shared_prefs && cp /data/local/tmp/violatv_settings.xml {target} && "
-                         f"chown {uid}:{uid} {data}/shared_prefs {target} && chmod 660 {target} && restorecon -R {data}/shared_prefs")
-    return adb(serial, "shell", "cat", target).split() == xml.split()
+    written = adb(serial, "shell",
+                  f"uid=$(stat -c %u {data}) && mkdir -p {data}/shared_prefs && mv {remote_tmp} {target} && "
+                  f"chown $uid:$uid {data}/shared_prefs {target} && chmod 660 {target} && "
+                  f"restorecon -R {data}/shared_prefs && cat {target}")
+    return written.split() == xml.split()
 
 
 def run(serial, label, out):
@@ -179,21 +181,21 @@ def run(serial, label, out):
     adb(serial, "shell", "am", "force-stop", PACKAGE)
     adb(serial, "logcat", "-c")
     adb(serial, "shell", "am", "start", "-n", f"{PACKAGE}/{PACKAGE}.core.LandingActivity")
-    # Poll once the app is past the start screen and ViolaTV logged its start (minimum 4 s settle, up to SETTLE=15 s):
-    # a healthy start finishes in ~5 s instead of waiting the full 15 s, while a stuck start still waits SETTLE.
+    # Poll once the app is past the start screen and ViolaTV logged its start (minimum 3 s settle, up to SETTLE=15 s):
+    # a healthy start finishes in ~4 s instead of waiting the full 15 s, while a stuck start still waits SETTLE.
     deadline = time.time() + SETTLE
-    time.sleep(4)
+    time.sleep(3.0)
     log, focus = "", ""
-    while True:
+    for _ in range(12):
         log = adb(serial, "logcat", "-d")
         focus = next((l for l in adb(serial, "shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in l), "")
         started = f"I ViolaTV : started in {PACKAGE};" in log
         crashed = "FATAL EXCEPTION" in log
         if crashed or (started and smoke.past_start_screen(focus, PACKAGE)) or time.time() >= deadline:
             break
-        time.sleep(1.5)
+        time.sleep(1.0)
     if not ("FATAL EXCEPTION" in log) and f"I ViolaTV : started in {PACKAGE};" in log and smoke.past_start_screen(focus, PACKAGE):
-        time.sleep(1.5)  # brief settle to catch any immediate post-start feature failure
+        time.sleep(1.2)  # brief settle to catch any immediate post-start feature failure
         log = adb(serial, "logcat", "-d")
         focus = next((l for l in adb(serial, "shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in l), "")
     (out / f"{label}.log").write_text(log, encoding="utf-8")
@@ -277,6 +279,7 @@ def main(argv):
             checker = tour.Short(serial, apk, out / "tours", direct_channel=direct_channel, direct_vod=direct_vod)
         worker_results = []
         installed = False
+        last_refresh = 0.0
         try:
             while True:
                 try:
@@ -285,7 +288,12 @@ def main(argv):
                     break
                 on = [k for k, v in zip(keys, values) if v]
                 with turns.turn() as fresh:
-                    if emulator.refresh(serial) or fresh or not installed:
+                    now = time.time()
+                    check_swell = (not installed) or fresh or (now - last_refresh >= 120)
+                    restarted = emulator.refresh(serial) if check_swell else False
+                    if check_swell:
+                        last_refresh = now
+                    if restarted or fresh or not installed:
                         install(serial, apk)
                         installed = True
                     if not write_settings(serial, keys, values, worker_out):
@@ -345,6 +353,7 @@ def standard_screen(serial):
     adb(serial, "shell", "wm", "size", "reset")
     adb(serial, "shell", "wm", "density", "reset")
     adb(serial, "shell", "settings", "put", "system", "user_rotation", "0")
+    adb(serial, "shell", "settings", "put", "global", "heads_up_notifications_enabled", "0")
 
 
 def install(serial, apk):
@@ -352,6 +361,11 @@ def install(serial, apk):
     adb(serial, "root")
     adb(serial, "wait-for-device")
     standard_screen(serial)
+    # Wait up to 6 s for Wi-Fi connectivity to finish re-validating if an offline gate (G6 offdiff) just re-enabled it.
+    for _ in range(6):
+        if "VALIDATED" in adb(serial, "shell", "dumpsys", "connectivity"):
+            break
+        time.sleep(1)
     adb(serial, "uninstall", PACKAGE)
     if "Success" not in adb(serial, "install", apk):
         sys.exit("could not install the patched app")

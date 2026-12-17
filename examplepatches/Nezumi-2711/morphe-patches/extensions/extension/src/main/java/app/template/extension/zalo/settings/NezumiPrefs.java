@@ -36,6 +36,8 @@ public final class NezumiPrefs {
     public static final String NOTIFICATION_KEYWORDS = "notification_keywords";
     public static final String HIDE_MESSAGE_ADS = "hide_message_ads";
     public static final String HIDE_FEED_ADS = "hide_feed_ads";
+    /** Hide the Zalo Video tray in the Newsfeed; default on. */
+    public static final String HIDE_ZALO_VIDEO_IN_FEED = "hide_feed_zalo_video";
     /** Hide Zalo Video ads; default on. */
     public static final String HIDE_ZALO_VIDEO_ADS = "hide_zalo_video_ads";
     public static final String KEEP_RECALLED_MESSAGES = "keep_recalled_messages";

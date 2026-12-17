@@ -185,6 +185,7 @@ aside) is Now playing's, so selecting this patch applies that one too. Without a
   entering litres stay in that app; the card's open button opens it.
 - No section is ever cut off: scrolling stops where a section starts, and one that doesn't fit whole stays hidden until
   you scroll to it. The car's drawing grows or shrinks a little to fill the card.
+- Fuel use is in km/L, worked out from the L/100 km that BYD Destroyer Services gives.
 - Combined range is the electric and fuel range added up. It shows only when the car reports both.
 - Settings (Morphe BYD Settings → Live cards → Car info): a switch for each kind of information and their order
   (Change order; the small card keeps its own), the fuel in litres (on at first) or percent, and the colour and sunroof of the car's drawing (Cosmos Black without a sunroof at first). They are
@@ -199,11 +200,16 @@ aside) is Now playing's, so selecting this patch applies that one too. Without a
 - Doors, tyre pressure and the left front window are confirmed on a BYD Destroyer 05, which doesn't report its other
   windows. A tile is left out when the car reports nothing for it.
 - On a BYD Destroyer 05 the open doors, hood and trunk are shown on the drawing (they swing open, with an orange edge),
-  not in text. With the doors closed the middle and rear pillars are black, as on the real car (the front ones are
-  in the paint); they take the paint colour while a door on that side is open. When the drawing is turned off or has no tyre readings, they are listed in text as on other cars.
-- The drawing's headlights follow the car (parking lights: the lamps; low or high beam: the light in front too). This
+  not in text. The drawing's shape follows the car's own top view in its instrument cluster. With the doors closed the
+  middle and rear pillars are black (the front ones are in the paint); they take the paint colour around a side's open
+  doors. An open door shows the seats, goes under the car at its hinge, and the mirror turns with the front one.
+  The wheels are blue, as in the instrument cluster. The drawing keeps room for its open doors and is made smaller rather
+  than reach the tyres' texts. Its tile is a shade darker than the others, so that the car and its light stand out. When
+  the drawing is turned off or has no tyre readings, they are listed in text as on other cars.
+- The drawing's headlights follow the car (parking lights: the strip of the driving light; low or high beam: the light in front too). This
   needs BYD Destroyer Services 1.1.0 or newer (`lights`, API 5); without a reading they are drawn off. Not
-  confirmed on a car yet.
+  confirmed on a car yet. The drawing can flash the turn signals too, with a moving arrow beside the nose (`lights`, 4th and 5th value), but BYD Destroyer
+  Services doesn't send them yet: whether the car reports them isn't known.
 - The font is the one Maps' own text uses, as on the music card.
 - It is drawn with Jetpack Compose (Material 3 1.5.0). Compose can't be merged into Maps like the other code: Maps has
   its own, renamed copy, and Compose needs its own resources. So `prebuilt/livecards/` is a small package of its own.

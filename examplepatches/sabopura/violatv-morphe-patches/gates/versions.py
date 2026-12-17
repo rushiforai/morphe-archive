@@ -12,6 +12,7 @@ usage: python -I gates/versions.py <versions.json> <apks-dir> <newest-patched.ap
 """
 import argparse
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -118,8 +119,9 @@ def main(argv):
             original = build / "original-base.apk"
             with zipfile.ZipFile(apkm) as z, open(original, "wb") as f:
                 f.write(z.read("base.apk"))
+            art_cache = pathlib.Path(os.environ.get("BUILD_TEMP", GATES.parent / "build" / "tmp")) / "violatv-art-cache"
             verify = [sys.executable, "-I", str(GATES / "art_verify.py"), a.serial, str(original), str(build / "patched.apk"),
-                      str(build / "art")]
+                      str(build / "art"), "--original-cache", str(art_cache)]
             if subprocess.run(verify).returncode != 0:
                 problems.append(f"{entry['version']}: the ART verifier rejects the patched app ({build / 'art'})")
             original.unlink(missing_ok=True)

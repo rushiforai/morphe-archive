@@ -1,7 +1,12 @@
 dependencies {
     api(libs.gson)
-    api(libs.okhttp)
     api(libs.retrofit)
+
+    api(libs.okhttp) {
+        version {
+            strictly("4.12.0")
+        }
+    }
 }
 
 plugins {

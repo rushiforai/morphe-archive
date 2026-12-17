@@ -15,7 +15,9 @@ namespace BaconReader.E2E.Scenarios.LoggedIn.Comments;
 /// <summary>
 /// "Embed comment images": BaconReader shows the images, GIFs and videos of comments and post texts under the text, and
 /// plays the videos in place. A tap switches an image between full width and 200×200, a double tap opens it in full
-/// screen, a long press saves it to Downloads/BaconReader. An Imgur album shows one image at a time, swiped sideways, with
+/// screen, a long press saves it to Downloads/BaconReader, and a pinch there, even one whose first finger rests, saves
+/// nothing. In a Reddit gallery or an Imgur album, a long press asks "Download this media file?", unless "Long press to
+/// download" is off. An Imgur album shows one image at a time, swiped sideways, with
 /// its place in the album over it. A bare YouTube link shows its video's channel and title, from YouTube's oEmbed, and,
 /// with "Show YouTube thumbnails" on, the video's thumbnail drawn in the text under it. Left out: a playlist, whose
 /// thumbnail the patch takes from oEmbed's answer only at an https address, which the fake's plain HTTP isn't. A bare X
@@ -49,6 +51,8 @@ public sealed class EmbedCommentImagesTests : BaseE2E
           And the post "Media thread" has a comment "Just text"
           And Imgur has an album "Trip" of 3 images
           And Imgur has an album "Single" of 1 image
+          And Reddit has a gallery post "Album" in r/e2e of 3 images
+          And Reddit has a link post "Trip album" in r/e2e linking to the Imgur album "Trip"
           And the post "Media thread" has a comment "Here is an album" with a link to the Imgur album "Trip"
           And the post "Media thread" has a comment "One picture" with a link to the Imgur album "Single"
           And Reddit has a post "A picture in text" in r/e2e with the text "Look at this" and an image
@@ -101,12 +105,34 @@ public sealed class EmbedCommentImagesTests : BaseE2E
           Then the image of the comment "Here is an image" fits in 200×200
           When I double tap the image of the comment "Here is an image"
           Then the image fills the screen
+          # To Android, a finger that rests before the second one lands is a long press: the patch takes it for the pinch it becomes.
+          When I zoom in on the image, resting one finger first
+          # Not on the screen: the test reads the phone's files.
+          Then Downloads/BaconReader holds no image of the comment "Here is an image"
           When I tap Back
           And I long press the image of the comment "Here is an image"
           # BaconReader shows "Downloading image…" for a moment, but UiAutomator2 doesn't see that toast: the test can't check it.
           # Not on the screen: the test reads the phone's files.
           Then Downloads/BaconReader holds the image of the comment "Here is an image"
-          When I scroll to the comment "Love it"
+          When I go back to the posts
+          And I tap the thumbnail of "Album"
+          And I long press the image
+          Then the dialog "Download this media file?" shows "CANCEL" and "OK"
+          When I tap "CANCEL"
+          And I zoom in on the image, resting one finger first
+          Then the dialog "Download this media file?" doesn't show
+          When I go back to the posts
+          And I tap the post "Trip album"
+          And I tap "imgur.com" in the post's header
+          And I long press the image
+          Then the dialog "Download this media file?" shows "CANCEL" and "OK"
+          When I tap "CANCEL"
+          And I zoom in on the image, resting one finger first
+          Then the dialog "Download this media file?" doesn't show
+          When I go back
+          And I go back to the posts
+          And I tap the post "Weekly thread"
+          And I scroll to the comment "Love it"
           # An emote is drawn in the comment's text, on its line.
           Then the comment "Love it" shows 1 emote after its text
           # Reddit sends the same placeholder, "dizzy_face", for every emote: the patch finds a Snoomoji's GIF from its name.
@@ -259,7 +285,18 @@ public sealed class EmbedCommentImagesTests : BaseE2E
           And I long press the image of the comment "Here is an image"
           # Not on the screen: the test reads the phone's files. Only the image the first long press saved is there.
           Then Downloads/BaconReader holds the image of the comment "Here is an image"
+          # With "Long press to download" off, the galleries' long press does nothing either.
           When I go back to the posts
+          And I tap the thumbnail of "Album"
+          And I long press the image
+          Then the dialog "Download this media file?" doesn't show
+          When I go back to the posts
+          And I tap the post "Trip album"
+          And I tap "imgur.com" in the post's header
+          And I long press the image
+          Then the dialog "Download this media file?" doesn't show
+          When I go back
+          And I go back to the posts
           And I open the left menu
           And I tap "Settings"
           And I tap "Patches"
@@ -387,6 +424,8 @@ public sealed class EmbedCommentImagesTests : BaseE2E
         Reddit.ThePost("Media thread").HasAComment("Just text");
         Reddit.ImgurHasAnAlbumOf("Trip", 3);
         Reddit.ImgurHasAnAlbumOf("Single", 1);
+        Reddit.HasAGalleryPostOf("Album", "e2e", 3);
+        Reddit.HasALinkPostLinkingToTheImgurAlbum("Trip album", "e2e", "Trip");
         Reddit.ThePost("Media thread").HasACommentWithALinkToTheImgurAlbum("Here is an album", "Trip");
         Reddit.ThePost("Media thread").HasACommentWithALinkToTheImgurAlbum("One picture", "Single");
         Reddit.HasAPostWithTheTextAndAnImage("A picture in text", "e2e", "Look at this");
@@ -467,6 +506,16 @@ public sealed class EmbedCommentImagesTests : BaseE2E
         Asserting.That(viewer).FillsTheScreen();
 
         // When
+        await Phone.BaconReader.ImageViewer.ZoomInOnTheImageRestingOneFingerFirstAsync();
+        await Phone.Downloads.WaitUntilNoImageSavedAsync();
+
+        // Then
+        // Not on the screen: the test reads the phone's files.
+        var afterThePinch = await Phone.Downloads.ReadAsync();
+        var commentsImage = Reddit.ReadTheImageOfTheComment("Here is an image");
+        Asserting.That(afterThePinch).HoldsNoImageOf(commentsImage);
+
+        // When
         await Phone.BaconReader.ImageViewer.ClickBackAsync();
         await Phone.BaconReader.Detail.Comments.WaitUntilMediaShownAsync("Here is an image");
         await Phone.BaconReader.Detail.Comments.LongClickImageAsync("Here is an image");
@@ -476,10 +525,56 @@ public sealed class EmbedCommentImagesTests : BaseE2E
         // BaconReader shows "Downloading image…" for a moment, but UiAutomator2 doesn't see that toast: the test can't check it.
         // Not on the screen: the test reads the phone's files.
         var downloads = await Phone.Downloads.ReadAsync();
-        var commentsImage = Reddit.ReadTheImageOfTheComment("Here is an image");
         Asserting.That(downloads).HoldsTheImage(commentsImage);
 
         // When
+        await Phone.BaconReader.GoBackToThePostsAsync();
+        await Phone.BaconReader.Main.Posts.ClickThumbnailAsync("Album");
+        await Phone.BaconReader.MediaViewer.WaitUntilGalleryImageShownAsync(1, 3);
+        await Phone.BaconReader.MediaViewer.LongClickTheImageAsync();
+        await Phone.BaconReader.DownloadThisMediaFile.WaitUntilShownAsync();
+
+        // Then
+        var galleryOffer = await Phone.BaconReader.DownloadThisMediaFile.ReadAsync();
+        Asserting.That(galleryOffer).ShowsCancelAndOk();
+
+        // When
+        await Phone.BaconReader.DownloadThisMediaFile.ClickCancelAsync();
+        await Phone.BaconReader.MediaViewer.ZoomInOnTheImageRestingOneFingerFirstAsync();
+        await Phone.BaconReader.DownloadThisMediaFile.WaitUntilNotShownAsync();
+
+        // Then
+        var galleryPinch = await Phone.BaconReader.DownloadThisMediaFile.ReadAsync();
+        Asserting.That(galleryPinch).IsNotShown();
+
+        // When
+        await Phone.BaconReader.GoBackToThePostsAsync();
+        await Phone.BaconReader.Main.Posts.ClickPostAsync("Trip album");
+        await Phone.BaconReader.Detail.WaitUntilPostShownAsync("Trip album");
+        await Phone.BaconReader.Detail.ClickHeaderLinkAsync("imgur.com");
+        await Phone.BaconReader.ImgurGalleryViewer.WaitUntilImageShownAsync(1, 3);
+        await Phone.BaconReader.ImgurGalleryViewer.LongClickTheImageAsync();
+        await Phone.BaconReader.DownloadThisMediaFile.WaitUntilShownAsync();
+
+        // Then
+        var albumOffer = await Phone.BaconReader.DownloadThisMediaFile.ReadAsync();
+        Asserting.That(albumOffer).ShowsCancelAndOk();
+
+        // When
+        await Phone.BaconReader.DownloadThisMediaFile.ClickCancelAsync();
+        await Phone.BaconReader.ImgurGalleryViewer.ZoomInOnTheImageRestingOneFingerFirstAsync();
+        await Phone.BaconReader.DownloadThisMediaFile.WaitUntilNotShownAsync();
+
+        // Then
+        var albumPinch = await Phone.BaconReader.DownloadThisMediaFile.ReadAsync();
+        Asserting.That(albumPinch).IsNotShown();
+
+        // When
+        await Phone.BaconReader.ImgurGalleryViewer.ClickBackAsync();
+        await Phone.BaconReader.Detail.WaitUntilPostShownAsync("Trip album");
+        await Phone.BaconReader.GoBackToThePostsAsync();
+        await Phone.BaconReader.Main.Posts.ClickPostAsync("Weekly thread");
+        await Phone.BaconReader.Detail.Comments.WaitUntilShownAsync();
         await Phone.BaconReader.Detail.Comments.ScrollToCommentAsync("Love it");
         await Reddit.WaitUntilTheSnoomojiIsServedAsync("grin");
         await Reddit.WaitUntilTheSnoomojiIsServedAsync("dizzy_face");
@@ -896,6 +991,33 @@ public sealed class EmbedCommentImagesTests : BaseE2E
         Asserting.That(downloadsAgain).HoldsTheImage(commentsImage);
 
         // When
+        // With "Long press to download" off, the galleries' long press does nothing either.
+        await Phone.BaconReader.GoBackToThePostsAsync();
+        await Phone.BaconReader.Main.Posts.ClickThumbnailAsync("Album");
+        await Phone.BaconReader.MediaViewer.WaitUntilGalleryImageShownAsync(1, 3);
+        await Phone.BaconReader.MediaViewer.LongClickTheImageAsync();
+        await Phone.BaconReader.DownloadThisMediaFile.WaitUntilNotShownAsync();
+
+        // Then
+        var galleryOff = await Phone.BaconReader.DownloadThisMediaFile.ReadAsync();
+        Asserting.That(galleryOff).IsNotShown();
+
+        // When
+        await Phone.BaconReader.GoBackToThePostsAsync();
+        await Phone.BaconReader.Main.Posts.ClickPostAsync("Trip album");
+        await Phone.BaconReader.Detail.WaitUntilPostShownAsync("Trip album");
+        await Phone.BaconReader.Detail.ClickHeaderLinkAsync("imgur.com");
+        await Phone.BaconReader.ImgurGalleryViewer.WaitUntilImageShownAsync(1, 3);
+        await Phone.BaconReader.ImgurGalleryViewer.LongClickTheImageAsync();
+        await Phone.BaconReader.DownloadThisMediaFile.WaitUntilNotShownAsync();
+
+        // Then
+        var albumOff = await Phone.BaconReader.DownloadThisMediaFile.ReadAsync();
+        Asserting.That(albumOff).IsNotShown();
+
+        // When
+        await Phone.BaconReader.ImgurGalleryViewer.ClickBackAsync();
+        await Phone.BaconReader.Detail.WaitUntilPostShownAsync("Trip album");
         await Phone.BaconReader.GoBackToThePostsAsync();
         await Phone.BaconReader.Main.LeftMenu.OpenAsync();
         await Phone.BaconReader.Main.LeftMenu.WaitUntilShownAsync();

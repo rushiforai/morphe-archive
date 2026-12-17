@@ -22,6 +22,7 @@ public class GboardLanguageModelSettingsFeatureTest {
         var feature = new GboardLanguageModelSettingsFeature(context);
         var screen = feature.buildScreen(null);
         assertEquals("Dictionaries & Predictions", feature.getEntryTitle());
+        assertEquals("On", feature.getEntryBadge(context));
         assertEquals(6, screen.getSections().size());
         int[] expected = {4, 3, 2};
         for (int i = 0; i < expected.length; i++) {
@@ -29,21 +30,31 @@ public class GboardLanguageModelSettingsFeatureTest {
                     .filter(r -> r instanceof GboardPatchesSettingsContract.SelectorRow).toList();
             assertEquals(expected[i], selectors.size());
             for (var row : selectors) {
-                assertFalse(row.isEnabled()); assertTrue(row.isRestartRequired());
+                assertTrue(row.isEnabled()); assertTrue(row.isRestartRequired());
+                assertFalse(row.getSummary().contains("\nAPK"));
+            }
+        }
+        assertTrue(GboardLanguageModelSettings.write(context, null, null, false));
+        assertFalse(GboardLanguageModelSettings.read(preferences).enabled);
+        assertEquals("APK", feature.getEntryBadge(context));
+        var disabledScreen = feature.buildScreen(null);
+        for (int i = 0; i < expected.length; i++) {
+            var selectors = disabledScreen.getSections().get(i + 2).getItems().stream()
+                    .filter(r -> r instanceof GboardPatchesSettingsContract.SelectorRow).toList();
+            for (var row : selectors) {
+                assertFalse(row.isEnabled());
                 assertTrue(row.getSummary().contains("\nAPK"));
             }
         }
-        assertTrue(GboardLanguageModelSettings.write(context, null, null, true));
-        assertTrue(GboardLanguageModelSettings.read(preferences).enabled);
-        assertEquals(GboardLanguageModelCatalog.PIXEL,
-                GboardLanguageModelSettings.read(preferences).effectiveChoice(GboardLanguageModelCatalog.Family.HMM));
-        assertTrue(GboardLanguageModelSettings.write(context, null, null, false));
         assertEquals(GboardLanguageModelCatalog.APK,
                 GboardLanguageModelSettings.read(preferences).effectiveChoice(GboardLanguageModelCatalog.Family.HMM));
         assertEquals(GboardLanguageModelCatalog.PIXEL,
                 GboardLanguageModelSettings.read(preferences).choice(GboardLanguageModelCatalog.Family.HMM));
         assertFalse(GboardLanguageModelSettings.write(context, GboardLanguageModelCatalog.Family.HMM, "invalid", true));
         assertFalse(GboardLanguageModelSettings.read(preferences).enabled);
+        assertTrue(GboardLanguageModelSettings.write(context, null, null, true));
+        assertEquals(GboardLanguageModelCatalog.PIXEL,
+                GboardLanguageModelSettings.read(preferences).effectiveChoice(GboardLanguageModelCatalog.Family.HMM));
     }
 
     @Test public void traditionalChineseUsesRequestedModelTitlesAndGenericDescriptions() {

@@ -1,3 +1,23 @@
+## [1.11.0](https://github.com/WZSE/aapam-patches/compare/v1.10.0...v1.11.0) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **zee5:** support 5.92.4 with R8-resilient fingerprints and merge analytics patches ([f5e50f3](https://github.com/WZSE/aapam-patches/commit/f5e50f3915333133fa33cfb6d38c6551c40f5ee9))
+
+### ✨ New Features
+
+* **zee5:** add Fix Next Episode timing patch for 5.9x ([47d7373](https://github.com/WZSE/aapam-patches/commit/47d73734ff71366ef48af64a6da39df304ee2d78))
+
+## [1.11.0-dev.1](https://github.com/WZSE/aapam-patches/compare/v1.10.0...v1.11.0-dev.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **zee5:** support 5.92.4 with R8-resilient fingerprints and merge analytics patches ([f5e50f3](https://github.com/WZSE/aapam-patches/commit/f5e50f3915333133fa33cfb6d38c6551c40f5ee9))
+
+### ✨ New Features
+
+* **zee5:** add Fix Next Episode timing patch for 5.9x ([47d7373](https://github.com/WZSE/aapam-patches/commit/47d73734ff71366ef48af64a6da39df304ee2d78))
+
 ## [1.10.0](https://github.com/WZSE/aapam-patches/compare/v1.9.1...v1.10.0) (2026-12-14)
 
 ### 🐛 Bug Fixes

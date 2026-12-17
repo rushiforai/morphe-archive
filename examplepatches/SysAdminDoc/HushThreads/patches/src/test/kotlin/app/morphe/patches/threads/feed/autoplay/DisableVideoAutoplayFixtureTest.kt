@@ -433,50 +433,55 @@ class DisableVideoAutoplayFixtureTest {
     }
 
     @Test
-    fun `the prefetch skip hands the check's answer to the extension and uses what comes back`() {
+    fun `the prefetch skip hands its answer to the extension as it returns and answers what comes back`() {
         for (build in Fixtures.declaredBuilds()) {
             val prefetch = prefetch(build)
+            // The dispatcher skips the prefetch when the skip test answers true.
+            val dispatcher = prefetch.dispatcher.body()
+            val call = dispatcher.indices.single { dispatcher[it].reference() == prefetch.skip.reference() }
+            val answer = (dispatcher[call + 1] as OneRegisterInstruction).registerA
+            assertEquals(build.name, Opcode.MOVE_RESULT, dispatcher[call + 1].opcode)
+            assertEquals(build.name, Opcode.IF_NEZ, dispatcher[call + 2].opcode)
+            assertEquals(build.name, answer, (dispatcher[call + 2] as OneRegisterInstruction).registerA)
+
             val context = context(fixture(build))
             val before = prefetch.skip.body()
             disableVideoAutoplayPatch.execute(context)
             val after = context.method(prefetch.skip)
-
-            val call = before.indices.single { before[it].reference() == prefetch.check.reference() }
-            val register = (before[call + 1] as OneRegisterInstruction).registerA
-            assertEquals(build.name, Opcode.MOVE_RESULT, before[call + 1].opcode)
-            assertEquals(build.name, Opcode.IF_NEZ, before[call + 2].opcode)
-            assertEquals(build.name, register, (before[call + 2] as OneRegisterInstruction).registerA)
-            assertEquals(build.name, before.size + 2, after.size)
-            // Everything up to and including the check's own call and result is as it was.
-            assertEquals(build.name, before.take(call + 2).map { it.opcode to it.reference() }, after.take(call + 2).map { it.opcode to it.reference() })
-            val hook = after[call + 2] as RegisterRangeInstruction
-            assertEquals(build.name, Opcode.INVOKE_STATIC_RANGE, hook.opcode)
-            assertEquals(build.name, "$VIDEO_AUTOPLAY->skipPrefetch(Z)Z", (hook as ReferenceInstruction).reference.toString())
-            assertEquals(build.name, register, hook.startRegister)
-            assertEquals(build.name, 1, hook.registerCount)
-            assertEquals(build.name, Opcode.MOVE_RESULT, after[call + 3].opcode)
-            assertEquals(build.name, register, (after[call + 3] as OneRegisterInstruction).registerA)
-            // The test reads the register the extension wrote, and everything after it is as it was.
-            assertEquals(build.name, Opcode.IF_NEZ, after[call + 4].opcode)
-            assertEquals(build.name, register, (after[call + 4] as OneRegisterInstruction).registerA)
-            assertEquals(build.name, before.drop(call + 2).map { it.opcode to it.reference() }, after.drop(call + 4).map { it.opcode to it.reference() })
-            // Its branch still lands on the same instruction: the one that sat there before.
-            val ifBefore = before[call + 2] as OffsetInstruction
-            val ifAfter = after[call + 4] as OffsetInstruction
-            val landed = before.indices.first { before.addressOf(it) == before.addressOf(call + 2) + ifBefore.codeOffset }
-            val landedAfter = after.indices.first { after.addressOf(it) == after.addressOf(call + 4) + ifAfter.codeOffset }
-            assertEquals(build.name, landed + 2, landedAfter)
+            val returns = before.indices.filter { before[it].opcode == Opcode.RETURN }
+            assertTrue(build.name, returns.isNotEmpty())
+            assertEquals(build.name, before.size + 2 * returns.size, after.size)
+            // Where each instruction of the skip test sits now: two more for each return at or before it.
+            fun moved(index: Int) = index + 2 * returns.count { it <= index }
+            for (at in returns) {
+                val register = (before[at] as OneRegisterInstruction).registerA
+                val hook = after[moved(at) - 2] as RegisterRangeInstruction
+                assertEquals(build.name, Opcode.INVOKE_STATIC_RANGE, hook.opcode)
+                assertEquals(build.name, "$VIDEO_AUTOPLAY->skipPrefetch(Z)Z", (hook as ReferenceInstruction).reference.toString())
+                assertEquals(build.name, listOf(register, 1), listOf(hook.startRegister, hook.registerCount))
+                assertEquals(build.name, Opcode.MOVE_RESULT, after[moved(at) - 1].opcode)
+                assertEquals(build.name, register, (after[moved(at) - 1] as OneRegisterInstruction).registerA)
+                assertEquals(build.name, Opcode.RETURN, after[moved(at)].opcode)
+                assertEquals(build.name, register, (after[moved(at)] as OneRegisterInstruction).registerA)
+            }
+            // Everything else is as it was, and each branch that reached a return now reaches its hook.
+            assertEquals(build.name, before.map { it.opcode to it.reference() }, before.indices.map { after[moved(it)].opcode to after[moved(it)].reference() })
+            for (branch in before.indices.filter { before[it] is OffsetInstruction }) {
+                val target = before.indices.single { before.aims(branch, it) }
+                val landed = if (target in returns) moved(target) - 2 else moved(target)
+                assertTrue("${build.name}: branch at $branch", after.aims(moved(branch), landed))
+            }
             assertEquals(build.name, 1, status(context))
         }
     }
 
     @Test
-    fun `the autoplay check and the legacy autoplay checker stay as they were`() {
+    fun `the dispatcher, the data saver check and the skip test's other callers stay as they were`() {
         for (build in Fixtures.declaredBuilds()) {
             val prefetch = prefetch(build)
             val context = context(fixture(build))
             disableVideoAutoplayPatch.execute(context)
-            for (untouched in listOf(prefetch.check, prefetch.legacy, prefetch.dispatcher)) {
+            for (untouched in listOf(prefetch.dispatcher, prefetch.saver) + prefetch.callers) {
                 assertEquals(build.name, untouched.body().map { it.opcode to it.reference() }, context.method(untouched).map { it.opcode to it.reference() })
             }
             // The new answer is asked from the skip test only.
@@ -488,7 +493,7 @@ class DisableVideoAutoplayFixtureTest {
     }
 
     @Test
-    fun `no dispatcher, no autoplay check, a second check or a skip that doesn't test straight away is refused`() {
+    fun `no dispatcher, no data saver check, a second skip call or a skip the dispatcher doesn't test straight away is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val prefetch = prefetch(build)
             fun rename(method: Method, note: String): BytecodePatchContext = context(fixture(build)).also { context ->
@@ -502,26 +507,32 @@ class DisableVideoAutoplayFixtureTest {
             }
             assertTrue(noDispatcher.message.orEmpty(), noDispatcher.message.orEmpty().contains("the video prefetch dispatcher"))
 
-            val noCheck = assertThrows(build.name, PatchException::class.java) {
-                disableVideoAutoplayPatch.execute(rename(prefetch.check, AUTOPLAY_OFF))
+            val noSaver = assertThrows(build.name, PatchException::class.java) {
+                disableVideoAutoplayPatch.execute(rename(prefetch.saver, DATA_SAVER))
             }
-            assertTrue(noCheck.message.orEmpty(), noCheck.message.orEmpty().contains("Instagram's autoplay-off check: expected exactly one match, found 0"))
+            assertTrue(noSaver.message.orEmpty(), noSaver.message.orEmpty().contains("the data saver check"))
 
+            // The dispatcher asking the skip test twice.
             val twice = context(fixture(build))
-            twice.mutableClassDefBy(prefetch.check.definingClass).methods.add(MutableMethod(ImmutableMethod(
-                prefetch.check.definingClass, "copyOfCheck", prefetch.check.parameters, prefetch.check.returnType,
-                prefetch.check.accessFlags, null, null, ImmutableMethodImplementation.of(prefetch.check.implementation),
-            )))
+            val dispatcher = twice.mutableMethod(prefetch.dispatcher)
+            val call = dispatcher.body().indices.single { dispatcher.body()[it].reference() == prefetch.skip.reference() }
+            // The skip test takes the session alone.
+            assertEquals(build.name, 1, prefetch.skip.parameterTypes.size)
+            val session = dispatcher.body()[call].argumentRegister(0)!!
+            val result = (dispatcher.body()[call + 1] as OneRegisterInstruction).registerA
+            dispatcher.addInstructions(call, """
+                invoke-static/range { v$session .. v$session }, ${prefetch.skip.reference()}
+                move-result v$result
+            """)
             val second = assertThrows(build.name, PatchException::class.java) { disableVideoAutoplayPatch.execute(twice) }
-            assertTrue(second.message.orEmpty(), second.message.orEmpty().contains("Instagram's autoplay-off check: expected exactly one match, found 2"))
+            assertTrue(second.message.orEmpty(), second.message.orEmpty().contains("the prefetch skip, the dispatcher's call that asks the data saver setting: expected exactly one match, found 2"))
 
-            val askedBefore = context(fixture(build))
-            val skip = askedBefore.mutableMethod(prefetch.skip)
-            val call = skip.body().indices.single { skip.body()[it].reference() == prefetch.check.reference() }
-            skip.replaceInstruction(call + 2, "nop")
-            val noTest = assertThrows(build.name, PatchException::class.java) { disableVideoAutoplayPatch.execute(askedBefore) }
-            assertTrue(noTest.message.orEmpty(), noTest.message.orEmpty().contains("doesn't test the autoplay-off check's answer straight away"))
-            assertEquals(build.name, 0, status(askedBefore))
+            val untested = context(fixture(build))
+            val noTestDispatcher = untested.mutableMethod(prefetch.dispatcher)
+            noTestDispatcher.replaceInstruction(call + 2, "nop")
+            val noTest = assertThrows(build.name, PatchException::class.java) { disableVideoAutoplayPatch.execute(untested) }
+            assertTrue(noTest.message.orEmpty(), noTest.message.orEmpty().contains("doesn't test the prefetch skip's answer straight away"))
+            assertEquals(build.name, 0, status(untested))
         }
     }
 
@@ -602,8 +613,8 @@ class DisableVideoAutoplayFixtureTest {
         // parameters, ending on four ints and a boolean, so the mask is its last int (12). It has no
         // play flag: PostVideo's is pinned to a 0 the overload loads itself. 457 has two, and both
         // hand their own play flag on.
-        // 458 has two: one hands its own flag and mask on, the other pins the flag to 0 and the mask
-        // to a constant with the default's bit, so its video plays by the default.
+        // 458 and 459 have two: one hands its own flag and mask on, the other pins the flag to 0 and
+        // the mask to a constant with the default's bit, so its video plays by the default.
         val overloads = FORWARDERS.entries.singleOrNull { build.name.startsWith(it.key) }?.value.orEmpty()
         val forwarders = methods.filter { method ->
             method.definingClass == postVideo.definingClass && method.reference() != postVideo.reference() &&
@@ -674,30 +685,37 @@ class DisableVideoAutoplayFixtureTest {
     }
 
     /**
-     * Instagram's autoplay-off [check], read here by its own two strings, and its two callers: the
-     * prefetch [skip] the [dispatcher] calls directly, and the [legacy] autoplay checker.
+     * The prefetch [dispatcher], read here by its own string, the [skip] test it calls, which asks
+     * the data saver check [saver], read by its key, and the skip test's [callers], the dispatcher
+     * among them.
      */
-    private data class Prefetch(val classes: List<ClassDef>, val check: Method, val dispatcher: Method, val skip: Method, val legacy: Method)
+    private data class Prefetch(val classes: List<ClassDef>, val dispatcher: Method, val skip: Method, val saver: Method, val callers: List<Method>)
 
     private fun prefetch(build: File): Prefetch = prefetches.getOrPut(build) {
-        val holders = FixtureDex.classesWhere(build, { true }) { it.holdsString(AUTOPLAY_OFF) || it.holdsString(PREFETCH_DISPATCHER) }
+        val holders = FixtureDex.classesWhere(build, { true }) { it.holdsString(DATA_SAVER) || it.holdsString(PREFETCH_DISPATCHER) }
         val methods = holders.flatMap { it.methods }
-        val check = methods.filter { it.holdsString(AUTOPLAY_OFF) && it.holdsString(AUTOPLAY_OFF_OLYMPUS) }.single()
-        assertTrue(build.name, AccessFlags.STATIC.isSet(check.accessFlags))
-        assertEquals(build.name, "Z", check.returnType)
-        assertEquals(build.name, 1, check.parameterTypes.size)
+        // The settings screen's switch holds the key too, and answers nothing.
+        val saver = methods.single { it.holdsString(DATA_SAVER) && it.returnType == "Z" }
+        assertTrue(build.name, saver.parameterTypes.isEmpty())
         val dispatcher = methods.single { it.holdsString(PREFETCH_DISPATCHER) }
-        val callers = FixtureDex.methodsWhere(build, { true }) { method ->
-            method.implementation?.instructions?.any { it.reference() == check.reference() } == true
+        val askers = FixtureDex.methodsWhere(build, { true }) { method ->
+            method.implementation?.instructions?.any { it.reference() == saver.reference() } == true
         }
-        assertEquals("${build.name}: the check's callers", 2, callers.size)
-        val skip = callers.single { caller -> dispatcher.body().any { it.reference() == caller.reference() } }
-        val legacy = callers.single { it.reference() != skip.reference() }
-        assertTrue(build.name, legacy.body().any { it.getReference<StringReference>()?.string?.startsWith("Video autoplay not allowed") == true })
-        assertFalse(build.name, skip.body().any { it.getReference<StringReference>() != null })
-        val types = setOf(skip.definingClass, legacy.definingClass)
+        // The dispatcher also asks the setting's own instance through a second getter that reads the
+        // check, so the skip test is the one static asker it calls.
+        val called = askers.filter { asker -> dispatcher.body().any { it.reference() == asker.reference() } }
+        assertEquals("${build.name}: the askers the dispatcher calls", 2, called.size)
+        val skip = called.single { AccessFlags.STATIC.isSet(it.accessFlags) }
+        assertEquals(build.name, saver.definingClass, called.single { it !== skip }.definingClass)
+        assertEquals(build.name, "Z", skip.returnType)
+        val callers = FixtureDex.methodsWhere(build, { true }) { method ->
+            method.implementation?.instructions?.any { it.reference() == skip.reference() } == true
+        }
+        // The dispatcher and two others on 459, read by hand.
+        assertEquals("${build.name}: the skip test's callers", 3, callers.size)
+        val types = (callers.map { it.definingClass } + skip.definingClass + saver.definingClass).toSet()
         val classes = (holders + FixtureDex.classes(build, types).values).distinctBy { it.type }
-        Prefetch(classes, check, dispatcher, skip, legacy)
+        Prefetch(classes, dispatcher, skip, saver, callers)
     }
 
     private fun context(fixture: Fixture) = PatchContexts.of(ExtensionDex.classes() + fixture.classes + fixture.prefetch.classes)
@@ -745,7 +763,7 @@ class DisableVideoAutoplayFixtureTest {
 
         /** The shortened PostVideo forwarders of each build that has them: their parameter counts, play flags and masks. */
         val FORWARDERS = mapOf(
-            "threads-458." to listOf(Forwarder(size = 17, play = 14, mask = 12), Forwarder(size = 10, play = null, mask = null)),
+            "threads-459." to listOf(Forwarder(size = 17, play = 14, mask = 12), Forwarder(size = 10, play = null, mask = null)),
         )
 
         /** The bit of PostVideo's default mask that hands its play flag to the default, since 454 (0x4000 from 450 to 453). */

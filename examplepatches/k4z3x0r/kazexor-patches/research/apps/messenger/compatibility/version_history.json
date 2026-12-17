@@ -1,0 +1,7 @@
+{
+  "packageName": "com.facebook.orca",
+  "activeBaseline": "590.0.0.61.199",
+  "historicalVersions": [],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/messenger/shared/MessengerConstants.kt",
+  "livePatchCount": 200
+}

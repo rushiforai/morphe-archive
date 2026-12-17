@@ -20,10 +20,18 @@ internal data class ThemeRefs(
     val localFieldRef: String,
     val composerGetRef: String,
     val themeType: String,
-    val colorsFieldRef: String,
+    val colorsRef: String,
+    val colorsType: String,
+    val colorsInvoke: String?,
     val bgColorRef: String,
     val composerType: String,
 )
+
+internal fun ThemeRefs.colorsSmali(reg: Int): String = if (colorsInvoke == null) {
+    "iget-object v$reg, v$reg, $colorsRef"
+} else {
+    "$colorsInvoke { v$reg }, $colorsRef\nmove-result-object v$reg"
+}
 
 internal fun MethodReference.toSmali(): String =
     "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
@@ -113,23 +121,40 @@ internal fun findThemeRefs(
 ): ThemeRefs {
     val (bgInvokeIdx, bgColorRef) = findBgColorInvoke(method, surfaceIndex)
 
-    val igetInst = method.instructions.getOrNull(bgInvokeIdx - 1)
-        .orThrow("Missing iget-object instruction before bgColorRef")
-    checkOpcode(igetInst, Opcode.IGET_OBJECT, "colorsFieldRef")
-    val colorsFieldRef = ((igetInst as? ReferenceInstruction)?.reference as? FieldReference)
-        .orThrow("iget-object instruction lacks FieldReference")
+    val prev = method.instructions.getOrNull(bgInvokeIdx - 1)
+        .orThrow("Missing colors access instruction before bgColorRef")
+    val access = if (prev.opcode == Opcode.IGET_OBJECT) {
+        val fieldRef = ((prev as? ReferenceInstruction)?.reference as? FieldReference)
+            .orThrow("iget-object instruction lacks FieldReference")
+        ColorsAccess(fieldRef.toSmali(), fieldRef.type, null, bgInvokeIdx - 2)
+    } else {
+        checkOpcode(prev, Opcode.MOVE_RESULT_OBJECT, "colors move-result")
+        val getterInst = method.instructions.getOrNull(bgInvokeIdx - 2)
+            .orThrow("Missing colors getter invoke before move-result-object")
+        val op = when (getterInst.opcode) {
+            Opcode.INVOKE_VIRTUAL -> "invoke-virtual"
+            Opcode.INVOKE_INTERFACE -> "invoke-interface"
+            else -> throw PatchException("Expected colors getter invoke, found ${getterInst.opcode}")
+        }
+        val getterRef = ((getterInst as? ReferenceInstruction)?.reference as? MethodReference)
+            .orThrow("colors getter invoke lacks MethodReference")
+        if (getterRef.parameterTypes.isNotEmpty() || !getterRef.returnType.startsWith("L")) {
+            throw PatchException("Unexpected colors getter signature: ${getterRef.toSmali()}")
+        }
+        ColorsAccess(getterRef.toSmali(), getterRef.returnType, op, bgInvokeIdx - 3)
+    }
 
-    val checkCastInst = method.instructions.getOrNull(bgInvokeIdx - 2)
-        .orThrow("Missing check-cast instruction before iget-object")
+    val checkCastInst = method.instructions.getOrNull(access.castIdx)
+        .orThrow("Missing check-cast instruction before colors access")
     checkOpcode(checkCastInst, Opcode.CHECK_CAST, "themeType")
     val themeType = ((checkCastInst as? ReferenceInstruction)?.reference as? TypeReference)?.type
         .orThrow("check-cast instruction lacks TypeReference")
 
-    val moveResultInst = method.instructions.getOrNull(bgInvokeIdx - 3)
+    val moveResultInst = method.instructions.getOrNull(access.castIdx - 1)
         .orThrow("Missing move-result-object instruction before check-cast")
     checkOpcode(moveResultInst, Opcode.MOVE_RESULT_OBJECT, "theme move-result")
 
-    val composerGetIdx = bgInvokeIdx - 4
+    val composerGetIdx = access.castIdx - 2
     val composerGetInst = method.instructions.getOrNull(composerGetIdx)
         .orThrow("Missing composerGet instruction before move-result-object")
     checkOpcode(composerGetInst, Opcode.INVOKE_VIRTUAL, "composerGet")
@@ -145,11 +170,20 @@ internal fun findThemeRefs(
         localFieldRef = localFieldRef.toSmali(),
         composerGetRef = composerGetRef.toSmali(),
         themeType = themeType,
-        colorsFieldRef = colorsFieldRef.toSmali(),
+        colorsRef = access.ref,
+        colorsType = access.type,
+        colorsInvoke = access.invoke,
         bgColorRef = bgColorRef.toSmali(),
         composerType = composerGetRef.definingClass,
     )
 }
+
+private data class ColorsAccess(
+    val ref: String,
+    val type: String,
+    val invoke: String?,
+    val castIdx: Int,
+)
 
 internal fun fillBridge(name: String, smali: String, extensionClass: String = EXTENSION_CLASS) {
     val method = Fingerprint(definingClass = extensionClass, name = name).method

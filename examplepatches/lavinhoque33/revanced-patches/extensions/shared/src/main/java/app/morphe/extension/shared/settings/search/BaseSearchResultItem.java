@@ -10,6 +10,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -47,15 +48,17 @@ import app.morphe.extension.shared.settings.preference.NewIndicatorSpan;
 import android.graphics.Color;
 import android.preference.ListPreference;
 import android.preference.Preference;
+import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.text.style.BackgroundColorSpan;
+import android.view.View;
 
 import androidx.annotation.ColorInt;
+import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -64,7 +67,6 @@ import app.morphe.extension.shared.settings.preference.ColorPickerPreference;
 import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
 import app.morphe.extension.shared.settings.preference.RangeSliderPreference;
 import app.morphe.extension.shared.settings.preference.SliderPreference;
-import app.morphe.extension.shared.settings.preference.UrlLinkPreference;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
@@ -72,6 +74,7 @@ import app.morphe.extension.shared.utils.Utils;
 /**
  * Abstract base class for search result items, defining common fields and behavior.
  */
+@SuppressWarnings("deprecation")
 public abstract class BaseSearchResultItem {
     // Enum to represent view types.
     public enum ViewType {
@@ -83,12 +86,12 @@ public abstract class BaseSearchResultItem {
         COLOR_PICKER,
         GROUP_HEADER,
         NO_RESULTS,
-        URL_LINK;
+        ASSISTANT_VIEW;
 
         // Get the corresponding layout resource ID.
         public int getLayoutResourceId() {
             return switch (this) {
-                case REGULAR, URL_LINK ->
+                case REGULAR ->
                         getResourceIdentifier("revanced_preference_search_result_regular");
                 case SLIDER -> getResourceIdentifier("revanced_preference_search_result_slider");
                 case RANGE_SLIDER ->
@@ -100,6 +103,7 @@ public abstract class BaseSearchResultItem {
                 case GROUP_HEADER ->
                         getResourceIdentifier("revanced_preference_search_result_group_header");
                 case NO_RESULTS -> getResourceIdentifier("revanced_preference_search_no_result");
+                case ASSISTANT_VIEW -> 0;
             };
         }
 
@@ -110,19 +114,44 @@ public abstract class BaseSearchResultItem {
     }
 
     final String navigationPath;
-    final List<String> navigationKeys;
+    // Immutable ancestry of the page that owns the row, excluding the root screen.
+    final List<PreferenceScreen> screenPath;
     final ViewType preferenceType;
     CharSequence highlightedTitle;
     CharSequence highlightedSummary;
     boolean highlightingApplied;
 
-    BaseSearchResultItem(String navPath, List<String> navKeys, ViewType type) {
+    BaseSearchResultItem(String navPath, List<PreferenceScreen> screenPath, ViewType type) {
         this.navigationPath = navPath;
-        this.navigationKeys = new ArrayList<>(navKeys != null ? navKeys : Collections.emptyList());
+        this.screenPath = List.copyOf(screenPath);
         this.preferenceType = type;
         this.highlightedTitle = "";
         this.highlightedSummary = "";
         this.highlightingApplied = false;
+    }
+
+    @Nullable
+    final PreferenceScreen containingSubPage() {
+        return screenPath.isEmpty() ? null : screenPath.get(screenPath.size() - 1);
+    }
+
+    public String getNavigationPath() {
+        return navigationPath;
+    }
+
+    public List<String> getNavigationKeys() {
+        List<String> keys = new ArrayList<>(screenPath.size());
+        for (PreferenceScreen screen : screenPath) {
+            if (screen.getKey() != null) keys.add(screen.getKey());
+        }
+        return keys;
+    }
+
+    final boolean hasScreenKey(String key) {
+        for (PreferenceScreen screen : screenPath) {
+            if (key.equals(screen.getKey())) return true;
+        }
+        return false;
     }
 
     abstract boolean matchesQuery(String query);
@@ -135,35 +164,69 @@ public abstract class BaseSearchResultItem {
     protected static CharSequence highlightSearchQuery(CharSequence text, Pattern queryPattern) {
         if (TextUtils.isEmpty(text) || queryPattern == null) return text;
 
-        final int adjustedColor = BaseThemeUtils.adjustColorBrightness(
-                BaseThemeUtils.getAppBackgroundColor(), 0.95f, 1.20f);
-        BackgroundColorSpan highlightSpan = new BackgroundColorSpan(adjustedColor);
-        SpannableStringBuilder spannable = new SpannableStringBuilder(text);
-
         Matcher matcher = queryPattern.matcher(text);
-        while (matcher.find()) {
+        if (!matcher.find()) return text;
+
+        int adjustedColor = BaseThemeUtils.adjustColorBrightness(
+                BaseThemeUtils.getAppBackgroundColor(), 0.95f, 1.20f);
+        SpannableStringBuilder highlighted = new SpannableStringBuilder(text);
+        do {
             int start = matcher.start();
             int end = matcher.end();
-            if (start == end) continue; // Skip zero matches.
-            spannable.setSpan(highlightSpan, start, end,
-                    SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
+            if (start != end) {
+                highlighted.setSpan(new BackgroundColorSpan(adjustedColor), start, end,
+                        SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        } while (matcher.find());
 
-        return spannable;
+        return highlighted;
     }
 
     /**
      * Search result item for group headers (navigation path only).
      */
     public static class GroupHeaderItem extends BaseSearchResultItem {
-        GroupHeaderItem(String navPath, List<String> navKeys) {
-            super(navPath, navKeys, ViewType.GROUP_HEADER);
-            this.highlightedTitle = navPath;
+        final boolean navigable;
+
+        GroupHeaderItem(String title) {
+            this(title, List.of(), false);
+        }
+
+        GroupHeaderItem(String navPath, List<PreferenceScreen> screenPath) {
+            this(navPath, screenPath, true);
+        }
+
+        private GroupHeaderItem(String title, List<PreferenceScreen> screenPath, boolean navigable) {
+            super(title, screenPath, ViewType.GROUP_HEADER);
+            this.highlightedTitle = title;
+            this.navigable = navigable;
         }
 
         @Override
         boolean matchesQuery(String query) {
             return false; // Headers are not directly searchable.
+        }
+
+        @Override
+        void applyHighlighting(Pattern queryPattern) {
+        }
+
+        @Override
+        void clearHighlighting() {
+        }
+    }
+
+    static final class ViewItem extends BaseSearchResultItem {
+        final View view;
+
+        ViewItem(View view) {
+            super("", List.of(), ViewType.ASSISTANT_VIEW);
+            this.view = view;
+        }
+
+        @Override
+        boolean matchesQuery(String query) {
+            return false;
         }
 
         @Override
@@ -188,8 +251,6 @@ public abstract class BaseSearchResultItem {
         final CharSequence originalSummaryOn;
         final CharSequence originalSummaryOff;
         final CharSequence[] originalEntries;
-        private CharSequence[] highlightedEntries;
-        private boolean entriesHighlightingApplied;
 
         @ColorInt
         private int color;
@@ -197,8 +258,8 @@ public abstract class BaseSearchResultItem {
         // Store last applied highlighting pattern to reapply when needed.
         Pattern lastQueryPattern;
 
-        PreferenceSearchItem(Preference pref, String navPath, List<String> navKeys) {
-            super(navPath, navKeys, determineType(pref));
+        PreferenceSearchItem(Preference pref, String navPath, List<PreferenceScreen> screenPath) {
+            super(navPath, screenPath, determineType(pref));
             this.preference = pref;
             this.originalTitle = pref.getTitle() != null ? pref.getTitle() : "";
             this.originalSummary = pref.getSummary();
@@ -230,7 +291,6 @@ public abstract class BaseSearchResultItem {
             if (pref instanceof SwitchPreference) return ViewType.SWITCH;
             if (pref instanceof ListPreference) return ViewType.LIST;
             if (pref instanceof ColorPickerPreference) return ViewType.COLOR_PICKER;
-            if (pref instanceof UrlLinkPreference) return ViewType.URL_LINK;
             if ("no_results_placeholder".equals(pref.getKey())) return ViewType.NO_RESULTS;
             return ViewType.REGULAR;
         }
@@ -246,13 +306,8 @@ public abstract class BaseSearchResultItem {
                 this.color = TextUtils.isEmpty(colorString) ? 0 : Color.parseColor(colorString);
             } else if (pref instanceof ListPreference listPref) {
                 result.entries = listPref.getEntries();
-                if (result.entries != null) {
-                    this.highlightedEntries = new CharSequence[result.entries.length];
-                    System.arraycopy(result.entries, 0, this.highlightedEntries, 0, result.entries.length);
-                }
             }
 
-            this.entriesHighlightingApplied = false;
             return result;
         }
 
@@ -370,20 +425,6 @@ public abstract class BaseSearchResultItem {
         }
 
         /**
-         * Get highlighted entries to show in dialog.
-         */
-        public CharSequence[] getHighlightedEntries() {
-            return highlightedEntries;
-        }
-
-        /**
-         * Whether highlighting is applied to entries.
-         */
-        public boolean isEntriesHighlightingApplied() {
-            return entriesHighlightingApplied;
-        }
-
-        /**
          * Highlights the search query in the title and summary.
          */
         @Override
@@ -395,19 +436,6 @@ public abstract class BaseSearchResultItem {
             // Get the current effective summary and highlight it.
             CharSequence currentSummary = getCurrentEffectiveSummary();
             highlightedSummary = highlightSearchQuery(currentSummary, queryPattern);
-
-            // Highlight the entries.
-            if (preference instanceof ListPreference && originalEntries != null) {
-                highlightedEntries = new CharSequence[originalEntries.length];
-                for (int i = 0, length = originalEntries.length; i < length; i++) {
-                    if (originalEntries[i] != null) {
-                        highlightedEntries[i] = highlightSearchQuery(originalEntries[i], queryPattern);
-                    } else {
-                        highlightedEntries[i] = null;
-                    }
-                }
-                entriesHighlightingApplied = true;
-            }
 
             highlightingApplied = true;
         }
@@ -425,13 +453,6 @@ public abstract class BaseSearchResultItem {
             // Restore current effective summary without highlighting.
             highlightedSummary = getCurrentEffectiveSummary();
 
-            // Restore original entries.
-            if (originalEntries != null && highlightedEntries != null) {
-                System.arraycopy(originalEntries, 0, highlightedEntries, 0,
-                        Math.min(originalEntries.length, highlightedEntries.length));
-            }
-
-            entriesHighlightingApplied = false;
             highlightingApplied = false;
             lastQueryPattern = null;
         }

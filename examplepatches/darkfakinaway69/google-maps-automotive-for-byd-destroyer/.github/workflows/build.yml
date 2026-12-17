@@ -1,11 +1,13 @@
 # Builds the patch bundle and publishes it as a GitHub release.
 # The release version is `version` in gradle.properties: raise it to publish an update Morphe Manager notices.
 # Building the same version again replaces that release's files.
+# Beta: push to the `dev` branch with a version like 1.1.9-dev.1. It becomes a pre-release, and only people who turned on
+# pre-release updates for this source in Morphe Manager get it (the manager then reads dev's patches-bundle.json and CHANGELOG.md).
 name: Build and release
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     paths-ignore: ["**.md", "patches-bundle.json", "patches-list.json"]
   pull_request:
     paths-ignore: ["**.md", "patches-bundle.json", "patches-list.json"]
@@ -77,6 +79,13 @@ jobs:
         run: |
           version=$(sed -n 's/^version *= *//p' gradle.properties | tr -d '[:space:]')
           tag="v$version"
+          # Betas only from dev, regular versions only from main, so nobody is offered the wrong kind.
+          case "$GITHUB_REF_NAME/$version" in
+            dev/*-*) channel="--prerelease --latest=false" ;;
+            main/*-*) echo "::error::$version is a beta: push it to dev, not main"; exit 1 ;;
+            main/*) channel="--latest" ;;
+            *) echo "::error::Not releasing $version from $GITHUB_REF_NAME"; exit 1 ;;
+          esac
           mpp="patches/build/libs/patches-$version.mpp"
           test -f "$mpp"
           url="https://github.com/${GITHUB_REPOSITORY}"
@@ -87,7 +96,7 @@ jobs:
             gh release upload "$tag" "$mpp" --clobber
             gh release edit "$tag" --notes-file notes.md
           else
-            gh release create "$tag" "$mpp" --title "$tag" --notes-file notes.md --latest
+            gh release create "$tag" "$mpp" --title "$tag" --notes-file notes.md --target "$GITHUB_SHA" $channel
           fi
 
           # The file Morphe Manager reads to find the newest bundle.
@@ -112,6 +121,6 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Publish $tag [skip ci]"
             # main may have moved on while this ran (for example a README edit on GitHub).
-            git pull --rebase origin main
-            git push origin HEAD:main
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi

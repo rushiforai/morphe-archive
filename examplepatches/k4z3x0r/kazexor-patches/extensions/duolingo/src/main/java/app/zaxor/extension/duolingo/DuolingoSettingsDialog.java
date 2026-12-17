@@ -78,6 +78,7 @@ public final class DuolingoSettingsDialog {
         final AuroraConfig cfg = AuroraConfig.load(activity);
         final AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, cfg, brand);
         final boolean vi = DuolingoSettings.isVietnamese();
+        final String langMode = vi ? AuroraI18n.LANG_VI : AuroraI18n.getActiveLanguageMode();
 
         final Dialog dialog = AuroraComponents.createFullscreenDialog(activity, p, cfg);
         final FrameLayout host = new FrameLayout(activity);
@@ -131,15 +132,31 @@ public final class DuolingoSettingsDialog {
                     DuolingoRuntime.syncFloatingPill(activity);
                 }));
 
+        if (DuolingoSettings.isApplied(DuolingoPatchFeature.STUDY_POMODORO_TIMER)
+                || DuolingoSettings.isApplied(DuolingoPatchFeature.HIGH_CONTRAST_SCRIPT_READER)
+                || DuolingoSettings.isApplied(DuolingoPatchFeature.LISTENING_CLARITY_BOOSTER)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode,
+                            "🦉 Open Study Ergonomics Studio (Script 100–145% · Audio Boost · Pomodoro HUD)",
+                            "🦉 Mở Trạm Học Tập (Phóng Chữ 100–145% · Tăng Rõ Luyện Nghe · Pomodoro)"),
+                    1, v -> DuolingoStudyStudio.show(activity)));
+        }
+
         content.addView(AuroraComponents.makeButton(activity, p,
-                vi ? "🧪 Mở Menu Ẩn Duolingo Debug & Country Override" : "🧪 Open Hidden Duolingo Debug & Country Lab",
+                AuroraI18n.localize(langMode, "🧘 Open Native Duolingo Focus Mode Settings", "🧘 Mở Trang Cài Đặt Focus Mode Ẩn"),
+                1, v -> DuolingoStudyStudio.launchFocusModeSettings(activity, vi)));
+
+        content.addView(AuroraComponents.makeButton(activity, p,
+                AuroraI18n.localize(langMode, "🧪 Open Hidden Duolingo Debug & Country Lab", "🧪 Mở Menu Ẩn Duolingo Debug & Country Override"),
                 1, v -> {
                     try {
                         Intent i = new Intent();
                         i.setClassName(activity.getPackageName(), "com.duolingo.debug.DebugActivity");
                         activity.startActivity(i);
                     } catch (Throwable ignored) {
-                        Toast.makeText(activity, vi ? "Menu ẩn bị hạn chế trên bản build này" : "Hidden debug menu restricted on this build", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity,
+                                AuroraI18n.localize(langMode, "Hidden debug menu restricted on this build", "Menu ẩn bị hạn chế trên bản build này"),
+                                Toast.LENGTH_SHORT).show();
                     }
                 }));
 
@@ -152,13 +169,18 @@ public final class DuolingoSettingsDialog {
             }
             if (secFeatures.isEmpty()) continue;
 
-            TextView header = AuroraComponents.makeSectionHeading(activity, p, vi ? sec.vi : sec.en);
+            TextView header = AuroraComponents.makeSectionHeading(activity, p, sec.title(vi));
             content.addView(header);
             for (final DuolingoPatchFeature f : secFeatures) {
                 content.addView(AuroraComponents.makeSwitchRow(activity, p,
                         f.title(vi), f.description(vi),
                         DuolingoSettings.getFeatureEnabled(f),
                         (sw, checked) -> {
+                            if (checked && f == DuolingoPatchFeature.BIOMETRIC_APP_LOCK
+                                    && !app.zaxor.aurora.AuroraDeviceAuth.canEnable(activity, vi)) {
+                                sw.setChecked(false);
+                                return;
+                            }
                             DuolingoSettings.setFeatureEnabled(f, checked);
                             DuolingoRuntime.applyPolicies(activity);
                             Toast.makeText(activity,

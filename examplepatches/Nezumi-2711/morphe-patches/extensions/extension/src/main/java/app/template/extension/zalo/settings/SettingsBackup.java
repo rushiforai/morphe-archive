@@ -20,6 +20,9 @@ import java.util.Set;
 import app.template.extension.zalo.appearance.CustomIcon;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.notes.ConversationNotes;
+import app.template.extension.zalo.notes.Note;
+import app.template.extension.zalo.notes.NoteBackup;
 import app.template.extension.zalo.vault.VaultConfig;
 
 /**
@@ -30,6 +33,11 @@ import app.template.extension.zalo.vault.VaultConfig;
  * What is included is a whitelist: every public {@code String} constant of {@link NezumiPrefs} (a value ending
  * in {@code ':'} is a prefix of dynamic keys), minus runtime state and files-on-disk references, plus the
  * non-secret ZVault keys. Secrets travel only on request. New {@link NezumiPrefs} keys are picked up automatically.
+ * <p>
+ * On request the document also carries a top-level {@code "notes"} section with the Conversation notes (see
+ * {@link NoteBackup} for its shape). It is optional in both directions: older backups and older versions of the
+ * app (which read only {@code "files"}) are unaffected, and on restore a note is written only when it is newer
+ * than the one on this device for the same account and conversation.
  */
 public final class SettingsBackup {
     private SettingsBackup() { }
@@ -98,8 +106,13 @@ public final class SettingsBackup {
         return FILE_VAULT.equals(file) ? VaultConfig.backupPrefs(context) : NezumiPrefs.of(context);
     }
 
-    /** The backup document as pretty JSON text. {@code sensitive} adds the S3 server, vault salt and locked chats. */
+    /** The backup document as pretty JSON text, without notes. {@code sensitive} adds the S3 server, vault salt and locked chats. */
     public static String export(Context context, boolean sensitive) throws JSONException {
+        return export(context, sensitive, false);
+    }
+
+    /** As {@link #export(Context, boolean)}; {@code notes} adds the Conversation notes section when there are any. */
+    public static String export(Context context, boolean sensitive, boolean notes) throws JSONException {
         JSONObject files = new JSONObject();
         for (String file : new String[] { FILE_SETTINGS, FILE_VAULT }) {
             JSONObject out = new JSONObject();
@@ -115,6 +128,10 @@ public final class SettingsBackup {
         root.put("patchVersion", NezumiBuildInfo.version());
         root.put("app", "zalo");
         root.put("files", files);
+        if (notes) {
+            java.util.Map<String, Note> all = ConversationNotes.all(context);
+            if (!all.isEmpty()) root.put("notes", new JSONObject(NoteBackup.toJson(all)));
+        }
         return root.toString(2);
     }
 
@@ -144,9 +161,16 @@ public final class SettingsBackup {
         public final String patchVersion;
         public int accepted;
         public int skipped;
+        /** The notes of the backup's {@code "notes"} section by {@code <account>:<uid>}; empty when it has none. */
+        final Map<String, Note> notes = new LinkedHashMap<>();
 
         Backup(String patchVersion) {
             this.patchVersion = patchVersion;
+        }
+
+        /** How many notes the backup carries. */
+        public int noteCount() {
+            return notes.size();
         }
     }
 
@@ -154,10 +178,13 @@ public final class SettingsBackup {
     public static final class Result {
         public final int applied;
         public final int skipped;
+        /** Notes written to this device (the others were not newer than the local ones). */
+        public final int notes;
 
-        Result(int applied, int skipped) {
+        Result(int applied, int skipped, int notes) {
             this.applied = applied;
             this.skipped = skipped;
+            this.notes = notes;
         }
     }
 
@@ -187,6 +214,12 @@ public final class SettingsBackup {
                 }
             }
             backup.values.put(file, accepted);
+        }
+        JSONObject notes = root.optJSONObject("notes");
+        if (notes != null) {
+            NoteBackup.Section section = NoteBackup.fromJson(notes.toString());
+            backup.notes.putAll(section.notes);
+            backup.skipped += section.skipped;
         }
         return backup;
     }
@@ -271,7 +304,8 @@ public final class SettingsBackup {
                 NezumiLog.w(Patch.CORE, TAG, "launcher icon not re-applied", failure);
             }
         }
-        NezumiLog.i(Patch.CORE, TAG, "restored " + applied + " settings, skipped " + skipped);
-        return new Result(applied, skipped);
+        int notes = ConversationNotes.merge(context, backup.notes);
+        NezumiLog.i(Patch.CORE, TAG, "restored " + applied + " settings and " + notes + " notes, skipped " + skipped);
+        return new Result(applied, skipped, notes);
     }
 }

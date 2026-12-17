@@ -53,8 +53,8 @@ val instagramSessionReelsQuotaLimiterPatch = bytecodePatch(
 @Suppress("unused")
 val instagramMindfulConsciousGatePatch = bytecodePatch(
     name = "Instagram Mindful 5-Second Conscious Gate",
-    description = "Adds a brief mindful breathing pause before entering distracting feeds. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_AUDIO_FOCUS)
@@ -68,8 +68,8 @@ val instagramMindfulConsciousGatePatch = bytecodePatch(
 @Suppress("unused")
 val instagramDisableFeedVideoAutoplayPatch = bytecodePatch(
     name = "Instagram Disable Feed Video Autoplay",
-    description = "Stops videos in Home Feed from playing automatically until tapped. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -83,8 +83,8 @@ val instagramDisableFeedVideoAutoplayPatch = bytecodePatch(
 @Suppress("unused")
 val instagramTapFeedVideoToPausePatch = bytecodePatch(
     name = "Instagram Tap Feed Video to Pause",
-    description = "Makes tapping a feed video pause playback instead of toggling mute. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -98,8 +98,8 @@ val instagramTapFeedVideoToPausePatch = bytecodePatch(
 @Suppress("unused")
 val instagramDisableVideoLoopingPatch = bytecodePatch(
     name = "Instagram Disable Automatic Video Looping",
-    description = "Stops Reels and feed videos from automatically repeating at the end. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -113,8 +113,8 @@ val instagramDisableVideoLoopingPatch = bytecodePatch(
 @Suppress("unused")
 val instagramStartFeedVideosSoundPatch = bytecodePatch(
     name = "Instagram Start Feed Videos With Sound",
-    description = "Starts feed videos with audio enabled by default. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -128,8 +128,8 @@ val instagramStartFeedVideosSoundPatch = bytecodePatch(
 @Suppress("unused")
 val instagramStartReelsWithSoundPatch = bytecodePatch(
     name = "Instagram Start Reels With Sound",
-    description = "Starts Reels playback with sound enabled by default. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -143,8 +143,8 @@ val instagramStartReelsWithSoundPatch = bytecodePatch(
 @Suppress("unused")
 val instagramStartStoriesWithSoundPatch = bytecodePatch(
     name = "Instagram Start Stories With Sound",
-    description = "Starts Stories playback with sound enabled by default. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -158,8 +158,8 @@ val instagramStartStoriesWithSoundPatch = bytecodePatch(
 @Suppress("unused")
 val instagramHold2xFeedVideoSpeedPatch = bytecodePatch(
     name = "Instagram Press-and-Hold 2x Feed Speed",
-    description = "Plays feed videos at 2x speed while holding the screen edge. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -173,8 +173,8 @@ val instagramHold2xFeedVideoSpeedPatch = bytecodePatch(
 @Suppress("unused")
 val instagramAutoScrollReelsFeedPatch = bytecodePatch(
     name = "Instagram Auto-Scroll Reels Feed",
-    description = "Automatically advances to the next Reel once the current clip ends. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -188,8 +188,8 @@ val instagramAutoScrollReelsFeedPatch = bytecodePatch(
 @Suppress("unused")
 val instagramAutoScrollHomeFeedPatch = bytecodePatch(
     name = "Instagram Auto-Scroll Home Feed",
-    description = "Provides hands-free automatic scrolling across the Home Feed. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -203,8 +203,8 @@ val instagramAutoScrollHomeFeedPatch = bytecodePatch(
 @Suppress("unused")
 val instagramAutoScrollPhotoCarouselsPatch = bytecodePatch(
     name = "Instagram Auto-Scroll Photo Carousels",
-    description = "Automatically advances multi-slide Carousel posts at a comfortable pace. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -218,8 +218,8 @@ val instagramAutoScrollPhotoCarouselsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramFeedVideoScrubSeekbarPatch = bytecodePatch(
     name = "Instagram Feed Video Scrub Seekbar",
-    description = "Displays a scrubbable progress seekbar beneath feed videos. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -233,8 +233,8 @@ val instagramFeedVideoScrubSeekbarPatch = bytecodePatch(
 @Suppress("unused")
 val instagramStoryPlaybackSeekbarPatch = bytecodePatch(
     name = "Instagram Story Playback Scrub Seekbar",
-    description = "Adds interactive timeline scrubbing to video Stories. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -248,8 +248,8 @@ val instagramStoryPlaybackSeekbarPatch = bytecodePatch(
 @Suppress("unused")
 val instagramStoryPlaybackSpeedCtrlPatch = bytecodePatch(
     name = "Instagram Story Playback Speed Control",
-    description = "Adds playback speed presets directly inside the Story viewer. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -263,8 +263,8 @@ val instagramStoryPlaybackSpeedCtrlPatch = bytecodePatch(
 @Suppress("unused")
 val instagramResumeLongVideoPosPatch = bytecodePatch(
     name = "Instagram Resume Long Video Position",
-    description = "Remembers and resumes playback position on long videos. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -278,8 +278,8 @@ val instagramResumeLongVideoPosPatch = bytecodePatch(
 @Suppress("unused")
 val instagramResumeReelsAfterScrollPatch = bytecodePatch(
     name = "Instagram Resume Reels After Scrolling",
-    description = "Resumes interrupted Reels smoothly when returning to the clip. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -293,8 +293,8 @@ val instagramResumeReelsAfterScrollPatch = bytecodePatch(
 @Suppress("unused")
 val instagramKeepHomeScrollPositionPatch = bytecodePatch(
     name = "Instagram Keep Scroll Position in Home",
-    description = "Preserves your exact scroll anchor in Home Feed across tab switches. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -308,8 +308,8 @@ val instagramKeepHomeScrollPositionPatch = bytecodePatch(
 @Suppress("unused")
 val instagramRememberReelSpeedPatch = bytecodePatch(
     name = "Instagram Remember Preferred Reel Speed",
-    description = "Keeps your chosen Reels playback speed sticky across clips. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -323,8 +323,8 @@ val instagramRememberReelSpeedPatch = bytecodePatch(
 @Suppress("unused")
 val instagramSleepScreenWhenPausedPatch = bytecodePatch(
     name = "Instagram Allow Screen Sleep When Paused",
-    description = "Allows normal screen timeout whenever Reels or video playback is paused. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -338,8 +338,8 @@ val instagramSleepScreenWhenPausedPatch = bytecodePatch(
 @Suppress("unused")
 val instagramControlMiniReelCommentsPatch = bytecodePatch(
     name = "Instagram Control Mini Reel Above Comments",
-    description = "Enables pause and seek controls on the minimized Reel above the comments drawer. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -353,8 +353,8 @@ val instagramControlMiniReelCommentsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramOpenReelLinksDirectlyPatch = bytecodePatch(
     name = "Instagram Open Reel Links Directly on Reel",
-    description = "Opens shared Reel links directly on that exact Reel without feed redirection. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -368,8 +368,8 @@ val instagramOpenReelLinksDirectlyPatch = bytecodePatch(
 @Suppress("unused")
 val instagramSwipeSavedReelsFeedPatch = bytecodePatch(
     name = "Instagram Swipe Through Saved Reels Feed",
-    description = "Enables continuous vertical swiping through saved Reels collections. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -383,8 +383,8 @@ val instagramSwipeSavedReelsFeedPatch = bytecodePatch(
 @Suppress("unused")
 val instagramShowWatchAgainFeedPatch = bytecodePatch(
     name = "Instagram Show Watch Again in Feed",
-    description = "Displays a clean Watch Again button at the end of feed videos. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -398,8 +398,8 @@ val instagramShowWatchAgainFeedPatch = bytecodePatch(
 @Suppress("unused")
 val instagramRevealHiddenStoryMentionsPatch = bytecodePatch(
     name = "Instagram Reveal Hidden Story Mentions",
-    description = "Surfaces hidden tagged accounts mentioned inside Stories. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -413,8 +413,8 @@ val instagramRevealHiddenStoryMentionsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramStoryViewerChangeAlertsPatch = bytecodePatch(
     name = "Instagram Story Viewer Change Alerts",
-    description = "Tracks new Story viewers locally and surfaces viewer list diffs. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -428,8 +428,8 @@ val instagramStoryViewerChangeAlertsPatch = bytecodePatch(
 @Suppress("unused")
 val instagramStoryLikeActivityHistoryPatch = bytecodePatch(
     name = "Instagram Story Like Activity History",
-    description = "Records local history of accounts that liked your Stories. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)
@@ -443,8 +443,8 @@ val instagramStoryLikeActivityHistoryPatch = bytecodePatch(
 @Suppress("unused")
 val instagramQuickArchiveActiveStoryPatch = bytecodePatch(
     name = "Instagram Quick Archive Active Story",
-    description = "Adds a 1-tap shortcut to archive the currently viewed Story. [Off by default, toggle live in Aurora Hub]",
-    default = true,
+    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_PLAYBACK)

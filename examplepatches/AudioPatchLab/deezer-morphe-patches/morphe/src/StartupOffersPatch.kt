@@ -16,14 +16,14 @@ internal val startupOffersPatch = patch {
         // The 9.0.28.3 rule keeps cases 0..7 and the no-freemium default variant 8.
         // R8 shares this class with consent/logout rules: preserve those cases.
         // See johninnld/nl-morphe-patches, RemovePaywallsPatch.kt (7622f42).
-        val rule = mutableClassDefBy("LlIIlIIIlIlllllI;").methods.single {
-            it.name == "lIIlllIllIll" && it.parameterTypes ==
-                listOf("Landroid/content/Context;", "LIllIIlllIlIlIIII;") &&
-                it.returnType == "LlIIIllIIlllIIII;"
+        val rule = mutableClassDefBy("LIllIIIIlIIIIIIII;").methods.single {
+            it.name == "IlllIlIllIIIlIII" && it.parameterTypes ==
+                listOf("Landroid/content/Context;", "LlllIllIlllIII;") &&
+                it.returnType == "LlllIlIlllIlIIll;"
         }
         check(checkNotNull(rule.implementation).registerCount >= 5)
         rule.addInstructionsWithLabels(0, """
-            iget v0, p0, LlIIlIIIlIlllllI;->lIIIIIlIllIIlIll:I
+            iget v0, p0, LIllIIIIlIIIIIIII;->IllllIlIIlIllIll:I
             const/16 v1, 0x8
             if-ne v0, v1, :native_rule
             const/4 v0, 0x0

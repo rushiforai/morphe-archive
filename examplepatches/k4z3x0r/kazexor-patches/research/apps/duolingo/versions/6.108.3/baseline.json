@@ -1,0 +1,44 @@
+{
+  "classification": "Active Baseline",
+  "slug": "duolingo",
+  "appName": "Duolingo",
+  "packageName": "com.duolingo",
+  "versionName": "6.108.3",
+  "versionCode": 2514,
+  "minSdk": null,
+  "targetSdk": 36,
+  "baseApkSha256": "2bffd094fdbcfaa8e0f1878190dd237b2d2c9d581384f3d80956b7a3513e2e2f",
+  "splitCount": 2,
+  "totalDexCount": 10,
+  "abis": [
+    "arm64-v8a"
+  ],
+  "signers": [
+    {
+      "role": "Signer #1",
+      "dn": "CN=Vicki Cheung, O=Duolingo",
+      "sha256": "1233ff6de4c70ef4d7deae54af15b167fc7cfd2539517bd2175870f3cb771731",
+      "sha1": "a00bb7d92e38909c2f6c04a80558890e52949cd9"
+    },
+    {
+      "role": "Source Stamp Signer",
+      "dn": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "sha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "sha1": "b1af3a0bf998aeede1a8716a539e5a59da1d86d6"
+    }
+  ],
+  "indexCounts": {
+    "classes": 94742,
+    "methods": 432282,
+    "fields": 378243,
+    "strings": 11903,
+    "resources": 32970,
+    "xrefs": 119,
+    "native_libs": 30,
+    "entry_points": 561,
+    "dependencies": 300
+  },
+  "obfuscationRatio": 0.6619,
+  "compatibilityRisk": "LOW",
+  "capturedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

@@ -22,6 +22,7 @@ packages=(
   dodo:com.dundunstudio.autoplay
   flipside:com.dinoster.flipside
   fomo:id.anon.android
+  genius:com.genius.android
   github:com.github.android
   goodreads:com.goodreads
   idn:com.idntimes.idntimes

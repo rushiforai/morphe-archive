@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.threads.feed.reaching
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.classesNoted
 import app.morphe.patches.threads.misc.extension.enableStatus
@@ -32,6 +33,12 @@ import app.morphe.util.singleOrPatchException
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
@@ -66,7 +73,8 @@ internal class ProfileBubble(val method: Method, val parameter: Int, val call: I
  * under the bubble, its tap, and the ghost posts themselves stay as they are.
  *
  * The header bubble is found by its note, the row by its own note, then the one main feed method
- * that draws it, then the one main feed AnimatedVisibility that builds that drawer. The patch
+ * that draws it, then the one main feed AnimatedVisibility that builds that drawer with the key of
+ * the case that draws the row. The patch
  * refuses rather than guessing when any of those isn't exactly one, when the header's flag isn't a
  * boolean parameter that reaches its AnimatedVisibility unchanged, or when anything but the
  * instruction before it leads to the feed's AnimatedVisibility call.
@@ -125,19 +133,20 @@ internal fun BytecodePatchContext.profileBubble(): ProfileBubble {
 /**
  * The main feed's AnimatedVisibility around its row of ghost post bubbles. The row's function is
  * drawn from one case of a content lambda class the feed shares with other screens, a three
- * argument invoke, as AnimatedVisibility's content is. Those screens build the class too, and only
- * the feed hands one to AnimatedVisibility.
+ * argument invoke, as AnimatedVisibility's content is. Those screens build the class too, and since
+ * 459 another one hands its own case to AnimatedVisibility, so a builder counts only when the key
+ * it builds the class with picks the case that draws the row.
  */
 internal fun BytecodePatchContext.feedTray(): VisibilityCall {
     val tray = composable(FEED_TRAY_NOTES, "the feed's row of ghost post bubbles")
-    val drawers = HashSet<String>()
+    val drawers = HashMap<String, Drawer>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
-        val draws = classDef.methods.any { method ->
+        val invoke = classDef.methods.firstOrNull { method ->
             method.name == "invoke" && method.parameterTypes.size == 3 &&
                 method.implementation?.instructions?.any { it.calls(tray) } == true
-        }
-        if (draws) drawers += classDef.type
+        } ?: return@classDefForEach
+        drawers[classDef.type] = drawer(classDef.type, classDef.methods.toList(), invoke, tray)
     }
     val builders = mutableListOf<Method>()
     classDefForEach { classDef ->
@@ -150,6 +159,7 @@ internal fun BytecodePatchContext.feedTray(): VisibilityCall {
     }
     val wrapper = builders.distinctBy { it.signature() }
         .filter { method -> method.body().any { visibleSlot(it) != null } }
+        .filter { method -> method.buildsTrayDrawer(drawers) }
         .singleOrPatchException("$PATCH: the AnimatedVisibility around the lambda that draws ${tray.signature()}")
     val call = visibilityCall(mutable(wrapper), "the feed's row of ghost post bubbles")
     // The hook goes in right before the call, so nothing may reach the call past it.
@@ -160,6 +170,129 @@ internal fun BytecodePatchContext.feedTray(): VisibilityCall {
             "from $into, not only from the instruction before it")
     }
     return call
+}
+
+/**
+ * A content lambda class whose invoke draws the tray. A merged one (R8 and Redex fold several
+ * lambdas into one class) switches on an int field its constructor stores from one of its int
+ * parameters ([keyParameter], by constructor), and only [trayKeys] lead to the tray's call, or any
+ * key the switch doesn't list when [defaultDrawsTray]. One with no such switch ([merged] false)
+ * draws the tray whatever it's built with.
+ */
+private class Drawer(
+    val type: String,
+    val merged: Boolean,
+    val keyParameter: Map<String, Int> = emptyMap(),
+    val trayKeys: Set<Int> = emptySet(),
+    val listedKeys: Set<Int> = emptySet(),
+    val defaultDrawsTray: Boolean = true,
+)
+
+private val SWITCHES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH)
+private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
+private val CONSTRUCTOR_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
+
+private fun drawer(type: String, methods: List<Method>, invoke: Method, tray: Method): Drawer {
+    val body = invoke.body()
+    val trayCall = body.indexOfFirst { it.calls(tray) }
+    // The switch on a key the class keeps in one of its own int fields.
+    val switches = body.indices.filter { at -> body[at].opcode in SWITCHES && keyField(invoke, at, type) != null }
+    if (switches.isEmpty()) return Drawer(type, merged = false)
+    val switchAt = switches.singleOrPatchException("$PATCH: the key switch in ${invoke.signature()}")
+    val field = keyField(invoke, switchAt, type)!!
+    val flow = ControlFlow.of(invoke)
+    fun reachesTray(from: Int): Boolean {
+        val seen = HashSet<Int>()
+        val pending = ArrayDeque(listOf(from))
+        while (pending.isNotEmpty()) {
+            val at = pending.removeFirst()
+            if (at == trayCall) return true
+            // Back at the switch is a loop round to another key, not this case.
+            if (at == switchAt || !seen.add(at)) continue
+            pending += flow.normal[at]
+            pending += flow.exceptional[at]
+        }
+        return false
+    }
+    val addresses = addresses(body)
+    fun indexAt(address: Int) = addresses.indexOf(address).also {
+        if (it < 0) throw PatchException("$PATCH: ${invoke.signature()} switches at $switchAt to between instructions")
+    }
+    val payload = body[indexAt(addresses[switchAt] + (body[switchAt] as OffsetInstruction).codeOffset)] as SwitchPayload
+    val keyTargets = payload.switchElements.associate { it.key to indexAt(addresses[switchAt] + it.offset) }
+    // Each constructor stores the key from one of its int parameters.
+    val keyParameter = methods.filter { it.name == "<init>" }.mapNotNull { init ->
+        init.keyParameterOrNull(field)?.let { init.signature() to it }
+    }.toMap()
+    return Drawer(
+        type, merged = true, keyParameter = keyParameter,
+        trayKeys = keyTargets.filterValues { reachesTray(it) }.keys,
+        listedKeys = keyTargets.keys,
+        defaultDrawsTray = reachesTray(switchAt + 1),
+    )
+}
+
+/** Each instruction's address in code units. */
+private fun addresses(body: List<Instruction>): List<Int> =
+    body.runningFold(0) { address, instruction -> address + instruction.codeUnits }.dropLast(1)
+
+/** The int field of [type] the switch at [at] in [invoke] reads its key from, or null when it reads anything else. */
+private fun keyField(invoke: Method, at: Int, type: String): FieldReference? {
+    val body = invoke.body()
+    val register = (body[at] as OneRegisterInstruction).registerA
+    val reaching = invoke.reaching(at, setOf(register))
+    if (reaching.fromEntry || reaching.writes.isEmpty()) return null
+    val fields = reaching.writes.map { write ->
+        val field = body[write].takeIf { it.opcode == Opcode.IGET }?.getReference<FieldReference>() ?: return null
+        if (field.definingClass != type || field.type != "I") return null
+        "${field.definingClass}->${field.name}:${field.type}" to field
+    }.toMap()
+    return fields.values.singleOrNull()
+}
+
+/** The declared int parameter this constructor stores in [field], untouched before the store, or null. */
+private fun Method.keyParameterOrNull(field: FieldReference): Int? {
+    val body = body()
+    val store = body.indexOfFirst {
+        it.opcode == Opcode.IPUT && it.getReference<FieldReference>()?.let { stored ->
+            stored.definingClass == field.definingClass && stored.name == field.name && stored.type == field.type
+        } == true
+    }
+    if (store < 0) return null
+    val value = (body[store] as TwoRegisterInstruction).registerA
+    val parameter = parameterTypes.indices.firstOrNull { parameterTypes[it].toString() == "I" && parameterRegisterNumber(it) == value }
+        ?: return null
+    val reaching = reaching(store, setOf(value))
+    return parameter.takeIf { reaching.fromEntry && reaching.writes.isEmpty() }
+}
+
+/**
+ * Whether this method builds one of [drawers] with a key that draws the tray. A key read from
+ * anything but a constant counts, so the one-wrapper check refuses rather than guessing.
+ */
+private fun Method.buildsTrayDrawer(drawers: Map<String, Drawer>): Boolean {
+    val body = body()
+    return body.indices.any { at ->
+        val drawer = body[at].takeIf { it.opcode == Opcode.NEW_INSTANCE }
+            ?.getReference<TypeReference>()?.type?.let { drawers[it] } ?: return@any false
+        if (!drawer.merged) return@any true
+        val init = (at + 1 until body.size).firstOrNull { index ->
+            body[index].opcode in CONSTRUCTOR_CALLS && body[index].getReference<MethodReference>()
+                ?.let { it.definingClass == drawer.type && it.name == "<init>" } == true
+        } ?: return@any true
+        val constructor = body[init].getReference<MethodReference>()!!
+        val parameter = drawer.keyParameter[constructor.signature()] ?: return@any true
+        // `this` is argument 0, and a wide parameter takes two.
+        val slot = 1 + constructor.parameterTypes.take(parameter).sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
+        val register = body[init].argumentRegister(slot) ?: return@any true
+        val reaching = reaching(init, setOf(register))
+        if (reaching.fromEntry || reaching.writes.isEmpty()) return@any true
+        reaching.writes.any { write ->
+            val key = body[write].takeIf { it.opcode in CONSTANTS }?.let { (it as NarrowLiteralInstruction).narrowLiteral }
+                ?: return@any true
+            key in drawer.trayKeys || key !in drawer.listedKeys && drawer.defaultDrawsTray
+        }
+    }
 }
 
 /** The one method outside the extension that holds [note], and holds it once, as a Compose function does. */

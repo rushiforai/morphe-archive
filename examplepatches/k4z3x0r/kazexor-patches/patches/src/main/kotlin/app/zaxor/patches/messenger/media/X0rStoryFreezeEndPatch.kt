@@ -147,10 +147,31 @@ val x0rStoryFreezeEndPatch = bytecodePatch(
                     implTypes.add(cls.type)
                 }
             }
+            val delegatedAutoAdvanceTargets = LinkedHashMap<Pair<String, String>, Int>()
             for (implType in implTypes) {
                 val mutImpl = mutableClassDefBy(implType)
                 for (m in mutImpl.methods) {
                     if (m.name == "onFinish" && m.parameterTypes.isEmpty() && m.returnType == "V") {
+                        // Also trace 1-hop static (Owner, Z)V delegators (e.g. video + timer story advance)
+                        // so video-story playback completion is frozen identically to photo-story timers (#169).
+                        val insns = m.implementation?.instructions?.toList().orEmpty()
+                        var lastConst4: Int? = null
+                        for (ins in insns) {
+                            if (ins.opcode == Opcode.CONST_4 && ins is com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction) {
+                                lastConst4 = ins.narrowLiteral
+                            } else if (ins.opcode == Opcode.INVOKE_STATIC) {
+                                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+                                val flag = lastConst4
+                                if (ref != null && flag != null && (flag == 0 || flag == 1) &&
+                                    ref.returnType == "V" &&
+                                    ref.parameterTypes.size == 2 &&
+                                    ref.parameterTypes[0].toString() == ref.definingClass &&
+                                    ref.parameterTypes[1].toString() == "Z"
+                                ) {
+                                    delegatedAutoAdvanceTargets[ref.definingClass to ref.name] = flag
+                                }
+                            }
+                        }
                         m.addInstructionsWithLabels(
                             0,
                             """
@@ -164,6 +185,32 @@ val x0rStoryFreezeEndPatch = bytecodePatch(
                         )
                     }
                 }
+            }
+            for ((targetKey, autoFlag) in delegatedAutoAdvanceTargets) {
+                val (ownerType, methodName) = targetKey
+                val ownerCls = mutableClassDefByOrNull(ownerType) ?: continue
+                val targetMethod = ownerCls.methods.firstOrNull { m ->
+                    AccessFlags.STATIC.isSet(m.accessFlags) &&
+                        m.name == methodName &&
+                        m.returnType == "V" &&
+                        m.parameterTypes.size == 2 &&
+                        m.parameterTypes[0].toString() == ownerType &&
+                        m.parameterTypes[1].toString() == "Z" &&
+                        m.implementation != null
+                } ?: continue
+                val branchOp = if (autoFlag == 0) "if-nez p1, :zaxor_allow_story_delegate" else "if-eqz p1, :zaxor_allow_story_delegate"
+                targetMethod.addInstructionsWithLabels(
+                    0,
+                    """
+                        $branchOp
+                        invoke-static {}, $WAVE7_CLASS->isStoryFreezeEnabled()Z
+                        move-result v0
+                        if-eqz v0, :zaxor_allow_story_delegate
+                        return-void
+                        :zaxor_allow_story_delegate
+                        nop
+                    """.trimIndent(),
+                )
             }
         }
     }

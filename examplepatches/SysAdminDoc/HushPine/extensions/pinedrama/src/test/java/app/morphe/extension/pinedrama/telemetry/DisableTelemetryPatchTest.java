@@ -90,7 +90,7 @@ public class DisableTelemetryPatchTest {
     /**
      * The priority uploader's checker takes a reply as delivered only for a 2xx code whose data
      * says message success and carries the SDK's magic tag (TelemetrySendAnchorsTest pins that
-     * checker on PineDrama 48.2.3), so the guarded send has to hand back exactly that.
+     * checker on PineDrama 48.2.4), so the guarded send has to hand back exactly that.
      */
     @Test
     public void thePriorityReplyIsTheOneItsCheckerTakesAsDelivered() throws Exception {

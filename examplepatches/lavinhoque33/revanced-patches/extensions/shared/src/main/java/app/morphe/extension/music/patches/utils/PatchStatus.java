@@ -5,6 +5,14 @@ import static app.morphe.extension.music.utils.ExtendedUtils.IS_8_00_OR_GREATER;
 
 @SuppressWarnings("unused")
 public class PatchStatus {
+    public static boolean SettingsAssistant() {
+        return false;
+    }
+
+    public static boolean Casting() {
+        return false;
+    }
+
     public static boolean DarkTheme() {
         // Replace this with true if the 'Dark theme' patch succeeds
         return false;

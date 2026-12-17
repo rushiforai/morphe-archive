@@ -24,8 +24,13 @@ private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings;"
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
 
+// Named "Twitter", not "X": Piko declares the same package as "Twitter", and Morphe Manager
+// keeps the first display name it sees for a package, then matches changelog scopes against it.
+// With "X" here and `fix(X):` scopes, Morphe never matched our releases to the app and X never
+// flagged for re-patch. "Twitter" also matches the distinctive package segment, so
+// `fix(Twitter):` scopes count whichever bundle's name Morphe kept.
 internal val COMPATIBILITY_X = Compatibility(
-    name = "X",
+    name = "Twitter",
     packageName = "com.twitter.android",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x000000,
@@ -77,7 +82,7 @@ private val xExtensionPatch = bytecodePatch {
 @Suppress("unused")
 val swipeFullscreenPatch = patch(
     name = "Swipe to fullscreen",
-    description = "In the video viewer, swipe up to enter fullscreen landscape and swipe down to return to portrait.",
+    description = "In the video viewer, swipe up to enter fullscreen landscape, swipe down to return to portrait, and swipe down in portrait to dismiss the viewer.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
@@ -91,7 +96,9 @@ val swipeFullscreenPatch = patch(
             "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS;->install(Landroid/app/Application;)V"
         )
 
-        // 2) Capture the viewer event handler and the "orientation toggled" event (h7.a).
+        // 2) Capture the viewer event handler, the "orientation toggled" event (h7.a) and the
+        //    "close clicked" event (b7.a, verified in X 12.50.0: the same handler turns it into
+        //    FeedDismissed(Back) plus the close callback, so dismiss needs no Back press).
         //    Insert-only before return-void. This constructor has no local registers, so the
         //    parameter registers (already stored in fields by then) are reused: p0 = the lambda,
         //    p10 = its tag. The extension keeps only the viewer's tag; p1 carries the event.
@@ -103,6 +110,8 @@ val swipeFullscreenPatch = patch(
                 invoke-static {p0, p10}, $EXTENSION_CLASS;->register(Ljava/lang/Object;I)V
                 sget-object p1, Lcom/x/video/tab/h7;->a:Lcom/x/video/tab/h7;
                 invoke-static {p1}, $EXTENSION_CLASS;->setEvent(Ljava/lang/Object;)V
+                sget-object p1, Lcom/x/video/tab/b7;->a:Lcom/x/video/tab/b7;
+                invoke-static {p1}, $EXTENSION_CLASS;->setCloseEvent(Ljava/lang/Object;)V
             """
         )
     }
@@ -389,6 +398,55 @@ val translateSelectionPatch = patch(
                 return v0
                 :xs_not_translate
                 nop
+            """
+        )
+    }
+}
+
+/**
+ * The composable that builds the PiP params for the video viewer, X 12.50.0-prod.01
+ * (com.x.media.playback.ui.b.b). It only returns params when all of these hold: the caller
+ * allows PiP for this media (p2, which short videos do not get; long ones do), the
+ * background-playback state flow (p3) reads true, the video is not muted (p0) and it is
+ * playing (inside h0). Names change every release.
+ */
+private object PipParamsFingerprint : Fingerprint(
+    definingClass = "Lcom/x/media/playback/ui/b;",
+    name = "b",
+    returnType = "Lcom/x/media/playback/pip/r;",
+    parameters = listOf(
+        "Z",
+        "Lcom/x/media/playback/ui/h0;",
+        "Z",
+        "Lkotlinx/coroutines/flow/c3;",
+        "Ljava/lang/Float;",
+        "Landroidx/compose/ui/unit/l;",
+        "Landroidx/compose/runtime/Composer;",
+        "I",
+    ),
+)
+
+@Suppress("unused")
+val pipShortVideosPatch = patch(
+    name = "PiP for short videos",
+    description = "Short videos also go picture-in-picture when you leave X while they play, the same way long videos already do. The video still has to be playing and unmuted.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // Allow PiP for this media and feed the gate a background state that always reads true.
+        // The muted and playing checks inside stay, so paused or muted videos and off-screen
+        // pages still do not register PiP.
+        PipParamsFingerprint.method.addInstructions(
+            0,
+            """
+                const/4 p2, 0x1
+                invoke-static {}, $EXTENSION_CLASS;->pipAlwaysFlow()Ljava/lang/Object;
+                move-result-object p3
+                check-cast p3, Lkotlinx/coroutines/flow/c3;
             """
         )
     }

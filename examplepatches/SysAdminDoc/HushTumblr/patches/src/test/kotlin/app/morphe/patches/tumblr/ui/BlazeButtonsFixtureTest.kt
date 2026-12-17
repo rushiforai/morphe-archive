@@ -100,7 +100,7 @@ class BlazeButtonsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = slice(build).filterNot { it.methods.any { m -> m.listsCommunityItems() } }
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val printers = classes.flatMap { it.methods }.filter { AUTHOR_ACTIONS_STATE in it.strings() }
+            val printers = classes.flatMap { it.methods }.filter { it.printsAuthorActionsState() }
             assertEquals("${build.name}: the row's state is still there", 1, printers.size)
             val state = printers.single().definingClass
             val before = context.mutableClassDefBy(state).methods.associate { it.toString() to it.instructionList().map { it.opcode } }
@@ -124,7 +124,7 @@ class BlazeButtonsFixtureTest {
     private fun slice(build: File): List<ClassDef> {
         val classes = FixtureDex.classesWhere(build, { true }) { method ->
             val strings = method.strings()
-            AUTHOR_ACTIONS_STATE in strings || CAN_BLAZE in strings ||
+            method.printsAuthorActionsState() || CAN_BLAZE in strings ||
                 method.instructionList().any { it.readsBlazeLabel() || it.castsTo(COMMUNITY_MENU_ITEM) }
         }
         val asked = classes.flatMap { it.methods }.flatMap { method ->

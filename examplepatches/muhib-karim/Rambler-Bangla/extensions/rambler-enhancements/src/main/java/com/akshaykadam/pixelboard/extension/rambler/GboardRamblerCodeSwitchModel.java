@@ -252,8 +252,8 @@ final class GboardRamblerCodeSwitchModel {
             if (snapshot != null || inFailureCooldown()) return;
             loading = true;
             try {
-                byte[] raw = GboardRamblerPayloadCodec.gunzipAll(
-                        GboardRamblerCodeSwitchData.modelGzipBase64Chunks(), 24576);
+                byte[] raw = GboardRamblerPayloadCodec.gunzipAssetAll(
+                        GboardRamblerCodeSwitchData.assetName(), 24_576);
                 if (raw.length < 44 || raw[0] != 'R' || raw[1] != 'B' || raw[2] != 'C' || raw[3] != 'S') {
                     throw new IllegalStateException("Invalid RBCS header");
                 }

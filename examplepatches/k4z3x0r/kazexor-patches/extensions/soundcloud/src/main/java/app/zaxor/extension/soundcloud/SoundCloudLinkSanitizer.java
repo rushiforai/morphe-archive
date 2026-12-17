@@ -15,13 +15,18 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class SoundCloudLinkSanitizer {
+
+    private static final Pattern HTTP_URL_PATTERN = Pattern.compile("https?://[^\\s\"'<>]+");
 
     private static final Set<String> TRACKING_PARAMS = new HashSet<>(Arrays.asList(
             "fbclid", "gclid", "igshid", "si", "ref", "ref_src", "ref_url", "share_id",
             "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id",
-            "af_dp", "af_web_dp", "af_channel", "adjust_t", "adjust_campaign", "mibextid"
+            "af_dp", "af_web_dp", "af_channel", "adjust_t", "adjust_campaign", "mibextid",
+            "in", " in_system_playlist"
     ));
 
     private SoundCloudLinkSanitizer() {}
@@ -52,6 +57,49 @@ public final class SoundCloudLinkSanitizer {
         }
         if (kept.length() == 0) return base + fragment;
         return base + "?" + kept + fragment;
+    }
+
+    public static String sanitizeUrlsInText(String rawText) {
+        if (rawText == null || rawText.isEmpty() || !rawText.contains("http")) return rawText;
+        Matcher m = HTTP_URL_PATTERN.matcher(rawText);
+        StringBuffer sb = new StringBuffer(rawText.length());
+        boolean changed = false;
+        while (m.find()) {
+            String raw = m.group();
+            String clean = sanitizeUrl(raw);
+            if (!raw.equals(clean)) {
+                changed = true;
+            }
+            m.appendReplacement(sb, Matcher.quoteReplacement(clean));
+        }
+        if (!changed) return rawText;
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
+    /**
+     * Extracts and sanitizes the primary SoundCloud/HTTP URL from native share copy
+     * (e.g. "Listen to ... on SoundCloud: https://on.soundcloud.com/..."), returning URL-only.
+     */
+    public static String extractCleanUrlOnly(String rawText) {
+        if (rawText == null || rawText.isEmpty() || !rawText.contains("http")) return rawText;
+        Matcher m = HTTP_URL_PATTERN.matcher(rawText);
+        if (m.find()) {
+            return sanitizeUrl(m.group());
+        }
+        return rawText;
+    }
+
+    public static String appendPlaybackTimestampFragment(String url, long positionMs) {
+        if (url == null || url.isEmpty() || positionMs < 1000L) return url;
+        if (url.contains("#t=")) return url;
+        long totalSec = positionMs / 1000L;
+        long mins = totalSec / 60L;
+        long secs = totalSec % 60L;
+        String stamp = mins > 0L
+                ? String.format(Locale.US, "#t=%dm%02ds", mins, secs)
+                : String.format(Locale.US, "#t=%ds", secs);
+        return url + stamp;
     }
 
     public static boolean isSuspiciousPhishingUrl(String url) {

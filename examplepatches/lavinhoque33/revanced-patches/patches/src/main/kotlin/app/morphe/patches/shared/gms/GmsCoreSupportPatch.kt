@@ -8,6 +8,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-11-16.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.shared.gms
@@ -15,6 +16,7 @@ package app.morphe.patches.shared.gms
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -32,6 +34,7 @@ import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.extension.Constants.PATCHES_PATH
 import app.morphe.patches.shared.gms.Constants.ACTIONS
 import app.morphe.patches.shared.gms.Constants.ACTIONS_LEGACY
@@ -49,8 +52,10 @@ import app.morphe.util.updatePatchStatus
 import app.morphe.util.valueOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -89,6 +94,88 @@ internal fun MutableMethod.disablePrimesConfigurationCheck() {
 
     // Both layouts accept true: IF_EQZ falls through; IF_NEZ jumps over the exception.
     addInstruction(branchIndex, "const/4 v$register, 0x1")
+}
+
+private fun BytecodePatchContext.guardNativeCastInitialization() {
+    val initializer = InitializeCastSdkClientFingerprint.matchOrNull() ?: run {
+        printWarn("GmsCore support: Cast SDK initialization was not found; leaving native Cast unchanged.")
+        return
+    }
+    val (contextLoad, executorLoad, fetchCall) = initializer.instructionMatches
+    val contextRegister = contextLoad.getInstruction<TwoRegisterInstruction>().registerA
+    val executor = executorLoad.getInstruction<TwoRegisterInstruction>()
+    val fetch = fetchCall.getInstruction<FiveRegisterInstruction>()
+    val scratch = executor.registerA
+    if (scratch == executor.registerB || scratch == contextRegister ||
+        fetch.registerC != contextRegister || fetch.registerD != scratch
+    ) {
+        printWarn("GmsCore support: unexpected Cast SDK arguments; leaving native Cast unchanged.")
+        return
+    }
+
+    // Guard the request, not its completion callback, so a Cast-capable GmsCore can publish a session.
+    // The original executor load overwrites the scratch register before the request on the success path.
+    val target = "$EXTENSION_CLASS_DESCRIPTOR->hasCastControllerService(Landroid/content/Context;)Z"
+    initializer.method.addInstructionsWithLabels(
+        executorLoad.index,
+        """
+            invoke-static/range { v$contextRegister .. v$contextRegister }, $target
+            move-result v$scratch
+            if-nez v$scratch, :initialize_cast
+            return-void
+        """,
+        ExternalLabel("initialize_cast", initializer.method.getInstruction(executorLoad.index)),
+    )
+}
+
+private fun BytecodePatchContext.skipPlayServicesRouteProviders() {
+    val scan = MediaRouteProviderScanFingerprint.matchOrNull() ?: run {
+        printWarn("GmsCore support: AndroidX Cast route provider scan was not found.")
+        return
+    }
+    val serviceLoad = scan.instructionMatches[1]
+    val registers = serviceLoad.getInstruction<TwoRegisterInstruction>()
+    val resolveInfoRegister = registers.registerB
+    val target = "$EXTENSION_CLASS_DESCRIPTOR->getRouteProviderService" +
+            "(Landroid/content/pm/ResolveInfo;)Landroid/content/pm/ServiceInfo;"
+
+    // Reuse the original null branch to skip the provider without changing its iteration order.
+    scan.method.replaceInstruction(
+        serviceLoad.index,
+        "invoke-static/range { v$resolveInfoRegister .. v$resolveInfoRegister }, $target",
+    )
+    scan.method.addInstruction(serviceLoad.index + 1, "move-result-object v${registers.registerA}")
+}
+
+private fun BytecodePatchContext.filterPlayServicesMediaRouter2Routes() {
+    val refresh = MediaRoute2ProviderRefreshRoutesFingerprint.matchOrNull() ?: run {
+        printWarn("GmsCore support: AndroidX MediaRouter2 route refresh was not found.")
+        return
+    }
+    val (_, call, result) = refresh.instructionMatches
+    val routerType = "Landroid/media/MediaRouter2;"
+    val reference = call.getInstruction<ReferenceInstruction>().reference as MethodReference
+    val isGetRoutes = when (call.instruction.opcode) {
+        Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE ->
+            reference.definingClass == routerType && reference.name == "getRoutes" &&
+                    reference.parameterTypes.isEmpty()
+        Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> reference.parameterTypes == listOf(routerType)
+        else -> false
+    }
+    if (!isGetRoutes) {
+        printWarn("GmsCore support: unexpected AndroidX MediaRouter2 route lookup.")
+        return
+    }
+
+    val register = result.getInstruction<OneRegisterInstruction>().registerA
+    val target = "$EXTENSION_CLASS_DESCRIPTOR->filterPlayServicesRoutes(Ljava/util/List;)Ljava/util/List;"
+    refresh.method.addInstructions(
+        result.index + 1,
+        """
+            invoke-static/range { v$register .. v$register }, $target
+            move-result-object v$register
+        """,
+    )
 }
 
 /**
@@ -362,8 +449,15 @@ fun gmsCoreSupportPatch(
             return@transform null
         }
 
+        guardNativeCastInitialization()
+
+        // Only exclude Play services when Cast is patched to use a different package.
+        if (gmsCoreVendorGroupId != GMS_CORE_ORIGINAL_VENDOR_GROUP_ID) {
+            skipPlayServicesRouteProviders()
+            filterPlayServicesMediaRouter2Routes()
+        }
+
         val earlyReturnFingerprints = mutableListOf(
-            castContextFetchFingerprint,
             googlePlayUtilityFingerprint,
             serviceCheckFingerprint,
         )

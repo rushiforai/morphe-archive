@@ -6,6 +6,7 @@
  * License, or (at your option) any later version.
  *
  * Modified by lavinhoque33, 2026-12-03.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-12-02.
  */
 package app.morphe.extension.music.patches.crossfade;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.music.patches.CrossfadeManager;
+import app.morphe.extension.music.patches.casting.CastingPatch;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
@@ -104,7 +106,8 @@ public final class PlaybackFades {
 
     /** Injection point: the listener asks the player to play or pause. */
     public static void onPlayWhenReady(boolean play) {
-        if (!Settings.FADE_ON_PAUSE_RESUME.get() || CrossfadeManager.isTransitioning()) return;
+        if (!Settings.FADE_ON_PAUSE_RESUME.get() || CrossfadeManager.isTransitioning()
+                || CastingPatch.isStreamingToSpeaker()) return;
 
         registerNoisyReceiver();
         INTENT.onPlayWhenReady(play, now());
@@ -128,6 +131,15 @@ public final class PlaybackFades {
     /** Injection point: a new track loads or playback stops; pending fades belong to the old track. */
     public static void onTrackBoundary() {
         INTENT.onTrackBoundary(now());
+    }
+
+    /** Drops pending ramps and ends a delayed local pause before the speaker starts receiving PCM. */
+    public static void onSpeakerConnected() {
+        INTENT.onTrackBoundary(now());
+        holdUntil = 0;
+        for (TrackFader fader : faders()) {
+            fader.cut();
+        }
     }
 
     /**

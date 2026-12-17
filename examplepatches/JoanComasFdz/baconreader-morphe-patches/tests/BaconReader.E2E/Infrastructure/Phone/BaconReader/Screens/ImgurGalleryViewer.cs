@@ -49,6 +49,16 @@ public sealed class ImgurGalleryViewer(AndroidDriver driver)
     /// <summary>Swipes right on the album's video ("Swipe through albums"), which goes to the item before.</summary>
     public Task SwipeRightOnTheVideoAsync() => OnScreen.DoAsync(driver, () => AlbumGestures.Swipe(driver, Shown(Player), toTheLeft: false));
 
+    /// <summary>
+    /// Zooms in on the album's image as a slow pinch does: one finger rests first, which Android takes for a long press,
+    /// then a second lands and the two move apart.
+    /// </summary>
+    public Task ZoomInOnTheImageRestingOneFingerFirstAsync() =>
+        OnScreen.DoAsync(driver, () => AlbumGestures.ZoomInRestingOneFingerFirst(driver, Shown(Image)));
+
+    /// <summary>Long presses the album's image, which offers to download it ("Download this media file?").</summary>
+    public Task LongClickTheImageAsync() => AlbumGestures.LongPressAsync(driver, () => Shown(Image));
+
     /// <summary>Taps Android's Back, which closes the album and goes back to the post.</summary>
     public Task ClickBackAsync() => OnScreen.PressBackAsync(driver);
 

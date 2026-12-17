@@ -114,7 +114,23 @@ def main(argv):
                    "-c", "android.intent.category.LAUNCHER", package).strip().splitlines()[-1]
     adb(a.serial, "shell", "am", "start", "--activity-clear-task", "-a", "android.intent.action.MAIN",
         "-c", "android.intent.category.LAUNCHER", "-n", launcher)
-    time.sleep(15)
+    deadline = time.time() + 15
+    time.sleep(5)
+    log, focus = "", ""
+    for _ in range(10):
+        log = adb(a.serial, "logcat", "-d")
+        alive_now = bool(adb(a.serial, "shell", "pidof", package).strip())
+        window = adb(a.serial, "shell", "dumpsys", "window")
+        found_focus = re.search(r"mCurrentFocus=.*", window)
+        focus = found_focus.group(0) if found_focus else ""
+        started_ok = f"I ViolaTV : started in {package};" in log
+        screen_ok = (a.expect in focus) if a.expect else past_start_screen(focus, package)
+        crashed = "FATAL EXCEPTION" in log or "VerifyError" in log or f"ANR in {package}" in log
+        if crashed or (alive_now and started_ok and screen_ok) or time.time() >= deadline:
+            if not crashed and alive_now and started_ok and screen_ok:
+                time.sleep(2.5)
+            break
+        time.sleep(1)
     log = adb(a.serial, "logcat", "-d")
     (out / "smoke.log").write_text(log, encoding="utf-8")
     alive = bool(adb(a.serial, "shell", "pidof", package).strip())

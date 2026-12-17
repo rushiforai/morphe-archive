@@ -38,6 +38,7 @@ import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.NavigationBar.NavigationButton;
+import app.morphe.extension.youtube.utils.ExtendedUtils;
 import app.morphe.extension.youtube.utils.ThemeUtils;
 
 @SuppressWarnings("unused")
@@ -56,8 +57,23 @@ public class WideSearchBarPatch {
 
     private static WeakReference<View> searchButtonViewParentRef = new WeakReference<>(null);
     private static WeakReference<View> searchButtonViewRef = new WeakReference<>(null);
-    private static WeakReference<View> glassSearchBoxRef = new WeakReference<>(null);
-    private static WeakReference<View> stockSearchHiddenForGlassRef = new WeakReference<>(null);
+    private static WeakReference<View> genericSearchBoxRef = new WeakReference<>(null);
+    private static WeakReference<View> stockSearchHiddenForGenericRef = new WeakReference<>(null);
+    private static WeakReference<View> youToolbarRef = new WeakReference<>(null);
+
+    private static final View.OnAttachStateChangeListener STOCK_SEARCH_ATTACHED = new View.OnAttachStateChangeListener() {
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            view.removeOnAttachStateChangeListener(this);
+            if (searchButtonViewParentRef.get() == view) {
+                hideSearchButton(view, NavigationButton.getSelectedNavigationButton());
+            }
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+        }
+    };
 
     static {
         // Change listener is needed to handle YT hardware back button handler
@@ -71,64 +87,111 @@ public class WideSearchBarPatch {
      * Injection point.
      */
     public static void setSearchButtonView(String enumName, View parentView, ImageView imageView) {
-        if (WIDE_SEARCHBAR_ENABLED && NavigationButton.SEARCH.ytEnumNames.contains(enumName)) {
-            restoreStockSearchForGlass(parentView);
+        if (!WIDE_SEARCHBAR_ENABLED) {
+            return;
+        }
+
+        boolean search = NavigationButton.SEARCH.ytEnumNames.contains(enumName);
+        if (WIDE_SEARCHBAR_YOU_TAB_ENABLED) {
+            YouWideSearchBar.bindAction(imageView, search);
+        }
+
+        // Legacy Home and Subscriptions use the stock wide search widget instead.
+        if (!ExtendedUtils.IS_20_31_OR_GREATER) {
+            return;
+        }
+        if (!search) {
+            if (searchButtonViewRef.get() == imageView) {
+                restoreStockSearchForGeneric(null);
+                searchButtonViewParentRef.clear();
+                searchButtonViewRef.clear();
+            }
+            return;
+        }
+
+        restoreStockSearchForGeneric(parentView);
+        if (searchButtonViewParentRef.get() != parentView) {
             searchButtonViewParentRef = new WeakReference<>(parentView);
+            if (!parentView.isAttachedToWindow()) {
+                parentView.removeOnAttachStateChangeListener(STOCK_SEARCH_ATTACHED);
+                parentView.addOnAttachStateChangeListener(STOCK_SEARCH_ATTACHED);
+            }
+        }
+        if (searchButtonViewRef.get() != imageView) {
             searchButtonViewRef = new WeakReference<>(imageView);
-            hideSearchButton(parentView, NavigationButton.getSelectedNavigationButton());
+        }
+        hideSearchButton(parentView, NavigationButton.getSelectedNavigationButton());
+    }
+
+    /**
+     * Injection point: the stock app bar has finished binding this pane.
+     */
+    public static void onYouToolbarBound(View toolbar, boolean isYou) {
+        if (!WIDE_SEARCHBAR_ENABLED) {
+            return;
+        }
+        if (isYou) {
+            if (youToolbarRef.get() != toolbar) {
+                youToolbarRef = new WeakReference<>(toolbar);
+            }
+            View hiddenSearch = stockSearchHiddenForGenericRef.get();
+            if (hiddenSearch != null && (hiddenSearch == toolbar || isInside(hiddenSearch, toolbar))) {
+                restoreStockSearchForGeneric(null);
+            }
+        } else if (youToolbarRef.get() == toolbar) {
+            youToolbarRef.clear();
+        }
+
+        if (WIDE_SEARCHBAR_YOU_TAB_ENABLED) {
+            YouWideSearchBar.bindToolbar(toolbar, isYou, WIDE_SEARCHBAR_GLASS_ENABLED);
         }
     }
 
     private static void hideSearchButton(@Nullable View searchParentView, @Nullable NavigationButton activeButton) {
-        try {
-            if (searchParentView == null) {
-                return;
-            }
-            boolean wideSearchTab = activeButton == NavigationButton.HOME
-                    || activeButton == NavigationButton.SUBSCRIPTIONS
-                    || activeButton == NavigationButton.NOTIFICATIONS
-                    || WIDE_SEARCHBAR_YOU_TAB_ENABLED && activeButton == NavigationButton.LIBRARY;
-            if (!wideSearchTab || NavigationBar.isBackButtonVisible()) {
-                restoreStockSearchForGlass(null);
-                return;
-            }
+        if (searchParentView == null) {
+            return;
+        }
 
-            if (WIDE_SEARCHBAR_GLASS_ENABLED) {
-                View glassSearchBox = glassSearchBoxRef.get();
-                if (glassSearchBox == null || !glassSearchBox.isAttachedToWindow()
-                        || !glassSearchBox.isShown() || glassSearchBox.getWidth() == 0
-                        || glassSearchBox.getRootView() != searchParentView.getRootView()
-                        || containsSearchBox(searchParentView, glassSearchBox)) {
-                    restoreStockSearchForGlass(null);
-                    return;
-                }
+        boolean wideSearchTab = activeButton == NavigationButton.HOME
+                || activeButton == NavigationButton.SUBSCRIPTIONS
+                || activeButton == NavigationButton.NOTIFICATIONS;
+        View searchBox = genericSearchBoxRef.get();
+        View searchToolbar = YouWideSearchBar.findToolbarContainer(searchParentView);
+        View youToolbar = youToolbarRef.get();
+        if (!wideSearchTab || NavigationBar.isBackButtonVisible()
+                || searchBox == null || !searchBox.isAttachedToWindow() || !searchBox.isShown()
+                || searchBox.getWidth() == 0 || searchBox.getRootView() != searchParentView.getRootView()
+                || isInside(searchBox, searchParentView)
+                || searchParentView == youToolbar || isInside(searchParentView, youToolbar)
+                || searchToolbar != null && !isInside(searchBox, searchToolbar)) {
+            restoreStockSearchForGeneric(null);
+            return;
+        }
 
-                // Don't claim a native button another toolbar setting has already hidden.
-                if (searchParentView.getVisibility() == View.VISIBLE) {
-                    stockSearchHiddenForGlassRef = new WeakReference<>(searchParentView);
-                    searchParentView.setVisibility(View.GONE);
-                }
-            } else {
-                searchParentView.setVisibility(View.GONE);
-            }
-        } catch (Exception ex) {
-            Logger.printException(() -> "hideSearchButton failure", ex);
+        // Don't claim a native button another toolbar setting has already hidden.
+        if (searchParentView.getVisibility() == View.VISIBLE) {
+            stockSearchHiddenForGenericRef = new WeakReference<>(searchParentView);
+            searchParentView.setVisibility(View.GONE);
         }
     }
 
-    private static boolean containsSearchBox(View stockSearch, View searchBox) {
-        for (ViewParent parent = searchBox.getParent(); parent != null; parent = parent.getParent()) {
-            if (parent == stockSearch) {
+    static boolean isInside(View view, @Nullable View ancestor) {
+        if (ancestor == null) {
+            return false;
+        }
+
+        for (ViewParent parent = view.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent == ancestor) {
                 return true;
             }
         }
         return false;
     }
 
-    private static void restoreStockSearchForGlass(@Nullable View except) {
-        View hiddenSearch = stockSearchHiddenForGlassRef.get();
+    private static void restoreStockSearchForGeneric(@Nullable View except) {
+        View hiddenSearch = stockSearchHiddenForGenericRef.get();
         if (hiddenSearch != null && hiddenSearch != except) {
-            stockSearchHiddenForGlassRef.clear();
+            stockSearchHiddenForGenericRef.clear();
             if (hiddenSearch.getVisibility() == View.GONE) {
                 hiddenSearch.setVisibility(View.VISIBLE);
             }
@@ -151,48 +214,11 @@ public class WideSearchBarPatch {
             final boolean rightToLeftLocale = Utils.isRightToLeftLocale();
 
             TextView wideSearchBox = new TextView(toolbarViewGroup.getContext());
-            wideSearchBox.setPadding(Utils.dipToPixels(12), 0, Utils.dipToPixels(12), 0);
-            wideSearchBox.setText(SEARCH_HINT);
-            wideSearchBox.setTextSize(16);
-            wideSearchBox.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-            wideSearchBox.setSingleLine(true);
-            wideSearchBox.setEllipsize(TextUtils.TruncateAt.END);
-            wideSearchBox.setFocusable(WIDE_SEARCHBAR_GLASS_ENABLED);
-            wideSearchBox.setClickable(true);
-
-            if (WIDE_SEARCHBAR_GLASS_ENABLED) {
-                GlassWideSearchBar.style(wideSearchBox);
-            } else {
-                wideSearchBox.setTextColor(ThemeUtils.adjustColorBrightness(
-                        ThemeUtils.getAppForegroundColor(), 1.60f, 0.67f));
-                GradientDrawable searchBackground = new GradientDrawable();
-                searchBackground.setCornerRadius(Utils.dipToPixels(24));
-                searchBackground.setColor(ThemeUtils.getEditTextBackground());
-                wideSearchBox.setBackground(searchBackground);
-            }
-
-            if (searchIconId == 0) {
-                searchIconId = ResourceUtils.getIdentifier("revanced_settings_search_icon",
-                        ResourceType.DRAWABLE, wideSearchBox.getContext());
-            }
-            Drawable searchIcon = searchIconId == 0 ? null : wideSearchBox.getContext().getDrawable(searchIconId);
-            if (searchIcon != null) {
-                searchIcon = searchIcon.mutate();
-                searchIcon.setTint(wideSearchBox.getCurrentTextColor());
-
-                if (WIDE_SEARCHBAR_GLASS_ENABLED) {
-                    wideSearchBox.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, searchIcon, null);
-                } else if (rightToLeftLocale) {
-                    wideSearchBox.setCompoundDrawablesWithIntrinsicBounds(null, null, searchIcon, null);
-                } else {
-                    wideSearchBox.setCompoundDrawablesWithIntrinsicBounds(searchIcon, null, null, null);
-                }
-                wideSearchBox.setCompoundDrawablePadding(Utils.dipToPixels(8));
-            }
+            styleSearchBox(wideSearchBox, WIDE_SEARCHBAR_GLASS_ENABLED, false);
 
             View logoView = toolbarViewGroup.findViewById(ID_YOUTUBE_LOGO);
             final int sideMargin = Utils.dipToPixels(10);
-            final int searchBarHeight = Utils.dipToPixels(WIDE_SEARCHBAR_GLASS_ENABLED ? 48 : 32);
+            final int searchBarHeight = searchBoxHeight(WIDE_SEARCHBAR_GLASS_ENABLED);
 
             ViewGroup.MarginLayoutParams currentViewGroupParams;
             if (toolbarViewGroup instanceof LinearLayout) {
@@ -234,7 +260,7 @@ public class WideSearchBarPatch {
             }
             wideSearchBox.setLayoutParams(currentViewGroupParams);
 
-            wideSearchBox.setOnClickListener(WideSearchBarPatch::openSearch);
+            wideSearchBox.setOnClickListener(view -> openSearch(view, searchButtonViewRef.get()));
 
             int targetIndex = toolbarViewGroup.getChildCount();
             if (logoView != null) {
@@ -245,9 +271,7 @@ public class WideSearchBarPatch {
             }
 
             toolbarViewGroup.addView(wideSearchBox, targetIndex);
-            if (WIDE_SEARCHBAR_GLASS_ENABLED) {
-                trackGlassSearchBox(wideSearchBox);
-            }
+            trackGenericSearchBox(wideSearchBox);
             if (!WIDE_SEARCHBAR_WITH_HEADER_ENABLED && logoView != null) {
                 logoView.setVisibility(View.GONE);
             }
@@ -256,40 +280,86 @@ public class WideSearchBarPatch {
         }
     }
 
-    private static void trackGlassSearchBox(View searchBox) {
+    static int searchBoxHeight(boolean glass) {
+        return Utils.dipToPixels(glass ? 48 : 32);
+    }
+
+    static void styleSearchBox(TextView searchBox, boolean glass, boolean nativeYou) {
+        int padding = Utils.dipToPixels(12);
+        searchBox.setPaddingRelative(padding, 0, padding, 0);
+        searchBox.setText(SEARCH_HINT);
+        searchBox.setTextSize(16);
+        searchBox.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        // A horizontally scrolling line can place right-aligned text beyond the visible pill.
+        searchBox.setMaxLines(1);
+        searchBox.setHorizontallyScrolling(false);
+        searchBox.setEllipsize(TextUtils.TruncateAt.END);
+        searchBox.setFocusable(glass && !nativeYou);
+        searchBox.setClickable(true);
+
+        if (glass) {
+            GlassWideSearchBar.style(searchBox);
+        } else {
+            searchBox.setTextColor(ThemeUtils.adjustColorBrightness(
+                    ThemeUtils.getAppForegroundColor(), 1.60f, 0.67f));
+            GradientDrawable background = new GradientDrawable();
+            background.setCornerRadius(Utils.dipToPixels(24));
+            background.setColor(ThemeUtils.getEditTextBackground());
+            searchBox.setBackground(background);
+        }
+
+        if (searchIconId == 0) {
+            searchIconId = ResourceUtils.getIdentifier("revanced_settings_search_icon",
+                    ResourceType.DRAWABLE, searchBox.getContext());
+        }
+
+        Drawable icon = searchIconId == 0 ? null : searchBox.getContext().getDrawable(searchIconId);
+        if (icon != null) {
+            icon = icon.mutate();
+            icon.setTint(searchBox.getCurrentTextColor());
+            if (glass) {
+                searchBox.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, icon, null);
+            } else if (nativeYou) {
+                searchBox.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
+            } else if (Utils.isRightToLeftLocale()) {
+                searchBox.setCompoundDrawablesWithIntrinsicBounds(null, null, icon, null);
+            } else {
+                searchBox.setCompoundDrawablesWithIntrinsicBounds(icon, null, null, null);
+            }
+            searchBox.setCompoundDrawablePadding(Utils.dipToPixels(8));
+        }
+    }
+
+    private static void trackGenericSearchBox(View searchBox) {
         // The toolbar button hook can run before the wide search box attaches and gets its size.
         searchBox.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                onGlassSearchBoxReady(view));
+                onGenericSearchBoxReady(view));
         searchBox.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View view) {
                 if (view.isLaidOut()) {
-                    onGlassSearchBoxReady(view);
+                    onGenericSearchBoxReady(view);
                 }
             }
 
             @Override
             public void onViewDetachedFromWindow(View view) {
-                if (glassSearchBoxRef.get() == view) {
-                    glassSearchBoxRef.clear();
-                    restoreStockSearchForGlass(null);
+                if (genericSearchBoxRef.get() == view) {
+                    genericSearchBoxRef.clear();
+                    restoreStockSearchForGeneric(null);
                 }
             }
         });
     }
 
-    private static void onGlassSearchBoxReady(View searchBox) {
-        if (glassSearchBoxRef.get() != searchBox) {
-            glassSearchBoxRef = new WeakReference<>(searchBox);
+    private static void onGenericSearchBoxReady(View searchBox) {
+        if (genericSearchBoxRef.get() != searchBox) {
+            genericSearchBoxRef = new WeakReference<>(searchBox);
         }
-        View searchParent = searchButtonViewParentRef.get();
-        if (searchParent != null) {
-            hideSearchButton(searchParent, NavigationButton.getSelectedNavigationButton());
-        }
+        hideSearchButton(searchButtonViewParentRef.get(), NavigationButton.getSelectedNavigationButton());
     }
 
-    private static void openSearch(View searchBox) {
-        View searchButton = searchButtonViewRef.get();
+    static void openSearch(View searchBox, @Nullable View searchButton) {
         if (searchButton != null && searchButton.isAttachedToWindow()
                 && searchButton.getWindowToken() == searchBox.getWindowToken()
                 && searchButton.callOnClick()) {

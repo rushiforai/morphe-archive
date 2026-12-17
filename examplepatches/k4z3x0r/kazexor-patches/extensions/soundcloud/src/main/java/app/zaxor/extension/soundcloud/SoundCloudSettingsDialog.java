@@ -43,22 +43,23 @@ public final class SoundCloudSettingsDialog {
         String[] changelog = vi
                 ? new String[]{
                         "Giao diện Aurora v6.0 Glassmorphism với công tắc trực tiếp & lọc isApplied tuyệt đối",
-                        "Bộ 16 bản vá Clean-Room cho SoundCloud 2026.12.04-release",
-                        "Nền đen thuần OLED, 120Hz, Khóa sinh trắc học & Úp máy che màn hình",
-                        "100% không cần Root, hỗ trợ cài song song SoundCloud X0R"
+                        "Chặn quảng cáo âm thanh PlayAdFeatures/QueueStartAd, ẩn bình luận sóng nhạc & lọc Repost",
+                        "Phòng thu Tốc độ 0.5x–2.5x + Cao độ Vinyl/Nightcore, EQ 5 dải, Hẹn giờ giảm âm Logarit",
+                        "Đổi biểu tượng Sunset/Lavender gốc, gỡ mã ?si= & cài song song SoundCloud X0R 100% không Root"
                 }
                 : new String[]{
                         "Aurora v6.0 Glassmorphism Control Hub with live toggles & strict isApplied gating",
-                        "16 Clean-Room modular patches for SoundCloud 2026.12.04-release",
-                        "OLED Pure Black, Bedtime Dimmer, 120Hz, Biometric App Lock & Flip-to-Hide Panic Shield",
-                        "100% non-root architecture with Side-by-Side Clone coexistence"
+                        "PlayAdFeatures / QueueStartAd Audio Ad Shield, Clean Waveform & Stream Repost Filter",
+                        "0.5x–2.5x Speed & Vinyl Pitch Studio, 5-Band EQ / Sub-Bass / Loudness DSP & Log Sleep Fade",
+                        "Sunset & Lavender Launcher Icon Switcher, ?si= Share Sanitizer & Side-by-Side Clone (non-root)"
                 };
+        int accent = SoundCloudVisualStudio.resolveAccentColor(context);
         return new AuroraTokens.BrandSpec(
                 "SoundCloud X0R",
                 vi ? "Trung tâm điều khiển Aurora v6.0" : "Aurora v6.0 Control Hub",
                 BuildConfig.BUNDLE_VERSION,
                 hostVer,
-                0xFFFF5500,
+                accent,
                 0xFFFF8800,
                 0xFF6366F1,
                 "https://github.com/k4z3x0r/kazexor-patches",
@@ -131,16 +132,44 @@ public final class SoundCloudSettingsDialog {
                     SoundCloudRuntime.syncFloatingPill(activity);
                 }));
 
+        if (SoundCloudSettings.isApplied(SoundCloudPatchFeature.PLAYBACK_SPEED_DSP_STUDIO)
+                || SoundCloudSettings.isApplied(SoundCloudPatchFeature.SLEEP_FADEOUT_TIMER)
+                || SoundCloudSettings.isApplied(SoundCloudPatchFeature.LAUNCHER_ICON_APPFEATURES_LAB)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    vi ? "🎛️ Mở Phòng Thu Tốc Độ 0.5x–2.5x, EQ 5 Dải & Đổi Icon Sunset/Lavender"
+                            : "🎛️ Open 0.5x–2.5x Speed, 5-Band EQ DSP & Sunset/Lavender Icon Studio",
+                    0, v -> SoundCloudAudioStudio.showStudioDialog(activity)));
+        }
+
+        if (SoundCloudSettings.isApplied(SoundCloudPatchFeature.CUSTOM_ACCENT_COLOR)
+                || SoundCloudSettings.isApplied(SoundCloudPatchFeature.MATERIAL_YOU_THEME)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    vi ? "🎨 Chọn Màu Nhấn Studio (Accent) & Material You"
+                            : "🎨 Choose Studio Accent Color & Material You",
+                    1, v -> SoundCloudVisualStudio.showAccentPickerDialog(activity, () -> {
+                        dialog.dismiss();
+                        show(activity, onDismiss);
+                    })));
+        }
+
         content.addView(AuroraComponents.makeButton(activity, p,
-                vi ? "🧪 Mở Menu Ẩn SoundCloud SDK Debugger" : "🧪 Open Hidden SoundCloud SDK Debugger",
+                vi ? "🧪 Mở Phòng Chẩn Đoán Playback & AppFeatures Nội Bộ"
+                        : "🧪 Open Native Playback & AppFeatures Diagnostics",
                 1, v -> {
-                    try {
-                        Intent i = new Intent();
-                        i.setClassName(activity.getPackageName(), "com.moengage.sdk.debugger.MoEDebuggerActivity");
-                        activity.startActivity(i);
-                    } catch (Throwable ignored) {
-                        Toast.makeText(activity, vi ? "Menu ẩn bị hạn chế trên bản build này" : "Hidden debugger restricted on this build", Toast.LENGTH_SHORT).show();
+                    String[] candidates = new String[]{
+                            "com.soundcloud.android.listeners.dev.playback.PlaybackDevActivity",
+                            "com.soundcloud.android.properties.settings.AppFeaturesPreferencesActivity",
+                            "com.moengage.sdk.debugger.MoEDebuggerActivity"
+                    };
+                    for (String cls : candidates) {
+                        try {
+                            Intent i = new Intent();
+                            i.setClassName(activity.getPackageName(), cls);
+                            activity.startActivity(i);
+                            return;
+                        } catch (Throwable ignored) {}
                     }
+                    Toast.makeText(activity, vi ? "Menu ẩn bị hạn chế trên bản build này" : "Hidden debugger restricted on this build", Toast.LENGTH_SHORT).show();
                 }));
 
         for (SoundCloudPatchFeature.Section sec : SoundCloudPatchFeature.Section.values()) {
@@ -159,6 +188,11 @@ public final class SoundCloudSettingsDialog {
                         f.title(vi), f.description(vi),
                         SoundCloudSettings.getFeatureEnabled(f),
                         (sw, checked) -> {
+                            if (checked && f == SoundCloudPatchFeature.BIOMETRIC_APP_LOCK
+                                    && !app.zaxor.aurora.AuroraDeviceAuth.canEnable(activity, vi)) {
+                                sw.setChecked(false);
+                                return;
+                            }
                             SoundCloudSettings.setFeatureEnabled(f, checked);
                             SoundCloudRuntime.applyPolicies(activity);
                             Toast.makeText(activity,

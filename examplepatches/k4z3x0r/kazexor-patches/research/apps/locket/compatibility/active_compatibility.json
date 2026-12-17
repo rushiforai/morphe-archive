@@ -1,0 +1,1770 @@
+{
+  "packageName": "com.locket.Locket",
+  "versionName": "2.5.0",
+  "versionCode": 678,
+  "sha256": "15192388f032542b72219b7238adce4df1ab5cc96d16c7e1b74f1d286479212a",
+  "totalPatchFiles": 180,
+  "totalReferencedClasses": 74,
+  "matchedReferencedClasses": 12,
+  "missingUniqueClassesCount": 51,
+  "missingUniqueClasses": [
+    "K6.f",
+    "com.amplitude.reactnative.AmplitudeReactNativeModule",
+    "com.appsflyer.reactnative.RNAppsFlyerModule",
+    "com.facebook.react.bridge.Callback",
+    "com.facebook.react.bridge.Promise",
+    "com.facebook.react.bridge.ReactMethod",
+    "com.facebook.react.bridge.ReadableMap",
+    "com.facebook.react.modules.intent.IntentModule",
+    "com.google.firebase.analytics.FirebaseAnalytics",
+    "com.google.firebase.crashlytics.FirebaseCrashlytics",
+    "com.google.firebase.sessions.FirebaseSessionsRegistrar",
+    "com.google.firebase.sessions.SessionLifecycleService",
+    "com.locket.Locket.Ads.NimbusAdsModule",
+    "com.locket.Locket.Analytics.AnalyticsModule",
+    "com.locket.Locket.AppUpdateModule",
+    "com.locket.Locket.BackdropColor.BackdropColorModule",
+    "com.locket.Locket.CameraConfig.CameraConfigModule",
+    "com.locket.Locket.CameraDebug.CameraDebugModule",
+    "com.locket.Locket.ChromeRamp.ChromeRampViewManager",
+    "com.locket.Locket.ColorFill.ColorFillViewManager",
+    "com.locket.Locket.DailyReminder.DailyReminderModule",
+    "com.locket.Locket.G",
+    "com.locket.Locket.MainActivity",
+    "com.locket.Locket.MainApplication",
+    "com.locket.Locket.Modules.ChangeIconModule",
+    "com.locket.Locket.NotificationHandler",
+    "com.locket.Locket.NotificationWorker",
+    "com.locket.Locket.VideoTransformer",
+    "com.locket.Locket.Volume.VolumeButtonModule",
+    "com.margelo.nitro.camera.CapturePhotoSettings",
+    "com.margelo.nitro.camera.PhotoOutputOptions",
+    "com.margelo.nitro.camera.PreviewImplementationMode",
+    "com.margelo.nitro.camera.TorchMode",
+    "com.margelo.nitro.camera.VideoOutputOptions",
+    "com.margelo.nitro.camera.views.HybridPreviewViewManager",
+    "com.margelo.nitro.core.Promise",
+    "com.margelo.nitro.image.ImageFormat",
+    "ee.o",
+    "ee.r",
+    "expo.modules.imagemanipulator.CropRect",
+    "expo.modules.imagemanipulator.ImageManipulatorContext",
+    "expo.modules.location.records.ReverseGeocodeResponse",
+    "io.invertase.firebase.appcheck.ReactNativeFirebaseAppCheckModule",
+    "io.invertase.firebase.config.ReactNativeFirebaseConfigModule",
+    "io.invertase.firebase.crashlytics.ReactNativeFirebaseCrashlyticsInitProvider",
+    "io.invertase.firebase.functions.ReactNativeFirebaseFunctionsModule",
+    "io.invertase.firebase.storage.ReactNativeFirebaseStorageModule",
+    "io.sentry.react.RNSentryModule",
+    "org.json.JSONObject",
+    "wj.m",
+    "yf.l"
+  ],
+  "compatibilityRisk": "HIGH",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ads/RemoveAdsPatch.kt",
+      "patchNames": [
+        "initialize"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "com.locket.Locket.Ads.NimbusAdsModule"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/AlwaysOnTorchPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/AlwaysShowZoomButtonPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/AutoSaveSentMomentsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/BoomerangSlideshowPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/BurstPhotoboothPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/CameraBrightnessBoostPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/CameraExposureAndFocusPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/CameraGesturesAndRemotePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/CameraGridOverlayPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/CameraOrientationRotationPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/CameraRollHomePreviewPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/CapCameraPhotoResolutionPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/CinemaFilmFxPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/CustomLut3DStudioPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/DefaultBackCameraPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/DoodleBlurEditorPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/DualCameraPipPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/ExifWatermarkAndSignaturePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/ExtraCaptionPresetsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/FasterCameraShutterPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/FasterPhotoFallbackPatch.kt",
+      "patchNames": [
+        "getQuality"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "com.margelo.nitro.camera.PhotoOutputOptions"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/FixWeatherLocationOverlaysPatch.kt",
+      "patchNames": [
+        "httpsCallable",
+        "httpsCallableFromUrl"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 3,
+      "missingClasses": [
+        "com.facebook.react.bridge.Promise",
+        "com.facebook.react.bridge.ReadableMap",
+        "io.invertase.firebase.functions.ReactNativeFirebaseFunctionsModule"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/ForceJpegUploadsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/ForceSilentShutterPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "com.margelo.nitro.camera.CapturePhotoSettings"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/GalleryPhotoUploadPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/GranularCaptionFiltersPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/HalfFrameDiptychPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/HighContrastCameraHudPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/HighQualityMediaPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/InteractiveZoomPickerPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/KeepHolidayCaptionsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LiveCameraFiltersPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LiveDynamicBadgesPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocalDraftsVaultPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/MechanicalShutterSoundPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/MicrophoneTogglePatch.kt",
+      "patchNames": [
+        "getEnableAudio"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "com.margelo.nitro.camera.VideoOutputOptions"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/MusicCaptionSpooferPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/NightBoostAndOpticalProPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "com.margelo.nitro.camera.TorchMode"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/NoCropGalleryFitPatch.kt",
+      "patchNames": [
+        "onCreate"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/OfflineCaptionMusicHistoryPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/OpticalLensFxPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/PollStreakZodiacCaptionsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/PreventDoubleShutterPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/ProCameraStudioPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/ProColorToneStudioPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/QuickCaptionTemplatesPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/RetroDateStampPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/SelfieScreenFlashPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/SmoothCameraRenderPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 2,
+      "missingClasses": [
+        "com.facebook.react.bridge.ReactMethod",
+        "com.locket.Locket.CameraConfig.CameraConfigModule"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/StickerOverlayEditorPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/StoryCardStudioPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/TextStatusStudioPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/UnlimitedCaptionsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/UnlockOverlaysPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/UnlockQrCodePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/UnmirrorSelfiePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/VideoBgmVoiceFxPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/VideoFiltersAndStampPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/VideoPassthroughPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/VideoPlaybackControlPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/VideoSpeedAndMutePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/VietnameseCaptionPresetsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/VirtualHorizonAndProHudPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/VolumeZoomAndTimerPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/WeatherLocationSpooferPatch.kt",
+      "patchNames": [
+        "<init>"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "expo.modules.location.records.ReverseGeocodeResponse"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/ZodiacSeasonSpooferPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/camera/ZoomTapStopsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/gold/CelebrityStarBadgePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/gold/CustomGoldColorPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/gold/UnlockLocketGoldPatch.kt",
+      "patchNames": [
+        "toString",
+        "<clinit>",
+        "toString",
+        "toString"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/history/CustomQuickReactionsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/history/ExactTimestampsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/history/FixHistoryReactionsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/history/HideHistoryFriendCardPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/history/HistoryCacheAndEventsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/history/IosSmoothHistoryBoostPatch.kt",
+      "patchNames": [
+        "<init>",
+        "<init>",
+        "isAppCheckTokenRefreshEnabled",
+        "setTokenAutoRefreshEnabled"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 4,
+      "missingCount": 2,
+      "missingClasses": [
+        "K6.f",
+        "io.invertase.firebase.appcheck.ReactNativeFirebaseAppCheckModule"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/history/KeepDeletedLocketsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/history/KeepReactionAnimationsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/history/MonthlyRewind247Patch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/history/UnlockCatchUpPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 2,
+      "missingClasses": [
+        "com.locket.Locket.G",
+        "yf.l"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/LocketFlagshipSuites.kt",
+      "patchNames": [
+        "Locket Core & Aurora Hub",
+        "Forced-Update Skip & Email Sign-In",
+        "Live Remote Config Flag Explorer",
+        "Native UI Polish & Upload Size HUD",
+        "Instant Shutter & Snapshot Fallback",
+        "Smooth Camera UI & Photo Resolution Cap",
+        "High-Clarity Media & 92% JPEG Upload",
+        "Rear Camera Default & Unmirrored Selfie",
+        "Landscape Viewfinder & Home Gallery Preview",
+        "Silent Shutter & Mechanical Shutter Sounds",
+        "Interactive 0.5x–5x Zoom Bar & Tap Stops",
+        "Pro Exposure EV, Focus Ring & Night Boost",
+        "Selfie Screen Flash & Viewfinder Brightness",
+        "Hold-to-Torch LED & Viewfinder Mic Mute",
+        "Gallery Still-Photo Upload & Flash Swap",
+        "Composition Grid, Horizon & Outdoor HUD",
+        "Volume-Key Zoom, Self-Timer & Remote Shutter",
+        "Real-Time GPU Film Filters & Recipe Book",
+        "Live Viewfinder Pro Color Tone Lab",
+        "Custom .cube 3D LUT Cinema Grading",
+        "CineStill 800T Halation & Light Leak FX",
+        "Optical 0.5x Fisheye, Bokeh & Auto-HDR FX",
+        "Retro Film Date Stamp & EXIF Signature",
+        "BeReal-Style Dual-Camera PiP Studio",
+        "35mm Half-Frame Diptych & 4-Shot Photobooth",
+        "Hardware H.264 Boomerang & Photo Reels",
+        "No-Crop Gallery Blur Fit & Polaroid Frame",
+        "9:16 Story Card & Aesthetic Text Status Studio",
+        "Zero-Recrop Square Video Passthrough",
+        "GPU Video Filters & Retro Stamp Sync",
+        "Video Slow-Mo, 2x Speed, BGM & Voice FX",
+        "Adaptive Wi-Fi Video Autoplay Control",
+        "Freehand Doodle & Privacy Mosaic Editor",
+        "Interactive Sticker & PNG Cutout Editor",
+        "Local Offline Camera Drafts Vault",
+        "24/7 Camera Overlays & Endless Caption Studio",
+        "Vietnamese Viral & Seasonal Caption Packs",
+        "Poll, Streak, Live Badges & Music/Weather Spoofer",
+        "Stealth Moment & Chat Ghost Mode",
+        "EXIF & GPS Photo Privacy Scrubber",
+        "Biometric App Lock & Panic Privacy Blur",
+        "Recents Thumbnail & Lockscreen Push Shield",
+        "Friend Mute, Retract Sent & Secret Moment Vault",
+        "Ad-Free History & Zero-Telemetry Blocker",
+        "Hide Upsells, Rollcall & Streak Nudge Banners",
+        "iOS-Smooth History & 120Hz FlashList Gallery",
+        "Exact Timestamps, Caption Copy & Keep Awake",
+        "History Emoji Reactions & Custom Quick-React",
+        "Catch Up Recap Deck & 24/7 Monthly Rewind",
+        "Watermark-Free Moment & Clean Share Downloads",
+        "Auto-Save Sent, VIP Friends & Batch Exporter",
+        "Ghost Friends Radar & Locket Wrapped Studio",
+        "Memories Calendar, Streak Guard & Send Queue",
+        "3D QR Friend Code, Groups Chat & @Handles",
+        "Home Widget Scheduler, Minimal & VIP Slideshow",
+        "Widget Privacy Blur, Quick Tiles & Encrypted Backup",
+        "Gold Accent Palette, AMOLED & Backdrop Blur",
+        "Global Custom .ttf/.otf Font Studio",
+        "120Hz Refresh Lock, Start Tab & Mute Haptics",
+        "Locket Gold Suite & Anytime Message Retract",
+        "Moment Recall Vault, Unsent Chat & Screenshot",
+        "Integrity Attestation & TLS Pinning Guard"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/LocketWave14ApexPatches.kt",
+      "patchNames": [
+        "Synced Music Lyrics Photo Card",
+        "Smart Gallery Video Trimmer & Compressor",
+        "Auto-Apply Apex Studio FX on Capture",
+        "Live Focus Peaking & Sharpness Assist",
+        "Cinema Aspect-Ratio Viewfinder Masks",
+        "Manual Kelvin White-Balance Tuner",
+        "Analog 35mm Organic Film Grain Engine",
+        "Optical Lens Vignette & Soft Edge Glow",
+        "Front-Camera Warm Ring-Light Fill",
+        "One-Handed Reachability Shutter Shift",
+        "VIP Close-Friends Quick-React Macros",
+        "Close-Friends Inner Circle Feed Filter",
+        "Friend Birthday Countdown Ribbon",
+        "Custom Friend Nickname Alias Display",
+        "Bilingual Caption Instant Translator",
+        "Ambient Mood Aura Ring Overlays",
+        "Daily Creative Photo Prompt Spark",
+        "One-Tap Social Story Cross-Share",
+        "Home Widget Clock & Weather Mini-HUD",
+        "Custom Home Widget Corner Radius",
+        "AMOLED Night Dimmer for Home Widgets",
+        "Custom Image Widget Frame Uploader",
+        "Smart Widget Night & Low-Battery Guard",
+        "Per-Friend Custom Widget Border Palette",
+        "Private Only-Me Journal Posting Mode",
+        "Quiet-Hours Notification DND Scheduler",
+        "Custom EXIF Camera Model Signature",
+        "Wi-Fi-Only Deferred HD Upload Guard",
+        "Thermal-Aware Long-Video Bitrate Shield",
+        "Accidental Pocket-Shutter Touch Lock",
+        "Pin Favorite Moments to Top of History",
+        "History Calendar Instant Date Jumper",
+        "Per-Friend Gallery Folder & EXIF Organizer",
+        "Monthly Moment Archive Bundle Exporter",
+        "Smart Locket Storage Quota & Auto-Cleaner"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/misc/GhostFriendsRadarPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/misc/KeepScreenAwakePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/misc/LocketWrappedStatsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/misc/MemoriesCalendarAndFavoritesPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/misc/NativeUxPolishPackPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/misc/RemoteConfigExplorerPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 3,
+      "missingClasses": [
+        "ee.o",
+        "ee.r",
+        "wj.m"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/misc/ScheduledLocketQueuePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/misc/StreakNudgeSilencerPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 2,
+      "missingCount": 3,
+      "missingClasses": [
+        "com.facebook.react.bridge.Promise",
+        "com.locket.Locket.DailyReminder.DailyReminderModule",
+        "com.locket.Locket.NotificationHandler"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/misc/UploadSizeDebugPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/network/BypassPlayIntegrityPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/network/BypassSslPinningPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/network/ShowEmailLoginPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/network/SpoofFirebaseCertPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/AccountExportAndLinkPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/AppChatLockPatch.kt",
+      "patchNames": [
+        "android.permission.USE_BIOMETRIC"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/ChatExportPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/ChatGhostModePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/DisableTrackingPatch.kt",
+      "patchNames": [
+        "setTelemetryEnabled",
+        "setUserId",
+        "setCrashlyticsCollectionEnabled",
+        "setCrashlyticsCollectionEnabled",
+        "isCrashlyticsCollectionEnabled",
+        "onBind"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 13,
+      "missingClasses": [
+        "com.amplitude.reactnative.AmplitudeReactNativeModule",
+        "com.appsflyer.reactnative.RNAppsFlyerModule",
+        "com.facebook.react.bridge.Callback",
+        "com.facebook.react.bridge.Promise",
+        "com.facebook.react.bridge.ReadableMap",
+        "com.google.firebase.analytics.FirebaseAnalytics",
+        "com.google.firebase.crashlytics.FirebaseCrashlytics",
+        "com.google.firebase.sessions.FirebaseSessionsRegistrar",
+        "com.google.firebase.sessions.SessionLifecycleService",
+        "com.locket.Locket.Analytics.AnalyticsModule",
+        "com.locket.Locket.CameraDebug.CameraDebugModule",
+        "io.invertase.firebase.crashlytics.ReactNativeFirebaseCrashlyticsInitProvider",
+        "io.sentry.react.RNSentryModule"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/FriendNotificationMutePatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "com.locket.Locket.NotificationHandler"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/GhostModePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/KeepUnsentMessagesPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocalFriendMutePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/MomentSearchAndVaultPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/NotificationPrivacyShieldPatch.kt",
+      "patchNames": [],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 2,
+      "missingClasses": [
+        "com.locket.Locket.NotificationHandler",
+        "com.locket.Locket.NotificationWorker"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/PanicPrivacyShieldPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/PrivacyExifScrubberPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/RecentsPrivacyShieldPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/ScreenshotPrivacyUnblockPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/UnlockGroupsAndRollcallPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/UnsendAnyMessagePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/UnsendDeletePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/UsernameInFriendListsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/privacy/UsernameLookupBypassPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/settings/LocketSettingsMenuPatch.kt",
+      "patchNames": [
+        "<clinit>"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "com.facebook.react.bridge.Promise"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/share/AutoSaveVipMomentsPatch.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/share/BulkSaveMomentsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/share/RemoveShareWatermarksPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/share/SaveMomentsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/Constants.kt",
+      "patchNames": [
+        "Locket Widget"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/DexHookEngine.kt",
+      "patchNames": [
+        "onCreate",
+        "onCreate",
+        "onCreate",
+        "onCreate",
+        "onResume",
+        "onResume",
+        "onNewIntent",
+        "onNewIntent",
+        "getConstants",
+        "getOriginX",
+        "<init>"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 2,
+      "missingCount": 11,
+      "missingClasses": [
+        "com.facebook.react.bridge.Promise",
+        "com.facebook.react.modules.intent.IntentModule",
+        "com.locket.Locket.MainActivity",
+        "com.locket.Locket.MainApplication",
+        "com.locket.Locket.Volume.VolumeButtonModule",
+        "com.margelo.nitro.camera.PreviewImplementationMode",
+        "com.margelo.nitro.camera.views.HybridPreviewViewManager",
+        "com.margelo.nitro.image.ImageFormat",
+        "expo.modules.imagemanipulator.CropRect",
+        "expo.modules.imagemanipulator.ImageManipulatorContext",
+        "io.invertase.firebase.config.ReactNativeFirebaseConfigModule"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/AlwaysOnTorchRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/CameraEnhancementsRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/CaptionAndMirrorRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/ChatGhostRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/CommunityEnhancementsRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/GoldCosmeticsRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/HbcAssembler.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/HbcDecoder.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/HbcDocument.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/HbcMutations.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/HbcOpcodes.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/HbcRelocator.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/HbcValidator.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/HistoryReactionRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/MediaQualityRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/MomentSaveShareRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/OverlaysRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/RNFBConfigGuardRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/SettingsMenuRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/SimpleMutationsRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/UnsendDeleteRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/VideoUploadRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave10HermesRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave11HermesRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave2FeaturesRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave4HermesRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave4Phase2Rewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave4Phase3Rewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave5Stage1Rewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave5Stage2Rewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/Wave9HermesRewriter.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketBundleSession.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketPolicyKernel.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketSharedDexAnchors.kt",
+      "patchNames": [
+        "putFile",
+        "setZoom",
+        "notify"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 4,
+      "missingClasses": [
+        "com.facebook.react.bridge.Promise",
+        "com.facebook.react.bridge.ReadableMap",
+        "com.margelo.nitro.core.Promise",
+        "io.invertase.firebase.storage.ReactNativeFirebaseStorageModule"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/ManifestExtensions.kt",
+      "patchNames": [
+        "[name]",
+        "[permissionName]",
+        "[activityName]",
+        "[receiverName]"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/shared/Media3HookHelper.kt",
+      "patchNames": [
+        "cropVideo",
+        "getGenerationId",
+        "<init>",
+        "<init>"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 3,
+      "missingClasses": [
+        "com.facebook.react.bridge.Promise",
+        "com.locket.Locket.VideoTransformer",
+        "org.json.JSONObject"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/AmoledBackdropThemePatch.kt",
+      "patchNames": [
+        "getBackdropColor"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 4,
+      "missingClasses": [
+        "com.facebook.react.bridge.Promise",
+        "com.locket.Locket.BackdropColor.BackdropColorModule",
+        "com.locket.Locket.ChromeRamp.ChromeRampViewManager",
+        "com.locket.Locket.ColorFill.ColorFillViewManager"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/AppIconStudioPatch.kt",
+      "patchNames": [
+        "changeIcon",
+        "App icon studio (35 icons)"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "com.locket.Locket.Modules.ChangeIconModule"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/BackgroundBlurPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/CopyTextPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/CustomAppFontPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/CustomAppNamePatch.kt",
+      "patchNames": [
+        "Locket custom app name"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/DefaultStartTabPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/DisableHapticsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/FlashListGalleryPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/FullResAvatarSavePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/HideRollcallBannersPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/HideUpgradePromptsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/ui/HighRefreshRatePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/updates/BypassForcedUpdatesPatch.kt",
+      "patchNames": [
+        "startUpdate"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "com.locket.Locket.AppUpdateModule"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/updates/DisablePlayStoreUpdatesPatch.kt",
+      "patchNames": [
+        "Locket Play Store update shield",
+        "originalVersionCode"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/widget/CleanMinimalWidgetPatch.kt",
+      "patchNames": [
+        "setOnClickPendingIntent",
+        "updateAppWidget",
+        "setImageViewBitmap",
+        "setOnClickPendingIntent"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/widget/QuickSettingsTileAndShortcutsPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/widget/VipWidgetStudioPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/widget/WidgetBatteryThrottlePatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/widget/WidgetControlPatch.kt",
+      "patchNames": [
+        "onCreate"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/locket/widget/WidgetProAndEncryptedBackupPatch.kt",
+      "patchNames": [],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

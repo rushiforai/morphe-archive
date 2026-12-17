@@ -6,12 +6,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,9 +33,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -195,8 +198,6 @@ private fun FuelUse(car: Bundle) {
     val average = car.double("fuel_use_car")
     val last50 = car.double("fuel_use_car_50")
     val measured = car.double("fuel_use").takeIf { car.getString("fuel_use_state") == "ok" }
-    val byCar = listOfNotNull(average?.let { "${one(it)} average" }, last50?.let { "${one(it)} last 50 km" })
-        .joinToString(" · ")
     val note = when (car.getString("fuel_use_state")) {
         "ok" -> null
         "too_early" -> "Measuring the real fuel use: too early to tell"
@@ -204,22 +205,28 @@ private fun FuelUse(car: Bundle) {
         "no_data" -> "Measuring the real fuel use: no readings yet"
         else -> null   // off: only the car's own numbers
     }
-    if (measured == null && byCar.isEmpty() && note == null) return
+    if (measured == null && average == null && last50 == null && note == null) return
+    // Every number with its unit (owner's wish), each on its own line: together they are too long for one.
     Tile {
-        Title("Fuel use")
         if (measured != null) {
-            Big(one(measured), "L/100 km")
-            val margin = car.double("fuel_use_margin")?.let { "± ${one(it)}" }
-            val over = car.int("fuel_use_km")?.let { "over $it km" }
-            Note(listOfNotNull("Measured", margin, over).joinToString(" "))
-            if (byCar.isNotEmpty()) Note("The car says $byCar")
+            Title(car.int("fuel_use_km")?.let { "Fuel use, measured over $it km" } ?: "Fuel use, measured")
+            // The margin in km/L follows from the one in L/100 km: as many percent of the value.
+            val margin = car.double("fuel_use_margin")?.let { "± ${one(100 * it / (measured * measured))} " }.orEmpty()
+            if (measured < NO_FUEL) Line("No fuel used") else Big(one(100 / measured), "${margin}km/L")
+            if (average != null) Note("Car's own average: ${kmPerLitre(average)}")
+            if (last50 != null) Note("Car's last 50 km: ${kmPerLitre(last50)}")
         } else {
-            (average ?: last50)?.let { Big(one(it), "L/100 km") }
-            if (byCar.isNotEmpty()) Note("By the car: $byCar")
+            Title(if (average == null && last50 == null) "Fuel use" else "Fuel use, by the car")
+            if (average != null) Line("Average: ${kmPerLitre(average)}")
+            if (last50 != null) Line("Last 50 km: ${kmPerLitre(last50)}")
         }
         if (note != null) Note(note)
     }
 }
+
+/** BYD Destroyer Services gives litres per 100 km; shown in km per litre (owner's wish). Below NO_FUEL it was driven on electricity. */
+private fun kmPerLitre(litresPer100: Double) = if (litresPer100 < NO_FUEL) "no fuel used" else "${one(100 / litresPer100)} km/L"
+private const val NO_FUEL = 0.1
 
 @Composable
 private fun Distance(car: Bundle) {
@@ -286,17 +293,46 @@ private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
     // °C, only there when the car reports it (BYD Destroyer Services API 6). Below zero is a real value, so not list().
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
-    Tile {
+    Tile(ground = if (own == null) null else destroyer05Ground(dark)) {
         Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature")
-        Row(Modifier.fillMaxWidth().then(if (own != null) Modifier.weight(1f).heightIn(min = if (temps == null) 200.dp else 240.dp) else Modifier.height(if (temps == null) 120.dp else 190.dp))) {
-            TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), Alignment.Start, Modifier.weight(1f))
-            if (own != null) Destroyer05Drawing(
-                own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxHeight().aspectRatio(DESTROYER_05_ASPECT),
-            )
-            TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), Alignment.End, Modifier.weight(1f))
+        val left = @Composable { m: Modifier -> TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), Alignment.Start, m) }
+        val right = @Composable { m: Modifier -> TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), Alignment.End, m) }
+        if (own == null) Row(Modifier.fillMaxWidth().height(if (temps == null) 120.dp else 190.dp)) {
+            left(Modifier.weight(1f))
+            right(Modifier.weight(1f))
+        } else AroundCar(
+            Modifier.fillMaxWidth().weight(1f).heightIn(min = if (temps == null) 200.dp else 240.dp),
+            left = { left(Modifier) }, right = { right(Modifier) },
+        ) {
+            Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxSize())
         }
     }
 }
+
+/**
+ * The tyres' texts at the sides and the car's drawing in the middle, as large as it can be without reaching them: its width
+ * includes its open doors, so they never touch a text, whatever the card's height, the font or the numbers.
+ */
+@Composable
+private fun AroundCar(modifier: Modifier, left: @Composable () -> Unit, right: @Composable () -> Unit, car: @Composable () -> Unit) =
+    Layout(contents = listOf(left, right, car), modifier) { (lefts, rights, cars), constraints ->
+        val width = constraints.maxWidth
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else constraints.minHeight
+        val text = maxOf(lefts.first().maxIntrinsicWidth(height), rights.first().maxIntrinsicWidth(height)).coerceAtMost(width / 2)
+        val carWidth = minOf((height * DESTROYER_05_ASPECT).roundToInt(), width - 2 * (text + 4.dp.roundToPx())).coerceAtLeast(0)
+        // The texts beside the wheels, also when the drawing is less tall than its place.
+        val carHeight = (carWidth / DESTROYER_05_ASPECT).roundToInt().coerceAtMost(height)
+        val sides = Constraints.fixed(text, carHeight)
+        val l = lefts.first().measure(sides)
+        val r = rights.first().measure(sides)
+        val c = cars.first().measure(Constraints.fixed(carWidth, carHeight))
+        layout(width, height) {
+            val y = (height - carHeight) / 2
+            l.place(0, y)
+            c.place((width - carWidth) / 2, y)
+            r.place(width - text, y)
+        }
+    }
 
 /** One side's tyres, each beside its wheel in the Destroyer 05's drawing. */
 @Composable
@@ -359,10 +395,12 @@ private fun Message(status: String, compact: Boolean, action: (String) -> Unit) 
 @Composable
 private fun Tile(
     modifier: Modifier = Modifier,
+    ground: Brush? = null,      // instead of the tiles' colour
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+        val filled = if (ground == null) Modifier else Modifier.background(ground)
+        Column(filled.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
     }
 }
 

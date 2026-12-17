@@ -16,7 +16,6 @@ public class WideSearchBarLegacyPatch {
     private static final boolean wideSearchbarEnabled = Settings.ENABLE_WIDE_SEARCH_BAR.get();
     // Loads the search bar deprecated by Google.
     private static final boolean wideSearchbarWithHeaderEnabled = Settings.ENABLE_WIDE_SEARCH_BAR_WITH_HEADER.get();
-    private static final boolean wideSearchbarYouTabEnabled = Settings.ENABLE_WIDE_SEARCH_BAR_IN_YOU_TAB.get();
     private static final boolean wideSearchbarGlassEnabled = Settings.ENABLE_WIDE_SEARCH_BAR_GLASS.get();
 
     public static boolean enableWideSearchBar(boolean original) {
@@ -24,7 +23,7 @@ public class WideSearchBarLegacyPatch {
     }
 
     /**
-     * Limitation: Premium header will not be applied for YouTube Premium users if the user uses the 'Wide search bar with header' option.
+     * Limitation: The premium header is not applied when 'Wide search bar with header' is enabled.
      * This is because it forces the deprecated search bar to be loaded.
      * As a solution to this limitation, 'Change YouTube header' patch is required.
      */
@@ -40,13 +39,6 @@ public class WideSearchBarLegacyPatch {
             return original;
         else
             return !wideSearchbarWithHeaderEnabled && original;
-    }
-
-    public static boolean enableWideSearchBarInYouTab(boolean original) {
-        if (!wideSearchbarEnabled)
-            return original;
-        else
-            return !wideSearchbarYouTabEnabled && original;
     }
 
     private static int searchBarId = 0;

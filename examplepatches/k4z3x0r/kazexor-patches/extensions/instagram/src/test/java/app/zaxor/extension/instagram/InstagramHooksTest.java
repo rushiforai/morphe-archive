@@ -39,5 +39,9 @@ public class InstagramHooksTest {
 
         String feed = "https://i.instagram.com/api/v1/feed/timeline/";
         assertEquals(feed, InstagramHooks.filterTigonUrl(feed));
+
+        assertFalse(InstagramHooks.shouldBlockRequestPath("/api/v1/live/12345/heartbeat/"));
+        assertFalse(InstagramHooks.shouldBlockRequestPath("/api/v1/broadcast/999/analytics_ping/"));
+        assertFalse(InstagramHooks.shouldBlockRequestPath("/api/v1/ig_live/join/"));
     }
 }

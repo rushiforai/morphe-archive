@@ -62,10 +62,9 @@ internal object PhotosConstants {
         ),
         targets = listOf(
             AppTarget(
-                version = "8.3.0.1035852144",
+                version = "8.4.0.1038368332",
                 versionCodes = mapOf(
-                    SupportedAbi.ARM64_V8A to 52801743,
-                    SupportedAbi.X86_64 to 52801725,
+                    SupportedAbi.ARM64_V8A to 52841733,
                 ),
                 minSdk = 26,
             ),

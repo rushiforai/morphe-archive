@@ -50,6 +50,21 @@ public final class RamblerWaveformSettings {
     public static final String LISTENING_GEMINI_STARLIGHT = "gemini_starlight";
     public static final String LISTENING_SIRI_AURA = "siri_aura";
     public static final String LISTENING_LIQUID_GLASS = "liquid_glass";
+    public static final String LISTENING_MATRIX_WAVE = "matrix_wave";
+    public static final String LISTENING_MATRIX_CORNER = "matrix_corner";
+    public static final String LISTENING_MATRIX_FRAME = "matrix_frame";
+    public static final String LISTENING_MATRIX_DIAMOND = "matrix_diamond";
+    public static final String LISTENING_MATRIX_SPARKLE = "matrix_sparkle";
+    public static final String LISTENING_PLASMA_FILAMENT = "plasma_filament";
+    public static final String LISTENING_PLASMA_RIPPLES = "plasma_ripples";
+    public static final String LISTENING_PLASMA_HALO = "plasma_halo";
+    public static final String LISTENING_PLASMA_VORTEX = "plasma_vortex";
+    public static final String LISTENING_PLASMA_FLARE = "plasma_flare";
+    public static final String LISTENING_SPHERE_FIBONACCI = "sphere_fibonacci";
+    public static final String LISTENING_SPHERE_MORPH = "sphere_morph";
+    public static final String LISTENING_SPHERE_MERIDIAN = "sphere_meridian";
+    public static final String LISTENING_SPHERE_SWARM = "sphere_swarm";
+    public static final String LISTENING_SPHERE_GYRO = "sphere_gyro";
     public static final String LISTENING_STOCK = "stock";
     public static final String LISTENING_STOCK_GRADIENT = "stock_gradient";
     public static final String DEFAULT_LISTENING_STYLE = LISTENING_HEX_DOT_SCOPE;
@@ -66,7 +81,32 @@ public final class RamblerWaveformSettings {
     public static final String PROCESSING_GEMINI_STARLIGHT = "gemini_starlight";
     public static final String PROCESSING_SIRI_AURA = "siri_aura";
     public static final String PROCESSING_LIQUID_GLASS = "liquid_glass";
+    public static final String PROCESSING_MATRIX_WAVE = "matrix_wave";
+    public static final String PROCESSING_MATRIX_CORNER = "matrix_corner";
+    public static final String PROCESSING_MATRIX_FRAME = "matrix_frame";
+    public static final String PROCESSING_MATRIX_DIAMOND = "matrix_diamond";
+    public static final String PROCESSING_MATRIX_SPARKLE = "matrix_sparkle";
+    public static final String PROCESSING_PLASMA_FILAMENT = "plasma_filament";
+    public static final String PROCESSING_PLASMA_RIPPLES = "plasma_ripples";
+    public static final String PROCESSING_PLASMA_HALO = "plasma_halo";
+    public static final String PROCESSING_PLASMA_VORTEX = "plasma_vortex";
+    public static final String PROCESSING_PLASMA_FLARE = "plasma_flare";
+    public static final String PROCESSING_SPHERE_FIBONACCI = "sphere_fibonacci";
+    public static final String PROCESSING_SPHERE_MORPH = "sphere_morph";
+    public static final String PROCESSING_SPHERE_MERIDIAN = "sphere_meridian";
+    public static final String PROCESSING_SPHERE_SWARM = "sphere_swarm";
+    public static final String PROCESSING_SPHERE_GYRO = "sphere_gyro";
     public static final String DEFAULT_PROCESSING_STYLE = PROCESSING_FLOW;
+
+    /** Ordered 3x5 gallery of Full-Area Studio styles (Row 1 Matrix, Row 2 Plasma, Row 3 Spheres). */
+    public static final String[] FULL_AREA_STUDIO_STYLES = {
+            LISTENING_MATRIX_WAVE, LISTENING_MATRIX_CORNER, LISTENING_MATRIX_FRAME,
+            LISTENING_MATRIX_DIAMOND, LISTENING_MATRIX_SPARKLE,
+            LISTENING_PLASMA_FILAMENT, LISTENING_PLASMA_RIPPLES, LISTENING_PLASMA_HALO,
+            LISTENING_PLASMA_VORTEX, LISTENING_PLASMA_FLARE,
+            LISTENING_SPHERE_FIBONACCI, LISTENING_SPHERE_MORPH, LISTENING_SPHERE_MERIDIAN,
+            LISTENING_SPHERE_SWARM, LISTENING_SPHERE_GYRO,
+    };
 
     public static final boolean DEFAULT_ORB_FOLLOWS_WAVEFORM = true;
     public static final String DEFAULT_ORB_LISTENING_STYLE = LISTENING_HEX_DOT_SCOPE;
@@ -112,12 +152,24 @@ public final class RamblerWaveformSettings {
             LISTENING_SPECTRUM_BARS, LISTENING_AURORA_WAVE, LISTENING_VOICE_FILAMENT,
             LISTENING_PARTICLE_STREAM, LISTENING_PERPLEXITY_SONAR, LISTENING_CLAUDE_SPARK,
             LISTENING_GEMINI_STARLIGHT, LISTENING_SIRI_AURA, LISTENING_LIQUID_GLASS,
+            LISTENING_MATRIX_WAVE, LISTENING_MATRIX_CORNER, LISTENING_MATRIX_FRAME,
+            LISTENING_MATRIX_DIAMOND, LISTENING_MATRIX_SPARKLE,
+            LISTENING_PLASMA_FILAMENT, LISTENING_PLASMA_RIPPLES, LISTENING_PLASMA_HALO,
+            LISTENING_PLASMA_VORTEX, LISTENING_PLASMA_FLARE,
+            LISTENING_SPHERE_FIBONACCI, LISTENING_SPHERE_MORPH, LISTENING_SPHERE_MERIDIAN,
+            LISTENING_SPHERE_SWARM, LISTENING_SPHERE_GYRO,
             LISTENING_STOCK, LISTENING_STOCK_GRADIENT));
     private static final Set<String> VALID_PROCESSING_STYLES = new HashSet<>(Arrays.asList(
             PROCESSING_FLOW, PROCESSING_PULSE, PROCESSING_SWEEP, PROCESSING_COMET_ORBIT,
             PROCESSING_THINKING_WAVE, PROCESSING_HARMONIC_RIPPLE, PROCESSING_PRISM_SHIMMER,
             PROCESSING_PERPLEXITY_SONAR, PROCESSING_CLAUDE_SPARK, PROCESSING_GEMINI_STARLIGHT,
-            PROCESSING_SIRI_AURA, PROCESSING_LIQUID_GLASS));
+            PROCESSING_SIRI_AURA, PROCESSING_LIQUID_GLASS,
+            PROCESSING_MATRIX_WAVE, PROCESSING_MATRIX_CORNER, PROCESSING_MATRIX_FRAME,
+            PROCESSING_MATRIX_DIAMOND, PROCESSING_MATRIX_SPARKLE,
+            PROCESSING_PLASMA_FILAMENT, PROCESSING_PLASMA_RIPPLES, PROCESSING_PLASMA_HALO,
+            PROCESSING_PLASMA_VORTEX, PROCESSING_PLASMA_FLARE,
+            PROCESSING_SPHERE_FIBONACCI, PROCESSING_SPHERE_MORPH, PROCESSING_SPHERE_MERIDIAN,
+            PROCESSING_SPHERE_SWARM, PROCESSING_SPHERE_GYRO));
     private static final Set<String> PRESET_COLORS = new HashSet<>(Arrays.asList(
             PRESET_PEARL, PRESET_AGENT_BLUE, PRESET_CORAL, PRESET_EMERALD,
             PRESET_VIOLET, PRESET_AMBER, PRESET_CYAN, PRESET_WHITE));
@@ -546,6 +598,76 @@ public final class RamblerWaveformSettings {
 
     public static boolean isBrandStyle(String style) {
         return LISTENING_LIQUID_GLASS.equals(style) || brandIdForStyle(style) != null;
+    }
+
+    public static boolean isMatrixStyle(String style) {
+        return LISTENING_MATRIX_WAVE.equals(style)
+                || LISTENING_MATRIX_CORNER.equals(style)
+                || LISTENING_MATRIX_FRAME.equals(style)
+                || LISTENING_MATRIX_DIAMOND.equals(style)
+                || LISTENING_MATRIX_SPARKLE.equals(style);
+    }
+
+    public static boolean isPlasmaStyle(String style) {
+        return LISTENING_PLASMA_FILAMENT.equals(style)
+                || LISTENING_PLASMA_RIPPLES.equals(style)
+                || LISTENING_PLASMA_HALO.equals(style)
+                || LISTENING_PLASMA_VORTEX.equals(style)
+                || LISTENING_PLASMA_FLARE.equals(style);
+    }
+
+    public static boolean isParticleSphereStyle(String style) {
+        return LISTENING_SPHERE_FIBONACCI.equals(style)
+                || LISTENING_SPHERE_MORPH.equals(style)
+                || LISTENING_SPHERE_MERIDIAN.equals(style)
+                || LISTENING_SPHERE_SWARM.equals(style)
+                || LISTENING_SPHERE_GYRO.equals(style);
+    }
+
+    public static boolean isFullAreaStyle(String style) {
+        return isMatrixStyle(style) || isPlasmaStyle(style) || isParticleSphereStyle(style);
+    }
+
+    public static int fullAreaFamilyOf(String style) {
+        if (isMatrixStyle(style)) return 1;
+        if (isPlasmaStyle(style)) return 2;
+        if (isParticleSphereStyle(style)) return 3;
+        return 0;
+    }
+
+    public static boolean applyFullAreaStyle(Context context, String style, boolean orbOnly) {
+        if (context == null || !isFullAreaStyle(style)) {
+            return false;
+        }
+        SettingsSnapshot current = orbOnly ? orbCustomSnapshot(context) : snapshot(context);
+        boolean resetListenColor = isBrandColor(current.getListeningColorValue());
+        boolean resetProcColor = isBrandColor(current.getProcessingColorValue());
+        return commitPrefs(context, "Failed to apply full-area studio style", e -> {
+            e.putBoolean(PREF_KEY_FULL_BAR_GLOW, true);
+            if (orbOnly) {
+                e.putString(PREF_KEY_ORB_LISTENING_STYLE, style)
+                        .putString(PREF_KEY_ORB_PROCESSING_STYLE, style);
+                if (resetListenColor) {
+                    e.putString(PREF_KEY_ORB_LISTENING_COLOR, COLOR_HEX_DEFAULT)
+                            .putString(PREF_KEY_ORB_LISTENING_COLOR_SELECTION, COLOR_HEX_DEFAULT);
+                }
+                if (resetProcColor) {
+                    e.putString(PREF_KEY_ORB_PROCESSING_COLOR, COLOR_HEX_DEFAULT)
+                            .putString(PREF_KEY_ORB_PROCESSING_COLOR_SELECTION, COLOR_HEX_DEFAULT);
+                }
+            } else {
+                e.putString(PREF_KEY_LISTENING_STYLE, style)
+                        .putString(PREF_KEY_PROCESSING_STYLE, style);
+                if (resetListenColor) {
+                    e.putString(PREF_KEY_LISTENING_COLOR, COLOR_HEX_DEFAULT)
+                            .putString(PREF_KEY_LISTENING_COLOR_SELECTION, COLOR_HEX_DEFAULT);
+                }
+                if (resetProcColor) {
+                    e.putString(PREF_KEY_PROCESSING_COLOR, COLOR_HEX_DEFAULT)
+                            .putString(PREF_KEY_PROCESSING_COLOR_SELECTION, COLOR_HEX_DEFAULT);
+                }
+            }
+        });
     }
 
     public static String brandColorForStyle(String style) {

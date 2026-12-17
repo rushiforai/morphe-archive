@@ -1,0 +1,11 @@
+{
+  "packageName": "com.facebook.orca",
+  "baselineVersion": "590.0.0.61.199",
+  "versionCode": 348023597,
+  "baseApkSha256": "332b80b0de078f2cf3b500568a32f72cfccfd027da6b457ca31320debaa7ad1e",
+  "staticReaStatus": "PASS",
+  "gradleUnitTests": "PASS",
+  "realDeviceVerified": false,
+  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
+  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+}

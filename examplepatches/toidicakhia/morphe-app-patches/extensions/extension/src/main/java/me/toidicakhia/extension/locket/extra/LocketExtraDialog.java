@@ -1134,6 +1134,9 @@ public final class LocketExtraDialog extends Dialog {
         rows.actionRow(about, android.R.drawable.ic_menu_edit, "Patches",
                 "Adapted from Akira (RyuuseiAkira/locket-patches). Opens in your browser.",
                 () -> openExternalUrl("https://github.com/RyuuseiAkira/locket-patches"));
+        rows.actionRow(about, android.R.drawable.ic_menu_edit, "Upstream credits",
+                "KazeXor Patches — k4z3x0r (k4z3x0r/kazexor-patches, GPL-3.0). Opens in your browser.",
+                () -> openExternalUrl("https://github.com/k4z3x0r/kazexor-patches"));
         rows.infoRow(about, android.R.drawable.ic_menu_info_details, "Disclaimer",
                 "If you paid for this build, or got it from anywhere other than the "
                         + "owner's official repository above, you are using a fake or "

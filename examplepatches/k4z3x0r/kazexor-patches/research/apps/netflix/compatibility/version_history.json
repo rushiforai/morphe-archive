@@ -1,0 +1,7 @@
+{
+  "packageName": "com.netflix.mediaclient",
+  "activeBaseline": "9.95.0 build 3 74836",
+  "historicalVersions": [],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/netflix/shared/NetflixConstants.kt",
+  "livePatchCount": 50
+}

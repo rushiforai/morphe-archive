@@ -51,7 +51,7 @@ import app.zaxor.extension.zalo.shared.ZaloEnv;
  * 3 = Google auth error, 4 = other error. Under microG the background refresh sometimes fails, and Zalo
  * then needs the user to sign in to the Drive account again. This class:
  * <ul>
- *   <li>retries states 1, 3 and 4 with a forced refresh (token cleared and fetched again), off the main thread;</li>
+ *   <li>retries off the main thread without forcing a session reset for network failures;</li>
  *   <li>for state 2, posts a notification that opens microG's consent screen directly;</li>
  *   <li>wakes microG before each getToken when it is in the stopped state (see {@link #wakeMicroGIfStopped});</li>
  *   <li>when microG stays stopped and the refresh keeps failing, posts a notification that opens microG.</li>
@@ -90,6 +90,9 @@ public final class DriveTokenRecovery {
     /** Account type the Drive patch rewrites Zalo's "com.google" accounts to, so microG accepts them. */
     private static final String EXPECTED_ACCOUNT_TYPE = "app.revanced";
 
+    // Only a failure classification is kept, scoped to this synchronous refresh.
+    private static final ThreadLocal<Boolean> NETWORK_FAILURE = new ThreadLocal<>();
+    private static long lastNetworkHint;
     private static volatile Method refreshMethod;
     private static volatile Method getTokenMethod;
     private static volatile Method gmsPathMethod;
@@ -156,6 +159,7 @@ public final class DriveTokenRecovery {
             return (String) method.invoke(null, args);
         } catch (InvocationTargetException e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
+            if (NETWORK_FAILURE.get() != null) NETWORK_FAILURE.set(isNetworkFailure(cause));
             logTokenFailure(context, account, cause);
             if (isUserRecoverable(cause)) {
                 Intent consent = ZaloMicroGSupport.sanitizeConsentIntent(context, extractConsentIntent(cause));
@@ -300,6 +304,7 @@ public final class DriveTokenRecovery {
             StringBuilder message = new StringBuilder("Drive getToken failed: ").append(describe(failure));
             Throwable cause = failure.getCause();
             if (cause != null && cause != failure) message.append(" (cause ").append(describe(cause)).append(')');
+            if (isNetworkFailure(failure)) message.append("; network=").append(networkState(context));
             message.append("; path=").append(tokenPath(context));
             message.append("; microGStopped=").append(stoppedState(context));
             if (account == null) {
@@ -313,7 +318,7 @@ public final class DriveTokenRecovery {
             if (isUserRecoverable(failure)) {
                 ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message.toString());
             } else {
-                ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message.toString(), failure);
+                ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message.toString());
             }
         } catch (Throwable diagnostics) {
             // Diagnostics must never change how Zalo handles the failure.
@@ -321,8 +326,40 @@ public final class DriveTokenRecovery {
         }
     }
 
-    private static String describe(Throwable failure) {
-        return failure.getClass().getSimpleName() + ": " + failure.getMessage();
+    static boolean isNetworkFailure(Throwable error) {
+        for (int i = 0; i < 5 && error != null; i++, error = error.getCause()) {
+            if (error instanceof java.net.SocketTimeoutException || error instanceof java.net.UnknownHostException
+                    || error instanceof java.net.ConnectException || (error instanceof java.io.IOException
+                    && "NetworkError".equalsIgnoreCase(error.getMessage()))) return true;
+        }
+        return false;
+    }
+
+    static String describe(Throwable failure) {
+        return failure.getClass().getSimpleName() + (isNetworkFailure(failure) ? ": NetworkError" : "");
+    }
+
+    static boolean retryWithoutReset(int state, boolean networkFailure) {
+        return state == 1 || (state == 4 && networkFailure);
+    }
+
+    private static void showNetworkHint() {
+        MAIN.post(() -> {
+            try {
+                Context app = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
+                if (app == null || ZaloEnv.resumedActivity(app) == null) return;
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (lastNetworkHint != 0 && now - lastNetworkHint < NOTIFY_INTERVAL_MS) return;
+                lastNetworkHint = now;
+                boolean vi = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, app);
+                android.widget.Toast.makeText(app, vi
+                        ? "Không kết nối được Google Drive. Kiểm tra mạng của microG rồi thử sao lưu lại."
+                        : "Cannot reach Google Drive. Check network access for microG and retry backup.",
+                        android.widget.Toast.LENGTH_LONG).show();
+            } catch (RuntimeException ignored) {
+                logQuietly("Drive network hint unavailable");
+            }
+        });
     }
 
     private static boolean isUserRecoverable(Throwable failure) {
@@ -354,6 +391,17 @@ public final class DriveTokenRecovery {
 
     /** Replacement for {@code useCase.p1(request)} in Zalo's Drive token getter. */
     public static Object refresh(Object useCase, Object request) throws Throwable {
+        Boolean previous = NETWORK_FAILURE.get();
+        try {
+            NETWORK_FAILURE.set(false);
+            return refreshTracked(useCase, request);
+        } finally {
+            if (previous == null) NETWORK_FAILURE.remove();
+            else NETWORK_FAILURE.set(previous);
+        }
+    }
+
+    private static Object refreshTracked(Object useCase, Object request) throws Throwable {
         Object result = invoke(useCase, request);
         try {
             int state = intField(result, -1);
@@ -361,13 +409,23 @@ public final class DriveTokenRecovery {
             int retries = 0;
             if (failed && !isMainThread()) {
                 for (long delay : RETRY_DELAYS_MS) {
-                    Object retryRequest = forcedRequest(request, result, state);
+                    // A transport error does not establish that the user's session is invalid.
+                    boolean network = retryWithoutReset(state, Boolean.TRUE.equals(NETWORK_FAILURE.get()));
+                    Object retryRequest = network ? request : forcedRequest(request, result, state);
                     if (retryRequest == null) {
                         logQuietly("Drive token retry skipped: no email in request (state " + state + ")");
                         break;
                     }
                     ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Drive token refresh failed (state " + state + "), retrying in " + delay + " ms");
                     Thread.sleep(delay);
+                    if (network) {
+                        Context app = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
+                        if (app != null && offline(networkState(app))) {
+                            logQuietly("Drive retry deferred while offline");
+                            continue;
+                        }
+                    }
+                    NETWORK_FAILURE.set(false);
                     result = invoke(useCase, retryRequest);
                     retries++;
                     state = intField(result, -1);
@@ -393,6 +451,7 @@ public final class DriveTokenRecovery {
                     }
                 }
             } else if (failed) {
+                if (retryWithoutReset(state, Boolean.TRUE.equals(NETWORK_FAILURE.get()))) showNetworkHint();
                 notifyMicroGStoppedIfNeeded();
             }
         } catch (InterruptedException e) {
@@ -456,6 +515,10 @@ public final class DriveTokenRecovery {
         out.append("; microGStopped=").append(stoppedState(context));
         out.append("; gms=").append(packageState(context, GMS_PACKAGE, true));
         return out.toString();
+    }
+
+    static boolean offline(String state) {
+        return "none".equals(state) || state.startsWith("no-internet,");
     }
 
     private static String networkState(Context context) {

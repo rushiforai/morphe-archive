@@ -1,5 +1,3 @@
-@file:Suppress("unused", "unused")
-
 package app.morphe.patches.epicon.shared
 
 import app.morphe.patcher.patch.patch

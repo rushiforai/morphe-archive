@@ -1,0 +1,7 @@
+{
+  "packageName": "com.soundcloud.android",
+  "activeBaseline": "2026.12.04-release",
+  "historicalVersions": [],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/soundcloud/shared/SoundCloudConstants.kt",
+  "livePatchCount": 6
+}

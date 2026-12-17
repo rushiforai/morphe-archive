@@ -27,6 +27,7 @@ public final class NavigationShortcuts {
     static final String FAVOURITE_ID = "ShortcutFavourite";
     static final String CUSTOM_FEED_ID = "ShortcutCustomFeed";
     static final String SAVED_ID = "ShortcutSaved";
+    static final String AUTO_SCROLL_ID = "ShortcutAutoScroll";
     private static final String MODS_ID = "ShortcutMods";
     private static final String KEY_FAVOURITE_SUBREDDIT = "nav_bar_favourite_subreddit";
     private static final String FAVOURITE_SCREEN_CLASS =
@@ -136,6 +137,13 @@ public final class NavigationShortcuts {
                 "customfeed",
                 null,
                 9),
+        new ShortcutDef(
+                AUTO_SCROLL_ID,
+                "bin0culars_nav_shortcut_auto_scroll",
+                "bin0culars_nav_shortcut_auto_scroll_editor",
+                "play",
+                null,
+                10),
     };
 
     private static final class IconContent implements Function2<Object, Object, Object> {
@@ -152,6 +160,67 @@ public final class NavigationShortcuts {
         }
     }
 
+    private static final class AutoScrollIconContent implements Function2<Object, Object, Object> {
+        private final Object playIcon;
+        private final Object pauseIcon;
+
+        AutoScrollIconContent(Object playIcon, Object pauseIcon) {
+            this.playIcon = playIcon;
+            this.pauseIcon = pauseIcon;
+        }
+
+        @Override
+        public Object invoke(Object composer, Object changed) {
+            Object icon = isAutoScrollPlaying() ? pauseIcon : playIcon;
+            drawIconBridge(icon, null, null, 0L, false, composer, 0, 0x1c);
+            return null;
+        }
+    }
+
+    private static final class StateHolder {
+        final Object state;
+        final Method getValue;
+        final Method setValue;
+
+        private StateHolder(Object state, Method getValue, Method setValue) {
+            this.state = state;
+            this.getValue = getValue;
+            this.setValue = setValue;
+        }
+
+        static StateHolder create(Object initial) {
+            try {
+                Object state = createHighlightState(initial);
+                if (state == null) {
+                    return null;
+                }
+                Class<?> cls = state.getClass();
+                Method getter = cls.getMethod("getValue");
+                Method setter = cls.getMethod("setValue", Object.class);
+                getter.setAccessible(true);
+                setter.setAccessible(true);
+                return new StateHolder(state, getter, setter);
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+
+        Object get() {
+            try {
+                return getValue.invoke(state);
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+
+        void set(Object value) {
+            try {
+                setValue.invoke(state, value);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     private static final AtomicBoolean lifecycleRegistered = new AtomicBoolean(false);
     private static volatile WeakReference<Activity> activityRef = new WeakReference<>(null);
     private static volatile Map<?, ?> iconRegistry;
@@ -160,15 +229,15 @@ public final class NavigationShortcuts {
     private static volatile int favouriteLabelResId;
     private static volatile int customFeedLabelResId;
     private static volatile int savedLabelResId;
+    private static volatile boolean autoScrollShortcutActive;
     private static volatile String pendingId;
     private static volatile String activeId;
     private static volatile int activeResId;
     private static volatile String activeRawLabel;
     private static volatile WeakReference<Object> boundScreen = new WeakReference<>(null);
-    private static volatile Object highlightState;
-    private static volatile Method highlightStateGetValue;
-    private static volatile Method highlightStateSetValue;
+    private static volatile StateHolder highlightState;
     private static volatile boolean highlightStateInitialized;
+    private static volatile StateHolder autoScrollState;
 
     private NavigationShortcuts() {}
 
@@ -227,6 +296,7 @@ public final class NavigationShortcuts {
             return Collections.emptyList();
         }
 
+        boolean autoScrollCreated = false;
         synchronized (NavigationShortcuts.class) {
             if (cachedModels != null) {
                 return cachedModels;
@@ -244,18 +314,35 @@ public final class NavigationShortcuts {
             List<Object> models = new ArrayList<>(CATALOGUE.length);
             Map<Object, String> ids = new IdentityHashMap<>(CATALOGUE.length);
             for (ShortcutDef def : CATALOGUE) {
+                boolean isAutoScroll = AUTO_SCROLL_ID.equals(def.id);
+                if (isAutoScroll && !FeedAutoScrollPatch.isPatchIncluded()) {
+                    continue;
+                }
                 Object iconObj = registry.get(def.iconName);
                 if (iconObj == null) {
                     continue;
+                }
+                Object pauseIconObj = null;
+                if (isAutoScroll) {
+                    pauseIconObj = registry.get("pause");
+                    if (pauseIconObj == null) {
+                        continue;
+                    }
                 }
                 int labelResId = res.getIdentifier(def.labelKey, "string", pkg);
                 if (labelResId == 0) {
                     continue;
                 }
+                if (isAutoScroll && autoScrollState == null) {
+                    autoScrollState = StateHolder.create(Boolean.FALSE);
+                }
+                Function2<Object, Object, Object> content = isAutoScroll
+                        ? new AutoScrollIconContent(iconObj, pauseIconObj)
+                        : new IconContent(iconObj);
                 Object iconComposable = newComposableBridge(
                         def.composableKey,
                         false,
-                        new IconContent(iconObj),
+                        content,
                         null);
                 if (iconComposable == null) {
                     continue;
@@ -268,16 +355,22 @@ public final class NavigationShortcuts {
                         customFeedLabelResId = labelResId;
                     } else if (SAVED_ID.equals(def.id)) {
                         savedLabelResId = labelResId;
+                    } else if (isAutoScroll) {
+                        autoScrollCreated = true;
                     }
                     models.add(model);
                     ids.put(model, def.id);
                 }
             }
 
+            autoScrollShortcutActive = autoScrollCreated;
             modelToId = Collections.unmodifiableMap(ids);
             cachedModels = Collections.unmodifiableList(models);
-            return cachedModels;
         }
+        if (autoScrollCreated) {
+            FeedAutoScrollPatch.updateButtonVisibility();
+        }
+        return cachedModels;
     }
 
     private static Map<?, ?> ensureIconRegistry() {
@@ -335,6 +428,22 @@ public final class NavigationShortcuts {
         });
     }
 
+    static boolean isAutoScrollShortcutActive() {
+        return autoScrollShortcutActive;
+    }
+
+    static void setAutoScrollPlaying(boolean playing) {
+        StateHolder holder = autoScrollState;
+        if (holder != null) {
+            holder.set(playing);
+        }
+    }
+
+    private static boolean isAutoScrollPlaying() {
+        StateHolder holder = autoScrollState;
+        return holder != null && Boolean.TRUE.equals(holder.get());
+    }
+
     static String getName(Object model) {
         if (model == null) {
             return null;
@@ -350,6 +459,10 @@ public final class NavigationShortcuts {
         ShortcutDef def = findById(id);
         if (def == null) {
             return false;
+        }
+        if (AUTO_SCROLL_ID.equals(id)) {
+            FeedAutoScrollPatch.toggleFromNavBar();
+            return true;
         }
         boolean highlightable = isHighlightable(id);
         if (highlightable) {
@@ -529,57 +642,32 @@ public final class NavigationShortcuts {
         }
     }
 
-    private static Object ensureHighlightState() {
+    private static StateHolder ensureHighlightState() {
         if (highlightStateInitialized) {
             return highlightState;
         }
         synchronized (NavigationShortcuts.class) {
             if (!highlightStateInitialized) {
-                try {
-                    Object state = createHighlightState(null);
-                    if (state != null) {
-                        Class<?> cls = state.getClass();
-                        Method getter = cls.getMethod("getValue");
-                        Method setter = cls.getMethod("setValue", Object.class);
-                        getter.setAccessible(true);
-                        setter.setAccessible(true);
-                        highlightStateGetValue = getter;
-                        highlightStateSetValue = setter;
-                        highlightState = state;
-                    }
-                } catch (Throwable ignored) {
-                    highlightState = null;
-                    highlightStateGetValue = null;
-                    highlightStateSetValue = null;
-                } finally {
-                    highlightStateInitialized = true;
-                }
+                highlightState = StateHolder.create(null);
+                highlightStateInitialized = true;
             }
             return highlightState;
         }
     }
 
     private static String getActiveLabel() {
-        try {
-            Object state = ensureHighlightState();
-            Method getter = highlightStateGetValue;
-            if (state != null && getter != null) {
-                Object val = getter.invoke(state);
-                return val instanceof String ? (String) val : null;
-            }
-        } catch (Throwable ignored) {
+        StateHolder holder = ensureHighlightState();
+        if (holder != null) {
+            Object val = holder.get();
+            return val instanceof String ? (String) val : null;
         }
         return null;
     }
 
     private static void setActiveLabel(String label) {
-        try {
-            Object state = ensureHighlightState();
-            Method setter = highlightStateSetValue;
-            if (state != null && setter != null) {
-                setter.invoke(state, label);
-            }
-        } catch (Throwable ignored) {
+        StateHolder holder = ensureHighlightState();
+        if (holder != null) {
+            holder.set(label);
         }
     }
 
@@ -601,6 +689,30 @@ public final class NavigationShortcuts {
         } catch (Throwable ignored) {
         }
         return original;
+    }
+
+    static String getIconName(String id) {
+        ShortcutDef def = id != null ? findById(id) : null;
+        return def != null ? def.iconName : null;
+    }
+
+    static String getBarLabel(Context context, String id) {
+        ShortcutDef def = id != null ? findById(id) : null;
+        if (def == null) {
+            return null;
+        }
+        if (FAVOURITE_ID.equals(id)) {
+            String subreddit = getFavouriteSubreddit();
+            if (subreddit != null) {
+                return subreddit;
+            }
+        } else if (CUSTOM_FEED_ID.equals(id)) {
+            String name = CustomFeedShortcut.getChosenName();
+            if (name != null) {
+                return name;
+            }
+        }
+        return NavigationBarEditorDialog.getString(context, def.labelKey);
     }
 
     static String getDefaultEditorLabel(Context context, String id) {

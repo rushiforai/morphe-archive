@@ -791,7 +791,7 @@ public final class MessengerWave17ApexHelpers {
                     dp(ctx, 260),
                     WindowManager.LayoutParams.WRAP_CONTENT,
                     type,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_SECURE,
                     PixelFormat.TRANSLUCENT
             );
             lp.gravity = Gravity.TOP | Gravity.END;
@@ -938,11 +938,13 @@ public final class MessengerWave17ApexHelpers {
         );
         MAIN.post(() -> {
             try {
-                new AlertDialog.Builder(ctx)
-                        .setTitle(MessengerI18n.t("Phân tích bộ nhớ & Thống kê", "Storage & Chat Insights"))
-                        .setMessage(msg)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show();
+                if (ctx instanceof Activity) {
+                    MessengerSettingsDialog.showAuroraConfirmSheet(
+                            (Activity) ctx,
+                            MessengerI18n.t("📊 Phân tích bộ nhớ & Thống kê", "📊 Storage & Chat Insights"),
+                            msg, false, true,
+                            MessengerI18n.t("Đóng", "Close"), null, null, null);
+                }
             } catch (Throwable ignored) {}
         });
     }

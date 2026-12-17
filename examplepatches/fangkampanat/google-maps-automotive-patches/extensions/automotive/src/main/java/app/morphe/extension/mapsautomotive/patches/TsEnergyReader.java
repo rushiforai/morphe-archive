@@ -29,6 +29,8 @@ import java.util.TreeSet;
  */
 final class TsEnergyReader implements BydBatterySource {
     static final String ADAPTER_CLASS = "com.ts.lib.caradapter.CarAdapterManager";
+    /** Held around the adapter's getInstance and connect by each of its readers (this, TsCarSpeed, CarSpeedProbe). */
+    static final Object ADAPTER_LOCK = new Object();
     private static final String TAG = "MorpheBydBattery";
     private static final String GENERAL_MANAGER = "general";
     /** The DiLink 3 SDK's code for km and kWh/100 km, which the samples carry. */
@@ -61,11 +63,15 @@ final class TsEnergyReader implements BydBatterySource {
     public String init(Context context) {
         try {
             Class<?> type = Class.forName(ADAPTER_CLASS);
-            adapter = type.getMethod("getInstance", Context.class).invoke(null, context.getApplicationContext());
+            synchronized (ADAPTER_LOCK) {
+                adapter = type.getMethod("getInstance", Context.class).invoke(null, context.getApplicationContext());
+            }
             if (adapter == null) return "ts_adapter_null";
             boundGetter = type.getMethod("isCarServiceBound");
             connect = type.getMethod("connect");
-            connect.invoke(adapter);
+            synchronized (ADAPTER_LOCK) {
+                connect.invoke(adapter);
+            }
             return "ts_adapter connecting";
         } catch (Throwable e) {
             adapter = null;
@@ -89,7 +95,11 @@ final class TsEnergyReader implements BydBatterySource {
         if (!bound) {
             // A new connection serves a new manager.
             general = null;
-            if (++unboundPolls % RECONNECT_POLLS == 0) BydEnergyReader.invoke(connect, adapter);
+            if (++unboundPolls % RECONNECT_POLLS == 0) {
+                synchronized (ADAPTER_LOCK) {
+                    BydEnergyReader.invoke(connect, adapter);
+                }
+            }
             return null;
         }
         unboundPolls = 0;

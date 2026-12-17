@@ -25,6 +25,13 @@ public final class TinderSettings {
     public static final String KEY_SAFE_MODE = "td_safe_mode";
     public static final String KEY_FLOATING_PILL = "td_floating_pill";
     public static final String KEY_DIMMER_ALPHA = "td_dimmer_alpha";
+    public static final String KEY_CONFIRM_SUPER_LIKE = "td_confirm_super_like";
+    public static final String KEY_PREVENT_ACCIDENTAL_BOOST = "td_prevent_accidental_boost";
+    public static final String KEY_CONFIRM_LEFT_SWIPE = "td_confirm_left_swipe";
+    public static final String KEY_CONFIRM_RIGHT_SWIPE = "td_confirm_right_swipe";
+    public static final String KEY_SHOW_EXACT_DISTANCE_KM = "td_show_exact_distance_km";
+    public static final String KEY_EXPAND_FULL_BIO = "td_expand_full_bio";
+    public static final String KEY_INCOGNITO_CLIPBOARD = "td_incognito_clipboard";
 
     private static volatile Context appContext;
     private static volatile SharedPreferences prefs;
@@ -105,6 +112,92 @@ public final class TinderSettings {
     public static int getDimmerAlpha() {
         SharedPreferences p = prefs;
         return p != null ? Math.max(10, Math.min(75, p.getInt(KEY_DIMMER_ALPHA, 30))) : 30;
+    }
+
+    public static boolean isConfirmSuperLikeEnabled() {
+        if (isSafeMode() || !isApplied(TinderPatchFeature.SUPERLIKE_ACCIDENT_GUARD)) return false;
+        SharedPreferences p = prefs;
+        if (p != null && p.contains(KEY_CONFIRM_SUPER_LIKE)) {
+            return p.getBoolean(KEY_CONFIRM_SUPER_LIKE, true);
+        }
+        return getFeatureEnabled(TinderPatchFeature.SUPERLIKE_ACCIDENT_GUARD);
+    }
+
+    public static void setConfirmSuperLikeEnabled(boolean enabled) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_CONFIRM_SUPER_LIKE, enabled).apply();
+    }
+
+    public static boolean isPreventAccidentalBoostEnabled() {
+        if (isSafeMode() || !isApplied(TinderPatchFeature.SUPERLIKE_ACCIDENT_GUARD)) return false;
+        SharedPreferences p = prefs;
+        if (p != null && p.contains(KEY_PREVENT_ACCIDENTAL_BOOST)) {
+            return p.getBoolean(KEY_PREVENT_ACCIDENTAL_BOOST, true);
+        }
+        return getFeatureEnabled(TinderPatchFeature.SUPERLIKE_ACCIDENT_GUARD);
+    }
+
+    public static void setPreventAccidentalBoostEnabled(boolean enabled) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_PREVENT_ACCIDENTAL_BOOST, enabled).apply();
+    }
+
+    public static boolean isConfirmLeftSwipeEnabled() {
+        if (isSafeMode() || !isApplied(TinderPatchFeature.SUPERLIKE_ACCIDENT_GUARD)) return false;
+        SharedPreferences p = prefs;
+        return p != null && p.getBoolean(KEY_CONFIRM_LEFT_SWIPE, false);
+    }
+
+    public static void setConfirmLeftSwipeEnabled(boolean enabled) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_CONFIRM_LEFT_SWIPE, enabled).apply();
+    }
+
+    public static boolean isConfirmRightSwipeEnabled() {
+        if (isSafeMode() || !isApplied(TinderPatchFeature.SUPERLIKE_ACCIDENT_GUARD)) return false;
+        SharedPreferences p = prefs;
+        return p != null && p.getBoolean(KEY_CONFIRM_RIGHT_SWIPE, false);
+    }
+
+    public static void setConfirmRightSwipeEnabled(boolean enabled) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_CONFIRM_RIGHT_SWIPE, enabled).apply();
+    }
+
+    public static boolean isShowExactDistanceKmEnabled() {
+        if (isSafeMode() || !isApplied(TinderPatchFeature.QUICK_BIO_TRANSLATOR)) return false;
+        SharedPreferences p = prefs;
+        return p != null && p.getBoolean(KEY_SHOW_EXACT_DISTANCE_KM, false);
+    }
+
+    public static void setShowExactDistanceKmEnabled(boolean enabled) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_SHOW_EXACT_DISTANCE_KM, enabled).apply();
+    }
+
+    public static boolean isExpandFullBioPreviewEnabled() {
+        if (isSafeMode() || !isApplied(TinderPatchFeature.QUICK_BIO_TRANSLATOR)) return false;
+        SharedPreferences p = prefs;
+        if (p != null && p.contains(KEY_EXPAND_FULL_BIO)) {
+            return p.getBoolean(KEY_EXPAND_FULL_BIO, true);
+        }
+        return getFeatureEnabled(TinderPatchFeature.QUICK_BIO_TRANSLATOR);
+    }
+
+    public static void setExpandFullBioPreviewEnabled(boolean enabled) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_EXPAND_FULL_BIO, enabled).apply();
+    }
+
+    public static boolean isIncognitoClipboardEnabled() {
+        if (isSafeMode() || !isApplied(TinderPatchFeature.LINK_SANITIZER)) return false;
+        SharedPreferences p = prefs;
+        return p != null && p.getBoolean(KEY_INCOGNITO_CLIPBOARD, false);
+    }
+
+    public static void setIncognitoClipboardEnabled(boolean enabled) {
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putBoolean(KEY_INCOGNITO_CLIPBOARD, enabled).apply();
     }
 
     static void clearTestState() {

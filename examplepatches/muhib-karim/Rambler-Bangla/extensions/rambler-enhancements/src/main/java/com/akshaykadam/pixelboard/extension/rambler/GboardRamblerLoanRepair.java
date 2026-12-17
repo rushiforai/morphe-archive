@@ -156,21 +156,31 @@ public final class GboardRamblerLoanRepair {
         }
 
         static CompactUtf8Map fromGzipTsvChunks(String[] base64Chunks, int initEntries, int initBytes) throws Exception {
+            try (GZIPInputStream gis = GboardRamblerPayloadCodec.openGzip(base64Chunks, 16384)) {
+                return fromGzipTsvStream(gis, initEntries, initBytes);
+            }
+        }
+
+        static CompactUtf8Map fromGzipTsvAsset(String assetName, int initEntries, int initBytes) throws Exception {
+            try (GZIPInputStream gis = GboardRamblerPayloadCodec.openGzipAsset(assetName, 16384)) {
+                return fromGzipTsvStream(gis, initEntries, initBytes);
+            }
+        }
+
+        private static CompactUtf8Map fromGzipTsvStream(GZIPInputStream gis, int initEntries, int initBytes) throws Exception {
             TsvAcc acc = new TsvAcc(Math.max(32, initEntries), Math.max(1024, initBytes));
             byte[] ioBuf = new byte[16384], lineBuf = new byte[256];
             int lineLen = 0;
-            try (GZIPInputStream gis = GboardRamblerPayloadCodec.openGzip(base64Chunks, 16384)) {
-                for (int n; (n = gis.read(ioBuf)) >= 0; ) {
-                    for (int i = 0; i < n; i++) {
-                        byte b = ioBuf[i];
-                        if (b == '\n') {
-                            int effLen = (lineLen > 0 && lineBuf[lineLen - 1] == '\r') ? (lineLen - 1) : lineLen;
-                            acc.acceptLine(lineBuf, 0, effLen, false);
-                            lineLen = 0;
-                        } else {
-                            if (lineLen == lineBuf.length) lineBuf = Arrays.copyOf(lineBuf, lineBuf.length * 2);
-                            lineBuf[lineLen++] = b;
-                        }
+            for (int n; (n = gis.read(ioBuf)) >= 0; ) {
+                for (int i = 0; i < n; i++) {
+                    byte b = ioBuf[i];
+                    if (b == '\n') {
+                        int effLen = (lineLen > 0 && lineBuf[lineLen - 1] == '\r') ? (lineLen - 1) : lineLen;
+                        acc.acceptLine(lineBuf, 0, effLen, false);
+                        lineLen = 0;
+                    } else {
+                        if (lineLen == lineBuf.length) lineBuf = Arrays.copyOf(lineBuf, lineBuf.length * 2);
+                        lineBuf[lineLen++] = b;
                     }
                 }
             }
@@ -417,8 +427,8 @@ public final class GboardRamblerLoanRepair {
             if (snapshot != null) { READY.countDown(); return; }
             long t0 = System.nanoTime();
             try {
-                byte[] raw = GboardRamblerPayloadCodec.gunzipAll(
-                        GboardRamblerLoanRepairData.DATA_GZIP_BASE64_CHUNKS, 32768);
+                byte[] raw = GboardRamblerPayloadCodec.gunzipAssetAll(
+                        GboardRamblerLoanRepairData.assetName(), 980_000);
                 snapshot = decodeRblrV1(raw);
                 loadMs = (System.nanoTime() - t0) / 1_000_000L;
                 lastLoadFailureMs = 0L;

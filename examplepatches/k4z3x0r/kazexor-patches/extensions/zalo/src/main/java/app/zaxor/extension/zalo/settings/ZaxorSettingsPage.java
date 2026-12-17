@@ -549,9 +549,13 @@ public final class ZaxorSettingsPage {
         show(context, darkMode, state, null, null, null, null);
     }
 
-    private static void show(Context context, boolean darkMode, EntryState state,
+    private static void show(Context context, boolean rawDarkMode, EntryState state,
             Map<String, Object> carriedSnapshot, boolean[] carriedNavTabs,
             boolean[] carriedLiquidGlass, boolean[] carriedRestartPrompted) {
+        // Issue #244: Keep Control Center, Command Studios, sub-pages, and dialogs strictly
+        // synchronized with the active Aurora Hub palette (dark/light) so no tile or dialog
+        // renders black-on-white when the Hub is Dark (or vice versa).
+        final boolean darkMode = ZaloUi.auroraPalette(context, rawDarkMode).dark;
         if (AuroraConfig.hasLanguageModeStored(context)) {
             String globalLang = AuroraConfig.getLanguageMode(context);
             String desired = app.zaxor.aurora.AuroraI18n.LANG_AUTO.equals(globalLang) ? "" : globalLang;

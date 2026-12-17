@@ -3,46 +3,8 @@ package app.morphe.patches.movielab
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
-import java.io.File
-
-private fun replaceAll(file: File, target: ByteArray, replacement: ByteArray): Int {
-    if (!file.exists()) return 0
-    require(target.size == replacement.size) {
-        "Target (${target.size}) and replacement (${replacement.size}) sizes must match"
-    }
-    val data = file.readBytes()
-    var count = 0
-    var i = 0
-    val limit = data.size - target.size
-    while (i <= limit) {
-        var match = true
-        for (j in target.indices) {
-            if (data[i + j] != target[j]) {
-                match = false
-                break
-            }
-        }
-        if (match) {
-            System.arraycopy(replacement, 0, data, i, replacement.size)
-            count++
-            i += target.size
-        } else {
-            i++
-        }
-    }
-    if (count > 0) {
-        file.writeBytes(data)
-    }
-    return count
-}
-
-private val TARGET_ARCHITECTURES = listOf(
-    "arm64-v8a",
-    "armeabi-v7a",
-    "x86_64",
-)
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.rawResourcePatch
 
 private object FirebaseAnalyticsFingerprint : Fingerprint(
     definingClass = "Lcom/google/firebase/analytics/FirebaseAnalytics;",
@@ -73,13 +35,29 @@ private object OneSignalUserFingerprint : Fingerprint(
     name = "onMethodCall",
 )
 
+private val disableTelemetryNativePatch = rawResourcePatch {
+    execute {
+        // 4. Neutralize Firebase Analytics logging channel in libapp.so
+        val dartReplacements = listOf(
+            "dev.flutter.pigeon.firebase_analytics_platform_interface.FirebaseAnalyticsHostApi.logEvent"
+                .toByteArray(Charsets.US_ASCII) to
+                "dev.flutter.pigeon.firebase_analytics_platform_interface.FirebaseAnalyticsHostApi.logDisab"
+                    .toByteArray(Charsets.US_ASCII),
+        )
+
+        patchLibApp(dartReplacements)
+    }
+}
+
 @Suppress("unused")
-val disableTelemetryPatch = patch(
+val disableTelemetryPatch = bytecodePatch(
     name = "Отключение телеметрии",
     description = "Нейтрализация аналитики и отслеживания Firebase Analytics, Crashlytics и OneSignal.",
     default = true,
 ) {
-    compatibleWith(MOVIELAB_COMPATIBILITY)
+    compatibleWith(MOVIELAB_COMPATIBILITY, MOVIELAB_TV_COMPATIBILITY)
+
+    dependsOn(disableTelemetryNativePatch)
 
     execute {
         // 1. Neutralize Firebase Analytics direct reporting
@@ -118,28 +96,6 @@ val disableTelemetryPatch = patch(
                 replaceInstruction(0, "const/4 v0, 0x0")
                 addInstruction(1, "invoke-interface {p2, v0}, $resultType->success(Ljava/lang/Object;)V")
                 addInstruction(2, "return-void")
-            }
-        }
-
-        // 4. Neutralize Firebase Analytics logging channel in libapp.so
-        val dartReplacements = listOf(
-            "dev.flutter.pigeon.firebase_analytics_platform_interface.FirebaseAnalyticsHostApi.logEvent"
-                .toByteArray(Charsets.US_ASCII) to
-            "dev.flutter.pigeon.firebase_analytics_platform_interface.FirebaseAnalyticsHostApi.logDisab"
-                .toByteArray(Charsets.US_ASCII),
-        )
-
-        TARGET_ARCHITECTURES.forEach { arch ->
-            val path = "lib/$arch/libapp.so"
-            try {
-                val libFile = resourceFile(path, true)
-                if (libFile.exists()) {
-                    dartReplacements.forEach { (target, replacement) ->
-                        replaceAll(libFile, target, replacement)
-                    }
-                }
-            } catch (_: Exception) {
-                // Ignore missing architecture
             }
         }
     }

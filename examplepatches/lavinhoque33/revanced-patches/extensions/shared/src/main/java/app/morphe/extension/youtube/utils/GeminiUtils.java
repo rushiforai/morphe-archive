@@ -71,6 +71,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.utils.Logger;
@@ -154,18 +155,20 @@ public class GeminiUtils {
      * Initiates an asynchronous text-only request that must return JSON.
      * This reuses the configured model and API-key fallback behavior used by video requests.
      *
-     * @param prompt   The complete instruction and input data for Gemini.
-     * @param apiKeys  Gemini API keys, checked top-to-bottom for each model.
-     * @param callback Callback receiving sanitized JSON or an error.
+     * @param prompt      The complete instruction and input data for Gemini.
+     * @param apiKeys     Gemini API keys, checked top-to-bottom for each model.
+     * @param maySend     Whether the request can still be sent, checked on the network worker.
+     * @param callback    Callback receiving sanitized JSON or an error.
      * @return The running request future.
      */
     @Nullable
     public static Future<?> generateJson(
             @NonNull String prompt,
             @NonNull List<String> apiKeys,
+            @NonNull BooleanSupplier maySend,
             @NonNull Callback callback
     ) {
-        return executeRequest(RequestSpec.forPrompt(null, prompt, null, false, true), apiKeys, callback);
+        return executeRequest(RequestSpec.forPrompt(null, prompt, null, false, true), apiKeys, callback, maySend);
     }
 
     /**
@@ -238,6 +241,16 @@ public class GeminiUtils {
             @NonNull List<String> apiKeys,
             @NonNull Callback callback
     ) {
+        return executeRequest(requestSpec, apiKeys, callback, null);
+    }
+
+    @Nullable
+    private static Future<?> executeRequest(
+            @NonNull RequestSpec requestSpec,
+            @NonNull List<String> apiKeys,
+            @NonNull Callback callback,
+            @Nullable BooleanSupplier maySend
+    ) {
         List<String> normalizedApiKeys = sanitizeApiKeys(apiKeys);
         if (normalizedApiKeys.isEmpty()) {
             postFailure(callback, "No Gemini API keys configured.");
@@ -254,6 +267,8 @@ public class GeminiUtils {
                 String model = models.get(modelIndex);
 
                 for (int apiKeyIndex = 0; apiKeyIndex < normalizedApiKeys.size(); apiKeyIndex++) {
+                    if (maySend != null && !maySend.getAsBoolean()) return;
+
                     if (cancelled.get() || Thread.currentThread().isInterrupted()) {
                         postFailure(callback, "Operation cancelled.");
                         return;
@@ -269,7 +284,7 @@ public class GeminiUtils {
                             normalizedApiKeys.size()
                     );
 
-                    AttemptResult result = performAttempt(requestSpec, attempt, callback, cancelled);
+                    AttemptResult result = performAttempt(requestSpec, attempt, callback, cancelled, maySend);
                     if (cancelled.get() || Thread.currentThread().isInterrupted()) {
                         postFailure(callback, "Operation cancelled.");
                         return;
@@ -316,7 +331,8 @@ public class GeminiUtils {
             @NonNull RequestSpec requestSpec,
             @NonNull AttemptState attempt,
             @NonNull Callback callback,
-            @NonNull AtomicBoolean cancelled
+            @NonNull AtomicBoolean cancelled,
+            @Nullable BooleanSupplier maySend
     ) {
         HttpURLConnection connection = null;
         GeminiRequestWatchdog watchdog = null;
@@ -339,6 +355,8 @@ public class GeminiUtils {
             }
 
             JSONObject requestBody = buildRequestBody(requestSpec, effectivePrompt, attempt.model);
+            if (maySend != null && !maySend.getAsBoolean()) return AttemptResult.cancelled();
+
             writeRequestBody(connection, requestBody);
 
             if (Thread.currentThread().isInterrupted()) {

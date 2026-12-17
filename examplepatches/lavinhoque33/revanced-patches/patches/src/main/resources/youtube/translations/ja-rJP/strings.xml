@@ -907,21 +907,9 @@ API キーは決して共有しないでください。キーにアクセスで�
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"この設定により、プレーヤーの UI が読み込まれる前に遅延が強制されます。
 
 これは、MainThread で何かをテストする際に使用できます。"</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"この設定を有効にすると、[マイページ] タブ内の設定ボタンが無効になります。
-
-この場合、以下の手順に従ってください:
-[マイページ] タブ → [チャンネルを表示] → メニュー → [設定]"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary_off">[マイページ] タブで幅広い検索バーを有効にします。\n\n注意: この設定を有効にすると、[マイページ] タブ内の設定ボタンが無効になります。\n設定にアクセスするには、次の手順に従ってください:\n[マイページ] タブ → [チャンネルを表示] → メニュー → [設定]</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"[マイページ] タブで幅広い検索バーを有効にします。
-
-注意: この設定を有効にすると、[マイページ] タブ内の設定ボタンが無効になります。
-設定にアクセスするには、次の手順に従ってください:
-[マイページ] タブ → [チャンネルを表示] → メニュー → [設定]"</string>
+    <string name="revanced_enable_wide_search_bar_in_you_tab_summary_on">"[マイページ] タブで幅広い検索バーを有効にします。"</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_title">[マイページ] タブで幅の広い検索バーを有効化</string>
-    <string name="revanced_enable_wide_search_bar_in_you_tab_user_dialog_message">"この設定を有効にすると、[マイページ] タブ内の設定ボタンが無効になります。
-
-この場合、設定にアクセスするためには次の手順に従ってください:
-[マイページ] タブ → [チャンネルを表示] → メニュー → [設定]"</string>
     <string name="revanced_enable_wide_search_bar_summary_off">検索バーの幅を広くします。</string>
     <string name="revanced_enable_wide_search_bar_summary_on">検索バーの幅を広くします。</string>
     <string name="revanced_enable_wide_search_bar_title">幅の広い検索バーを有効化</string>
@@ -2610,11 +2598,6 @@ Cookie の使用は万能薬ではありません。
     <string name="revanced_settings_search_recent_searches">検索履歴</string>
     <string name="revanced_settings_search_remove">検索履歴から削除</string>
     <string name="revanced_settings_search_remove_message">検索履歴から削除しますか？</string>
-    <string name="revanced_settings_search_tips_summary">"・カテゴリをタップするとそのカテゴリの設定メニューに移動します。
-・設定を長押しすると、その設定に移動できます。
-・エンターキーを押すと、検索クエリが履歴に保存されます。
-・検索では大文字と小文字および句読点は無視されます。
-・無効化されている下位設定の上には、その設定を無効化している上位設定が表示されます。"</string>
     <string name="revanced_settings_search_tips_title">検索のヒント</string>
     <string name="revanced_settings_search_title">%s を検索</string>
     <string name="revanced_settings_show_slider_summaries_summary_off">スライダー設定の下に概要を表示します。</string>

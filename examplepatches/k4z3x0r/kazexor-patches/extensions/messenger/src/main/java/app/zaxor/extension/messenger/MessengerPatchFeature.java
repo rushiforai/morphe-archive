@@ -24,10 +24,10 @@ public enum MessengerPatchFeature {
             "Keeps recalled text, photos, videos, voice notes, stickers, files, and links visible in-chat with a crimson [Recalled] badge, captures edit history, restores inbox previews, and archives items into a searchable local Vault."
     ),
     X0R_EPHEMERAL_CAPTURE(
-            "x0r_ephemeral_capture", "msg_x0r_ephemeral_capture", false, Section.PRIVACY, false,
-            "Chụp màn hình Xem 1 lần & Chặn báo chụp", "Ephemeral capture & stealth screenshot",
-            "Cho phép chụp hoặc quay màn hình ảnh Xem 1 lần, Quicksnap và tin nhắn tự hủy, đồng thời chặn thông báo phát hiện chụp màn hình gửi sang đối phương.",
-            "Unlocks screen capture on View Once, Quicksnap, and ephemeral media while suppressing screenshot detection alerts to other participants."
+            "x0r_ephemeral_capture", "msg_x0r_ephemeral_capture", true, Section.PRIVACY, false,
+            "Xem lại Ảnh 1 lần vô hạn & Chặn báo chụp", "View-Once unlimited replay & stealth screenshot",
+            "Mở khóa xem lại ảnh/video Xem 1 lần không giới hạn (kể cả ảnh đã xem được lưu trong Kho X0R), cho phép chụp/quay màn hình và chặn thông báo phát hiện chụp màn hình.",
+            "Unlocks unlimited View-Once photo/video replay (including archived restoration), enables screen capture on ephemeral media, and suppresses screenshot detection alerts."
     ),
     HIDE_READ_RECEIPTS(
             "hide_read_receipts", "msg_hide_read_receipts", true, Section.PRIVACY, false,
@@ -626,8 +626,8 @@ public enum MessengerPatchFeature {
     HIDE_TAB_BADGES(
             "hide_tab_badges", "msg_hide_tab_badges", false, Section.APPEARANCE, true,
             "Ẩn chấm đỏ & số đếm trên thanh điều hướng", "Hide tab badges",
-            "Ẩn các chấm thông báo đỏ và số đếm trên thanh điều hướng dưới cùng và nút Facebook ở góc trên.",
-            "Hides red unread dots and badge counters on bottom navigation tabs and the top Facebook button."
+            "Ẩn chấm đỏ và số đếm trên thanh điều hướng, nút Facebook và biểu tượng ứng dụng trên Vivo. Vẫn giữ thông báo tin nhắn.",
+            "Hides badges on tabs, the Facebook button and the Vivo launcher icon. Keeps message notifications."
     ),
     HIDE_STORIES_TAB(
             "hide_stories_tab", "msg_hide_stories_tab", false, Section.APPEARANCE, true,
@@ -661,9 +661,9 @@ public enum MessengerPatchFeature {
     ),
     X0R_META_ONE_APP_ICONS(
             "x0r_meta_one_app_icons", "msg_x0r_meta_one_app_icons", false, Section.APPEARANCE, true,
-            "Mở khóa 7 biểu tượng Meta One (Đổi trực tiếp)", "Unlock Meta One app icons (Live Switcher)",
-            "Mở khóa toàn bộ 7 biểu tượng Meta One ẩn sẵn trong APK (Classic Blue, Vaporwave, Fab, Chill, Lovely, Fierce, Dreamy), chặn tự thu hồi khi thoát app và đổi trực tiếp.",
-            "Unlocks all 7 built-in Meta One launcher icons (Classic Blue, Vaporwave, Fab, Chill, Lovely, Fierce, Dreamy), blocks background auto-revert, and switches live."
+            "Bộ 12 biểu tượng KazeXor & Meta One (Đổi trực tiếp)", "KazeXor & Meta One App Icons (12 Live Icons)",
+            "Mở khóa 5 logo KazeXor Adaptive Vector độc quyền (Aurora Cyan, AMOLED Đen, Kính Lỏng, Tím Hoàng Gia, Ẩn Danh) + 7 logo Meta One, chặn tự thu hồi và đổi trực tiếp.",
+            "Unlocks 5 KazeXor Original Adaptive Vector icons (Aurora Cyan, AMOLED Black, Liquid Glass, Royal Violet, Stealth) + 7 Meta One icons, blocks auto-revert, and switches live."
     ),
     X0R_UNLOCK_HIDDEN_FEATURES(
             "x0r_unlock_hidden_features", "msg_x0r_unlock_hidden_features", false, Section.APPEARANCE, true,

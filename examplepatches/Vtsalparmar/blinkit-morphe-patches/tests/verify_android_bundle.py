@@ -8,6 +8,8 @@ from pathlib import Path
 
 path = Path(sys.argv[1])
 version = sys.argv[2]
+lit_target = sys.argv[3] if len(sys.argv) > 3 else '18.43.0'
+main_settings_version = sys.argv[4] if len(sys.argv) > 4 else version
 with zipfile.ZipFile(path) as archive:
     assert archive.testzip() is None, "Corrupt ZIP"
     manifest = archive.read("META-INF/MANIFEST.MF").decode()
@@ -26,9 +28,10 @@ with zipfile.ZipFile(path) as archive:
                 "OptionalUpdatePatchKt", "OrderHistoryPatchKt", "PrivacyPatchesKt",
                 "SystemAppearancePatchKt"):
         assert ("Ldev/vtsal/blinkit/patches/" + cls + ";").encode() in dex, cls
-    for marker in (b"com.grofers.customerapp", b"18.45.1", b"com.grofers.customerapp.lit", b"18.43.0"):
+    for marker in (b"com.grofers.customerapp", b"18.45.1", b"com.grofers.customerapp.lit", lit_target.encode()):
         assert marker in dex, marker
-    assert ("morphe blinkit " + version).encode() in ext, "Settings version"
+    assert ("morphe blinkit " + main_settings_version).encode() in ext, "Settings version"
+    assert ("morphe blinkit lit " + version).encode() in ext, "Lit settings version"
     assert b"Ldev/vtsal/blinkitlit/patches/ExperiencePatchesKt;" in dex
     assert b"Ldev/vtsal/blinkitlit/extension/LiveCartValue;" in ext
     print("Android patch DEX and extension verified:", len(dex), len(ext))

@@ -72,9 +72,12 @@ public final class FontStylePopups {
         int muted = dark ? 0xFF8E8E9E : 0xFF70707E;
         int accent = dark ? 0xFFB57BFF : 0xFF7719AA;
 
-        int screenH = activity.getResources().getDisplayMetrics().heightPixels;
+        View rootView = anchor != null ? anchor.getRootView() : null;
+        int winH = (rootView != null && rootView.getHeight() > 0)
+            ? rootView.getHeight()
+            : activity.getResources().getDisplayMetrics().heightPixels;
         int popupW = TablePopups.dp(activity, 248);
-        int popupH = Math.min(TablePopups.dp(activity, 340), Math.round(screenH * 0.48f));
+        int popupH = Math.min(TablePopups.dp(activity, 340), Math.round(winH * 0.48f));
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -163,9 +166,12 @@ public final class FontStylePopups {
         int accent = dark ? 0xFFB57BFF : 0xFF7719AA;
         int activeStyle = BetterPageBridge.getParaStyle();
 
-        int screenH = activity.getResources().getDisplayMetrics().heightPixels;
+        View rootView = anchor != null ? anchor.getRootView() : null;
+        int winH = (rootView != null && rootView.getHeight() > 0)
+            ? rootView.getHeight()
+            : activity.getResources().getDisplayMetrics().heightPixels;
         int popupW = TablePopups.dp(activity, 212);
-        int maxH = Math.min(TablePopups.dp(activity, 420), Math.round(screenH * 0.56f));
+        int maxH = Math.min(TablePopups.dp(activity, 420), Math.round(winH * 0.56f));
 
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);

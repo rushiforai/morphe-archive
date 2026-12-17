@@ -587,11 +587,6 @@ Die ID des Videos, das du dir ansiehst, wird an die Return YouTube Dislike-API g
     <string name="revanced_settings_search_recent_searches">Letzte Suchen</string>
     <string name="revanced_settings_search_remove">Aus Suchverlauf entfernen</string>
     <string name="revanced_settings_search_remove_message">Aus Suchverlauf entfernen?</string>
-    <string name="revanced_settings_search_tips_summary">"• Tippe auf einen Pfad, um dorthin zu navigieren
-• Halte eine Einstellung gedrückt, um dorthin zu navigieren
-• Drücke Enter, um eine Suchanfrage im Verlauf zu speichern
-• Die Suche ignoriert Groß- und Kleinschreibung sowie Satzzeichen
-• Übergeordnete Einstellungen erscheinen über deaktivierten untergeordneten Einstellungen"</string>
     <string name="revanced_settings_search_tips_title">Suchtipps</string>
     <string name="revanced_settings_search_title">Suche %s</string>
     <string name="revanced_spoof_app_version_summary">Täuscht dem Server eine ältere App-Version vor, um ältere UI-Funktionen wiederherzustellen</string>

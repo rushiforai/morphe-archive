@@ -17,8 +17,11 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.zaxor.patches.fblite.shared.FbLiteConstants.APP_SHELL_TYPE
+import app.zaxor.patches.fblite.shared.FbLiteConstants.CLASS_COVERAGE_LOGGER_TYPE
+import app.zaxor.patches.fblite.shared.FbLiteConstants.CLASS_TRACING_LOGGER_FBLITE_TYPE
 import app.zaxor.patches.fblite.shared.FbLiteConstants.COMPONENT_FACTORY_TYPE
 import app.zaxor.patches.fblite.shared.FbLiteConstants.HOOKS_CLASS
+import app.zaxor.patches.shared.injectSafeVoidGuardAtEntry
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -148,4 +151,64 @@ internal fun BytecodePatchContext.ensureFbLiteComponentFactoryHook() {
             move-result-object p3
         """.trimIndent(),
     )
+}
+
+private val CLASS_TRACING_VOID_METHODS = setOf(
+    "initialize",
+    "beginClassLoad",
+    "classLoaded",
+    "classNotFound",
+    "logClassNameInTrace",
+    "logNonClassLoad",
+    "logQPLMarkerStart",
+    "logQPLMarkerEnd",
+)
+
+private val CLASS_COVERAGE_VOID_METHODS = setOf(
+    "classLoaded",
+    "checkThrowOnLoad",
+)
+
+private fun MutableMethod.hasHookReference(methodName: String): Boolean =
+    implementation?.instructions?.any { ins ->
+        ins is ReferenceInstruction &&
+            (ins.reference as? MethodReference)?.let { ref ->
+                ref.definingClass == HOOKS_CLASS && ref.name == methodName
+            } == true
+    } == true
+
+/**
+ * Guards primary-DEX {@code ClassTracingLoggerFbLite} and {@code ClassCoverageLogger} void logging
+ * entrypoints with {@code FbLiteHooks.shouldBlockTelemetry()} via register-safe entry guards.
+ */
+internal fun BytecodePatchContext.ensureFbLitePrimaryTelemetryHook() {
+    mutableClassDefByOrNull(CLASS_TRACING_LOGGER_FBLITE_TYPE)?.methods
+        ?.filter {
+            it.name in CLASS_TRACING_VOID_METHODS &&
+                it.returnType == "V" &&
+                it.implementation != null &&
+                !it.hasHookReference("shouldBlockTelemetry")
+        }
+        ?.forEach { method ->
+            method.injectSafeVoidGuardAtEntry(
+                HOOKS_CLASS,
+                "shouldBlockTelemetry",
+                "zaxor_fbl_allow_trace",
+            )
+        }
+
+    mutableClassDefByOrNull(CLASS_COVERAGE_LOGGER_TYPE)?.methods
+        ?.filter {
+            it.name in CLASS_COVERAGE_VOID_METHODS &&
+                it.returnType == "V" &&
+                it.implementation != null &&
+                !it.hasHookReference("shouldBlockTelemetry")
+        }
+        ?.forEach { method ->
+            method.injectSafeVoidGuardAtEntry(
+                HOOKS_CLASS,
+                "shouldBlockTelemetry",
+                "zaxor_fbl_allow_cov",
+            )
+        }
 }

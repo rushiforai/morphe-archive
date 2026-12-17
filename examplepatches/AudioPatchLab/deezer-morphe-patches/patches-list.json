@@ -1,6 +1,6 @@
 {
   "NOTE": "Generated from the published MPP by morphe/GeneratePatchesList.java. Do not edit manually.",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "patches": [
     {
       "name": "Block ads",
@@ -12,16 +12,16 @@
           "packageName": "deezer.android.app",
           "name": "Deezer",
           "description": null,
-          "apkFileType": "APKM_REQUIRED",
+          "apkFileType": "XAPK_REQUIRED",
           "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.0.28.3",
+              "version": "9.0.29.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -39,16 +39,16 @@
           "packageName": "deezer.android.app",
           "name": "Deezer",
           "description": null,
-          "apkFileType": "APKM_REQUIRED",
+          "apkFileType": "XAPK_REQUIRED",
           "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.0.28.3",
+              "version": "9.0.29.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -66,16 +66,16 @@
           "packageName": "deezer.android.app",
           "name": "Deezer",
           "description": null,
-          "apkFileType": "APKM_REQUIRED",
+          "apkFileType": "XAPK_REQUIRED",
           "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.0.28.3",
+              "version": "9.0.29.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -85,7 +85,7 @@
     },
     {
       "name": "Enable player navigation",
-      "description": "Enables unlimited track skips, previous and next controls, and seeking within a track.",
+      "description": "Enables unlimited track skips, previous and next controls, seeking within a track, and native shuffle and repeat controls.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -93,16 +93,43 @@
           "packageName": "deezer.android.app",
           "name": "Deezer",
           "description": null,
-          "apkFileType": "APKM_REQUIRED",
+          "apkFileType": "XAPK_REQUIRED",
           "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.0.28.3",
+              "version": "9.0.29.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix crossfade",
+      "description": "Prevents invalid CPU frequency reports from incorrectly disabling native crossfade.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "deezer.android.app",
+          "name": "Deezer",
+          "description": null,
+          "apkFileType": "XAPK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.0.29.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -120,16 +147,16 @@
           "packageName": "deezer.android.app",
           "name": "Deezer",
           "description": null,
-          "apkFileType": "APKM_REQUIRED",
+          "apkFileType": "XAPK_REQUIRED",
           "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.0.28.3",
+              "version": "9.0.29.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -147,16 +174,16 @@
           "packageName": "deezer.android.app",
           "name": "Deezer",
           "description": null,
-          "apkFileType": "APKM_REQUIRED",
+          "apkFileType": "XAPK_REQUIRED",
           "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.0.28.3",
+              "version": "9.0.29.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -174,16 +201,16 @@
           "packageName": "deezer.android.app",
           "name": "Deezer",
           "description": null,
-          "apkFileType": "APKM_REQUIRED",
+          "apkFileType": "XAPK_REQUIRED",
           "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.0.28.3",
+              "version": "9.0.29.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -201,16 +228,16 @@
           "packageName": "deezer.android.app",
           "name": "Deezer",
           "description": null,
-          "apkFileType": "APKM_REQUIRED",
+          "apkFileType": "XAPK_REQUIRED",
           "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.0.28.3",
+              "version": "9.0.29.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -228,16 +255,16 @@
           "packageName": "deezer.android.app",
           "name": "Deezer",
           "description": null,
-          "apkFileType": "APKM_REQUIRED",
+          "apkFileType": "XAPK_REQUIRED",
           "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.0.28.3",
+              "version": "9.0.29.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 28,
               "description": null
             }
           ]

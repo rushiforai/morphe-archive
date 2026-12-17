@@ -1,0 +1,12 @@
+{
+  "classification": "Reusable Knowledge",
+  "packageName": "com.zing.zalo",
+  "baselineVersion": "26.12.01",
+  "baselineSha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
+  "totalPatchFiles": 153,
+  "matchedReferencedClasses": 184,
+  "totalReferencedClasses": 194,
+  "missingUniqueClasses": [
+    "org.json.JSONObject"
+  ]
+}

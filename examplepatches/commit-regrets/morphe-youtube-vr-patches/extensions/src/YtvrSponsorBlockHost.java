@@ -116,7 +116,7 @@ public final class YtvrSponsorBlockHost implements SponsorBlockApi {
         // instead: this skip is a new playback period, and googlevideo refuses a range jump on a
         // URL it has already served (measured 2026-12-14) -- without this, every skip reuses the
         // cached, already-read set and can storm 403s exactly like the original report.
-        SpoofStreams.onSeekTriggered();
+        SpoofStreams.onPlaybackRestart();
         try {
             method.invoke(current, Long.valueOf(positionMs));
             return true;

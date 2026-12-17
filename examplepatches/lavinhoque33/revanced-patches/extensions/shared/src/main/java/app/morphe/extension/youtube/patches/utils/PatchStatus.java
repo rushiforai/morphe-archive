@@ -3,6 +3,14 @@ package app.morphe.extension.youtube.patches.utils;
 public class PatchStatus {
     public static final String SPOOF_APP_VERSION_TARGET_DEFAULT_VALUE = "20.05.46";
 
+    public static boolean SettingsAssistant() {
+        return false;
+    }
+
+    public static boolean Casting() {
+        return false;
+    }
+
     public static boolean ImageSearchButton() {
         // Replace this with true if the 'Hide image search buttons' patch succeeds
         return false;

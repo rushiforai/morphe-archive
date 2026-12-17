@@ -1,0 +1,9 @@
+{
+  "packageName": "com.lemon.lvoverseas",
+  "activeBaseline": "20.6.0",
+  "historicalVersions": [
+    "20.5.0"
+  ],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/capcut/shared/CapCutConstants.kt",
+  "livePatchCount": 6
+}

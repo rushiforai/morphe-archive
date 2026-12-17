@@ -1,0 +1,9 @@
+{
+  "packageName": "com.waze",
+  "activeBaseline": "5.30.0.0",
+  "historicalVersions": [
+    "5.29.5.0"
+  ],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/waze/shared/WazeConstants.kt",
+  "livePatchCount": 6
+}

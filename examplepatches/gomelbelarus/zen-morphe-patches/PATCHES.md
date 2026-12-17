@@ -1,17 +1,17 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.1** (`main`) · **9 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.2** (`main`) · **9 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## Дзен (ru.zen.android)
 
-**Supported versions:** `experimental 26.11.2`
+**Supported versions:** `experimental 26.12.0` `experimental 26.11.2`
 
 | Patch | Details |
 |---|---|
 | **AntiSplash** | Убирает заставку с анимацией (видео/анимация логотипа), которая показывается при запуске приложения после выгрузки из памяти, и искусственную задержку «длительность анимации + 1,5 с». Лента открывается сразу, как только приложение загрузилось; пока идёт загрузка, виден только статичный фон окна. Видео заставки удаляется из APK. |
-| **Clean** | Удаляет из APK лишнее: папку kotlin, библиотеки x86/x86_64, служебные файлы в корне (*.properties, *.proto, DebugProbesKt.bin, kotlin-tooling-metadata.json), переводы на все языки, кроме русского и английского, все ресурсы monetization_ads_* (файлы и записи) и компоненты SDK рекламы из манифеста. Включает патч Remove ads. |
+| **Clean** | Удаляет из APK лишнее: папку kotlin, папку assets/dexopt (baseline-профиль), библиотеки x86/x86_64 и неиспользуемые libtrhook2/libxhook, служебные файлы в корне (*.properties, *.proto, DebugProbesKt.bin, kotlin-tooling-metadata.json) и в META-INF (*.version, лицензии, метаданные сборки), переводы на все языки, кроме русского и английского, все ресурсы monetization_ads_* (файлы и записи) и компоненты SDK рекламы из манифеста. Включает патч Remove ads. |
 | **Disable analytics** | Отключает отправку статистики AppMetrica (Яндекс) и трекер myTracker (VK). |
 | **Draeable clean** | Удаляет дубликаты графики разных плотностей (ldpi…xxxhdpi) в drawable и mipmap, оставляя xxhdpi. Если варианта xxhdpi нет — остаётся самый чёткий из имеющихся. Векторная графика и ресурсы без плотности не затрагиваются. |
 | **Hide paid subscriptions** | Убирает пункт «Платные подписки» из экрана настроек. |

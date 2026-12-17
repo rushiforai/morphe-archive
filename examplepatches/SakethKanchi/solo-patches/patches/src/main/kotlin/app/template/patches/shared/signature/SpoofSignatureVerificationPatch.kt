@@ -179,7 +179,5 @@ val packageNameOption by stringOption(
                 mutableClassDefBy(classDef).setSuperClass(hookClass.type)
             }
         }
-
-        println("Spoof signature: package=$packageName, cert=${signature.take(20)}...")
     }
 }

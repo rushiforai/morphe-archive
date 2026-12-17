@@ -15,10 +15,17 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class BookingLinkSanitizer {
 
+    private static final Pattern URL_IN_TEXT = Pattern.compile("https?://[^\\s<>\"']+");
+
     private static final Set<String> TRACKING_PARAMS = new HashSet<>(Arrays.asList(
+            "aid", "label", "sid", "srpvid", "chal_t", "force_referer",
+            "ucfs", "tracking_id", "dist", "sb_price_type", "srepoch", "srpisl",
+            "from_sustainable_property_sr", "from", "share_synergy", "md_index",
             "fbclid", "gclid", "igshid", "si", "ref", "ref_src", "ref_url", "share_id",
             "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id",
             "af_dp", "af_web_dp", "af_channel", "adjust_t", "adjust_campaign", "mibextid"
@@ -52,6 +59,32 @@ public final class BookingLinkSanitizer {
         }
         if (kept.length() == 0) return base + fragment;
         return base + "?" + kept + fragment;
+    }
+
+    public static String sanitizeTextPayload(String text) {
+        if (text == null || text.isEmpty()) return text;
+        Matcher m = URL_IN_TEXT.matcher(text);
+        StringBuffer sb = new StringBuffer();
+        boolean changed = false;
+        while (m.find()) {
+            String raw = m.group();
+            int end = raw.length();
+            while (end > 0 && isTrailingPunct(raw.charAt(end - 1))) {
+                end--;
+            }
+            String urlPart = raw.substring(0, end);
+            String trail = raw.substring(end);
+            String clean = sanitizeUrl(urlPart) + trail;
+            if (!raw.equals(clean)) changed = true;
+            m.appendReplacement(sb, Matcher.quoteReplacement(clean));
+        }
+        if (!changed) return text;
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
+    private static boolean isTrailingPunct(char c) {
+        return c == '.' || c == ',' || c == ';' || c == ')' || c == ']' || c == '!';
     }
 
     public static boolean isSuspiciousPhishingUrl(String url) {

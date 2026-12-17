@@ -10,7 +10,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-30.
  *
  * ------------------------------------------------------------------------
@@ -44,29 +44,19 @@
 
 package app.morphe.extension.shared.settings.search;
 
-import app.morphe.extension.shared.settings.preference.NewIndicatorSpan;
-import app.morphe.extension.shared.settings.preference.RvxSectionPreferenceCategory;
-
 import static app.morphe.extension.shared.utils.ResourceUtils.getIdIdentifier;
 
-import android.animation.AnimatorSet;
-import android.animation.ArgbEvaluator;
-import android.animation.ObjectAnimator;
 import android.app.Dialog;
 import android.content.Context;
-import android.preference.ListPreference;
 import android.preference.Preference;
-import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
-import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.SeekBar;
 import android.widget.Switch;
@@ -75,32 +65,24 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.lang.reflect.Method;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.settings.preference.ColorPickerPreference;
-import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
+import app.morphe.extension.shared.settings.preference.NewIndicatorSpan;
 import app.morphe.extension.shared.settings.preference.RangeSliderPreference;
 import app.morphe.extension.shared.settings.preference.SliderPreference;
-import app.morphe.extension.shared.settings.preference.UrlLinkPreference;
 import app.morphe.extension.shared.ui.ColorDot;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
-import app.morphe.extension.shared.utils.Logger;
 
 /**
- * Abstract adapter for displaying search results in overlay ListView with ViewHolder pattern.
+ * Adapter for displaying search results in the overlay ListView.
  */
 @SuppressWarnings("deprecation")
-public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchResultItem> {
+public class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchResultItem> {
     protected final LayoutInflater inflater;
     protected final BaseSearchViewController.BasePreferenceFragment fragment;
     protected final BaseSearchViewController searchViewController;
-    protected AnimatorSet currentAnimator;
-
-    protected abstract PreferenceScreen getMainPreferenceScreen();
-
-    protected static final int BLINK_DURATION = 400;
-    protected static final int PAUSE_BETWEEN_BLINKS = 100;
 
     protected static final int ID_PREFERENCE_TITLE = getIdIdentifier(
             "preference_title");
@@ -110,6 +92,8 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
             "preference_path");
     protected static final int ID_PREFERENCE_SWITCH = getIdIdentifier(
             "preference_switch");
+    protected static final int ID_PREFERENCE_REVEAL = getIdIdentifier(
+            "preference_reveal");
     protected static final int ID_PREFERENCE_COLOR_DOT = getIdIdentifier(
             "preference_color_dot");
     protected static final int ID_PREFERENCE_SLIDER = getIdIdentifier(
@@ -129,6 +113,7 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
     }
 
     protected static class SwitchViewHolder {
+        View reveal;
         TextView titleView;
         TextView summaryView;
         Switch switchWidget;
@@ -180,6 +165,7 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
     @Override
     public int getItemViewType(int position) {
         BaseSearchResultItem item = getItem(position);
+        if (item instanceof BaseSearchResultItem.ViewItem) return IGNORE_ITEM_VIEW_TYPE;
         return item == null ? 0 : item.preferenceType.ordinal();
     }
 
@@ -193,6 +179,7 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
     public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
         BaseSearchResultItem item = getItem(position);
         if (item == null) return new View(getContext());
+        if (item instanceof BaseSearchResultItem.ViewItem row) return row.view;
         // Use the ViewType enum.
         BaseSearchResultItem.ViewType viewType = item.preferenceType;
         // Create or reuse preference view based on type.
@@ -200,10 +187,16 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
     }
 
     @Override
+    public boolean areAllItemsEnabled() {
+        return false;
+    }
+
+    @Override
     public boolean isEnabled(int position) {
         BaseSearchResultItem item = getItem(position);
-        // Disable for NO_RESULTS items to prevent ripple/selection.
-        return item != null && item.preferenceType != BaseSearchResultItem.ViewType.NO_RESULTS;
+        return item != null && item.preferenceType != BaseSearchResultItem.ViewType.NO_RESULTS
+                && !(item instanceof BaseSearchResultItem.ViewItem)
+                && (!(item instanceof BaseSearchResultItem.GroupHeaderItem header) || header.navigable);
     }
 
     /**
@@ -234,7 +227,7 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
 
     protected void createViewHolderForType(View view, BaseSearchResultItem.ViewType viewType) {
         switch (viewType) {
-            case REGULAR, LIST, URL_LINK -> {
+            case REGULAR, LIST -> {
                 RegularViewHolder regularHolder = new RegularViewHolder();
                 regularHolder.titleView = view.findViewById(ID_PREFERENCE_TITLE);
                 regularHolder.summaryView = view.findViewById(ID_PREFERENCE_SUMMARY);
@@ -242,6 +235,7 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
             }
             case SWITCH -> {
                 SwitchViewHolder switchHolder = new SwitchViewHolder();
+                switchHolder.reveal = view.findViewById(ID_PREFERENCE_REVEAL);
                 switchHolder.titleView = view.findViewById(ID_PREFERENCE_TITLE);
                 switchHolder.summaryView = view.findViewById(ID_PREFERENCE_SUMMARY);
                 switchHolder.switchWidget = view.findViewById(ID_PREFERENCE_SWITCH);
@@ -293,7 +287,7 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
     protected void bindDataToViewHolder(BaseSearchResultItem item, Object holder,
                                         BaseSearchResultItem.ViewType viewType, View view) {
         switch (viewType) {
-            case REGULAR, URL_LINK, LIST ->
+            case REGULAR, LIST ->
                     bindRegularViewHolder(item, (RegularViewHolder) holder, view);
             case SWITCH -> bindSwitchViewHolder(item, (SwitchViewHolder) holder, view);
             case SLIDER -> bindSliderViewHolder(item, (SliderViewHolder) holder, view);
@@ -312,48 +306,46 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
         holder.titleView.setText(item.highlightedTitle);
         holder.summaryView.setText(item.highlightedSummary);
         holder.summaryView.setVisibility(TextUtils.isEmpty(item.highlightedSummary) ? View.GONE : View.VISIBLE);
-        setupPreferenceView(view, holder.titleView, holder.summaryView, prefItem.preference,
-                () -> {
-                    handlePreferenceClick(prefItem.preference);
-                    if (prefItem.preference instanceof ListPreference) {
-                        prefItem.refreshHighlighting();
-                        holder.summaryView.setText(prefItem.getCurrentEffectiveSummary());
-                        holder.summaryView.setVisibility(TextUtils.isEmpty(prefItem.highlightedSummary) ? View.GONE : View.VISIBLE);
-                        notifyDataSetChanged();
-                    }
-                },
-                () -> navigateAndScrollToPreference(item));
+        setupPreferenceView(view, holder.titleView, holder.summaryView, prefItem);
     }
 
     protected void bindSwitchViewHolder(BaseSearchResultItem item, SwitchViewHolder holder, View view) {
         BaseSearchResultItem.PreferenceSearchItem prefItem = (BaseSearchResultItem.PreferenceSearchItem) item;
         SwitchPreference switchPref = (SwitchPreference) prefItem.preference;
         holder.titleView.setText(item.highlightedTitle);
-        holder.switchWidget.setBackground(null); // Remove ripple/highlight.
-        // Sync switch state with preference without animation.
-        boolean currentState = switchPref.isChecked();
-        if (holder.switchWidget.isChecked() != currentState) {
-            holder.switchWidget.setChecked(currentState);
-            holder.switchWidget.jumpDrawablesToCurrentState();
+        Switch widget = holder.switchWidget;
+        widget.setOnCheckedChangeListener(null);
+
+        if (widget.isChecked() != switchPref.isChecked()) {
+            widget.setChecked(switchPref.isChecked());
+            widget.jumpDrawablesToCurrentState();
         }
+
         prefItem.refreshHighlighting();
         holder.summaryView.setText(prefItem.highlightedSummary);
         holder.summaryView.setVisibility(TextUtils.isEmpty(prefItem.highlightedSummary) ? View.GONE : View.VISIBLE);
-        setupPreferenceView(view, holder.titleView, holder.summaryView, switchPref,
-                () -> {
-                    boolean newState = !switchPref.isChecked();
-                    switchPref.setChecked(newState);
-                    holder.switchWidget.setChecked(newState);
-                    prefItem.refreshHighlighting();
-                    holder.summaryView.setText(prefItem.getCurrentEffectiveSummary());
-                    holder.summaryView.setVisibility(TextUtils.isEmpty(prefItem.highlightedSummary) ? View.GONE : View.VISIBLE);
-                    if (switchPref.getOnPreferenceChangeListener() != null) {
-                        switchPref.getOnPreferenceChangeListener().onPreferenceChange(switchPref, newState);
-                    }
-                    notifyDataSetChanged();
-                },
-                () -> navigateAndScrollToPreference(item));
-        holder.switchWidget.setEnabled(switchPref.isEnabled());
+        setupPreferenceView(view, holder.titleView, holder.summaryView, prefItem);
+
+        // The text and the toggle are separate focus targets. Tapping the surrounding row still reveals it.
+        view.setFocusable(false);
+        holder.reveal.setFocusable(true);
+        holder.reveal.setOnClickListener(ignored -> view.performClick());
+        holder.reveal.setOnLongClickListener(ignored -> view.performLongClick());
+
+        // Only the explicit toggle edits the setting. Use the native click to honor its change listener and veto.
+        widget.setContentDescription(NewIndicatorSpan.removeFrom(switchPref.getTitle()));
+        widget.setClickable(true);
+        widget.setEnabled(switchPref.isEnabled());
+        widget.setFocusable(switchPref.isEnabled());
+        widget.setOnCheckedChangeListener((button, checked) -> {
+            if (checked != switchPref.isChecked()) {
+                PreferenceScreen owner = prefItem.containingSubPage();
+                if (owner == null) owner = fragment.getPreferenceScreenForSearch();
+                if (owner != null) SettingsSearchNavigation.performPreferenceClick(owner, switchPref);
+                button.setChecked(switchPref.isChecked());
+                notifyDataSetChanged();
+            }
+        });
     }
 
     protected void bindSliderViewHolder(BaseSearchResultItem item, SliderViewHolder holder, View view) {
@@ -373,23 +365,11 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
                 holder.maxLabel,
                 holder.valueLabel
         );
-        setupPreferenceView(view, holder.titleView, holder.summaryView, sliderPreference,
-                () -> handlePreferenceClick(sliderPreference),
-                () -> navigateAndScrollToPreference(item));
-        boolean enabled = sliderPreference.isEnabled();
-        View.OnClickListener l = enabled
-                ? ignored -> handlePreferenceClick(sliderPreference) : null;
-        holder.titleView.setOnClickListener(l);
-        holder.summaryView.setOnClickListener(l);
-        View.OnLongClickListener navigateOnLongClick = ignored -> {
+        setupPreferenceView(view, holder.titleView, holder.summaryView, prefItem);
+        holder.valueLabel.setOnLongClickListener(ignored -> {
             navigateAndScrollToPreference(item);
             return true;
-        };
-        holder.titleView.setOnLongClickListener(navigateOnLongClick);
-        holder.summaryView.setOnLongClickListener(navigateOnLongClick);
-        holder.valueLabel.setOnLongClickListener(navigateOnLongClick);
-        holder.slider.setEnabled(sliderPreference.isEnabled());
-        holder.valueLabel.setEnabled(sliderPreference.isEnabled());
+        });
     }
 
     protected void bindRangeSliderViewHolder(BaseSearchResultItem item,
@@ -412,39 +392,29 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
                 holder.maxLabel,
                 holder.valueLabel
         );
-        setupPreferenceView(view, holder.titleView, holder.summaryView, sliderPreference,
-                () -> handlePreferenceClick(sliderPreference),
-                () -> navigateAndScrollToPreference(item));
-        boolean enabled = sliderPreference.isEnabled();
-        View.OnClickListener clickListener = enabled
-                ? ignored -> handlePreferenceClick(sliderPreference) : null;
-        holder.titleView.setOnClickListener(clickListener);
-        holder.summaryView.setOnClickListener(clickListener);
-        View.OnLongClickListener navigateOnLongClick = ignored -> {
+        setupPreferenceView(view, holder.titleView, holder.summaryView, prefItem);
+        holder.valueLabel.setOnLongClickListener(ignored -> {
             navigateAndScrollToPreference(item);
             return true;
-        };
-        holder.titleView.setOnLongClickListener(navigateOnLongClick);
-        holder.summaryView.setOnLongClickListener(navigateOnLongClick);
-        holder.valueLabel.setOnLongClickListener(navigateOnLongClick);
-        holder.slider.setEnabled(enabled);
-        holder.valueLabel.setEnabled(enabled);
+        });
     }
 
     protected void bindColorViewHolder(BaseSearchResultItem item, ColorViewHolder holder, View view) {
         BaseSearchResultItem.PreferenceSearchItem prefItem = (BaseSearchResultItem.PreferenceSearchItem) item;
+        prefItem.refreshHighlighting();
         holder.titleView.setText(item.highlightedTitle);
         holder.summaryView.setText(item.highlightedSummary);
         holder.summaryView.setVisibility(TextUtils.isEmpty(item.highlightedSummary) ? View.GONE : View.VISIBLE);
         ColorDot.applyColorDot(holder.colorDot, prefItem.getColor(), prefItem.preference.isEnabled());
-        setupPreferenceView(view, holder.titleView, holder.summaryView, prefItem.preference,
-                () -> handlePreferenceClick(prefItem.preference),
-                () -> navigateAndScrollToPreference(item));
+        setupPreferenceView(view, holder.titleView, holder.summaryView, prefItem);
     }
 
     protected void bindGroupHeaderViewHolder(BaseSearchResultItem item, GroupHeaderViewHolder holder, View view) {
         holder.pathView.setText(item.highlightedTitle);
-        view.setOnClickListener(v -> navigateToTargetScreen(item));
+        boolean navigable = ((BaseSearchResultItem.GroupHeaderItem) item).navigable;
+        view.setOnClickListener(navigable ? ignored -> navigateAndScrollToPreference(item) : null);
+        view.setClickable(navigable);
+        view.setFocusable(navigable);
     }
 
     protected void bindNoResultsViewHolder(BaseSearchResultItem item, NoResultsViewHolder holder) {
@@ -466,323 +436,53 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
         }
     }
 
-    /**
-     * Sets up a preference view with click listeners and proper enabled state handling.
-     */
-    protected void setupPreferenceView(View view, TextView titleView, TextView summaryView, Preference preference,
-                                       Runnable onClickAction, Runnable onLongClickAction) {
+    private void setupPreferenceView(View view, TextView titleView, TextView summaryView,
+                                     BaseSearchResultItem.PreferenceSearchItem item) {
+        Preference preference = item.preference;
         boolean enabled = preference.isEnabled();
-
-        // To enable long-click navigation for disabled settings, manually control the enabled state of the title
-        // and summary and disable the ripple effect instead of using 'view.setEnabled(enabled)'.
-
         titleView.setEnabled(enabled);
         summaryView.setEnabled(enabled);
 
-        if (!enabled) view.setBackground(null); // Disable ripple effect.
-
-        // In light mode, alpha 0.5 is applied to a disabled title automatically,
-        // but in dark mode it needs to be applied manually.
+        // In light mode the disabled text color already supplies the correct alpha.
         if (BaseThemeUtils.isDarkModeEnabled()) {
             titleView.setAlpha(enabled ? 1.0f : ColorPickerPreference.DISABLED_ALPHA);
         }
-        // Set up click and long-click listeners.
-        view.setOnClickListener(enabled ? v -> onClickAction.run() : null);
-        view.setOnLongClickListener(v -> {
-            onLongClickAction.run();
+
+        view.setFocusable(true);
+        view.setOnClickListener(ignored -> navigateAndScrollToPreference(item));
+        view.setOnLongClickListener(ignored -> {
+            navigateAndScrollToPreference(item);
             return true;
         });
     }
 
     /**
-     * Navigates to the settings screen containing the given search result item and triggers scrolling.
+     * Reveals a result without firing its preference action. A group heading reveals only the page.
      */
-    protected void navigateAndScrollToPreference(BaseSearchResultItem item) {
-        // No navigation for URL_LINK items.
-        if (item.preferenceType == BaseSearchResultItem.ViewType.URL_LINK) return;
+    public void navigateAndScrollToPreference(BaseSearchResultItem item) {
+        if (item.preferenceType == BaseSearchResultItem.ViewType.NO_RESULTS
+                || item instanceof BaseSearchResultItem.ViewItem
+                || (item instanceof BaseSearchResultItem.GroupHeaderItem header && !header.navigable)) return;
 
-        PreferenceScreen targetScreen = navigateToTargetScreen(item);
-        if (targetScreen == null) return;
-        if (!(item instanceof BaseSearchResultItem.PreferenceSearchItem prefItem)) return;
+        BaseSearchResultItem.PreferenceSearchItem result =
+                item instanceof BaseSearchResultItem.PreferenceSearchItem preferenceItem ? preferenceItem : null;
+        Pattern query = result == null ? null : result.lastQueryPattern;
 
-        Preference targetPreference = prefItem.preference;
+        searchViewController.closeSearch();
+        if (!searchViewController.openSearchResultPage(item.screenPath) || result == null) return;
 
-        Dialog dialog = targetScreen.getDialog();
-        ListView listView = targetScreen == getMainPreferenceScreen()
-                ? getPreferenceListView()
-                : dialog == null ? null : dialog.findViewById(android.R.id.list);
-        if (listView == null) return;
-
-        // A newly opened screen can still have an empty adapter or no visible children.
-        // Wait for its own layout, rather than posting to the underlying fragment.
-        listView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override
-            public void onGlobalLayout() {
-                if (listView.getHeight() == 0
-                        || findPreferencePosition(targetPreference, listView) == -1) return;
-                listView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                // Selection changes made during layout can be overwritten by ListView itself.
-                listView.post(() -> scrollToPreference(targetPreference, listView));
-            }
-        });
-        listView.requestLayout();
+        ListView list = findPreferenceList(item.containingSubPage());
+        if (list != null) SettingsSearchNavigation.revealPreference(list, result.preference, query);
     }
 
-    /**
-     * Positions the preference after the destination has laid out, then waits for the
-     * selected row to be laid out before highlighting it. A fixed animation timeout
-     * cannot guarantee that a distant row is visible on slower devices.
-     */
-    private void scrollToPreference(Preference targetPreference, ListView listView) {
-        int targetPosition = findPreferencePosition(targetPreference, listView);
-        if (targetPosition == -1) return;
-
-        listView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override
-            public void onGlobalLayout() {
-                if (targetPosition < listView.getFirstVisiblePosition()
-                        || targetPosition > listView.getLastVisiblePosition()) return;
-                listView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                highlightPreferenceAtPosition(listView, targetPosition);
-            }
-        });
-        listView.setSelectionFromTop(targetPosition, listView.getPaddingTop());
-    }
-
-    /**
-     * Navigates to the final PreferenceScreen using preference keys or titles as fallback.
-     */
-    protected PreferenceScreen navigateToTargetScreen(BaseSearchResultItem item) {
-        PreferenceScreen currentScreen = getMainPreferenceScreen();
-        Preference targetPref = null;
-
-        // Try key-based navigation first.
-        if (item.navigationKeys != null && !item.navigationKeys.isEmpty()) {
-            String finalKey = item.navigationKeys.get(item.navigationKeys.size() - 1);
-            targetPref = findPreferenceByKey(currentScreen, finalKey);
+    @Nullable
+    private ListView findPreferenceList(@Nullable PreferenceScreen subPage) {
+        if (subPage != null) {
+            Dialog dialog = subPage.getDialog();
+            return dialog == null ? null : dialog.findViewById(android.R.id.list);
         }
 
-        // Fallback to title-based navigation.
-        if (targetPref == null && !TextUtils.isEmpty(item.navigationPath)) {
-            String[] pathSegments = item.navigationPath.split(" > ");
-            String finalSegment = pathSegments[pathSegments.length - 1].trim();
-            if (!TextUtils.isEmpty(finalSegment)) {
-                targetPref = findPreferenceByTitle(currentScreen, finalSegment);
-            }
-        }
-
-        if (targetPref instanceof PreferenceScreen targetScreen) {
-            handlePreferenceClick(targetScreen);
-            return targetScreen;
-        }
-
-        return currentScreen;
-    }
-
-    /**
-     * Recursively searches for a preference by title in a preference group.
-     */
-    protected Preference findPreferenceByTitle(PreferenceGroup group, String title) {
-        for (int i = 0; i < group.getPreferenceCount(); i++) {
-            Preference pref = group.getPreference(i);
-            CharSequence prefTitle = pref instanceof RvxSectionPreferenceCategory
-                    ? null : NewIndicatorSpan.removeFrom(pref.getTitle());
-            if (prefTitle != null && (prefTitle.toString().trim().equalsIgnoreCase(title)
-                    || normalizeString(prefTitle.toString()).equals(normalizeString(title)))) {
-                return pref;
-            }
-            if (pref instanceof PreferenceGroup) {
-                Preference found = findPreferenceByTitle((PreferenceGroup) pref, title);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Normalizes string for comparison (removes extra characters, spaces etc.)
-     */
-    protected String normalizeString(String input) {
-        if (TextUtils.isEmpty(input)) return "";
-        return input.trim().toLowerCase().replaceAll("\\s+", " ").replaceAll("[^\\w\\s]", "");
-    }
-
-    /**
-     * Gets the ListView from the PreferenceFragment.
-     */
-    protected ListView getPreferenceListView() {
-        View fragmentView = fragment.getView();
-        if (fragmentView != null) {
-            ListView listView = findListViewInViewGroup(fragmentView);
-            if (listView != null) {
-                return listView;
-            }
-        }
-        return fragment.getActivity().findViewById(android.R.id.list);
-    }
-
-    /**
-     * Recursively searches for a ListView in a ViewGroup.
-     */
-    protected ListView findListViewInViewGroup(View view) {
-        if (view instanceof ListView) {
-            return (ListView) view;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                ListView result = findListViewInViewGroup(group.getChildAt(i));
-                if (result != null) {
-                    return result;
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Finds the position of a preference in the ListView adapter.
-     */
-    protected int findPreferencePosition(Preference targetPreference, ListView listView) {
-        ListAdapter adapter = listView.getAdapter();
-        if (adapter == null) {
-            return -1;
-        }
-
-        for (int i = 0; i < adapter.getCount(); i++) {
-            Object item = adapter.getItem(i);
-            if (item == targetPreference) {
-                return i;
-            }
-            if (item instanceof Preference pref && targetPreference.getKey() != null) {
-                if (targetPreference.getKey().equals(pref.getKey())) {
-                    return i;
-                }
-            }
-        }
-        return -1;
-    }
-
-    /**
-     * Highlights a preference at the specified position with a blink effect.
-     */
-    protected void highlightPreferenceAtPosition(ListView listView, int position) {
-        int firstVisible = listView.getFirstVisiblePosition();
-        if (position < firstVisible || position > listView.getLastVisiblePosition()) {
-            return;
-        }
-
-        View itemView = listView.getChildAt(position - firstVisible);
-        if (itemView != null) {
-            blinkView(itemView);
-        }
-    }
-
-    /**
-     * Creates a smooth double-blink effect on a view's background without affecting the text.
-     *
-     * @param view The View to apply the animation to.
-     */
-    protected void blinkView(View view) {
-        // If a previous animation is still running, cancel it to prevent conflicts.
-        if (currentAnimator != null && currentAnimator.isRunning()) {
-            currentAnimator.cancel();
-        }
-        int startColor = BaseThemeUtils.getAppBackgroundColor();
-        int highlightColor = BaseThemeUtils.adjustColorBrightness(
-                startColor,
-                BaseThemeUtils.isDarkModeEnabled() ? 1.25f : 0.8f
-        );
-        // Animator for transitioning from the start color to the highlight color.
-        ObjectAnimator fadeIn = ObjectAnimator.ofObject(
-                view,
-                "backgroundColor",
-                new ArgbEvaluator(),
-                startColor,
-                highlightColor
-        );
-        fadeIn.setDuration(BLINK_DURATION);
-        // Animator to return to the start color.
-        ObjectAnimator fadeOut = ObjectAnimator.ofObject(
-                view,
-                "backgroundColor",
-                new ArgbEvaluator(),
-                highlightColor,
-                startColor
-        );
-        fadeOut.setDuration(BLINK_DURATION);
-
-        currentAnimator = new AnimatorSet();
-        // Create the sequence: fadeIn -> fadeOut -> (pause) -> fadeIn -> fadeOut.
-        AnimatorSet firstBlink = new AnimatorSet();
-        firstBlink.playSequentially(fadeIn, fadeOut);
-        AnimatorSet secondBlink = new AnimatorSet();
-        secondBlink.playSequentially(fadeIn.clone(), fadeOut.clone()); // Use clones for the second blink.
-
-        currentAnimator.play(secondBlink).after(firstBlink).after(PAUSE_BETWEEN_BLINKS);
-        currentAnimator.start();
-    }
-
-    /**
-     * Recursively finds a preference by key in a preference group.
-     */
-    protected Preference findPreferenceByKey(PreferenceGroup group, String key) {
-        if (group == null || TextUtils.isEmpty(key)) {
-            return null;
-        }
-
-        // First search on current level.
-        for (int i = 0; i < group.getPreferenceCount(); i++) {
-            Preference pref = group.getPreference(i);
-            if (key.equals(pref.getKey())) {
-                return pref;
-            }
-            if (pref instanceof PreferenceGroup) {
-                Preference found = findPreferenceByKey((PreferenceGroup) pref, key);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Handles preference click actions by invoking the preference's performClick method via reflection.
-     */
-    @SuppressWarnings("all")
-    void handlePreferenceClick(Preference preference) {
-        try {
-            if (preference instanceof CustomDialogListPreference listPref) {
-                BaseSearchResultItem.PreferenceSearchItem searchItem =
-                        searchViewController.findSearchItemByPreference(preference);
-                if (searchItem != null && searchItem.isEntriesHighlightingApplied()) {
-                    listPref.setHighlightedEntriesForDialog(searchItem.getHighlightedEntries());
-                }
-            }
-
-            Method m = Preference.class.getDeclaredMethod("performClick", PreferenceScreen.class);
-            m.setAccessible(true);
-            m.invoke(preference, fragment.getPreferenceScreenForSearch());
-        } catch (Exception e) {
-            Logger.printException(() -> "Failed to invoke performClick()", e);
-        }
-    }
-
-    /**
-     * Checks if a preference has navigation capability (can open a new screen).
-     */
-    boolean hasNavigationCapability(Preference preference) {
-        // PreferenceScreen always allows navigation.
-        if (preference instanceof PreferenceScreen) return true;
-        // UrlLinkPreference does not navigate to a new screen, it opens an external URL.
-        if (preference instanceof UrlLinkPreference) return false;
-        // Other group types that might have their own screens.
-        if (preference instanceof PreferenceGroup) {
-            // Check if it has its own fragment or intent.
-            return preference.getIntent() != null || preference.getFragment() != null;
-        }
-        return false;
+        View root = fragment.getView();
+        return root == null ? null : root.findViewById(android.R.id.list);
     }
 }

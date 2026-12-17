@@ -406,9 +406,10 @@ object Registry {
         title = Text("Cover ads in the stream", "配信の中の広告を隠す"),
         does = Text(
             "While an ad inside the stream plays (one \"Avoid ads in the stream\" couldn't avoid, or any while that is off), turns its " +
-                "sound off and covers the video with black under Twitch's countdown. The sound comes back as it was when the stream returns.",
+                "sound off and covers the video and Twitch's countdown with a quiet notice (and a shortcut to the ad-free proxy setting while that is off). " +
+                "The sound comes back as it was when the stream returns.",
             "配信の中の広告が流れる間（「配信の中の広告を避ける」で避けられなかったとき、またはそれがオフのとき）、音を消し、" +
-                "Twitch のカウントダウンの下で映像を黒く隠します。" +
+                "映像と Twitch のカウントダウン表示を静かな案内画面で隠します（プロキシがオフのときは設定への案内も出します）。" +
                 "配信に戻ると、音は元のとおりに戻ります。",
         ),
         doesNot = Text(
@@ -2153,25 +2154,28 @@ object Registry {
         title = Text("Get live streams through an ad-free proxy (advanced)", "広告のないプロキシからライブを取る（上級者向け）"),
         does = Text(
             "Fetches live streams' playlists (the list of the video's next seconds, where Twitch puts its ads) from the proxy you pick " +
-                "(PerfProd or Luminous), or from your own https address, to watch without Twitch's ads, in both of Twitch's players. " +
-                "In your own address, {channel} passes only the channel's name to the proxy, {url} Twitch's whole address. " +
-                "For experienced users: the proxy sees which channels you watch and your IP address, and with {url} your playback token.",
-            "ライブのプレイリスト（映像の続きの一覧。Twitch が広告を入れる所）を、選んだプロキシ（PerfProd か Luminous）か、自分で入れた" +
-                " https のアドレスから取り、Twitch の広告なしで見られるようにします。Twitch のどちらのプレイヤーでも効きます。" +
+                "(Luminous or PerfProd, automatically trying the other healthy presets if the picked preset is down or also gets ads), or from your own https address, to watch without Twitch's ads. With \"Only during ads\" (the default " +
+                "when \"Avoid ads in the stream\" works in the Android player), streams open directly from Twitch and the proxy is asked only " +
+                "while an ad break could not be avoided on the device; with \"Every stream open\" (or in Twitch's newer player), streams open " +
+                "through the proxy from the start. In your own address, {channel} passes only the channel's name to the proxy, {url} Twitch's " +
+                "whole address. For experienced users: when asked, the proxy sees which channels you watch and your IP address, and with {url} your playback token.",
+            "ライブのプレイリスト（映像の続きの一覧。Twitch が広告を入れる所）を、選んだプロキシ（Luminous か PerfProd。選んだプリセットがつながらないときや広告入りのときは、ほかの健全なプリセットも自動で試します）か、自分で入れた" +
+                " https のアドレスから取り、Twitch の広告なしで見られるようにします。「広告の間だけ」（Android 版のプレイヤーで「配信の中の広告を避ける」が効くときの既定）では、" +
+                "普段は Twitch から直接開き、端末だけで避けられない広告の間だけプロキシに頼みます。「配信を開くたび毎回」（または新しいプレイヤー）では最初からプロキシ経由で開きます。" +
                 "自分のアドレスに {channel} を入れるとチャンネル名だけを、{url} を入れると Twitch のアドレス全体をプロキシに渡します。" +
-                "上級者向けです。プロキシには見ているチャンネルと IP アドレスが伝わり、{url} のときは再生のトークンも渡ります。",
+                "上級者向けです。通信したプロキシには見ているチャンネルと IP アドレスが伝わり、{url} のときは再生のトークンも渡ります。",
         ),
         doesNot = Text(
-            "A proxy that can't be reached or answers with an error is skipped for 5 minutes and the stream plays from Twitch. Videos and clips don't use it.",
-            "つながらないプロキシや、エラーを返すプロキシは 5 分間使わず、Twitch から再生します。動画とクリップには使いません。",
+            "A proxy that can't be reached or answers with an error is skipped for 5 minutes (falling back to another preset when using presets, or to Twitch for a custom URL). Videos and clips don't use it.",
+            "つながらないプロキシや、エラーを返すプロキシは 5 分間使わず、プリセット利用時は別のプリセットへ、カスタム URL のときは Twitch へ切り替えます。動画とクリップには使いません。",
         ),
         searchTerms = Text("playlist, Fetch playlists through a proxy", "プレイリスト、プロキシ経由"),
         destinations = listOf(
-            Destination("lb-as.cdn-perfprod.com", Text("PerfProd Asia, when picked: live playlists", "選んだときの PerfProd（アジア）：ライブのプレイリスト")),
+            Destination("as.luminous.dev", Text("Luminous Asia, when picked or tried as a preset fallback: live playlists", "選んだとき（またはプリセットの予備）：Luminous（アジア）のライブのプレイリスト")),
+            Destination("eu.luminous.dev", Text("Luminous Europe, when picked or tried as a preset fallback: live playlists", "選んだとき（またはプリセットの予備）：Luminous（ヨーロッパ）のライブのプレイリスト")),
+            Destination("lb-as.cdn-perfprod.com", Text("PerfProd Asia, when picked or tried as a preset fallback: live playlists", "選んだとき（またはプリセットの予備）：PerfProd（アジア）のライブのプレイリスト")),
             Destination("lb-eu.cdn-perfprod.com", Text("PerfProd Europe, when picked: live playlists", "選んだときの PerfProd（ヨーロッパ）：ライブのプレイリスト")),
             Destination("lb-na.cdn-perfprod.com", Text("PerfProd North America, when picked: live playlists", "選んだときの PerfProd（北米）：ライブのプレイリスト")),
-            Destination("as.luminous.dev", Text("Luminous Asia, when picked: live playlists", "選んだときの Luminous（アジア）：ライブのプレイリスト")),
-            Destination("eu.luminous.dev", Text("Luminous Europe, when picked: live playlists", "選んだときの Luminous（ヨーロッパ）：ライブのプレイリスト")),
         ),
         control = Control.SWITCH,
         defaultOn = false,
@@ -2179,16 +2183,24 @@ object Registry {
         onMismatch = Mismatch.SKIP,
         choices = listOf(
             Choice(
+                "ads.playlist_proxy.when", Text("When to use the proxy", "プロキシを使うとき"),
+                listOf(
+                    Option("ads_only", Text("Only during ads", "広告の間だけ")),
+                    Option("always", Text("Every stream open", "配信を開くたび毎回")),
+                ),
+                "ads_only",
+            ),
+            Choice(
                 "ads.playlist_proxy.server", Text("Proxy", "プロキシ"),
                 listOf(
+                    Option("luminous_asia", Text("Luminous Asia", "Luminous（アジア）")),
+                    Option("luminous_europe", Text("Luminous Europe", "Luminous（ヨーロッパ）")),
                     Option("perfprod_asia", Text("PerfProd Asia", "PerfProd（アジア）")),
                     Option("perfprod_europe", Text("PerfProd Europe", "PerfProd（ヨーロッパ）")),
                     Option("perfprod_north_america", Text("PerfProd North America", "PerfProd（北米）")),
-                    Option("luminous_asia", Text("Luminous Asia", "Luminous（アジア）")),
-                    Option("luminous_europe", Text("Luminous Europe", "Luminous（ヨーロッパ）")),
                     Option("custom", Text("Custom URL…", "カスタム URL…")),
                 ),
-                "perfprod_asia",
+                "luminous_asia",
             ),
         ),
         lists = listOf(
@@ -3402,8 +3414,205 @@ object Registry {
         ),
     )
 
+    val liveCaptions = Feature(
+        id = "playback.live_captions",
+        group = Group.PLAYBACK,
+        title = Text("Show live captions and translation", "配信の自動字幕と翻訳を出す"),
+        does = Text(
+            "Transcribes the on-screen stream's audio on this phone (Cohere Transcribe 2.0 Nano, in an isolated process) or " +
+                "with Deepgram / OpenAI, rolls finalized captions over or below the video with customizable look, and optionally " +
+                "translates them with Google Translate, this phone (Android 12+), DeepL or MyMemory. Also adds a \"Transcribe last 30s\" " +
+                "row to the player's gear menu.",
+            "画面に出ている配信の音声をこの端末内（Cohere Transcribe 2.0 Nano・独立プロセス）または Deepgram・OpenAI で文字起こしし、" +
+                "好みに調整できる 2 段ロール字幕と翻訳を出します。Google 翻訳・この端末・DeepL・MyMemory での翻訳と、" +
+                "プレイヤー歯車メニューの「直前 30 秒を文字起こし」も使えます。",
+        ),
+        doesNot = Text(
+            "When set to This phone, audio never leaves your device (requires a one-time model download inside this setting). " +
+                "When set to Deepgram or OpenAI, stream audio and your API key are sent to that provider. " +
+                "Pauses during covered ads and ignores background previews.",
+            "「この端末」を選ぶと音声は外部へ送信されません（初回のみこの設定内からモデルを取得します）。" +
+                "Deepgram や OpenAI を選んだときは配信音声と API キーを各サービスへ送ります。" +
+                "広告カバー中は止まり、裏のプレビュー音は拾いません。",
+        ),
+        searchTerms = Text("Live captions, subtitles, transcribe, Cohere, Deepgram, OpenAI, 30s recap", "自動字幕、文字起こし、翻訳字幕、直前30秒、Cohere、Deepgram、OpenAI"),
+        destinations = listOf(
+            Destination("huggingface.co", Text("One-time download of the quantized Cohere Transcribe 2.0 Nano model file, when you tap Download", "端末内音声認識モデル（Cohere Transcribe 2.0 Nano）の初回ダウンロード（ダウンロードを押したとき）")),
+            Destination("api.deepgram.com", Text("Stream audio and your Deepgram API key, when you pick Deepgram", "配信の音声と Deepgram の API キー（Deepgram を選んだとき）")),
+            Destination("api.openai.com", Text("Stream speech chunks and your OpenAI API key, when you pick OpenAI", "配信の音声チャンクと OpenAI の API キー（OpenAI を選んだとき）")),
+            Destination("translate.googleapis.com", Text("Recognized caption text to translate, when you pick Google Translate", "訳す自動字幕の文（Google 翻訳を選んだとき）")),
+            Destination("api.mymemory.translated.net", Text("Recognized caption text to translate, when you pick MyMemory", "訳す自動字幕の文（MyMemory を選んだとき）")),
+            Destination("api-free.deepl.com", Text("Recognized caption text and your DeepL API Free key, when you pick DeepL", "訳す自動字幕の文と DeepL API Free のキー（DeepL を選んだとき）")),
+            Destination("api.deepl.com", Text("The same, when your DeepL key is a paid (Pro) one", "同じもの（DeepL のキーが有料の Pro のとき）")),
+        ),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+        choices = listOf(
+            Choice(
+                "playback.live_captions.asr_service", Text("Speech recognition", "文字起こしエンジン"),
+                listOf(
+                    Option("local", Text("This phone — Cohere Nano (free, offline)", "この端末 — Cohere Nano（無料・オフライン）")),
+                    Option("deepgram", Text("Deepgram Nova-3 (your API key)", "Deepgram Nova-3（自分のキー）")),
+                    Option("openai", Text("OpenAI (your API key)", "OpenAI（自分のキー）")),
+                ),
+                "local",
+            ),
+            Choice(
+                "playback.live_captions.model", Text("On-device model", "端末内モデル"),
+                listOf(
+                    Option("q4", Text("Q4_K_M — 319 MiB (recommended)", "Q4_K_M — 319 MiB（おすすめ）")),
+                    Option("q8", Text("Q8_0 — 503 MiB (higher accuracy)", "Q8_0 — 503 MiB（高精度）")),
+                ),
+                "q4",
+                onlyWhen = When("playback.live_captions.asr_service", "local"),
+            ),
+            Choice(
+                "playback.live_captions.threads", Text("CPU threads", "CPU スレッド数"),
+                listOf(
+                    Option("2", Text("2 (low power)", "2（省電力）")),
+                    Option("4", Text("4 (balanced)", "4（標準）")),
+                    Option("6", Text("6 (fast)", "6（高速）")),
+                ),
+                "4",
+                onlyWhen = When("playback.live_captions.asr_service", "local"),
+            ),
+            Choice(
+                "playback.live_captions.language", Text("Speech language", "認識する言語"),
+                listOf(
+                    Option("auto", Text("Auto (14 languages)", "自動（多言語）")),
+                    Option("ja", Text("Japanese", "日本語")),
+                    Option("en", Text("English", "英語")),
+                    Option("ko", Text("Korean", "韓国語")),
+                    Option("zh", Text("Chinese", "中国語")),
+                    Option("es", Text("Spanish", "スペイン語")),
+                    Option("fr", Text("French", "フランス語")),
+                    Option("de", Text("German", "ドイツ語")),
+                ),
+                "auto",
+            ),
+            Choice(
+                "playback.live_captions.style", Text("Display format", "表示形式"),
+                listOf(
+                    Option("both", Text("Original + translation", "原文と訳文")),
+                    Option("translated", Text("Translation only", "訳文だけ")),
+                    Option("original", Text("Original only (no translation)", "原文だけ（翻訳しない）")),
+                ),
+                "both",
+            ),
+            Choice(
+                "playback.live_captions.theme", Text("Caption style", "字幕の見た目"),
+                listOf(
+                    Option("pill", Text("Frosted pill", "半透明ピル")),
+                    Option("outline", Text("Outline (no background)", "縁取り（背景なし）")),
+                    Option("box", Text("Black box (broadcast)", "黒帯ボックス")),
+                ),
+                "pill",
+            ),
+            Choice(
+                "playback.live_captions.position", Text("Placement", "置く場所"),
+                listOf(
+                    Option("bottom", Text("Bottom of video", "映像の下部")),
+                    Option("top", Text("Top of video", "映像の上部")),
+                    Option("below", Text("Below video (portrait)", "映像の外・下（縦画面）")),
+                ),
+                "bottom",
+            ),
+            Choice(
+                "playback.live_captions.size", Text("Text size", "文字の大きさ"),
+                listOf(
+                    Option("small", Text("Small", "小")),
+                    Option("normal", Text("Standard", "標準")),
+                    Option("large", Text("Large", "大")),
+                    Option("xlarge", Text("Extra large", "特大")),
+                ),
+                "normal",
+            ),
+            Choice(
+                "playback.live_captions.opacity", Text("Background opacity", "背景の濃さ"),
+                listOf(
+                    Option("none", Text("None", "なし")),
+                    Option("light", Text("Light", "薄め")),
+                    Option("medium", Text("Standard", "標準")),
+                    Option("dark", Text("Dark", "濃いめ")),
+                ),
+                "medium",
+            ),
+            Choice(
+                "playback.live_captions.color", Text("Translation color", "訳文の色"),
+                listOf(
+                    Option("white", Text("White", "白")),
+                    Option("yellow", Text("Soft yellow (cinema)", "淡い黄（シネマ風）")),
+                    Option("lavender", Text("Soft lavender (Nocturne)", "淡い紫（Nocturne）")),
+                    Option("cyan", Text("Soft cyan", "淡い水色")),
+                ),
+                "white",
+            ),
+            Choice(
+                "playback.live_captions.lines", Text("Rolling display", "流し方"),
+                listOf(
+                    Option("two", Text("2-line roll (previous + latest)", "2 段ロール（直前＋最新）")),
+                    Option("one", Text("Latest utterance only", "1 文のみ")),
+                ),
+                "two",
+            ),
+            Choice(
+                "playback.live_captions.translate_language", Text("Translate into", "訳す先の言語"),
+                listOf(
+                    Option("device", Text("Phone language", "端末の言語")),
+                    Option("ja", Text("Japanese", "日本語")),
+                    Option("en", Text("English", "英語")),
+                    Option("ko", Text("Korean", "韓国語")),
+                    Option("zh-Hans", Text("Chinese (Simplified)", "中国語（簡体字）")),
+                    Option("zh-Hant", Text("Chinese (Traditional)", "中国語（繁体字）")),
+                    Option("es", Text("Spanish", "スペイン語")),
+                    Option("fr", Text("French", "フランス語")),
+                    Option("de", Text("German", "ドイツ語")),
+                ),
+                "device",
+            ),
+            Choice(
+                "playback.live_captions.service", Text("Translate with", "訳し方"),
+                listOf(
+                    Option("google", Text("Google Translate (no account)", "Google 翻訳（登録不要）")),
+                    Option("device", Text("This phone (Android 12+)", "この端末（Android 12 以降）")),
+                    Option("deepl", Text("DeepL (your API key)", "DeepL（自分のキー）")),
+                    Option("mymemory", Text("MyMemory (no key)", "MyMemory（キー不要）")),
+                ),
+                "google",
+            ),
+            Choice(
+                "playback.live_captions.clean", Text("Disfluencies", "言い淀み"),
+                listOf(
+                    Option("clean", Text("Clean up fillers", "省く")),
+                    Option("verbatim", Text("Keep as spoken", "そのまま出す")),
+                ),
+                "clean",
+                onlyWhen = When("playback.live_captions.asr_service", "local"),
+            ),
+        ),
+        lists = listOf(
+            WordList(
+                "playback.live_captions.deepgram_key", Text("Deepgram API key", "Deepgram の API キー"),
+                Text("Your Deepgram API key (free $200 credit available without card)", "Deepgram の API キー（クレカ不要で $200 無料枠あり）"),
+                onlyWhen = When("playback.live_captions.asr_service", "deepgram"),
+            ),
+            WordList(
+                "playback.live_captions.openai_key", Text("OpenAI API key", "OpenAI の API キー"),
+                Text("Your OpenAI API key (uses gpt-4o-mini-transcribe)", "OpenAI の API キー（gpt-4o-mini-transcribe を使用）"),
+                onlyWhen = When("playback.live_captions.asr_service", "openai"),
+            ),
+            WordList(
+                "playback.live_captions.deepl_key", Text("DeepL key", "DeepL のキー"),
+                Text("Free or Pro API key (shares Chat's key if blank)", "無料または Pro の API キー（空ならチャットのキーを共用）"),
+                onlyWhen = When("playback.live_captions.service", "deepl"),
+            ),
+        ),
+    )
+
     val features: List<Feature> = listOf(selfRepair, separateApp, pushNotifications, notificationCheck, settingsScreen, settingsRow, health, updateNotice, nativePlayer, startScreen,
-        adId, recentSearches, cleanLinks, backgroundAudio, audioOnly, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, feedAutoplay, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, danmakuTranslate, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, keepPlace, backClosesPlayer, muteLock, keepLatency, weakNetwork, ignoreCutout, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, evenSound, skipMuted, channelMemory, hideLength, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, streamRhythm, pipLinks, rnAnswers)
+        adId, recentSearches, cleanLinks, backgroundAudio, audioOnly, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, feedAutoplay, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, danmakuTranslate, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, keepPlace, backClosesPlayer, muteLock, keepLatency, weakNetwork, ignoreCutout, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, evenSound, skipMuted, channelMemory, hideLength, liveCaptions, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, streamRhythm, pipLinks, rnAnswers)
 }
 
 /** Rows that turn several switches on at once, shown first on their group's page. */

@@ -27,7 +27,7 @@
 ## ❓ About
 
 Набор патчей для **Дзен** (`ru.zen.android`) под Morphe
-(morphe-patcher 2.8.2, gradle-плагин `app.morphe.patches` 2.1.2). База — **Дзен 26.11.2 (310275130)**.
+(morphe-patcher 2.8.2, gradle-плагин `app.morphe.patches` 2.1.2). База — **Дзен 26.12.0 (311076676)**, также проверено на 26.11.2 (310275130).
 Приложение удалено из Google Play, поэтому APK нужно брать из другого источника.
 
 Состоит из **9 патчей**: 6 функциональных (реклама, заглушки рекламы под видео, аналитика,
@@ -67,21 +67,21 @@ Morphe Manager сам скачивает последний релиз (`patches
 
 ## 🩹 Patches list
 
-> [v1.2.1](https://github.com/gomelbelarus/zen-morphe-patches/releases/tag/v1.2.1) · `main` · **9 patches** · [Full details](PATCHES.md)
+> [v1.2.2](https://github.com/gomelbelarus/zen-morphe-patches/releases/tag/v1.2.2) · `main` · **9 patches** · [Full details](PATCHES.md)
 
 <details>
 <summary><strong>Дзен</strong> · 9 patches</summary>
 
 🎯 **Supported versions:**
 
-`26.11.2` (experimental)
+`26.12.0` (experimental) · `26.11.2` (experimental)
 
 ---
 
 | 💊 Patch | 📜 Description |
 | --- | --- |
 | **AntiSplash** | Убирает заставку с анимацией (видео `splash_low_res.mp4` / анимация логотипа), которая появляется при запуске после выгрузки приложения из памяти, и искусственную задержку «длительность анимации + 1,5 с». Лента открывается сразу после загрузки приложения; пока оно загружается, виден только статичный фон окна. Видео заставки (~0,85 МБ) удаляется из APK. |
-| **Clean** | Удаляет из APK папку `kotlin/`, библиотеки `lib/x86` и `lib/x86_64`, служебные файлы в корне (`*.properties`, `*.proto`, `DebugProbesKt.bin`, `kotlin-tooling-metadata.json`), **переводы на все языки, кроме русского и английского** (81 языковая конфигурация: `values-uk`, `values-kk`, `values-de`, `drawable-uk` … и псевдолокаль `en-rXC`; `resources.arsc` 5,3 → 2,7 МБ), все ресурсы `monetization_ads_*` (158 файлов + 100 записей values во всех языках). Также убирает из манифеста компоненты SDK Яндекс Рекламы: `AdActivity`, `YandexAdsInitializeProvider`, `IntegrationInspectorActivity`, `DebugPanelFileProvider`. Автоматически включает **Remove ads**. |
+| **Clean** | Удаляет из APK папку `kotlin/`, **папку `assets/dexopt/`** (baseline-профиль ART, вместе с `assets/art-profile/`), библиотеки `lib/x86` и `lib/x86_64`, неиспользуемые `libtrhook2.so` и `libxhook.so` (их JNI привязан к классу профайлера Systrace, который R8 уже вырезал), служебные файлы в корне (`*.properties`, `*.proto`, `DebugProbesKt.bin`, `kotlin-tooling-metadata.json`) и в `META-INF` (139 файлов: `*.version` библиотек androidx, лицензии, `version-control-info.textproto`, `verification.properties`; `META-INF/services` не трогается), **переводы на все языки, кроме русского и английского** (81 языковая конфигурация: `values-uk`, `values-kk`, `values-de`, `drawable-uk` … и псевдолокаль `en-rXC`; `resources.arsc` 5,3 → 2,7 МБ), все ресурсы `monetization_ads_*` (на 26.12.0 — 168 файлов + 176 записей values во всех языках). Также убирает из манифеста компоненты SDK Яндекс Рекламы: `AdActivity`, `YandexAdsInitializeProvider`, `IntegrationInspectorActivity`, `DebugPanelFileProvider`. Автоматически включает **Remove ads**. |
 | **Disable analytics** | Отключает отправку статистики AppMetrica (Яндекс) и трекер myTracker (VK). |
 | **Draeable clean** | Удаляет дубликаты графики разных плотностей (`ldpi`…`xxxhdpi`) в `drawable*`/`mipmap*` и оставляет `xxhdpi` (если `xxhdpi` нет — самый чёткий вариант). Векторы, `anydpi`, `nodpi` и ресурсы без плотности не трогаются. −1084 файла (~7,8 МБ). |
 | **Hide paid subscriptions** | Убирает пункт «Платные подписки» из экрана настроек. |
@@ -126,13 +126,18 @@ Morphe Manager сам скачивает последний релиз (`patches
 
 * Если после обновления «Дзен» патч падает с `PatchException` или с ошибкой фингерпринта,
   значит, код в этом месте изменился. Пришлите новый smali — поправлю.
-* Проверено: Дзен **26.11.2 (310275130)**, пакет `ru.zen.android`.
+* Проверено: Дзен **26.12.0 (311076676)** и **26.11.2 (310275130)**, пакет `ru.zen.android`.
   Применились все **9 патчей**, а изменения в dex, манифесте и ресурсах сверены вручную.
-* Патчи **Clean**, **Draeable clean** и **Ultra zip** — очистные. Папки `okhttp3/` и `org/` патч
-  **Clean** не трогает: там список публичных суффиксов доменов OkHttp и данные парсера Markdown,
+  26.12.0: 57,0 МБ → 40,0 МБ со всеми патчами.
+* Патчи **Clean**, **Draeable clean** и **Ultra zip** — очистные. Файлы данных в `okhttp3/` и `org/` патч
+  **Clean** не трогает (удаляется только `NOTICE`): там список публичных суффиксов доменов OkHttp и данные парсера Markdown,
   без них возможны сбои в сети и при показе текста.
 * `assets/dexopt/` (baseline-профиль) патчер Morphe создаёт заново для пропатченных dex уже
-  после всех патчей, поэтому он остаётся в APK. Это ускоряет первый запуск и не мешает работе.
+  после всех патчей, поэтому **Clean** подменяет готовый профиль пустым сразу после его создания.
+  Без профиля первый запуск после установки чуть медленнее, дальше ART компилирует код сам.
+  Если в новой версии Morphe это перестанет работать, патч не упадёт: профиль просто останется в APK.
+* Lottie-анимации в `assets/` (`popup.json`, `stars_*.json`, `confetti.json` …) и данные
+  `io/`, `phone-metadata/` (номера телефонов) приложение использует, поэтому они не удаляются.
 * `res/raw/monetization_ads_keep.xml` (468 байт, правила `tools:keep`) API патчера удалить не даёт.
   На работу приложения файл не влияет.
 * **Ultra zip:** `resources.arsc` обязан храниться несжатым (иначе Android 11+ не установит APK),

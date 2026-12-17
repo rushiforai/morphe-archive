@@ -556,10 +556,44 @@ public final class PhotosWindowController {
         }
     }
 
-    // ---- Hide Top Memories Stories Carousel (#2) ----
+    // ---- Hide Top Memories Stories Carousel (#2) & Protect Days/Weeks/Months Grid Controls (#174) ----
+
+    /**
+     * Pure deterministic guard protecting Google Photos 8.4+ `Days / Weeks / Months` grid zoom pill
+     * containers (`grid_controls_floating_pill_inflated`, `zoom_fab_layout`, `gridcontrols_zoomlevel_section`)
+     * from ever being hidden by Memories carousel declutter or Bottom Navigation tab customization.
+     */
+    public static boolean isProtectedGridZoomPillCandidate(String resEntryName, String contentDesc, String className) {
+        String r = resEntryName != null ? resEntryName.toLowerCase(Locale.ROOT) : "";
+        String d = contentDesc != null ? contentDesc.trim().toLowerCase(Locale.ROOT) : "";
+        String c = className != null ? className.toLowerCase(Locale.ROOT) : "";
+        if (r.contains("grid_controls")
+                || r.contains("gridcontrols")
+                || r.contains("zoom_fab")
+                || r.contains("zoomlevel")
+                || r.contains("floating_grid_controls")
+                || r.contains("date_header_grid_controls")
+                || c.contains("gridcontrols")
+                || c.contains("zoomfab")) {
+            return true;
+        }
+        return "days".equals(d)
+                || "weeks".equals(d)
+                || "months".equals(d)
+                || "years".equals(d)
+                || "ngày".equals(d)
+                || "tuần".equals(d)
+                || "tháng".equals(d)
+                || "năm".equals(d)
+                || d.contains("grid controls")
+                || d.contains("zoom level");
+    }
 
     /** Pure deterministic classifier for Google Photos top Memories/Stories carousel views. */
     public static boolean isMemoriesCarouselCandidate(String resEntryName, String contentDesc, String className) {
+        if (isProtectedGridZoomPillCandidate(resEntryName, contentDesc, className)) {
+            return false;
+        }
         String r = resEntryName != null ? resEntryName.toLowerCase(Locale.ROOT) : "";
         String d = contentDesc != null ? contentDesc.toLowerCase(Locale.ROOT) : "";
         if (r.contains("photo_view_pager") || r.contains("bottom_nav") || r.contains("search")) {
@@ -594,6 +628,27 @@ public final class PhotosWindowController {
         scanMemoriesCarousel(activity, (ViewGroup) decor, 0);
     }
 
+    private static boolean containsProtectedGridZoomPill(Activity activity, ViewGroup group, int depth) {
+        if (group == null || depth > 8) return false;
+        int count = Math.min(group.getChildCount(), 36);
+        for (int i = 0; i < count; i++) {
+            View child = group.getChildAt(i);
+            if (child == null) continue;
+            String resName = safeResourceEntryName(activity, child.getId());
+            CharSequence cd = child.getContentDescription();
+            String label = cd != null ? cd.toString()
+                    : (child instanceof TextView && ((TextView) child).getText() != null
+                    ? ((TextView) child).getText().toString() : null);
+            if (isProtectedGridZoomPillCandidate(resName, label, child.getClass().getName())) {
+                return true;
+            }
+            if (child instanceof ViewGroup && containsProtectedGridZoomPill(activity, (ViewGroup) child, depth + 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void scanMemoriesCarousel(Activity activity, ViewGroup parent, int depth) {
         if (parent == null || depth > 14) return;
         int count = Math.min(parent.getChildCount(), 48);
@@ -602,7 +657,17 @@ public final class PhotosWindowController {
             if (child == null) continue;
             String resName = safeResourceEntryName(activity, child.getId());
             CharSequence cd = child.getContentDescription();
-            if (isMemoriesCarouselCandidate(resName, cd != null ? cd.toString() : null, child.getClass().getName())) {
+            String cdStr = cd != null ? cd.toString() : null;
+            String clsName = child.getClass().getName();
+            if (isProtectedGridZoomPillCandidate(resName, cdStr, clsName)) {
+                continue;
+            }
+            if (isMemoriesCarouselCandidate(resName, cdStr, clsName)) {
+                // Issue #174 guard: never hide an ancestor ViewGroup that also hosts the Days/Weeks/Months pill bar
+                if (child instanceof ViewGroup && containsProtectedGridZoomPill(activity, (ViewGroup) child, 0)) {
+                    scanMemoriesCarousel(activity, (ViewGroup) child, depth + 1);
+                    continue;
+                }
                 if (child.getVisibility() != View.GONE) {
                     synchronized (OWNED_HIDDEN_MEMORIES) {
                         if (!OWNED_HIDDEN_MEMORIES.containsKey(child)) {
@@ -1093,7 +1158,17 @@ public final class PhotosWindowController {
     private static void hideNavLabelsRecursive(ViewGroup vg) {
         for (int i = 0; i < vg.getChildCount(); i++) {
             View c = vg.getChildAt(i);
+            if (c == null) continue;
+            String resName = safeResourceEntryName(c.getContext(), c.getId());
+            CharSequence cd = c.getContentDescription();
+            if (isProtectedGridZoomPillCandidate(resName, cd != null ? cd.toString() : null, c.getClass().getName())) {
+                continue;
+            }
             if (c instanceof android.widget.TextView) {
+                CharSequence txt = ((android.widget.TextView) c).getText();
+                if (isProtectedGridZoomPillCandidate(resName, txt != null ? txt.toString() : null, c.getClass().getName())) {
+                    continue;
+                }
                 c.setVisibility(View.GONE);
             } else if (c instanceof ViewGroup) {
                 hideNavLabelsRecursive((ViewGroup) c);

@@ -295,7 +295,8 @@ public final class ZaloPrivacyDefenseSuite {
                 + (vi ? "Kh\u00f3a sinh tr\u1eafc h\u1ecdc ri\u00eang t\u1eebng h\u1ed9i tho\u1ea1i (" + lockedChatCount(activity) + ")"
                       : "Per-Chat Biometric Lock (" + lockedChatCount(activity) + ")")
         };
-        new AlertDialog.Builder(activity)
+        new AlertDialog.Builder(activity, app.zaxor.extension.zalo.ui.ZaloUi.dialogTheme(
+                app.zaxor.extension.zalo.ui.ZaloUi.auroraPalette(activity, darkMode).dark))
             .setTitle(vi ? "L\u00e1 Ch\u1eafn B\u1ea3o M\u1eadt & Ch\u1ed1ng L\u1eeba \u0110\u1ea3o VN" : "VN Privacy & Anti-Scam Defense")
             .setItems(items, (dlg, which) -> {
                 SharedPreferences sp = ZaxorPrefs.of(activity);

@@ -24,6 +24,8 @@ public final class InstagramRuntimeFlags {
     private static volatile boolean ghostHideStorySeen = true;
     private static volatile boolean reelsPlaybackSpeed = true;
     private static volatile boolean reelsSeekControls = true;
+    private static volatile boolean reelsFlirtyComments = true;
+    private static volatile String flirtyTone = InstagramReelsFlirtyLines.TONE_ALL;
     private static volatile String likeAnimation = InstagramLikeAnimations.DEFAULT;
 
     private InstagramRuntimeFlags() {
@@ -39,6 +41,31 @@ public final class InstagramRuntimeFlags {
             boolean reelsSeekControlsValue,
             String likeAnimationValue
     ) {
+        update(
+                chronologicalFeedValue,
+                ghostModeValue,
+                ghostHideTypingValue,
+                ghostHideDmSeenValue,
+                ghostHideStorySeenValue,
+                reelsPlaybackSpeedValue,
+                reelsSeekControlsValue,
+                likeAnimationValue,
+                reelsFlirtyComments,
+                flirtyTone);
+    }
+
+    public static void update(
+            boolean chronologicalFeedValue,
+            boolean ghostModeValue,
+            boolean ghostHideTypingValue,
+            boolean ghostHideDmSeenValue,
+            boolean ghostHideStorySeenValue,
+            boolean reelsPlaybackSpeedValue,
+            boolean reelsSeekControlsValue,
+            String likeAnimationValue,
+            boolean reelsFlirtyCommentsValue,
+            String flirtyToneValue
+    ) {
         chronologicalFeed = chronologicalFeedValue;
         ghostMode = ghostModeValue;
         ghostHideTyping = ghostHideTypingValue;
@@ -49,6 +76,8 @@ public final class InstagramRuntimeFlags {
         likeAnimation = likeAnimationValue == null
                 ? InstagramLikeAnimations.DEFAULT
                 : likeAnimationValue;
+        reelsFlirtyComments = reelsFlirtyCommentsValue;
+        flirtyTone = InstagramReelsFlirtyLines.normalizeTone(flirtyToneValue);
     }
 
     public static boolean isChronologicalFeedEnabled() {
@@ -77,6 +106,14 @@ public final class InstagramRuntimeFlags {
 
     public static boolean isReelsSeekControlsEnabled() {
         return reelsSeekControls;
+    }
+
+    public static boolean isReelsFlirtyCommentsEnabled() {
+        return reelsFlirtyComments;
+    }
+
+    public static String getFlirtyTone() {
+        return flirtyTone;
     }
 
     public static String getLikeAnimation() {

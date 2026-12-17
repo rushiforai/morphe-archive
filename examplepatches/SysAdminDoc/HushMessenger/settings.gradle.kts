@@ -16,7 +16,7 @@ pluginManagement {
     }
 }
 
-// The Morphe patches plugin 2.3.0 (renamed software.morphe.patches and published on the Gradle Plugin
+// The Morphe patches plugin 2.3.1 (2.3.0 renamed it software.morphe.patches and published it on the Gradle Plugin
 // Portal; app.morphe.patches stops at 2.2.0 on GitHub Packages) brings the Android Gradle plugin 9.5.3 and kotlin-gradle-plugin
 // 2.4.21, outside CVE-2026-53914 (GHSA-r937-wjx7-w2jp, unsafe deserialization in the Kotlin build
 // cache); 1.3.4 brought 2.4.10, inside it. Gradle 9.9.4 embeds kotlin-stdlib and kotlin-reflect 2.4.21
@@ -40,7 +40,7 @@ buildscript {
 }
 
 plugins {
-    id("software.morphe.patches") version "2.3.0"
+    id("software.morphe.patches") version "2.3.1"
 }
 
 settings {

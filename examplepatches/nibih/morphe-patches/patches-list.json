@@ -1,10 +1,204 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "1.13.0",
   "patches": [
     {
+      "name": "Accurate body composition",
+      "description": "Upgrades MovingLife 8-electrode & 4-electrode calculations with clinical BMR/TDEE (Katch-McArdle / Mifflin-St Jeor / Cunningham), locale & activity fixes, exact BMI, and optional calibration offset.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moving.movinglife",
+          "name": "MovingLife",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1C7898",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.13.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "bmrFormula",
+          "title": "BMR & TDEE formula",
+          "description": "Clinical metabolic rate equation used to replace crude vendor BMR/AMR estimates.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "katch_mcardle",
+          "values": {
+            "Katch-McArdle (recommended)": "katch_mcardle",
+            "Mifflin-St Jeor": "mifflin",
+            "Cunningham (Athletes)": "cunningham",
+            "Keep Vendor Formula": "vendor"
+          }
+        },
+        {
+          "key": "activityLevel",
+          "title": "Activity level override",
+          "description": "Optional override passed into both the BIA engine and TDEE calculation.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "auto",
+          "values": {
+            "Use App Profile (default)": "auto",
+            "Sedentary (1.2x)": "sedentary",
+            "Lightly Active (1.375x)": "light",
+            "Moderately Active (1.55x)": "moderate",
+            "Athlete / Very Active (1.725x)": "athlete"
+          }
+        },
+        {
+          "key": "regionMode",
+          "title": "BIA population profile",
+          "description": "Replaces empty or CN-defaulted nationality with your device country code for better population calibration.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "locale",
+          "values": {
+            "Auto-match Device Locale (recommended)": "locale",
+            "Keep App Default": "app"
+          }
+        },
+        {
+          "key": "fourEleModel",
+          "title": "4-electrode body fat model",
+          "description": "Body fat model for feet-only scales (8-electrode handle scales always preserve full segmental BIA).",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "vendor",
+          "values": {
+            "Enhanced Vendor BIA (default)": "vendor",
+            "50/50 Blend (Vendor + Sun 2003)": "blend",
+            "Sun et al. (2003) Clinical BIA": "sun2003"
+          }
+        },
+        {
+          "key": "fatOffsetPct",
+          "title": "Body fat calibration offset (%)",
+          "description": "Optional +/- % shift (e.g. -2.0 or +1.5) to calibrate against DEXA/calipers; recalculates segments & lean mass consistently.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "0.0",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Better charts",
+      "description": "Adds a 7-day EMA trend line overlay, smooth bezier curves, smart Y-axis auto-scaling, and pinch-to-zoom/drag on MovingLife charts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moving.movinglife",
+          "name": "MovingLife",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1C7898",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.13.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "showTrendLine",
+          "title": "7-day EMA trend overlay",
+          "description": "Overlay a smoothed 7-day exponential moving average line to filter out daily water fluctuations.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "smoothCurves",
+          "title": "Smooth bezier curves",
+          "description": "Render line charts with smooth horizontal bezier curves.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "unlockZoom",
+          "title": "Pinch-to-zoom & smart Y-axis",
+          "description": "Enable pinch zoom, double-tap zoom, drag panning, and automatic Y-axis range scaling.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Better plans & body insights",
+      "description": "Adds Smart Plan Coach (dynamic calories, protein, EMA ETA), Metabolic/Bone/Muscle Ages, and Cardiac Index/BSA/FFMI insights to MovingLife Plans & Reports.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moving.movinglife",
+          "name": "MovingLife",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1C7898",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.13.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Better widgets",
-      "description": "Adds Clue-styled home-screen widgets (Clue Compact, Clue Dashboard with cycle ring, labeled timeline & stat tiles, and Clue Discreet) with live previews.",
+      "description": "Adds Clue-styled home-screen widgets (Clue Compact, Clue Dashboard, and Clue Discreet) with live previews and an on-device theme & opacity configurator.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -66,17 +260,92 @@
       "options": [
         {
           "key": "widgetTheme",
-          "title": "Widget theme",
-          "description": "Visual style for the custom Clue widgets.",
+          "title": "Default widget theme",
+          "description": "Default theme for new widgets (can be customized per widget on-device).",
           "required": true,
           "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "clue",
+          "default": "auto",
           "values": {
-            "Clue Native (default)": "clue",
+            "Auto (System Day/Night)": "auto",
+            "Clue Native": "clue",
             "Clue Dark": "dark",
+            "AMOLED Black": "amoled",
             "Transparent": "transparent",
             "Material You (Android 12+)": "material_you"
           }
+        }
+      ]
+    },
+    {
+      "name": "Body Composition Companion UI",
+      "description": "Adds a first-party Material 3 Body Composition Companion (Today, Trends, Body, Goals) with Auto Light/Dark/AMOLED theming, tappable Healthy Range metric explainers, US Navy tape fusion, live settings, and native scale companion bridge.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moving.movinglife",
+          "name": "MovingLife",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1C7898",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.13.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "themeStyle",
+          "title": "Surface theme",
+          "description": "Default surface theme (can also be switched live anytime from your Profile Avatar menu).",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "auto",
+          "values": {
+            "Auto (Follow System Light/Dark)": "auto",
+            "Light (Daylight)": "light",
+            "Material Dark": "dark",
+            "AMOLED Black": "amoled"
+          }
+        },
+        {
+          "key": "accentColor",
+          "title": "Accent color",
+          "description": "Default brand accent color (can also be switched live anytime from your Profile Avatar menu).",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "teal",
+          "values": {
+            "Health Teal (default)": "teal",
+            "Sage Emerald": "emerald",
+            "Ocean Blue": "blue",
+            "Warm Coral": "coral",
+            "Soft Violet": "violet"
+          }
+        },
+        {
+          "key": "startInLab",
+          "title": "Open into Body Composition Companion",
+          "description": "Launch directly into the Body Composition Companion (you can open MovingLife's native view anytime from the Profile Avatar menu).",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
         }
       ]
     },
@@ -154,6 +423,40 @@
       ]
     },
     {
+      "name": "Disable telemetry & trackers",
+      "description": "Disables Umeng analytics, Tencent Bugly crash reporting, and Facebook auto-initialization in MovingLife.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moving.movinglife",
+          "name": "MovingLife",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1C7898",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.13.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable trackers and analytics",
       "description": "Disables Adjust, Braze telemetry, Datadog RUM, Firebase Analytics collection, and strips the AD_ID permission.",
       "default": false,
@@ -207,6 +510,40 @@
                 "X86_64": 3195,
                 "X86": 3195
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Full Health Connect body-comp sync",
+      "description": "Declares and actively syncs Lean Body Mass, Bone Mass, Body Water, and BMR to Android Health Connect whenever MovingLife uploads a weigh-in.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moving.movinglife",
+          "name": "MovingLife",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1C7898",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.13.1",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -366,6 +703,40 @@
       "options": []
     },
     {
+      "name": "Skip onboarding & nags",
+      "description": "Skips MovingLife's repetitive guide/onboarding screen when local weigh-in history already exists on the device.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moving.movinglife",
+          "name": "MovingLife",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1C7898",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.13.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Plus",
       "description": "Forces Clue Plus subscription active, unlocking all premium features.",
       "default": true,
@@ -419,6 +790,40 @@
                 "X86_64": 3195,
                 "X86": 3195
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Weight & trend widgets",
+      "description": "Adds two configurable MovingLife 2.0 home-screen widgets (Full Weight & EMA Trend + Compact 4x1 Bar) with AMOLED/Midnight/Light/Transparent theming, opacity slider, and kg/lb support.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moving.movinglife",
+          "name": "MovingLife",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1C7898",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.13.1",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null

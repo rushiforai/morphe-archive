@@ -1,0 +1,493 @@
+{
+  "packageName": "com.instagram.android",
+  "versionName": "459.0.0.47.68",
+  "versionCode": 386513489,
+  "sha256": "d12d15e633ce9d76ccf903eec5f950e99404c2ca28d62d8ac2c99b89e58c79d3",
+  "totalPatchFiles": 25,
+  "totalReferencedClasses": 5,
+  "matchedReferencedClasses": 4,
+  "missingUniqueClassesCount": 1,
+  "missingUniqueClasses": [
+    "X.xxx"
+  ],
+  "compatibilityRisk": "MEDIUM",
+  "files": [
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/appearance/InstagramAppearancePatches.kt",
+      "patchNames": [
+        "Instagram True Black OLED Surface",
+        "Instagram OLED Bedtime Comfort Veil",
+        "Instagram 120Hz Smooth Scroll Refresh Lock",
+        "Instagram Custom Font Scale & Typography Studio"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/appearance/InstagramAtomicUiAndDeclutterPatches.kt",
+      "patchNames": [
+        "Instagram Hide Notes Tray in Inbox",
+        "Instagram Hide Notes on Profile Avatars",
+        "Instagram Split Notes Tray Into Rows",
+        "Instagram Hide Instants Shelf",
+        "Instagram Hide Hidden DM Requests",
+        "Instagram Hide New Message Suggestions",
+        "Instagram Hide Stories Tray on Home",
+        "Instagram Hide Home Feed Posts",
+        "Instagram Hide Explore Media Grid",
+        "Instagram Hide Profile Highlights Tray",
+        "Instagram Hide Post Comments Section",
+        "Instagram Hide Post Captions Overlay",
+        "Instagram Hide Profile Follower Counts",
+        "Instagram Hide Profile Banners & Tabs",
+        "Instagram Hide Subtitle Line Under Names",
+        "Instagram Hide Floating Activity Bubbles",
+        "Instagram Hide Feed Like Buttons",
+        "Instagram Hide Feed Save Buttons",
+        "Instagram Hide Reels Save Button",
+        "Instagram Hide Post Share Button",
+        "Instagram Hide Post Repost Button",
+        "Instagram Hide Group Button on Sharesheet",
+        "Instagram Hide Audio Icon on Posts",
+        "Instagram Hide Reels 2x Speed Popup",
+        "Instagram Hide Comment GIFs & Emoji Row",
+        "Instagram Hide Reels Comment Input Bar",
+        "Instagram Hide Story Reply Composer",
+        "Instagram Hide DM Inbox Search Bar"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/appearance/InstagramWave4DeclutterAndLayoutPatches.kt",
+      "patchNames": [
+        "Instagram Tablet Phone-Layout & Persistent Bars",
+        "Instagram Custom Branding, Like FX & iOS Share Style",
+        "Instagram Granular Feed, Story & Profile Surface Hider",
+        "Instagram Granular Action Button & Settings Row Hider"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/feed/InstagramAtomicFeedAndProfilePatches.kt",
+      "patchNames": [
+        "Instagram Launch Directly on Following Feed",
+        "Instagram Launch Directly on DM Inbox",
+        "Instagram Filter Reels by Caption Keywords",
+        "Instagram Hide Low-View Reels",
+        "Instagram Hide Already-Watched Reels",
+        "Instagram Hide AI-Labeled Reels",
+        "Instagram Hide Paid Partnership Reels",
+        "Instagram Hide Live Broadcasts in Reels",
+        "Instagram Hide Made-With-Edits Badges",
+        "Instagram Filter Spam & Bot Comments",
+        "Instagram Show Exact Post Timestamps",
+        "Instagram Show Exact Reel Timestamps",
+        "Instagram Show Exact Story Timestamps",
+        "Instagram Reveal Hidden Like Counts",
+        "Instagram Show Mutual Follow Indicator",
+        "Instagram View Sent Follow Requests",
+        "Instagram Jump Profile Grid to Date",
+        "Instagram Display Profile Posts as List",
+        "Instagram Auto-Expand Long Captions",
+        "Instagram Preserve Copied Post Captions",
+        "Instagram Inline Comment Keyword Search",
+        "Instagram Open Comments Without Keyboard",
+        "Instagram Prevent Reply on Comment Tap",
+        "Instagram Disable Double-Tap Like Gesture",
+        "Instagram Disable Swipe-to-Camera Gesture",
+        "Instagram Disable Horizontal Tab Swiping",
+        "Instagram Swipe Left to Open Profile",
+        "Instagram Confirm Before Pull-to-Refresh",
+        "Instagram Skip Save Collections Picker"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/feed/InstagramFeedAndDeclutterPatches.kt",
+      "patchNames": [
+        "Instagram Sponsored Feed & Reels Stripper",
+        "Instagram Meta AI Surface & Prompt Purge",
+        "Instagram Threads Cross-Promo Suppressor",
+        "Instagram Suggested Posts & Follow-Button Hider",
+        "Instagram Reels Tab & Distraction Declutter"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/feed/InstagramWave3FeedAndUiApexPatches.kt",
+      "patchNames": [
+        "Instagram Following-First & Custom Startup Tab",
+        "Instagram Smart Keyword & Bot Comment Filter",
+        "Instagram Exact Timestamps & Hidden Likes Revealer",
+        "Instagram Passive Friendship & Unfollower Snapshot",
+        "Instagram Gesture Guards & Double-Tap Like Blocker",
+        "Instagram External Browser & Custom Share Domain",
+        "Instagram Navigation Bar & Notes Tray Customizer",
+        "Instagram Liquid Glass & Material 3 Surface Theme",
+        "Instagram Close-Friends Post Guard & Smart Quiet Alerts",
+        "Instagram Auto Eco Mode, Cache Cleaner & Pro Media HUD"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/feed/InstagramWave4FeedAndProfilePatches.kt",
+      "patchNames": [
+        "Instagram Profile Reels Sorter & Date Jumper",
+        "Instagram Carousel Navigation Arrows & Quick Save",
+        "Instagram Comment Search, Auto-Expand & Quiet Keyboard",
+        "Instagram Search Map, Full Recents & Activity Select-All",
+        "Instagram Profile Three-Dot & Swipe Navigation Suite",
+        "Instagram Instants Gallery Saver & Uploader"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/playback/InstagramAtomicReelsAndStoryPatches.kt",
+      "patchNames": [
+        "Instagram Single-Reel Vertical Scroll Lock",
+        "Instagram Per-Session Reels Quota Limiter",
+        "Instagram Mindful 5-Second Conscious Gate",
+        "Instagram Disable Feed Video Autoplay",
+        "Instagram Tap Feed Video to Pause",
+        "Instagram Disable Automatic Video Looping",
+        "Instagram Start Feed Videos With Sound",
+        "Instagram Start Reels With Sound",
+        "Instagram Start Stories With Sound",
+        "Instagram Press-and-Hold 2x Feed Speed",
+        "Instagram Auto-Scroll Reels Feed",
+        "Instagram Auto-Scroll Home Feed",
+        "Instagram Auto-Scroll Photo Carousels",
+        "Instagram Feed Video Scrub Seekbar",
+        "Instagram Story Playback Scrub Seekbar",
+        "Instagram Story Playback Speed Control",
+        "Instagram Resume Long Video Position",
+        "Instagram Resume Reels After Scrolling",
+        "Instagram Keep Scroll Position in Home",
+        "Instagram Remember Preferred Reel Speed",
+        "Instagram Allow Screen Sleep When Paused",
+        "Instagram Control Mini Reel Above Comments",
+        "Instagram Open Reel Links Directly on Reel",
+        "Instagram Swipe Through Saved Reels Feed",
+        "Instagram Show Watch Again in Feed",
+        "Instagram Reveal Hidden Story Mentions",
+        "Instagram Story Viewer Change Alerts",
+        "Instagram Story Like Activity History",
+        "Instagram Quick Archive Active Story"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/playback/InstagramPlaybackAndAudioPatches.kt",
+      "patchNames": [
+        "Instagram Keep Screen Awake on Reels & Stories",
+        "Instagram Double-Back Exit Guard",
+        "Instagram Mute Heart & UI Haptics",
+        "Instagram Reels Touch Lock & Volume-Key Controls",
+        "Instagram Audio Clarity 5-Band EQ Studio",
+        "Instagram Ear Health Safe Volume Ceiling",
+        "Instagram Noisy Disconnect Auto-Pause Shield",
+        "Instagram Doomscroll Timer & Bedtime Curfew",
+        "Instagram Offline Caption & Hashtag Vault"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/playback/InstagramWave3MediaAndPlaybackPatches.kt",
+      "patchNames": [
+        "Instagram Force SDR & Anti-HDR Brightness Guard",
+        "Instagram Pinch-to-Zoom & Full-Res Photo Viewer",
+        "Instagram Smart Media Naming & Batch Carousel Saver",
+        "Instagram Reels Double-Tap Seek & Feed 2x Hold",
+        "Instagram Reels Scroll Lock & Session Quota Guard",
+        "Instagram Background Audio & Clean Live PiP",
+        "Instagram Start Media With Sound & Auto-Scroll",
+        "Instagram Reels Audio Track & Caption Extractor",
+        "Instagram Story Loop, Mentions & Viewer Ledger",
+        "Instagram Upload EXIF Stripper & HDR Preservation"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/playback/InstagramWave4PlaybackAndStoryPatches.kt",
+      "patchNames": [
+        "Instagram VP9 Codec & Playback Quality Lock",
+        "Instagram Reels Mini-Player, Resume & Smart Sleep",
+        "Instagram Story Progress Bar, Ring Size & Layout Studio",
+        "Instagram Story Priority Queue & Zoom-Safe Playback",
+        "Instagram Reels Ambient Glow & Blur Borders"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/power/InstagramAtomicDmAndMediaPatches.kt",
+      "patchNames": [
+        "Instagram Save DM Voice Notes",
+        "Instagram Boost DM Voice Playback Speed",
+        "Instagram Save DM Photos & Videos",
+        "Instagram Save Comment Photos & GIFs",
+        "Instagram Zoom Comment Photos Fullscreen",
+        "Instagram Open Comment GIFs Fullscreen",
+        "Instagram Back Closes Comment Media",
+        "Instagram Long-Press Media Zoom Viewer",
+        "Instagram Full-Screen Profile Avatar Viewer",
+        "Instagram Highest-Resolution Photo Loader",
+        "Instagram External Media Downloader Handoff",
+        "Instagram Preserve EXIF GPS on Downloads",
+        "Instagram Batch Carousel Media Saver",
+        "Instagram Full Story Highlight Archiver",
+        "Instagram Save Instants to Device Gallery",
+        "Instagram Upload Instants From Gallery",
+        "Instagram Keep HDR on Photo Uploads",
+        "Instagram Keep HDR on Video Uploads",
+        "Instagram Offline 3x3 Profile Grid Planner",
+        "Instagram Extract Reels Audio to M4A",
+        "Instagram Copy Reels Closed Captions",
+        "Instagram Unlimited Local DM Chat Pinning",
+        "Instagram DM Message Bookmark Vault",
+        "Instagram Local DM Reminders Scheduler",
+        "Instagram Export Saved Posts to Markdown",
+        "Instagram Center Contact Names in Chats",
+        "Instagram Compact Active Now Strip",
+        "Instagram Mark View-Once Media Badges",
+        "Instagram Copy Direct Links From Chat Buttons"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/power/InstagramPowerSuitePatches.kt",
+      "patchNames": [
+        "Instagram HD Media, Reels, Story & Avatar Saver",
+        "Instagram Reels Seekbar, Speed (0.5x–2.5x) & Story Freeze",
+        "Instagram Accidental Like, Follow & Call Guard",
+        "Instagram Bio, Comment Copy & Inline Translator",
+        "Instagram Recalled DM Vault & View-Once Archive"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/power/InstagramPowerWave2Patches.kt",
+      "patchNames": [
+        "Instagram Reels Auto-Mute & Volume Guard",
+        "Instagram High-Res Media Upload Enabler",
+        "Instagram Clipboard Tracking Auto-Sanitizer",
+        "Instagram Explore & Search History Purge",
+        "Instagram Hardware AV1 & HEVC Reels Decode"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/power/InstagramWave5SignatureExclusivePatches.kt",
+      "patchNames": [
+        "Instagram Flip-to-Hide Panic Shield",
+        "Instagram Offline DM Contact Notes & Tags",
+        "Instagram Creator 9:16 Safe-Zone Guide",
+        "Instagram Circadian Eye Shield & OLED Pixel-Shift",
+        "Instagram Media Forensic & Quote Inspector"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/privacy/InstagramAtomicPrivacyAndStealthPatches.kt",
+      "patchNames": [
+        "Instagram Hide Live Viewer Presence",
+        "Instagram Hide Instants Read Receipts",
+        "Instagram Hide DM Media Seen Receipts",
+        "Instagram Local Online Activity Ledger",
+        "Instagram Show Contact Last Active Time",
+        "Instagram Block Reels Watch History Pings",
+        "Instagram Block Feed View History Pings",
+        "Instagram Block Blend Visit Reporting",
+        "Instagram Mark DM Read Only After Reply",
+        "Instagram Manual DM Read Button Mode",
+        "Instagram Ghost Mode Like Blocker",
+        "Instagram Ghost Mode Reply Blocker",
+        "Instagram Ghost Mode Post Blocker",
+        "Instagram Suppress Build Expired Nag",
+        "Instagram Suppress Snooze Warning Banner",
+        "Instagram Block Crash & Diagnostics Uploads",
+        "Instagram Suppress Background Wake-Up Syncs",
+        "Instagram Skip Contacts & Location Prompts",
+        "Instagram Skip Ad Data Consent Reminder",
+        "Instagram Hide Community Standards Banner",
+        "Instagram Hide App Store Rating Prompt",
+        "Instagram Hide Push Notification Prompts",
+        "Instagram Hide Instagram Plus Upsells",
+        "Instagram Block Incoming VoIP Calls",
+        "Instagram Block Vanish Mode Swipe-Up",
+        "Instagram DM Phishing Link Warning Guard",
+        "Instagram Mask Notification Preview Text",
+        "Instagram Smart Quiet Notification Hours",
+        "Instagram Force Grouped Android Notifications"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/privacy/InstagramPrivacyPatches.kt",
+      "patchNames": [
+        "Instagram Ghost Story Viewer Shield",
+        "Instagram Ghost DM Read-Receipt Blocker",
+        "Instagram Stealth DM Typing Blocker",
+        "Instagram Ephemeral Screenshot Alert Shield",
+        "Instagram Clean Share Tracking URLs",
+        "Instagram Zero Advertising ID & Telemetry Guard",
+        "Instagram Biometric & PBKDF2 PIN Lock",
+        "Instagram Recents Thumbnail Privacy Shield",
+        "Instagram Per-App HTTP & SOCKS5 Proxy Router"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/privacy/InstagramWave3PrivacyAndDmPatches.kt",
+      "patchNames": [
+        "Instagram Anonymous Live & Instants Shield",
+        "Instagram Stealth Active Status & Online Ledger",
+        "Instagram Watch & Feed History Blocker",
+        "Instagram Manual & Post-Reply Read Receipts",
+        "Instagram Ghost Mode Accidental Action Lock",
+        "Instagram Screenshot & Flag-Secure Unlocker",
+        "Instagram Inbox-Only Lock & Hidden Threads Vault",
+        "Instagram DM Voice Note Speed & Media Saver",
+        "Instagram DM Quick-Reply Macros & Message Bookmarks",
+        "Instagram DM Anti-Phishing & Call Blocker Shield"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/privacy/InstagramWave4ChatAndCallPatches.kt",
+      "patchNames": [
+        "Instagram Chat-Only Minimalist Mode",
+        "Instagram Long-Press Chat Previewer",
+        "Instagram Local Voice Call Recorder",
+        "Instagram Keyboard GIFs & Primary-General Inbox",
+        "Instagram DM Scroll Anchor & Media Swipe Gallery",
+        "Instagram Chat Bubbles & Composer Customizer"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/settings/InstagramMobileConfigLabPatch.kt",
+      "patchNames": [
+        "Instagram MobileConfig & Internal Developer Lab"
+      ],
+      "status": "NEEDS_REVIEW_MISSING_SYMBOLS",
+      "matchedCount": 0,
+      "missingCount": 1,
+      "missingClasses": [
+        "X.xxx"
+      ]
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/settings/InstagramSettingsHubPatch.kt",
+      "patchNames": [
+        "Instagram Aurora Control Hub"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/setup/InstagramSetupPatches.kt",
+      "patchNames": [
+        "Instagram Side-by-Side Clone Package",
+        "Instagram custom app name",
+        "Instagram Play Store update shield"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/setup/InstagramWave4SystemAndApkPatches.kt",
+      "patchNames": [
+        "Instagram Strip Unused Manifest Permissions",
+        "Instagram Custom Version Code Override",
+        "Instagram Notification Channel Customizer",
+        "Instagram Virtual GPS Location Spoofer",
+        "Instagram Custom Typeface & Apple Emoji Pack",
+        "Instagram MicroG & Signature Trust Bridge",
+        "Instagram AR Effects & Asset Slimmer",
+        "Instagram Custom Launcher Icon"
+      ],
+      "status": "RUNTIME_OR_CONFIG_ONLY",
+      "matchedCount": 0,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/shared/InstagramConstants.kt",
+      "patchNames": [
+        "Instagram"
+      ],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 1,
+      "missingCount": 0,
+      "missingClasses": []
+    },
+    {
+      "file": "patches/src/main/kotlin/app/zaxor/patches/instagram/shared/InstagramHookEngine.kt",
+      "patchNames": [],
+      "status": "VERIFIED_SYMBOLS_PRESENT",
+      "matchedCount": 2,
+      "missingCount": 0,
+      "missingClasses": []
+    }
+  ]
+}

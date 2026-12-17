@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "Access content",
@@ -80,7 +80,7 @@
           "packageName": "com.bongo.bongobd",
           "name": "Bongo",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKM",
           "appIconColor": "#D92534",
           "signatures": [
             "29ccbd820d40b90e7ab5206b20bcafa538508f842d21890aca39df9ee5aec9c6"
@@ -88,144 +88,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.11.3",
+              "version": "6.12.4",
               "versionCodes": {
-                "ARM64_V8A": 210061103,
-                "ARMEABI_V7A": 210061103,
-                "X86_64": 210061103,
-                "X86": 210061103
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.11.2",
-              "versionCodes": {
-                "ARM64_V8A": 210061102,
-                "ARMEABI_V7A": 210061102,
-                "X86_64": 210061102,
-                "X86": 210061102
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.11.1",
-              "versionCodes": {
-                "ARM64_V8A": 210061101,
-                "ARMEABI_V7A": 210061101,
-                "X86_64": 210061101,
-                "X86": 210061101
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.10.3",
-              "versionCodes": {
-                "ARM64_V8A": 210061003,
-                "ARMEABI_V7A": 210061003,
-                "X86_64": 210061003,
-                "X86": 210061003
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.10.2",
-              "versionCodes": {
-                "ARM64_V8A": 210061002,
-                "ARMEABI_V7A": 210061002,
-                "X86_64": 210061002,
-                "X86": 210061002
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.10.0",
-              "versionCodes": {
-                "ARM64_V8A": 210061000,
-                "ARMEABI_V7A": 210061000,
-                "X86_64": 210061000,
-                "X86": 210061000
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.9.2",
-              "versionCodes": {
-                "ARM64_V8A": 210060902,
-                "ARMEABI_V7A": 210060902,
-                "X86_64": 210060902,
-                "X86": 210060902
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.9.1",
-              "versionCodes": {
-                "ARM64_V8A": 210060901,
-                "ARMEABI_V7A": 210060901,
-                "X86_64": 210060901,
-                "X86": 210060901
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.9.0",
-              "versionCodes": {
-                "ARM64_V8A": 210060900,
-                "ARMEABI_V7A": 210060900,
-                "X86_64": 210060900,
-                "X86": 210060900
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.8.9",
-              "versionCodes": {
-                "ARM64_V8A": 210060809,
-                "ARMEABI_V7A": 210060809,
-                "X86_64": 210060809,
-                "X86": 210060809
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.8.8",
-              "versionCodes": {
-                "ARM64_V8A": 210060808,
-                "ARMEABI_V7A": 210060808,
-                "X86_64": 210060808,
-                "X86": 210060808
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.8.6",
-              "versionCodes": {
-                "ARM64_V8A": 210060806,
-                "ARMEABI_V7A": 210060806,
-                "X86_64": 210060806,
-                "X86": 210060806
+                "ARM64_V8A": 210061204,
+                "ARMEABI_V7A": 210061204,
+                "X86_64": 210061204,
+                "X86": 210061204
               },
               "isExperimental": false,
               "minSdk": 21,
@@ -325,35 +193,57 @@
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.epicchannel.epicon",
-          "name": "EPIC ON",
+          "packageName": "com.epic.docubay",
+          "name": "DocuBay",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#6F048C",
+          "apkFileType": "APKS",
+          "appIconColor": "#F22233",
           "signatures": [
-            "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
+            "4cf1fc138d8f115aa5ac856fb9464e6fc12a9503aac87dbf882f10c7415d3f06"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.0.24",
+              "version": "1.1.140",
               "versionCodes": {
-                "ARM64_V8A": 229,
-                "ARMEABI_V7A": 229,
-                "X86_64": 229,
-                "X86": 229
+                "ARM64_V8A": 210,
+                "ARMEABI_V7A": 210,
+                "X86_64": 210,
+                "X86": 210
               },
               "isExperimental": false,
               "minSdk": 24,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Access content",
+      "description": "Enables access to content.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.epic.docubay",
+          "name": "DOCUBAY",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#590202",
+          "signatures": [
+            "4cf1fc138d8f115aa5ac856fb9464e6fc12a9503aac87dbf882f10c7415d3f06"
+          ],
+          "formFactor": "TV",
+          "targets": [
             {
-              "version": "4.0.22",
+              "version": "1.0.45",
               "versionCodes": {
-                "ARM64_V8A": 227,
-                "ARMEABI_V7A": 227,
-                "X86_64": 227,
-                "X86": 227
+                "ARM64_V8A": 10065,
+                "ARMEABI_V7A": 10065,
+                "X86_64": 10065,
+                "X86": 10065
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -374,7 +264,41 @@
           "packageName": "com.epicchannel.epicon",
           "name": "EPIC ON",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APKS",
+          "appIconColor": "#6F048C",
+          "signatures": [
+            "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.26",
+              "versionCodes": {
+                "ARM64_V8A": 231,
+                "ARMEABI_V7A": 231,
+                "X86_64": 231,
+                "X86": 231
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Access content",
+      "description": "Enables access to content.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.epicchannel.epicon",
+          "name": "EPIC ON",
+          "description": null,
+          "apkFileType": "APKS",
           "appIconColor": "#6F048C",
           "signatures": [
             "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
@@ -382,24 +306,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "1.1.91",
+              "version": "1.1.92",
               "versionCodes": {
-                "ARM64_V8A": 21111,
-                "ARMEABI_V7A": 21111,
-                "X86_64": 21111,
-                "X86": 21111
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "1.1.89",
-              "versionCodes": {
-                "ARM64_V8A": 21109,
-                "ARMEABI_V7A": 21109,
-                "X86_64": 21109,
-                "X86": 21109
+                "ARM64_V8A": 21112,
+                "ARMEABI_V7A": 21112,
+                "X86_64": 21112,
+                "X86": 21112
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -684,40 +596,6 @@
       "compatiblePackages": [
         {
           "packageName": "com.addatimes.Addatimes",
-          "name": "AddatimesTV",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#F21D2F",
-          "signatures": [
-            "4b287bb24e392f6f4a0a0a2a9ad56a86628ce84fedad92ed3d0421267c15e99c"
-          ],
-          "formFactor": "TV",
-          "targets": [
-            {
-              "version": "5782",
-              "versionCodes": {
-                "ARM64_V8A": 51442,
-                "ARMEABI_V7A": 51442,
-                "X86_64": 51442,
-                "X86": 51442
-              },
-              "isExperimental": false,
-              "minSdk": 23,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Anonymous user",
-      "description": "Log in as anonymous user.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.addatimes.Addatimes",
           "name": "Addatimes",
           "description": null,
           "apkFileType": "XAPK",
@@ -737,6 +615,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Anonymous user",
+      "description": "Log in as anonymous user.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.addatimes.Addatimes",
+          "name": "AddatimesTV",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#F21D2F",
+          "signatures": [
+            "4b287bb24e392f6f4a0a0a2a9ad56a86628ce84fedad92ed3d0421267c15e99c"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "5782",
+              "versionCodes": {
+                "ARM64_V8A": 51442,
+                "ARMEABI_V7A": 51442,
+                "X86_64": 51442,
+                "X86": 51442
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -780,6 +692,40 @@
                 "ARMEABI_V7A": 53,
                 "X86_64": 53,
                 "X86": 53
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Anonymous user",
+      "description": "Log in as subscribed anonymous user.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.epic.docubay",
+          "name": "DOCUBAY",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#590202",
+          "signatures": [
+            "4cf1fc138d8f115aa5ac856fb9464e6fc12a9503aac87dbf882f10c7415d3f06"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "1.0.45",
+              "versionCodes": {
+                "ARM64_V8A": 10065,
+                "ARMEABI_V7A": 10065,
+                "X86_64": 10065,
+                "X86": 10065
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1134,10 +1080,69 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "com.epic.docubay",
+          "name": "DocuBay",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F22233",
+          "signatures": [
+            "4cf1fc138d8f115aa5ac856fb9464e6fc12a9503aac87dbf882f10c7415d3f06"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.1.140",
+              "versionCodes": {
+                "ARM64_V8A": 210,
+                "ARMEABI_V7A": 210,
+                "X86_64": 210,
+                "X86": 210
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.epic.docubay",
+          "name": "DOCUBAY",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#590202",
+          "signatures": [
+            "4cf1fc138d8f115aa5ac856fb9464e6fc12a9503aac87dbf882f10c7415d3f06"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "1.0.45",
+              "versionCodes": {
+                "ARM64_V8A": 10065,
+                "ARMEABI_V7A": 10065,
+                "X86_64": 10065,
+                "X86": 10065
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP",
+      "description": "Bypasses PairIP checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "com.epicchannel.epicon",
           "name": "EPIC ON",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APKS",
           "appIconColor": "#6F048C",
           "signatures": [
             "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
@@ -1145,24 +1150,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.0.24",
+              "version": "4.0.26",
               "versionCodes": {
-                "ARM64_V8A": 229,
-                "ARMEABI_V7A": 229,
-                "X86_64": 229,
-                "X86": 229
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "4.0.22",
-              "versionCodes": {
-                "ARM64_V8A": 227,
-                "ARMEABI_V7A": 227,
-                "X86_64": 227,
-                "X86": 227
+                "ARM64_V8A": 231,
+                "ARMEABI_V7A": 231,
+                "X86_64": 231,
+                "X86": 231
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1174,7 +1167,7 @@
           "packageName": "com.epicchannel.epicon",
           "name": "EPIC ON",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APKS",
           "appIconColor": "#6F048C",
           "signatures": [
             "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
@@ -1182,24 +1175,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "1.1.91",
+              "version": "1.1.92",
               "versionCodes": {
-                "ARM64_V8A": 21111,
-                "ARMEABI_V7A": 21111,
-                "X86_64": 21111,
-                "X86": 21111
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "1.1.89",
-              "versionCodes": {
-                "ARM64_V8A": 21109,
-                "ARMEABI_V7A": 21109,
-                "X86_64": 21109,
-                "X86": 21109
+                "ARM64_V8A": 21112,
+                "ARMEABI_V7A": 21112,
+                "X86_64": 21112,
+                "X86": 21112
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1552,7 +1533,7 @@
           "packageName": "com.epicchannel.epicon",
           "name": "EPIC ON",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APKS",
           "appIconColor": "#6F048C",
           "signatures": [
             "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
@@ -1560,24 +1541,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "1.1.91",
+              "version": "1.1.92",
               "versionCodes": {
-                "ARM64_V8A": 21111,
-                "ARMEABI_V7A": 21111,
-                "X86_64": 21111,
-                "X86": 21111
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "1.1.89",
-              "versionCodes": {
-                "ARM64_V8A": 21109,
-                "ARMEABI_V7A": 21109,
-                "X86_64": 21109,
-                "X86": 21109
+                "ARM64_V8A": 21112,
+                "ARMEABI_V7A": 21112,
+                "X86_64": 21112,
+                "X86": 21112
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1677,7 +1646,7 @@
           "packageName": "com.bongo.bongobd",
           "name": "Bongo",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKM",
           "appIconColor": "#D92534",
           "signatures": [
             "29ccbd820d40b90e7ab5206b20bcafa538508f842d21890aca39df9ee5aec9c6"
@@ -1685,144 +1654,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.11.3",
+              "version": "6.12.4",
               "versionCodes": {
-                "ARM64_V8A": 210061103,
-                "ARMEABI_V7A": 210061103,
-                "X86_64": 210061103,
-                "X86": 210061103
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.11.2",
-              "versionCodes": {
-                "ARM64_V8A": 210061102,
-                "ARMEABI_V7A": 210061102,
-                "X86_64": 210061102,
-                "X86": 210061102
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.11.1",
-              "versionCodes": {
-                "ARM64_V8A": 210061101,
-                "ARMEABI_V7A": 210061101,
-                "X86_64": 210061101,
-                "X86": 210061101
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.10.3",
-              "versionCodes": {
-                "ARM64_V8A": 210061003,
-                "ARMEABI_V7A": 210061003,
-                "X86_64": 210061003,
-                "X86": 210061003
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.10.2",
-              "versionCodes": {
-                "ARM64_V8A": 210061002,
-                "ARMEABI_V7A": 210061002,
-                "X86_64": 210061002,
-                "X86": 210061002
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.10.0",
-              "versionCodes": {
-                "ARM64_V8A": 210061000,
-                "ARMEABI_V7A": 210061000,
-                "X86_64": 210061000,
-                "X86": 210061000
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.9.2",
-              "versionCodes": {
-                "ARM64_V8A": 210060902,
-                "ARMEABI_V7A": 210060902,
-                "X86_64": 210060902,
-                "X86": 210060902
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.9.1",
-              "versionCodes": {
-                "ARM64_V8A": 210060901,
-                "ARMEABI_V7A": 210060901,
-                "X86_64": 210060901,
-                "X86": 210060901
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.9.0",
-              "versionCodes": {
-                "ARM64_V8A": 210060900,
-                "ARMEABI_V7A": 210060900,
-                "X86_64": 210060900,
-                "X86": 210060900
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.8.9",
-              "versionCodes": {
-                "ARM64_V8A": 210060809,
-                "ARMEABI_V7A": 210060809,
-                "X86_64": 210060809,
-                "X86": 210060809
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.8.8",
-              "versionCodes": {
-                "ARM64_V8A": 210060808,
-                "ARMEABI_V7A": 210060808,
-                "X86_64": 210060808,
-                "X86": 210060808
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.8.6",
-              "versionCodes": {
-                "ARM64_V8A": 210060806,
-                "ARMEABI_V7A": 210060806,
-                "X86_64": 210060806,
-                "X86": 210060806
+                "ARM64_V8A": 210061204,
+                "ARMEABI_V7A": 210061204,
+                "X86_64": 210061204,
+                "X86": 210061204
               },
               "isExperimental": false,
               "minSdk": 21,
@@ -2087,7 +1924,7 @@
           "packageName": "com.bongo.bongobd",
           "name": "Bongo",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKM",
           "appIconColor": "#D92534",
           "signatures": [
             "29ccbd820d40b90e7ab5206b20bcafa538508f842d21890aca39df9ee5aec9c6"
@@ -2095,144 +1932,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.11.3",
+              "version": "6.12.4",
               "versionCodes": {
-                "ARM64_V8A": 210061103,
-                "ARMEABI_V7A": 210061103,
-                "X86_64": 210061103,
-                "X86": 210061103
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.11.2",
-              "versionCodes": {
-                "ARM64_V8A": 210061102,
-                "ARMEABI_V7A": 210061102,
-                "X86_64": 210061102,
-                "X86": 210061102
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.11.1",
-              "versionCodes": {
-                "ARM64_V8A": 210061101,
-                "ARMEABI_V7A": 210061101,
-                "X86_64": 210061101,
-                "X86": 210061101
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.10.3",
-              "versionCodes": {
-                "ARM64_V8A": 210061003,
-                "ARMEABI_V7A": 210061003,
-                "X86_64": 210061003,
-                "X86": 210061003
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.10.2",
-              "versionCodes": {
-                "ARM64_V8A": 210061002,
-                "ARMEABI_V7A": 210061002,
-                "X86_64": 210061002,
-                "X86": 210061002
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.10.0",
-              "versionCodes": {
-                "ARM64_V8A": 210061000,
-                "ARMEABI_V7A": 210061000,
-                "X86_64": 210061000,
-                "X86": 210061000
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.9.2",
-              "versionCodes": {
-                "ARM64_V8A": 210060902,
-                "ARMEABI_V7A": 210060902,
-                "X86_64": 210060902,
-                "X86": 210060902
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.9.1",
-              "versionCodes": {
-                "ARM64_V8A": 210060901,
-                "ARMEABI_V7A": 210060901,
-                "X86_64": 210060901,
-                "X86": 210060901
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.9.0",
-              "versionCodes": {
-                "ARM64_V8A": 210060900,
-                "ARMEABI_V7A": 210060900,
-                "X86_64": 210060900,
-                "X86": 210060900
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.8.9",
-              "versionCodes": {
-                "ARM64_V8A": 210060809,
-                "ARMEABI_V7A": 210060809,
-                "X86_64": 210060809,
-                "X86": 210060809
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.8.8",
-              "versionCodes": {
-                "ARM64_V8A": 210060808,
-                "ARMEABI_V7A": 210060808,
-                "X86_64": 210060808,
-                "X86": 210060808
-              },
-              "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            },
-            {
-              "version": "6.8.6",
-              "versionCodes": {
-                "ARM64_V8A": 210060806,
-                "ARMEABI_V7A": 210060806,
-                "X86_64": 210060806,
-                "X86": 210060806
+                "ARM64_V8A": 210061204,
+                "ARMEABI_V7A": 210061204,
+                "X86_64": 210061204,
+                "X86": 210061204
               },
               "isExperimental": false,
               "minSdk": 21,
@@ -2398,35 +2103,23 @@
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.epicchannel.epicon",
-          "name": "EPIC ON",
+          "packageName": "com.epic.docubay",
+          "name": "DocuBay",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#6F048C",
+          "apkFileType": "APKS",
+          "appIconColor": "#F22233",
           "signatures": [
-            "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
+            "4cf1fc138d8f115aa5ac856fb9464e6fc12a9503aac87dbf882f10c7415d3f06"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.0.24",
+              "version": "1.1.140",
               "versionCodes": {
-                "ARM64_V8A": 229,
-                "ARMEABI_V7A": 229,
-                "X86_64": 229,
-                "X86": 229
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "4.0.22",
-              "versionCodes": {
-                "ARM64_V8A": 227,
-                "ARMEABI_V7A": 227,
-                "X86_64": 227,
-                "X86": 227
+                "ARM64_V8A": 210,
+                "ARMEABI_V7A": 210,
+                "X86_64": 210,
+                "X86": 210
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2447,7 +2140,41 @@
           "packageName": "com.epicchannel.epicon",
           "name": "EPIC ON",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APKS",
+          "appIconColor": "#6F048C",
+          "signatures": [
+            "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.26",
+              "versionCodes": {
+                "ARM64_V8A": 231,
+                "ARMEABI_V7A": 231,
+                "X86_64": 231,
+                "X86": 231
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Free content",
+      "description": "Marks content as free.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.epicchannel.epicon",
+          "name": "EPIC ON",
+          "description": null,
+          "apkFileType": "APKS",
           "appIconColor": "#6F048C",
           "signatures": [
             "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
@@ -2455,24 +2182,12 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "1.1.91",
+              "version": "1.1.92",
               "versionCodes": {
-                "ARM64_V8A": 21111,
-                "ARMEABI_V7A": 21111,
-                "X86_64": 21111,
-                "X86": 21111
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "1.1.89",
-              "versionCodes": {
-                "ARM64_V8A": 21109,
-                "ARMEABI_V7A": 21109,
-                "X86_64": 21109,
-                "X86": 21109
+                "ARM64_V8A": 21112,
+                "ARMEABI_V7A": 21112,
+                "X86_64": 21112,
+                "X86": 21112
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -3503,10 +3218,44 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "com.epic.docubay",
+          "name": "DocuBay",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F22233",
+          "signatures": [
+            "4cf1fc138d8f115aa5ac856fb9464e6fc12a9503aac87dbf882f10c7415d3f06"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.1.140",
+              "versionCodes": {
+                "ARM64_V8A": 210,
+                "ARMEABI_V7A": 210,
+                "X86_64": 210,
+                "X86": 210
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide root",
+      "description": "Hides device root status.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "com.epicchannel.epicon",
           "name": "EPIC ON",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APKS",
           "appIconColor": "#6F048C",
           "signatures": [
             "ee0d9ea1ab9d9225ae5b150c1dbed8827eaa2742f5c39b43717abf6041bcc17d"
@@ -3514,24 +3263,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.0.24",
+              "version": "4.0.26",
               "versionCodes": {
-                "ARM64_V8A": 229,
-                "ARMEABI_V7A": 229,
-                "X86_64": 229,
-                "X86": 229
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "4.0.22",
-              "versionCodes": {
-                "ARM64_V8A": 227,
-                "ARMEABI_V7A": 227,
-                "X86_64": 227,
-                "X86": 227
+                "ARM64_V8A": 231,
+                "ARMEABI_V7A": 231,
+                "X86_64": 231,
+                "X86": 231
               },
               "isExperimental": false,
               "minSdk": 24,

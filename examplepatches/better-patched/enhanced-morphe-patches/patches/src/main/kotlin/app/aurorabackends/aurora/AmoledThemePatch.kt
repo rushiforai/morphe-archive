@@ -12,40 +12,11 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-
-private val uiPreferenceThemeStyleFingerprint = Fingerprint(
-    returnType = "V",
-    strings = listOf(
-        "PREFERENCE_THEME_STYLE",
-        "PREFERENCE_DEFAULT_SELECTED_TAB",
-        "PREFERENCE_FOR_YOU",
-        "PREFERENCE_DYNAMIC_COLORS",
-    ),
-    custom = { method, _ ->
-        method.parameterTypes.size == 2 && method.parameterTypes[1].toString() == "I"
-    },
-)
-
-private val auroraThemeFingerprint = Fingerprint(
-    returnType = "V",
-    strings = listOf(
-        "PREFERENCE_THEME_STYLE",
-        "PREFERENCE_DYNAMIC_COLORS",
-    ),
-    custom = { method, _ ->
-        method.parameterTypes.size == 3 &&
-            method.implementation?.instructions?.any { insn ->
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                ref?.definingClass == "Landroid/view/View;" && ref.name == "isInEditMode"
-            } == true
-    },
-)
 
 private val themeClickLambdaFingerprint = Fingerprint(
     returnType = "Ljava/lang/Object;",
@@ -87,38 +58,12 @@ val amoledThemePatch = bytecodePatch(
         }
         require(getIntCalls.size >= 2) { "Expected >= 2 getIntValue() calls in AuroraTheme" }
 
-        val themeInvokeRangeIdx = auroraThemeInsns.indexOfLast { insn ->
-            val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
-            if (mr != null && mr.parameterTypes.size == 4 && mr.parameterTypes[3].toString() == "I" && mr.returnType == "V") {
-                val cs = classDefByOrNull(mr.parameterTypes[0].toString())
-                cs?.fields?.any { it.name == "background" && it.type == "J" } == true &&
-                    cs.fields.any { it.name == "surfaceContainerLowest" && it.type == "J" }
-            } else {
-                false
-            }
-        }
-        require(themeInvokeRangeIdx > 0) { "Could not locate MaterialExpressiveTheme call in AuroraTheme" }
-        val themeCallRef = (auroraThemeInsns[themeInvokeRangeIdx] as ReferenceInstruction).reference as MethodReference
-        val colorSchemeType = themeCallRef.parameterTypes[0].toString()
-        val colorSchemeClass = classDefBy(colorSchemeType)
-        val colorSchemeInit = colorSchemeClass.methods.first {
-            it.name == "<init>" && it.parameterTypes.size >= 40 && it.parameterTypes.all { p -> p.toString() == "J" }
-        }
-        val colorSchemeFieldsInOrder = colorSchemeInit.implementation!!.instructions.mapNotNull { insn ->
-            if (insn.opcode == Opcode.IPUT_WIDE) {
-                (insn as ReferenceInstruction).reference as FieldReference
-            } else {
-                null
-            }
-        }
-        require(colorSchemeFieldsInOrder.size == colorSchemeInit.parameterTypes.size) {
-            "ColorScheme field count mismatch: ${colorSchemeFieldsInOrder.size} vs ${colorSchemeInit.parameterTypes.size}"
-        }
-
-        // Inject toAmoledColorScheme inside ColorScheme itself so private/package fields are accessible
+        val csInfo = resolveAuroraColorScheme(auroraThemeMethod)
+        val colorSchemeType = csInfo.colorSchemeType
         val colorSchemeMutable = mutableClassDefBy(colorSchemeType)
+
         if (colorSchemeMutable.methods.none { it.name == "toAmoledColorScheme" }) {
-            val totalRegs = 4 + (colorSchemeFieldsInOrder.size * 2) + 1
+            val totalRegs = 4 + (csInfo.fieldsInOrder.size * 2) + 1
             val amoledMethod = ImmutableMethod(
                 colorSchemeType,
                 "toAmoledColorScheme",
@@ -152,7 +97,7 @@ val amoledThemePatch = bytecodePatch(
                 "surfaceContainerHighest" to composeColorConst(0xFF1E1E1EL),
                 "surfaceBright" to composeColorConst(0xFF202020L),
             )
-            colorSchemeFieldsInOrder.forEachIndexed { idx, fieldRef ->
+            csInfo.fieldsInOrder.forEachIndexed { idx, fieldRef ->
                 val targetReg = 4 + (idx * 2)
                 val overrideConst = blackOverrides[fieldRef.name]
                 if (overrideConst != null) {
@@ -162,8 +107,8 @@ val amoledThemePatch = bytecodePatch(
                 }
                 sb.appendLine("move-wide/from16 v$targetReg, v1")
             }
-            val lastArgHighReg = 4 + (colorSchemeFieldsInOrder.size * 2) - 1
-            val initSig = "${colorSchemeInit.definingClass}-><init>(${"J".repeat(colorSchemeFieldsInOrder.size)})V"
+            val lastArgHighReg = 4 + (csInfo.fieldsInOrder.size * 2) - 1
+            val initSig = "${csInfo.colorSchemeInit.definingClass}-><init>(${"J".repeat(csInfo.fieldsInOrder.size)})V"
             sb.appendLine("new-instance v3, $colorSchemeType")
             sb.appendLine("invoke-direct/range {v3 .. v$lastArgHighReg}, $initSig")
             sb.appendLine("return-object v3")
@@ -193,7 +138,7 @@ val amoledThemePatch = bytecodePatch(
 
         // 2. UIPreferenceScreen: append Dark (AMOLED) to PREFERENCE_THEME_STYLE list
         val uiPrefMethod = uiPreferenceThemeStyleFingerprint.method
-        if (!hasBridgeHook(uiPrefMethod)) {
+        if (!hasMethodCall(uiPrefMethod, BRIDGE_CLASS, "appendAmoledOption")) {
             val insns = uiPrefMethod.instructions
             val firstStringArrayIdx = insns.indexOfFirst { insn ->
                 val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
@@ -222,7 +167,7 @@ val amoledThemePatch = bytecodePatch(
 
         // 3. UIPreferenceScreen Theme Click Lambda: normalize 3 -> 2 before setDefaultNightMode
         val themeClickMethod = themeClickLambdaFingerprint.method
-        if (!hasBridgeHook(themeClickMethod)) {
+        if (!hasMethodCall(themeClickMethod, BRIDGE_CLASS, "normalizeDarkThemeStyle")) {
             val insns = themeClickMethod.instructions
             val setIntPrefIdx = insns.indexOfFirst { insn ->
                 val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
@@ -243,9 +188,9 @@ val amoledThemePatch = bytecodePatch(
             )
         }
 
-        // 4. AuroraTheme: normalize 3 -> 2 for dark branch & apply AMOLED ColorScheme
-        if (!hasBridgeHook(auroraThemeMethod)) {
-            val colorSchemeReg = argRegister(auroraThemeInsns[themeInvokeRangeIdx], 0)
+        // 4. AuroraTheme: normalize 3 -> 2 for dark branch & apply AMOLED ColorScheme right before MaterialExpressiveTheme
+        if (!hasMethodCall(auroraThemeMethod, BRIDGE_CLASS, "isCurrentThemeAmoled")) {
+            val colorSchemeReg = argRegister(auroraThemeInsns[csInfo.themeInvokeRangeIdx], 0)
             val amoledSmali = if (colorSchemeReg <= 15) {
                 """
                     invoke-static {}, $BRIDGE_CLASS->isCurrentThemeAmoled()Z
@@ -267,7 +212,7 @@ val amoledThemePatch = bytecodePatch(
                     :skip_amoled_scheme
                 """.trimIndent()
             }
-            auroraThemeMethod.addInstructions(themeInvokeRangeIdx, amoledSmali)
+            auroraThemeMethod.addInstructions(csInfo.themeInvokeRangeIdx, amoledSmali)
 
             for (getIntIdx in getIntCalls.take(2).reversed()) {
                 val moveIdx = getIntIdx + 1

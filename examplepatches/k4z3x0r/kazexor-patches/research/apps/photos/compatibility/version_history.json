@@ -1,0 +1,9 @@
+{
+  "packageName": "com.google.android.apps.photos",
+  "activeBaseline": "8.4.0.1038368332",
+  "historicalVersions": [
+    "8.3.0.1035852144"
+  ],
+  "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosConstants.kt",
+  "livePatchCount": 35
+}

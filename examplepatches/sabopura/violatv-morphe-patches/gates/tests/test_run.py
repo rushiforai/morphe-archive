@@ -136,5 +136,26 @@ class AppGates(unittest.TestCase):
             self.assertEqual("feature", run.run_mode())
 
 
+class DiscoverSerials(unittest.TestCase):
+    def test_auto_discovers_both_free_booted_gate_emulators_when_unset_or_single(self):
+        for env in ({"VIOLATV_SERIAL": "", "VIOLATV_SERIALS": ""},
+                    {"VIOLATV_SERIAL": "emulator-5578", "VIOLATV_SERIALS": ""}):
+            with mock.patch.dict(run.os.environ, env, clear=False), \
+                    mock.patch.object(run.slot, "holder", return_value=None), \
+                    mock.patch.object(run.slot, "first_in_line", return_value=True), \
+                    mock.patch.object(run.emulator, "booted", side_effect=lambda s: s in ("emulator-5578", "emulator-5580")):
+                self.assertEqual(["emulator-5578", "emulator-5580"], run.discover_serials())
+
+    def test_skips_held_or_unbooted_second_emulator_and_honors_explicit_serials(self):
+        with mock.patch.dict(run.os.environ, {"VIOLATV_SERIAL": "emulator-5578", "VIOLATV_SERIALS": ""}, clear=False), \
+                mock.patch.object(run.slot, "holder", side_effect=lambda s: {"pid": 999999} if s == "emulator-5580" else None), \
+                mock.patch.object(run.slot, "left_behind", return_value=False), \
+                mock.patch.object(run.slot, "first_in_line", return_value=True), \
+                mock.patch.object(run.emulator, "booted", return_value=True):
+            self.assertEqual(["emulator-5578"], run.discover_serials())
+        with mock.patch.dict(run.os.environ, {"VIOLATV_SERIAL": "", "VIOLATV_SERIALS": "emulator-5580"}, clear=False):
+            self.assertEqual(["emulator-5580"], run.discover_serials())
+
+
 if __name__ == "__main__":
     unittest.main()

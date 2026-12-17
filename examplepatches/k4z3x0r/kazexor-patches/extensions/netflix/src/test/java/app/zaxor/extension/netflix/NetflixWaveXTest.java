@@ -16,6 +16,15 @@ import static org.junit.Assert.*;
 
 public final class NetflixWaveXTest {
 
+    @Test
+    public void rejectOversizedSubtitleWithoutPartialImport() throws Exception {
+        int limit = NetflixExternalSubtitles.MAX_INPUT_BYTES;
+        assertNull(NetflixSubtitlePickerActivity.readSubtitle(new java.io.ByteArrayInputStream(new byte[limit + 1])));
+        assertEquals(limit, NetflixSubtitlePickerActivity.readSubtitle(
+                new java.io.ByteArrayInputStream(new byte[limit])).length());
+        assertNull(NetflixSubtitlePickerActivity.readSubtitle(null));
+    }
+
     @Before
     public void setUp() {
         NetflixSettings.clearTestState();
