@@ -1,2 +1,17 @@
-# Repos reported by the last notification (1)
-atharvsshete/lumen
+# Repos reported by the last notification (16)
+Clascheurduturfu/yt-session-sync
+ElectroUndead/SwiftKey-GigaAM-Offline-Voice
+KW1J/stremio-morphe-patches
+Pa-kon/morphe-screenshot-patches
+S8M1T/sts-morphe-patches
+Summitfox/Morphe-Patches
+TomasNv07/SpotAdX
+abadi718/morphe-patches
+aelrased/OscarTV-Patches
+d3vv3/mifitness-patches
+hanabi-flex/laftel-patches
+ireetul/Bare-Patches
+kuntal-devrat/Melo
+lunar-os/coloros17-gboard-patches
+pogman-code/PackPatches
+supSugam/edits-morphe-patches
