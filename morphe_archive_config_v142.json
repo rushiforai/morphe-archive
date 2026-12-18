@@ -7857,6 +7857,126 @@
                 "sortOrder": 1126,
                 "createdAt": 1797484699909,
                 "updatedAt": 1797484699909
+            },
+            {
+                "name": "yt-session-sync",
+                "source": "https://raw.githubusercontent.com/Clascheurduturfu/yt-session-sync/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1127,
+                "createdAt": 1797568275070,
+                "updatedAt": 1797568275070
+            },
+            {
+                "name": "SwiftKey-GigaAM-Offline-Voice",
+                "source": "https://raw.githubusercontent.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1128,
+                "createdAt": 1797568276633,
+                "updatedAt": 1797568276633
+            },
+            {
+                "name": "stremio-morphe-patches",
+                "source": "https://raw.githubusercontent.com/KW1J/stremio-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1129,
+                "createdAt": 1797568280570,
+                "updatedAt": 1797568280570
+            },
+            {
+                "name": "sts-morphe-patches",
+                "source": "https://raw.githubusercontent.com/S8M1T/sts-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1130,
+                "createdAt": 1797568285146,
+                "updatedAt": 1797568285146
+            },
+            {
+                "name": "Morphe-Patches",
+                "source": "https://raw.githubusercontent.com/Summitfox/Morphe-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1131,
+                "createdAt": 1797568285913,
+                "updatedAt": 1797568285913
+            },
+            {
+                "name": "SpotAdX",
+                "source": "https://raw.githubusercontent.com/TomasNv07/SpotAdX/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1132,
+                "createdAt": 1797568287115,
+                "updatedAt": 1797568287115
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/abadi718/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1133,
+                "createdAt": 1797568288390,
+                "updatedAt": 1797568288390
+            },
+            {
+                "name": "OscarTV-Patches",
+                "source": "https://raw.githubusercontent.com/aelrased/OscarTV-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1134,
+                "createdAt": 1797568289135,
+                "updatedAt": 1797568289135
+            },
+            {
+                "name": "mifitness-patches",
+                "source": "https://raw.githubusercontent.com/d3vv3/mifitness-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1135,
+                "createdAt": 1797568293081,
+                "updatedAt": 1797568293081
+            },
+            {
+                "name": "laftel-patches",
+                "source": "https://raw.githubusercontent.com/hanabi-flex/laftel-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1136,
+                "createdAt": 1797568298353,
+                "updatedAt": 1797568298353
+            },
+            {
+                "name": "Bare-Patches",
+                "source": "https://raw.githubusercontent.com/ireetul/Bare-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1137,
+                "createdAt": 1797568299871,
+                "updatedAt": 1797568299871
+            },
+            {
+                "name": "Melo",
+                "source": "https://raw.githubusercontent.com/kuntal-devrat/Melo/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1138,
+                "createdAt": 1797568302674,
+                "updatedAt": 1797568302674
+            },
+            {
+                "name": "coloros17-gboard-patches",
+                "source": "https://raw.githubusercontent.com/lunar-os/coloros17-gboard-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1139,
+                "createdAt": 1797568304873,
+                "updatedAt": 1797568304873
+            },
+            {
+                "name": "PackPatches",
+                "source": "https://raw.githubusercontent.com/pogman-code/PackPatches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1140,
+                "createdAt": 1797568307822,
+                "updatedAt": 1797568307822
+            },
+            {
+                "name": "edits-morphe-patches",
+                "source": "https://raw.githubusercontent.com/supSugam/edits-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1141,
+                "createdAt": 1797568310576,
+                "updatedAt": 1797568310576
             }
         ]
     }
