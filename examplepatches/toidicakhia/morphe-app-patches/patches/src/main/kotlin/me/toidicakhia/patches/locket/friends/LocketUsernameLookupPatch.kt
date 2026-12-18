@@ -24,7 +24,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCallableInvokeFingerprint
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -35,9 +37,9 @@ private const val LOOKUP =
 val locketUsernameLookupPatch = bytecodePatch(
     name = "Bypass Play Integrity for username search",
     description = "When App Check is unavailable, resolves username search through " +
-        "Locket's public profile page and fetchUserV2 instead of the gated search " +
-        "callable. Search results still appear on modified builds; adding the friend " +
-        "still uses the normal App Check protected endpoint.",
+            "Locket's public profile page and fetchUserV2 instead of the gated search " +
+            "callable. Search results still appear on modified builds; adding the friend " +
+            "still uses the normal App Check protected endpoint.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -47,7 +49,7 @@ val locketUsernameLookupPatch = bytecodePatch(
     execute {
 
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-        // 🐉 username-lookup-patch-71982d
+            // 🐉 username-lookup-patch-71982d
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $LOOKUP->warmUp()V")
         }

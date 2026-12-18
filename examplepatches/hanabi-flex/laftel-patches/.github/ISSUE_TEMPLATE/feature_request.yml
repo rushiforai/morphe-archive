@@ -1,0 +1,43 @@
+name: ⭐ Feature request
+description: 새 패치나 기능을 제안합니다.
+title: "feat: "
+labels: ["Feature request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # Laftel Patches 기능 제안
+
+        새 기능을 제안하기 전에 확인해 주세요.
+
+        - **중복 제안 금지**: [기존 이슈](https://github.com/hanabi-flex/laftel-patches/issues?q=is%3Aissue)에서 같은 제안이 있는지 먼저 찾아 주세요.
+        - **범위**: UX, 개인정보·텔레메트리, 안정성 개선만 다룹니다.
+          DRM·화면 캡처 방지 해제, 유료 이용권·멤버십 혜택 우회, 영상·자막 추출, 루팅·무결성 감지 우회, 광고 보상·포인트 조작 요청은 받지 않으며 바로 닫힙니다.
+  - type: textarea
+    attributes:
+      label: 기능 설명
+      description: |
+        - 바꾸고 싶은 동작을 자세히 적어 주세요
+        - 가능하면 스크린샷, 예시, 참고 자료를 첨부해 주세요
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 필요한 이유
+      description: |
+        - 어떤 상황에서 쓰나요?
+        - 어떤 점이 나아지나요?
+    validations:
+      required: true
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: 확인
+      description: 아래 항목을 지키지 않은 제안은 닫힐 수 있습니다.
+      options:
+        - label: 열린 이슈와 닫힌 이슈를 모두 찾아봤고 중복이 아닙니다.
+          required: true
+        - label: 제안이 위의 범위 안에 있습니다.
+          required: true
+        - label: 제목을 알맞게 정했습니다.
+          required: true

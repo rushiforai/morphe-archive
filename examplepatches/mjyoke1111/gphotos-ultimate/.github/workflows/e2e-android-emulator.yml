@@ -1,0 +1,252 @@
+name: Android Emulator End-User QA
+
+on:
+  schedule:
+    - cron: "0 5 * * 0"
+  workflow_dispatch:
+    inputs:
+      personas:
+        description: "Comma-separated emulator personas (pixel7-en-dark,small-phone-ar-rtl-largefont)"
+        required: false
+        default: "pixel7-en-dark,small-phone-ar-rtl-largefont"
+      fail_on_missing_apk:
+        description: "Fail workflow when proprietary stock Google Photos APK secret is not configured"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  prepare-and-check-blockers:
+    name: Check Stock Google Photos APK & Cloud Runner Readiness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+      source_mode: ${{ steps.check.outputs.source_mode }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check Android APK source secrets and generate readiness/blocker report
+        id: check
+        env:
+          STOCK_GPHOTOS_APK_URL: ${{ secrets.STOCK_GPHOTOS_APK_URL }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p e2e-cloud/out/android
+          source_mode=""
+          if [ -n "$STOCK_GPHOTOS_APK_URL" ]; then
+            source_mode="url"
+          elif [ -n "$R2_ENDPOINT" ] && [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] && [ -n "$R2_BUCKET" ]; then
+            source_mode="r2"
+          fi
+
+          if [ -n "$source_mode" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "source_mode=$source_mode" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "configured=false" >> "$GITHUB_OUTPUT"
+          echo "source_mode=none" >> "$GITHUB_OUTPUT"
+          python3 - <<'PY'
+          import json, os
+          report = {
+              "status": "blocked_missing_secrets",
+              "kvmRunnerAvailable": True,
+              "hasStockApkSecret": False,
+              "hasLlmKey": bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("OPENAI_API_KEY")),
+              "missingSecrets": [
+                  "STOCK_GPHOTOS_APK_URL (or R2_ENDPOINT + R2_ACCESS_KEY_ID + R2_SECRET_ACCESS_KEY + R2_BUCKET pointing to stock/gphotos-latest.apk)"
+              ],
+              "optionalEnhancements": [
+                  "OPENAI_API_KEY / ANTHROPIC_API_KEY (for vision-driven agent-device / Maestro exploration)"
+              ],
+              "impact": "Android emulator execution cannot patch or boot proprietary Google Photos APK until a stock Google Photos 8.0.0-8.4.0 APK/APKM source secret is configured.",
+          }
+          with open("e2e-cloud/out/android/blocker-report.json", "w") as f:
+              json.dump(report, f, indent=2)
+          md = "\n".join([
+              "## Android Emulator End-User QA (`gphotos-ultimate`) — Cloud Blocker Report",
+              "",
+              "- **Runner**: `ubuntu-24.04` (KVM available for Android Emulator)",
+              "- **Status**: **BLOCKED** — proprietary stock Google Photos `8.0.0–8.4.0` APK/APKM is not configured in repository secrets.",
+              "- **Required secret(s)**: `STOCK_GPHOTOS_APK_URL` **or** (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`).",
+              "- **Policy**: Existing Gradle build and regression suites remain active; Android emulator E2E will not silently pass while stock APK credentials are missing.",
+              "",
+          ])
+          with open("e2e-cloud/out/android/blocker-report.md", "w") as f:
+              f.write(md)
+          print(md)
+          PY
+          cat e2e-cloud/out/android/blocker-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Android blocker report
+        if: steps.check.outputs.configured != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-cloud-blocker-report
+          path: e2e-cloud/out/android
+          retention-days: 30
+
+      - name: Fail when stock Google Photos APK secret is missing
+        if: steps.check.outputs.configured != 'true' && inputs.fail_on_missing_apk != false
+        run: |
+          echo "::error::Android Emulator E2E blocked: configure STOCK_GPHOTOS_APK_URL or R2_* secrets (see e2e-cloud/android/README.md)."
+          exit 1
+
+  build-patched-apk:
+    name: Build & Patch GPhotos Ultimate APK for Emulator
+    needs: prepare-and-check-blockers
+    if: needs.prepare-and-check-blockers.outputs.configured == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+
+      - name: Build .mpp bundle
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          ./gradlew :patches:buildAndroid
+          -Pgpr.user=${{ github.actor }}
+          -Pgpr.key=${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download Morphe CLI, APKEditor, and stock Google Photos APK/APKM
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_MODE: ${{ needs.prepare-and-check-blockers.outputs.source_mode }}
+          STOCK_GPHOTOS_APK_URL: ${{ secrets.STOCK_GPHOTOS_APK_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          mkdir -p work/out
+          python3 - <<'PY'
+          import json, os, urllib.request
+          hdr = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"}
+          def fetch_jar(repo, out):
+              with urllib.request.urlopen(urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/latest", headers=hdr), timeout=30) as r:
+                  rel = json.loads(r.read().decode())
+              jar = next(a for a in rel["assets"] if a["name"].endswith(".jar"))
+              with urllib.request.urlopen(urllib.request.Request(jar["browser_download_url"], headers=hdr), timeout=180) as d:
+                  with open(out, "wb") as f:
+                      f.write(d.read())
+          fetch_jar("MorpheApp/morphe-desktop", "work/morphe-cli.jar")
+          fetch_jar("REAndroid/APKEditor", "work/APKEditor.jar")
+          PY
+          if [ "$SOURCE_MODE" = "url" ]; then
+            curl -fsSL "$STOCK_GPHOTOS_APK_URL" -o work/stock-input
+          else
+            aws s3 cp "s3://${R2_BUCKET}/stock/gphotos-latest.apk" work/stock-input --endpoint-url "$R2_ENDPOINT"
+          fi
+          python3 - <<'PY'
+          import shutil, subprocess, zipfile
+          with zipfile.ZipFile("work/stock-input") as zf:
+              is_apk = "AndroidManifest.xml" in zf.namelist()
+          if is_apk:
+              shutil.copyfile("work/stock-input", "work/stock-merged.apk")
+          else:
+              subprocess.check_call(["java", "-jar", "work/APKEditor.jar", "m", "-i", "work/stock-input", "-o", "work/stock-merged.apk"])
+          PY
+
+      - name: Patch Google Photos APK
+        run: |
+          set -euo pipefail
+          MPP="$(ls -t patches/build/libs/patches-*.mpp | grep -vE '(-sources|-javadoc)\.mpp$' | head -n1)"
+          java -jar work/morphe-cli.jar patch -o work/out/gphotos-ultimate.apk -p "$MPP" work/stock-merged.apk
+
+      - name: Upload patched APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: patched-gphotos-apks
+          path: work/out/*.apk
+          retention-days: 3
+
+  android-agent-matrix:
+    name: Android Emulator Agent Matrix (${{ matrix.persona }})
+    needs: build-patched-apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        persona:
+          - pixel7-en-dark
+          - small-phone-ar-rtl-largefont
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download patched APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: patched-gphotos-apks
+          path: work/apks
+
+      - name: Enable KVM and run callstack/agent-device on Android 14 Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_PERSONA: ${{ matrix.persona }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          QA_LLM_API_KEY: ${{ secrets.QA_LLM_API_KEY }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="$(ls work/apks/*.apk | head -n1)"
+            adb install -r "$APK"
+            node e2e-cloud/android/android-agent-runner.mjs
+
+      - name: Upload Android emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-e2e-${{ matrix.persona }}
+          path: e2e-cloud/out/android/${{ matrix.persona }}
+          if-no-files-found: warn
+          retention-days: 14

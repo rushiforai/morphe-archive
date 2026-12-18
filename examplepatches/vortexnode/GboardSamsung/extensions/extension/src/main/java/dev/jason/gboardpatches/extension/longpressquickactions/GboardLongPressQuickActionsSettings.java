@@ -16,6 +16,8 @@ public final class GboardLongPressQuickActionsSettings {
             "pref_long_press_quick_actions_disable_enter_one_handed";
     public static final String PREF_KEY_WHATSAPP_ENTER_KEY =
             "pref_long_press_quick_actions_whatsapp_enter_key";
+    public static final String PREF_KEY_CIRCLE_TO_SEARCH_ENTER_KEY =
+            "pref_long_press_quick_actions_circle_to_search_enter_key";
     public static final boolean DEFAULT_WHATSAPP_ENTER_KEY = false;
     public static final String PREF_KEY_STRIP_SPACE_BEFORE_PUNCT =
             "pref_long_press_quick_actions_strip_space_before_punct";
@@ -24,6 +26,9 @@ public final class GboardLongPressQuickActionsSettings {
     public static final boolean DEFAULT_GLOBE_DRAG_ENABLED = false;
     public static final boolean DEFAULT_SELECT_ALL_WHEN_UNSELECTED = false;
     public static final boolean DEFAULT_DISABLE_ENTER_ONE_HANDED = false;
+    public static final String PREF_KEY_ALL_LAYOUTS =
+            "pref_long_press_quick_actions_all_layouts";
+    public static final boolean DEFAULT_ALL_LAYOUTS = true;
 
     private GboardLongPressQuickActionsSettings() {
     }
@@ -52,6 +57,14 @@ public final class GboardLongPressQuickActionsSettings {
     public static boolean readSelectAllWhenUnselected(SharedPreferences preferences) {
         return readBoolean(preferences, PREF_KEY_SELECT_ALL_WHEN_UNSELECTED,
                 DEFAULT_SELECT_ALL_WHEN_UNSELECTED);
+    }
+
+    public static boolean readAllLayouts(SharedPreferences preferences) {
+        return readBoolean(preferences, PREF_KEY_ALL_LAYOUTS, DEFAULT_ALL_LAYOUTS);
+    }
+
+    public static boolean writeAllLayouts(Context context, boolean enabled) {
+        return writeBoolean(context, PREF_KEY_ALL_LAYOUTS, enabled);
     }
 
     public static boolean readDisableEnterOneHanded(SharedPreferences preferences) {
@@ -199,5 +212,36 @@ public final class GboardLongPressQuickActionsSettings {
 
     public static boolean writeStripSpaceBeforePunctuation(Context context, boolean enabled) {
         return writeBoolean(context, PREF_KEY_STRIP_SPACE_BEFORE_PUNCT, enabled);
+    }
+
+    public static boolean isCircleToSearchEnterKeyEnabled(Context context) {
+        if (context == null || !dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability
+                .hasFeature(context, dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability.FEATURE_CIRCLE_TO_SEARCH_ENTER_KEY)) {
+            return false;
+        }
+        android.content.SharedPreferences preferences = dev.jason.gboardpatches.extension.settings.GboardPatchesSettings.preferencesOrNull(context);
+        if (preferences == null) {
+            return true;
+        }
+        try {
+            return preferences.getBoolean(PREF_KEY_CIRCLE_TO_SEARCH_ENTER_KEY, true);
+        } catch (ClassCastException ignored) {
+            return true;
+        }
+    }
+
+    public static boolean writeCircleToSearchEnterKey(Context context, boolean enabled) {
+        if (context == null) {
+            return false;
+        }
+        android.content.SharedPreferences preferences = dev.jason.gboardpatches.extension.settings.GboardPatchesSettings.preferencesOrNull(context);
+        if (preferences == null) {
+            return false;
+        }
+        try {
+            return preferences.edit().putBoolean(PREF_KEY_CIRCLE_TO_SEARCH_ENTER_KEY, enabled).commit();
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 }

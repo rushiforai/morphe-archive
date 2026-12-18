@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketFofSuggestionsPatch = locketConfigTogglePatch(
     name = "Friends-of-friends suggestions",
     description = "Shows people your friends know in the friends list so you can add " +
-        "new friends. Applies after restart.",
+            "new friends. Applies after restart.",
     category = LocketCategories.FRIENDS,
     markMethod = "markFofSuggestionsPatchApplied",
 )

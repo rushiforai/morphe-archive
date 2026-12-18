@@ -19,7 +19,6 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val BINAURAL = "Lapp/voidhack/extension/applemusic/quality/HeadphoneBinaural;"
-private const val SETTINGS = "Lapp/voidhack/extension/applemusic/quality/BinauralSettings;"
 private const val PLAYER = "Lcom/apple/android/music/playback/player/"
 private const val CONTEXT = "${PLAYER}MediaPlayerContext;"
 private const val BASE = "${PLAYER}BaseMediaPlayerContext;"
@@ -33,12 +32,6 @@ private const val LIST = "Ljava/util/ArrayList;"
 private const val SPATIAL = "Lapp/voidhack/extension/applemusic/quality/SpatialRenditions;"
 private const val SONG = "Lcom/apple/android/music/playback/model/PlayerMediaItem;"
 private const val PREFER_BINAURAL = "$BINAURAL->voidhackPreferBinaural($CONTEXT)Z"
-
-private object MusicAudioSettings : Fingerprint(
-    definingClass = "Lcom/apple/android/music/settings2/model/SettingsViewModel;",
-    name = "getAudioCategory",
-    returnType = "Lcom/apple/android/music/settings2/model/b\$a;",
-)
 
 private object SelectMusicTracks : Fingerprint(
     definingClass = SELECTOR,
@@ -56,30 +49,6 @@ internal val binauralStreamsPatch = bytecodePatch {
         selectCachedRendition()
         selectBinauralTracks()
     }
-}
-
-internal fun BytecodePatchContext.installBinauralSettings() {
-    val activity = mutableClassDefBy("Lcom/apple/android/music/common/BaseActivityFragment;").methods.single {
-        it.name == "getActivity" && it.parameterTypes.isEmpty() && it.returnType == "Landroid/app/Activity;"
-    }
-    val created = LibrarySettingsCreated.method
-    check(created.implementation!!.registerCount > created.parameterTypes.size + 1)
-    created.addInstructions(0, """
-        invoke-virtual/range {p0 .. p0}, $activity
-        move-result-object v0
-        invoke-static {v0}, $SETTINGS->attach(Landroid/app/Activity;)V
-    """)
-    val audio = MusicAudioSettings.method
-    val category = audio.instructions.indices.single { i ->
-        val call = (audio.instructions[i] as? ReferenceInstruction)?.reference as? MethodReference
-        call?.definingClass == audio.returnType && call.name == "<init>" &&
-            call.parameterTypes == listOf("Ljava/lang/String;", "Ljava/util/List;", "Ljava/lang/CharSequence;", "I")
-    }
-    val rows = (audio.instructions[category] as FiveRegisterInstruction).registerE
-    audio.addInstructions(category, """
-        invoke-static/range {v$rows .. v$rows}, $SETTINGS->withPreference(Ljava/util/List;)Ljava/util/List;
-        move-result-object v$rows
-    """)
 }
 
 private fun BytecodePatchContext.requestBinauralStreams() {
@@ -283,7 +252,7 @@ private fun BytecodePatchContext.selectBinauralTracks() {
     """, ExternalLabel("native", start), ExternalLabel("loop", select.getInstruction(initialize + 1)))
 }
 
-private fun BytecodePatchContext.reportPlayingRendition() {
+internal fun BytecodePatchContext.reportQualityItem() {
     val player = mutableClassDefBy(EXO_PLAYER)
     val item = "Lcom/apple/android/music/playback/model/PlayerQueueItem;"
     val media = "Lcom/apple/android/music/playback/model/PlayerMediaItem;"
@@ -331,6 +300,10 @@ private fun BytecodePatchContext.reportPlayingRendition() {
         }
     }
     check(currentItemWrites > 0) { "Could not locate playback queue item updates in ExoMediaPlayer." }
+}
+
+private fun BytecodePatchContext.reportPlayingRendition() {
+    val player = mutableClassDefBy(EXO_PLAYER)
     val formatChanged = player.methods.single { it.name == "sendAudioFormatChangeEvent" &&
         it.parameterTypes == listOf("Ljava/lang/Object;", EXO_FORMAT) }
     val getGroup = SelectMusicTracks.classDef.methods.single { it.name == "isBinaural" }.instructions

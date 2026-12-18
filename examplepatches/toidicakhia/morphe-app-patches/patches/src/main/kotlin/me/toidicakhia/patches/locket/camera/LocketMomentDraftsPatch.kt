@@ -26,13 +26,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
-import me.toidicakhia.patches.locket.LocketCaptureStateInitFingerprint
-import me.toidicakhia.patches.locket.LocketCaptureViewModelInitFingerprint
-import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.locket.locketCameraControlsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -46,7 +41,7 @@ private const val DRAFT_OVERLAY =
 val locketMomentDraftsPatch = bytecodePatch(
     name = "Moment drafts",
     description = "Saves captured photo and video moments locally so you can reload them into " +
-        "the post-capture composer later. Manage saved drafts in Locket Extra.",
+            "the post-capture composer later. Manage saved drafts in Locket Extra.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -81,7 +76,7 @@ val locketMomentDraftsPatch = bytecodePatch(
         }
 
         // Lem2.<init>: regs=20, locals=0, paramRegs=20, p0=v0.
-        // Hook right before return-void after all fields (including d:Lma9;) are initialized.
+        // Hook right before return-void after all fields (including d:Lwa9;) are initialized.
         LocketCaptureStateInitFingerprint.matchSingle().method.apply {
             val returnIndex = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
             if (returnIndex < 0) {

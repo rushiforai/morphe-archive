@@ -53,9 +53,9 @@
 
 **Blinkit 18.45.1** · ARM64-v8a · APKM
 
-**Blinkit Lit 18.43.0** · ARM64-v8a · APK
+**Blinkit Lit 18.45.1** · ARM64-v8a · APK
 
-Use the matching supported build (Blinkit 280180451; Lit 280180430). [Compatibility & installation notes](docs/user-guide.md#compatibility).
+Use the matching supported build (Blinkit 280180451; Lit 280180451). [Compatibility & installation notes](docs/user-guide.md#compatibility).
 
 ## Patches
 
@@ -65,7 +65,7 @@ Use the matching supported build (Blinkit 280180451; Lit 280180430). [Compatibil
 <summary>Release & patch metadata</summary>
 
 <!-- PATCHES_START -->
-> **[v0.0.8](https://github.com/Vtsalparmar/blinkit-morphe-patches/releases/tag/v0.0.8)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v0.0.9](https://github.com/Vtsalparmar/blinkit-morphe-patches/releases/tag/v0.0.9)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

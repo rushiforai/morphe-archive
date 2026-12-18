@@ -31,7 +31,8 @@ public final class Watching {
         return now >= 0 ? now : System.currentTimeMillis();
     }
 
-    /** A stream was opened to watch: its playlist list (the one handed to the player). Previews never come here. */
+    /** A stream was opened to watch: its playlist list (the one handed to the player). A preview comes here
+     * only once its player goes on as the stream watched ({@link PreviewHandover}). */
     public static void opened(String usherUrl, String playlistList) {
         openedUrl = usherUrl;
         PLAYLISTS.clear();

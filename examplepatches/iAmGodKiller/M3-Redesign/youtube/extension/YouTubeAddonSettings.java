@@ -10,6 +10,7 @@ import android.preference.PreferenceScreen;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.Locale;
 
 import app.morphe.extension.shared.Logger;
@@ -54,6 +55,8 @@ public final class YouTubeAddonSettings {
     private static final int SEEK_BAR_STEP = 1;
 
     private static boolean seekBarsRegistered;
+    private static boolean prefListenerRegistered;
+    private static WeakReference<PreferenceFragment> initializingFragmentRef = new WeakReference<>(null);
 
     private YouTubeAddonSettings() {
     }
@@ -267,14 +270,14 @@ public final class YouTubeAddonSettings {
             };
 
     /**
-     * Hooked at index 0 of YouTubePreferenceFragment.initialize() before XML inflation.
-     * Ensures all Setting static fields are initialized, registers SeekBarPreference configs,
-     * migrates legacy glass blur prefs, and attaches the live refresh listener.
+     * Registers all add-on SeekBar configs and the live preference-change listener once per process.
+     * Safe to invoke eagerly from MainActivity/hook entrypoints as well as from the settings
+     * fragment lifecycle, so opening any SeekBar dialog never fails with an unregistered key even if
+     * YouTubePreferenceFragment inherits initialize() from AbstractPreferenceFragment.
      */
-    public static void onPreferenceFragmentInitialize(@Nullable PreferenceFragment fragment) {
+    public static synchronized void ensureRegisteredAndListening() {
         try {
             if (!seekBarsRegistered) {
-                seekBarsRegistered = true;
                 SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
                         TSB_EXTRA_TOP_PADDING_DP,
                         TSB_EXTRA_TOP_PADDING_MIN_DP,
@@ -310,7 +313,30 @@ public final class YouTubeAddonSettings {
                         FULLSCREEN_LAYOUT_GAP_STEP,
                         " dp"
                 ));
+                seekBarsRegistered = true;
             }
+            if (!prefListenerRegistered && Setting.preferences != null) {
+                SharedPreferences appPrefs = Setting.preferences.preferences;
+                if (appPrefs != null) {
+                    appPrefs.unregisterOnSharedPreferenceChangeListener(PREF_CHANGE_LISTENER);
+                    appPrefs.registerOnSharedPreferenceChangeListener(PREF_CHANGE_LISTENER);
+                    prefListenerRegistered = true;
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "ensureRegisteredAndListening failure", ex);
+        }
+    }
+
+    /**
+     * Hooked at index 0 of AbstractPreferenceFragment/YouTubePreferenceFragment.initialize() before
+     * XML inflation. Ensures all Setting static fields are initialized, registers SeekBarPreference
+     * configs, migrates legacy glass blur prefs, and attaches the live refresh listener.
+     */
+    public static void onPreferenceFragmentInitialize(@Nullable PreferenceFragment fragment) {
+        try {
+            ensureRegisteredAndListening();
+            initializingFragmentRef = new WeakReference<>(fragment);
             if (fragment == null) {
                 return;
             }
@@ -324,11 +350,22 @@ public final class YouTubeAddonSettings {
                 if (prefs != null) {
                     prefs.unregisterOnSharedPreferenceChangeListener(PREF_CHANGE_LISTENER);
                     prefs.registerOnSharedPreferenceChangeListener(PREF_CHANGE_LISTENER);
+                    prefListenerRegistered = true;
                 }
             }
         } catch (Exception ex) {
             Logger.printException(() -> "onPreferenceFragmentInitialize failure", ex);
         }
+    }
+
+    /**
+     * Zero-arg entry point hooked before sortPreferenceGroups() so bytecode verification never
+     * depends on R8-reused p0 registers.
+     */
+    public static void onPreferenceFragmentInflated() {
+        PreferenceFragment fragment = initializingFragmentRef.get();
+        initializingFragmentRef = new WeakReference<>(null);
+        onPreferenceFragmentInflated(fragment);
     }
 
     /**

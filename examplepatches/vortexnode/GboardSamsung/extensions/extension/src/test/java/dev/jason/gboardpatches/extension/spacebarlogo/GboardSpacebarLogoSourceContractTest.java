@@ -47,7 +47,7 @@ public final class GboardSpacebarLogoSourceContractTest {
                         "GboardKeyboardLayoutSettingsGroupFeature.java"));
         int list = source.indexOf("Arrays.asList(");
         int logo = source.indexOf("new GboardSpacebarLogoSettingsFeature", list);
-        int next = source.indexOf("new GboardCloseProactiveSuggestionsSettingsFeature", list);
+        int next = source.indexOf("new GboardSymbolFooterOrderSettingsFeature", list);
 
         Assert.assertTrue(logo > list);
         Assert.assertTrue(logo < next);

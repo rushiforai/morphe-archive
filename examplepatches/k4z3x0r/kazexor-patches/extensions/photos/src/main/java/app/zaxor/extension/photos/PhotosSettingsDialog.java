@@ -750,7 +750,9 @@ public final class PhotosSettingsDialog extends Dialog {
                 {"guest_ambient", PhotosI18n.t("Guest Lock & OLED Frame", "Khóa Khách & Khung OLED"),
                         PhotosI18n.t("Friend PIN \u2022 Burn-In Shift", "Khóa xem \u2022 Khung bàn"), "violet", "PRIVACY", "0"},
                 {"tags_zip", PhotosI18n.t("#Tags Vault & Clean ZIP", "#Tag Ảnh & Đóng gói ZIP"),
-                        PhotosI18n.t("Offline #Tags \u2022 Album .ZIP", "#Tag ngoại tuyến \u2022 .ZIP"), "emerald", "PRIVACY", "0"},
+                        PhotosI18n.t("Offline #Tags \u2022 Album .ZIP", "#Tag ngoại tuyến \u2022 .ZIP"), "emerald", "PRIVACY", "1"},
+                {"auto_archive", PhotosI18n.t("Pattern Auto-Archiver", "Tự Lưu Trữ Theo Mẫu Tên"),
+                        PhotosAlbumAndAutoArchiveStudio.formatStudioBadge(isViUi()), "violet", "PRIVACY", "1"},
                 {"privacy_mosaic", PhotosI18n.t("Privacy Mosaic & ID", "Che mờ & Dấu CCCD"),
                         PhotosI18n.t("Blur \u2022 Blackout \u2022 Stamp", "Che mờ \u2022 Tô đen \u2022 Dấu"), "violet", "PRIVACY", "0"},
                 {"gps_takeout", PhotosI18n.t("Capture Location & GPS", "Vị Trí Chụp & GPS"),
@@ -893,7 +895,7 @@ public final class PhotosSettingsDialog extends Dialog {
         if ("device_profile".equals(id)) return AuroraGraphics.Icon.SPARKLE;
         if ("backup_health".equals(id) || "quota_watchdog".equals(id)) return AuroraGraphics.Icon.SHIELD;
         if ("exif".equals(id) || "privacy_mosaic".equals(id) || "receipt_forensic".equals(id)) return AuroraGraphics.Icon.EYE;
-        if ("local_vault".equals(id) || "applock".equals(id) || "guest_ambient".equals(id)) return AuroraGraphics.Icon.LOCK;
+        if ("local_vault".equals(id) || "applock".equals(id) || "guest_ambient".equals(id) || "auto_archive".equals(id)) return AuroraGraphics.Icon.LOCK;
         if ("gps_takeout".equals(id) || "trip_burst".equals(id)) return AuroraGraphics.Icon.MAP;
         if ("viewer".equals(id) || "motion_hdr".equals(id) || "converter".equals(id) || "creative_merger".equals(id)) return AuroraGraphics.Icon.VIDEO;
         if ("compare_loupe".equals(id) || "offline_search".equals(id)) return AuroraGraphics.Icon.SEARCH;
@@ -1326,6 +1328,8 @@ public final class PhotosSettingsDialog extends Dialog {
             PhotosAmbientAndGuestEngine.openStudioMenu(host);
         } else if ("tags_zip".equals(id)) {
             showTagsAndZipMenu();
+        } else if ("auto_archive".equals(id)) {
+            PhotosAlbumAndAutoArchiveStudio.openAutoArchiveStudio(host, this::rebuildUi);
         } else if ("bottom_nav".equals(id)) {
             showBottomNavStudioDialog();
         } else if ("dcim_mode".equals(id)) {
@@ -1476,188 +1480,213 @@ public final class PhotosSettingsDialog extends Dialog {
             dSlider.setOnSliderReleaseListener(PhotosRuntime::refreshActiveWindow);
             box.addView(dSlider);
 
-            TextView warmBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] warmBtnRef = new TextView[1];
+            warmBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Warm Amber Tint: ", "Ám vàng dịu mắt: ") + (PhotosSettings.isDimmerWarm() ? "ON" : "OFF"),
                     1, v -> {
-                        PhotosSettings.setDimmerWarm(!PhotosSettings.isDimmerWarm());
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        boolean next = !PhotosSettings.isDimmerWarm();
+                        PhotosSettings.setDimmerWarm(next);
+                        warmBtnRef[0].setText(PhotosI18n.t("Warm Amber Tint: ", "Ám vàng dịu mắt: ") + (next ? "ON" : "OFF"));
                         PhotosRuntime.refreshActiveWindow();
                     });
             LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             wlp.topMargin = dp(12);
-            box.addView(warmBtn, wlp);
+            box.addView(warmBtnRef[0], wlp);
 
-            TextView autoBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] autoBtnRef = new TextView[1];
+            autoBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Dusk-to-Dawn: " + (PhotosSettings.isDimmerAutoNight() ? "ON" : "OFF"),
                             "Tự bật 20h-6h: " + (PhotosSettings.isDimmerAutoNight() ? "BẬT" : "TẮT")),
                     1, v -> {
-                        PhotosSettings.setDimmerAutoNight(!PhotosSettings.isDimmerAutoNight());
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        boolean next = !PhotosSettings.isDimmerAutoNight();
+                        PhotosSettings.setDimmerAutoNight(next);
+                        autoBtnRef[0].setText(PhotosI18n.t("Dusk-to-Dawn: " + (next ? "ON" : "OFF"),
+                                "Tự bật 20h-6h: " + (next ? "BẬT" : "TẮT")));
                         PhotosRuntime.refreshActiveWindow();
                     });
             LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             alp.topMargin = dp(8);
-            box.addView(autoBtn, alp);
+            box.addView(autoBtnRef[0], alp);
         }
 
         if (PhotosSettings.isApplied(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)) {
-            TextView speedBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] speedBtnRef = new TextView[1];
+            speedBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Default Video Speed: ", "Tốc độ video mặc định: ")
                             + PhotosVideoPlaybackController.formatSpeedLabel(PhotosSettings.getVideoSpeedX100() / 100f)
                             + PhotosI18n.t(" (Cycle)", " (Đổi)"),
                     1, v -> {
                         PhotosVideoPlaybackController.cycleNextSpeed();
                         PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS, true);
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        speedBtnRef[0].setText(PhotosI18n.t("Default Video Speed: ", "Tốc độ video mặc định: ")
+                                + PhotosVideoPlaybackController.formatSpeedLabel(PhotosSettings.getVideoSpeedX100() / 100f)
+                                + PhotosI18n.t(" (Cycle)", " (Đổi)"));
                         PhotosRuntime.refreshActiveWindow();
                     });
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             slp.topMargin = dp(8);
-            box.addView(speedBtn, slp);
+            box.addView(speedBtnRef[0], slp);
 
-            TextView loopMuteBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] loopMuteBtnRef = new TextView[1];
+            loopMuteBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Video Loop: " + (PhotosSettings.isVideoLoopEnabled() ? "ON" : "OFF")
                                     + "  ·  Hold-2×: " + (PhotosSettings.isVideoHold2xEnabled() ? "ON" : "OFF"),
                             "Lặp video: " + (PhotosSettings.isVideoLoopEnabled() ? "BẬT" : "TẮT")
                                     + "  ·  Giữ 2×: " + (PhotosSettings.isVideoHold2xEnabled() ? "BẬT" : "TẮT")),
                     1, v -> {
-                        PhotosSettings.setVideoLoopEnabled(!PhotosSettings.isVideoLoopEnabled());
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        boolean next = !PhotosSettings.isVideoLoopEnabled();
+                        PhotosSettings.setVideoLoopEnabled(next);
+                        loopMuteBtnRef[0].setText(PhotosI18n.t("Video Loop: " + (next ? "ON" : "OFF")
+                                        + "  ·  Hold-2×: " + (PhotosSettings.isVideoHold2xEnabled() ? "ON" : "OFF"),
+                                "Lặp video: " + (next ? "BẬT" : "TẮT")
+                                        + "  ·  Giữ 2×: " + (PhotosSettings.isVideoHold2xEnabled() ? "BẬT" : "TẮT")));
                         PhotosRuntime.refreshActiveWindow();
                     });
             LinearLayout.LayoutParams lmlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lmlp.topMargin = dp(8);
-            box.addView(loopMuteBtn, lmlp);
+            box.addView(loopMuteBtnRef[0], lmlp);
 
-            TextView muteBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] muteBtnRef = new TextView[1];
+            muteBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Start Videos Muted: " + (PhotosSettings.isVideoStartMuted() ? "ON" : "OFF"),
                             "Mở video mặc định tắt tiếng: " + (PhotosSettings.isVideoStartMuted() ? "BẬT" : "TẮT")),
                     1, v -> {
-                        PhotosSettings.setVideoStartMuted(!PhotosSettings.isVideoStartMuted());
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        boolean next = !PhotosSettings.isVideoStartMuted();
+                        PhotosSettings.setVideoStartMuted(next);
+                        muteBtnRef[0].setText(PhotosI18n.t("Start Videos Muted: " + (next ? "ON" : "OFF"),
+                                "Mở video mặc định tắt tiếng: " + (next ? "BẬT" : "TẮT")));
                     });
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             mlp.topMargin = dp(8);
-            box.addView(muteBtn, mlp);
+            box.addView(muteBtnRef[0], mlp);
 
-            TextView landBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] landBtnRef = new TextView[1];
+            landBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Auto-Landscape Fullscreen Videos: " + (PhotosSettings.isVideoAutoLandscapeEnabled() ? "ON" : "OFF"),
                             "Tự xoay ngang khi xem Video: " + (PhotosSettings.isVideoAutoLandscapeEnabled() ? "BẬT" : "TẮT")),
                     1, v -> {
-                        PhotosSettings.setVideoAutoLandscapeEnabled(!PhotosSettings.isVideoAutoLandscapeEnabled());
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        boolean next = !PhotosSettings.isVideoAutoLandscapeEnabled();
+                        PhotosSettings.setVideoAutoLandscapeEnabled(next);
+                        landBtnRef[0].setText(PhotosI18n.t("Auto-Landscape Fullscreen Videos: " + (next ? "ON" : "OFF"),
+                                "Tự xoay ngang khi xem Video: " + (next ? "BẬT" : "TẮT")));
                     });
             LinearLayout.LayoutParams landLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             landLp.topMargin = dp(8);
-            box.addView(landBtn, landLp);
+            box.addView(landBtnRef[0], landLp);
 
-            TextView noisyBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] noisyBtnRef = new TextView[1];
+            noisyBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Headphone Disconnect Auto-Pause: " + (PhotosSettings.isHeadphoneAutoPauseEnabled() ? "ON" : "OFF"),
                             "Tự tạm dừng khi rút tai nghe: " + (PhotosSettings.isHeadphoneAutoPauseEnabled() ? "BẬT" : "TẮT")),
                     1, v -> {
-                        PhotosSettings.setHeadphoneAutoPauseEnabled(!PhotosSettings.isHeadphoneAutoPauseEnabled());
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        boolean next = !PhotosSettings.isHeadphoneAutoPauseEnabled();
+                        PhotosSettings.setHeadphoneAutoPauseEnabled(next);
+                        noisyBtnRef[0].setText(PhotosI18n.t("Headphone Disconnect Auto-Pause: " + (next ? "ON" : "OFF"),
+                                "Tự tạm dừng khi rút tai nghe: " + (next ? "BẬT" : "TẮT")));
                         PhotosRuntime.refreshActiveWindow();
                     });
             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             nlp.topMargin = dp(8);
-            box.addView(noisyBtn, nlp);
+            box.addView(noisyBtnRef[0], nlp);
 
             int curBoost = PhotosSettings.getVideoLoudnessBoostMb();
-            TextView loudBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] loudBtnRef = new TextView[1];
+            loudBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Video Loudness Normalizer: " + (curBoost > 0 ? ("+" + curBoost + " mB") : "OFF") + " (Cycle)",
                             "Kích âm lượng Video nhỏ: " + (curBoost > 0 ? ("+" + curBoost + " mB") : "TẮT") + " (Đổi)"),
                     1, v -> {
                         PhotosVideoPlaybackController.cycleNextLoudnessMb();
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        int nextBoost = PhotosSettings.getVideoLoudnessBoostMb();
+                        loudBtnRef[0].setText(PhotosI18n.t("Video Loudness Normalizer: " + (nextBoost > 0 ? ("+" + nextBoost + " mB") : "OFF") + " (Cycle)",
+                                "Kích âm lượng Video nhỏ: " + (nextBoost > 0 ? ("+" + nextBoost + " mB") : "TẮT") + " (Đổi)"));
                     });
             LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             llp.topMargin = dp(8);
-            box.addView(loudBtn, llp);
+            box.addView(loudBtnRef[0], llp);
         }
 
         if (PhotosSettings.isApplied(PhotosPatchFeature.VIEWER_SWIPE_GESTURES)) {
             int orientMode = PhotosSettings.getViewerOrientationLockMode();
-            String[] orientLabelsEn = {"Auto", "Portrait", "Landscape", "Sensor Landscape"};
-            String[] orientLabelsVi = {"Tự động", "Khóa dọc", "Khóa ngang", "Ngang cảm biến"};
-            TextView orientBtn = AuroraComponents.makeButton(host, aurora,
+            final String[] orientLabelsEn = {"Auto", "Portrait", "Landscape", "Sensor Landscape"};
+            final String[] orientLabelsVi = {"Tự động", "Khóa dọc", "Khóa ngang", "Ngang cảm biến"};
+            final TextView[] orientBtnRef = new TextView[1];
+            orientBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Viewer Orientation Lock: " + orientLabelsEn[orientMode] + " (Cycle)",
                             "Khóa hướng trình xem ảnh: " + orientLabelsVi[orientMode] + " (Đổi)"),
                     1, v -> {
-                        PhotosSettings.setViewerOrientationLockMode((orientMode + 1) % 4);
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        int nextMode = (PhotosSettings.getViewerOrientationLockMode() + 1) % 4;
+                        PhotosSettings.setViewerOrientationLockMode(nextMode);
+                        orientBtnRef[0].setText(PhotosI18n.t("Viewer Orientation Lock: " + orientLabelsEn[nextMode] + " (Cycle)",
+                                "Khóa hướng trình xem ảnh: " + orientLabelsVi[nextMode] + " (Đổi)"));
                         PhotosRuntime.refreshActiveWindow();
                     });
             LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             olp.topMargin = dp(8);
-            box.addView(orientBtn, olp);
+            box.addView(orientBtnRef[0], olp);
 
-            TextView grayBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] grayBtnRef = new TextView[1];
+            grayBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Grayscale Monochrome Viewing: " + (PhotosSettings.isGrayscaleViewingEnabled() ? "ON" : "OFF"),
                             "Chế độ xem đen trắng (Grayscale): " + (PhotosSettings.isGrayscaleViewingEnabled() ? "BẬT" : "TẮT")),
                     1, v -> {
-                        PhotosSettings.setGrayscaleViewingEnabled(!PhotosSettings.isGrayscaleViewingEnabled());
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        boolean next = !PhotosSettings.isGrayscaleViewingEnabled();
+                        PhotosSettings.setGrayscaleViewingEnabled(next);
+                        grayBtnRef[0].setText(PhotosI18n.t("Grayscale Monochrome Viewing: " + (next ? "ON" : "OFF"),
+                                "Chế độ xem đen trắng (Grayscale): " + (next ? "BẬT" : "TẮT")));
                         PhotosRuntime.refreshActiveWindow();
                     });
             LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             glp.topMargin = dp(8);
-            box.addView(grayBtn, glp);
+            box.addView(grayBtnRef[0], glp);
         }
 
         if (PhotosSettings.isApplied(PhotosPatchFeature.HIDE_CONFIRM_CAST_BUTTON)) {
             boolean hideMode = PhotosSettings.getCastGuardMode() == 1;
-            TextView castModeBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] castBtnRef = new TextView[1];
+            castBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Cast Button Guard: " + (hideMode ? "Hide Completely" : "2-Tap Confirm (3s)"),
                             "Chống bấm nhầm Cast TV: " + (hideMode ? "Ẩn hoàn toàn" : "Chạm 2 lần xác nhận (3s)")),
                     1, v -> {
-                        PhotosSettings.setCastGuardMode(hideMode ? 0 : 1);
+                        boolean nextHide = PhotosSettings.getCastGuardMode() != 1;
+                        PhotosSettings.setCastGuardMode(nextHide ? 1 : 0);
                         PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.HIDE_CONFIRM_CAST_BUTTON, true);
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        castBtnRef[0].setText(PhotosI18n.t("Cast Button Guard: " + (nextHide ? "Hide Completely" : "2-Tap Confirm (3s)"),
+                                "Chống bấm nhầm Cast TV: " + (nextHide ? "Ẩn hoàn toàn" : "Chạm 2 lần xác nhận (3s)")));
                         PhotosRuntime.refreshActiveWindow();
                     });
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             clp.topMargin = dp(8);
-            box.addView(castModeBtn, clp);
+            box.addView(castBtnRef[0], clp);
         }
 
         if (PhotosSettings.isApplied(PhotosPatchFeature.DISABLE_ULTRA_HDR_BOOST)) {
             boolean sdrOn = PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.DISABLE_ULTRA_HDR_BOOST);
-            TextView sdrBtn = AuroraComponents.makeButton(host, aurora,
+            final TextView[] sdrBtnRef = new TextView[1];
+            sdrBtnRef[0] = AuroraComponents.makeButton(host, aurora,
                     PhotosI18n.t("Anti-Glare Ultra HDR SDR Lock: " + (sdrOn ? "ON" : "OFF"),
                             "Chống chói Ultra HDR ban đêm (SDR): " + (sdrOn ? "BẬT" : "TẮT")),
                     1, v -> {
-                        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.DISABLE_ULTRA_HDR_BOOST, !sdrOn);
-                        if (modalRef[0] != null) modalRef[0].dismiss();
-                        rebuildUi();
+                        boolean next = !PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.DISABLE_ULTRA_HDR_BOOST);
+                        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.DISABLE_ULTRA_HDR_BOOST, next);
+                        sdrBtnRef[0].setText(PhotosI18n.t("Anti-Glare Ultra HDR SDR Lock: " + (next ? "ON" : "OFF"),
+                                "Chống chói Ultra HDR ban đêm (SDR): " + (next ? "BẬT" : "TẮT")));
                         PhotosRuntime.refreshActiveWindow();
                     });
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             slp.topMargin = dp(8);
-            box.addView(sdrBtn, slp);
+            box.addView(sdrBtnRef[0], slp);
         }
 
         Dialog dlg = PhotosAuroraModal.showCustomView(host,
@@ -1833,43 +1862,83 @@ public final class PhotosSettingsDialog extends Dialog {
     private void showTimelineFilterDialog() {
         String mode = PhotosTimelineFilter.getMode();
         Set<String> folders = PhotosTimelineFilter.getConfiguredFolders();
+        String activeSummary = PhotosAlbumAndAutoArchiveStudio.formatActiveListSummary(
+                folders, PhotosI18n.t("none", "chưa có"), 4);
         String[] actions = {
                 PhotosI18n.t("Scan Real Device MediaStore Folders (Interactive Picker)",
                         "Quét thư mục MediaStore thật trên máy (Tick chọn trực quan)"),
+                PhotosI18n.t("View / Remove Added Folders (" + folders.size() + "): " + activeSummary,
+                        "Xem / Bỏ thư mục đã thêm (" + folders.size() + "): " + activeSummary),
                 PhotosI18n.t("Switch Mode (Current: " + mode.toUpperCase(Locale.ROOT) + ")",
                         "Đổi chế độ (Hiện tại: " + (PhotosTimelineFilter.MODE_ALLOWLIST.equals(mode) ? "CHO PHÉP" : "CHẶN") + ")"),
-                PhotosI18n.t("Quick Toggle 'Screenshots'", "Bật/tắt nhanh 'Screenshots'"),
-                PhotosI18n.t("Quick Toggle 'Zalo'", "Bật/tắt nhanh 'Zalo'"),
-                PhotosI18n.t("Quick Toggle 'Download'", "Bật/tắt nhanh 'Download'"),
+                PhotosI18n.t("Quick Toggle 'Screenshots' [" + (folders.contains("Screenshots") ? "ADDED" : "OFF") + "]",
+                        "Bật/tắt nhanh 'Screenshots' [" + (folders.contains("Screenshots") ? "ĐÃ THÊM" : "TẮT") + "]"),
+                PhotosI18n.t("Quick Toggle 'Zalo' [" + (folders.contains("Zalo") ? "ADDED" : "OFF") + "]",
+                        "Bật/tắt nhanh 'Zalo' [" + (folders.contains("Zalo") ? "ĐÃ THÊM" : "TẮT") + "]"),
+                PhotosI18n.t("Quick Toggle 'Download' [" + (folders.contains("Download") ? "ADDED" : "OFF") + "]",
+                        "Bật/tắt nhanh 'Download' [" + (folders.contains("Download") ? "ĐÃ THÊM" : "TẮT") + "]"),
                 PhotosI18n.t("Add Custom Folder Name / Bucket ID", "Thêm tên thư mục / Bucket ID"),
                 PhotosI18n.t("Clear All (" + folders.size() + ")", "Xóa hết (" + folders.size() + ")")
         };
         PhotosAuroraModal.showActions(host,
                 PhotosI18n.t("Timeline Folder Filter v2", "Lọc thư mục dòng thời gian"),
-                PhotosI18n.t("Hide or show specific folders in the Photos grid", "Ẩn hoặc chỉ hiện các thư mục ảnh chọn lọc"),
+                PhotosI18n.t("Active (" + folders.size() + "): " + activeSummary,
+                        "Đang lọc (" + folders.size() + "): " + activeSummary),
                 actions, which -> {
                     if (which == 0) {
                         openLiveMediaStoreFolderPicker();
                         return;
                     } else if (which == 1) {
+                        openAddedTimelineFoldersManager();
+                        return;
+                    } else if (which == 2) {
                         String next = PhotosTimelineFilter.MODE_ALLOWLIST.equals(mode)
                                 ? PhotosTimelineFilter.MODE_BLOCKLIST
                                 : PhotosTimelineFilter.MODE_ALLOWLIST;
                         PhotosTimelineFilter.setMode(next);
-                    } else if (which == 2) {
-                        PhotosTimelineFilter.toggleFolder("Screenshots");
                     } else if (which == 3) {
-                        PhotosTimelineFilter.toggleFolder("Zalo");
+                        PhotosTimelineFilter.toggleFolder("Screenshots");
                     } else if (which == 4) {
-                        PhotosTimelineFilter.toggleFolder("Download");
+                        PhotosTimelineFilter.toggleFolder("Zalo");
                     } else if (which == 5) {
+                        PhotosTimelineFilter.toggleFolder("Download");
+                    } else if (which == 6) {
                         promptAddTimelineFolder();
                         return;
-                    } else if (which == 6) {
+                    } else if (which == 7) {
                         PhotosTimelineFilter.setConfiguredFolders(null);
                     }
-                    PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.TIMELINE_FOLDER_FILTER, true);
+                    PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.TIMELINE_FOLDER_FILTER,
+                            !PhotosTimelineFilter.getConfiguredFolders().isEmpty());
                     rebuildUi();
+                    showTimelineFilterDialog();
+                });
+    }
+
+    private void openAddedTimelineFoldersManager() {
+        final List<String> list = new java.util.ArrayList<>(PhotosTimelineFilter.getConfiguredFolders());
+        if (list.isEmpty()) {
+            Toast.makeText(host,
+                    PhotosI18n.t("No timeline folders added yet.", "Chưa có thư mục nào trong danh sách lọc."),
+                    Toast.LENGTH_SHORT).show();
+            showTimelineFilterDialog();
+            return;
+        }
+        final String[] labels = list.toArray(new String[0]);
+        final boolean[] checked = new boolean[list.size()];
+        for (int i = 0; i < checked.length; i++) checked[i] = true;
+        PhotosAuroraModal.showMultiChoice(host,
+                PhotosI18n.t("Added Timeline Folders", "Các thư mục lọc đã thêm"),
+                PhotosI18n.t("Uncheck any folder to remove it from the filter", "Bỏ tick thư mục để xóa khỏi danh sách lọc"),
+                labels, checked, PhotosI18n.t("Save", "Lưu"), result -> {
+                    Set<String> kept = new java.util.LinkedHashSet<>();
+                    for (int i = 0; i < list.size(); i++) {
+                        if (result[i]) kept.add(list.get(i));
+                    }
+                    PhotosTimelineFilter.setConfiguredFolders(kept);
+                    PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.TIMELINE_FOLDER_FILTER, !kept.isEmpty());
+                    rebuildUi();
+                    showTimelineFilterDialog();
                 });
     }
 
@@ -1935,6 +2004,7 @@ public final class PhotosSettingsDialog extends Dialog {
                     if (which == 0) {
                         PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE, !autoOn);
                         rebuildUi();
+                        showCleanShareExifStudioDialog();
                     } else if (which == 1 && host instanceof PhotosSettingsActivity) {
                         ((PhotosSettingsActivity) host).launchSafPickExifJpeg();
                     } else if (which == 2) {
@@ -2072,6 +2142,7 @@ public final class PhotosSettingsDialog extends Dialog {
                         handlers.get(which).run();
                     }
                     rebuildUi();
+                    showDcimAndBackupCapDialog();
                 });
     }
 
@@ -2080,17 +2151,21 @@ public final class PhotosSettingsDialog extends Dialog {
                 PhotosI18n.t("1. Offline Photo #Tags & Notes Vault (JSON + JPEG COM)",
                         "1. Sổ tay #Tag & Ghi chú Ảnh (Ngoại tuyến + nhúng JPEG)"),
                 PhotosI18n.t("2. Clean-EXIF Album .ZIP Packager (Pick 1–50 Photos)",
-                        "2. Đóng gói Album ảnh sạch EXIF thành .ZIP (1–50 ảnh)")
+                        "2. Đóng gói Album ảnh sạch EXIF thành .ZIP (1–50 ảnh)"),
+                PhotosI18n.t("3. Batch Export Entire Album / Folder to .ZIP (No 50-Photo Limit)",
+                        "3. Xuất trọn bộ Album / Thư mục ra .ZIP (Không giới hạn 50 ảnh)")
         };
         PhotosAuroraModal.showActions(host,
                 PhotosI18n.t("#Tags Vault & Clean Album .ZIP", "#Tag Ảnh & Đóng gói Album .ZIP"),
-                PhotosI18n.t("Organize receipts/docs offline & package EXIF-clean ZIP archives",
-                        "Gắn thẻ #hoadon/#cccd ngoại tuyến & nén album sạch EXIF gửi Zalo/Mail"),
+                PhotosI18n.t("Organize receipts/docs offline & package EXIF-clean or full-album ZIP archives",
+                        "Gắn thẻ #hoadon/#cccd ngoại tuyến & nén trọn bộ album .ZIP vào Downloads"),
                 ops, which -> {
                     if (which == 0) {
                         PhotosTagsAndNotesEngine.openTagsAndNotesStudio(host);
-                    } else if (host instanceof PhotosSettingsActivity) {
+                    } else if (which == 1 && host instanceof PhotosSettingsActivity) {
                         ((PhotosSettingsActivity) host).launchSafPickZipAlbumPhotos();
+                    } else if (which == 2) {
+                        PhotosAlbumAndAutoArchiveStudio.openAlbumZipExporter(host);
                     }
                 });
     }
@@ -2145,6 +2220,7 @@ public final class PhotosSettingsDialog extends Dialog {
                         PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.TIMELINE_FOLDER_FILTER, true);
                         rebuildUi();
                     }
+                    showTimelineFilterDialog();
                 });
     }
 

@@ -1,3 +1,136 @@
+## [1.158.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.157.0...v1.158.0) (2026-12-18)
+
+### ✨ New Features
+
+* **zalo:** add direct Settings toggle to hide native Priority/Other bar ([#309](https://github.com/k4z3x0r/kazexor-patches/issues/309)) ([9a3f24c](https://github.com/k4z3x0r/kazexor-patches/commit/9a3f24cecce2ff9219ba37b21f74eca32b61bd7d))
+
+## [1.157.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.157.0-dev.1...v1.157.0-dev.2) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **zalo:** walk ancestor levels to locate and hide native ZdsTabBar row ([#307](https://github.com/k4z3x0r/kazexor-patches/issues/307)) ([7f8da05](https://github.com/k4z3x0r/kazexor-patches/commit/7f8da050aebdc2ecfc2789e7d27049d9d925cd83))
+
+## [1.157.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.156.0...v1.157.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* **zalo:** redesign Settings Hub with collapsible category accordions and 1-tap Turn Off All ([#303](https://github.com/k4z3x0r/kazexor-patches/issues/303)) ([ec42d0b](https://github.com/k4z3x0r/kazexor-patches/commit/ec42d0b7a5e31630ffe3085977769554c492d79b))
+
+### 🐛 Bug Fixes
+
+* **zalo:** hide native Priority/Other tab row when both modes are toggled off in InboxFilter ([#305](https://github.com/k4z3x0r/kazexor-patches/issues/305)) ([fb06f2b](https://github.com/k4z3x0r/kazexor-patches/commit/fb06f2ba4c421697309657e24cbb72c71d46f98f))
+
+## [1.156.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.155.0...v1.156.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* **zalo:** add 26.12.01 stable target alongside 26.12.02 ([1a13a20](https://github.com/k4z3x0r/kazexor-patches/commit/1a13a20e96ce66660c5e6cf7eeb17231ea5d2345))
+
+## [1.155.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.154.0...v1.155.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* **duolingo:** add 12 hidden feature switches and DuolingoHiddenLab suite ([18523be](https://github.com/k4z3x0r/kazexor-patches/commit/18523bec4278daa9f4ff18166660f3ad43c50344))
+* **filemanager:** add File Manager Plus (com.alphainventor.filemanager) clean-room Organizer Mode Morphe patch suite (App [#20](https://github.com/k4z3x0r/kazexor-patches/issues/20), 4 patches, 60-lang L10n) ([f3dbac0](https://github.com/k4z3x0r/kazexor-patches/commit/f3dbac094d5f71f4318a5f66ff24c14c6e0810ea))
+* **zalo:** add 19 clean-room 26.12.02 hidden flags, update REA & sync PATCHES.md ([fee90c3](https://github.com/k4z3x0r/kazexor-patches/commit/fee90c3931b87a961fd38629b3769a9016dc190e))
+* **zalo:** expand to 65 modular patches with 5 new clean-room Wave-65 engines ([eca75f5](https://github.com/k4z3x0r/kazexor-patches/commit/eca75f512ad28652a7df2a0a3d79842ae8b75ae4))
+
+### 🐛 Bug Fixes
+
+* **maps,shared-ui,locket:** fix Phenotype flag filter ([#289](https://github.com/k4z3x0r/kazexor-patches/issues/289)), dynamic parked-car timer ([#288](https://github.com/k4z3x0r/kazexor-patches/issues/288)), Hub pill toolkit ([#286](https://github.com/k4z3x0r/kazexor-patches/issues/286)), Nav Vehicle Avatar ([#285](https://github.com/k4z3x0r/kazexor-patches/issues/285)) & Locket >900KB downscale ([#278](https://github.com/k4z3x0r/kazexor-patches/issues/278)) ([f77d0f0](https://github.com/k4z3x0r/kazexor-patches/commit/f77d0f078443412cdc8f20f347751d6513a1bf74))
+* **messenger:** infer per-track PCM sample rate & linearly resample call audio ([#235](https://github.com/k4z3x0r/kazexor-patches/issues/235)) ([dc55d76](https://github.com/k4z3x0r/kazexor-patches/commit/dc55d76f4de5f8114f90443d460980b7f4c4f708))
+* **photos,messenger,zalo:** support Photos 8.4.0 StorageInfo ([#277](https://github.com/k4z3x0r/kazexor-patches/issues/277)), filter E2EE placeholders ([#279](https://github.com/k4z3x0r/kazexor-patches/issues/279)/[#271](https://github.com/k4z3x0r/kazexor-patches/issues/271)) & restore Zalo missed-call capsule ([#242](https://github.com/k4z3x0r/kazexor-patches/issues/242)) ([94afbd6](https://github.com/k4z3x0r/kazexor-patches/commit/94afbd6cfa2486b7968772c847ffdecb493929cb))
+* **spotify,locket,messenger,instagram:** harden Master Pause gating, upload/recall diagnostics, and custom font studio ([8d7e8b2](https://github.com/k4z3x0r/kazexor-patches/commit/8d7e8b276ea111f9e605c54394c45cea827942f3))
+* **spotify,locket,messenger:** unify Master Pause hook telemetry, add gallery skip diag & recall vault metrics ([57769ed](https://github.com/k4z3x0r/kazexor-patches/commit/57769ed61ed7bdf2934fc6546ac6bcf802808a0a))
+* **spotify:** scope Now Playing Vertical Scroll Lock strictly to Now Playing screen ([#284](https://github.com/k4z3x0r/kazexor-patches/issues/284)) ([b173d12](https://github.com/k4z3x0r/kazexor-patches/commit/b173d1287f7bae165db65420f4d3f5907558e073))
+* **zalo:** support CBZ+20 and adjacent failure stub in AArch64ElfScanner for 26.12.02 ([ac29f88](https://github.com/k4z3x0r/kazexor-patches/commit/ac29f8809901054b24388c8a9f934c067f3ce781))
+
+## [1.154.0-dev.8](https://github.com/k4z3x0r/kazexor-patches/compare/v1.154.0-dev.7...v1.154.0-dev.8) (2026-12-17)
+
+### ✨ New Features
+
+* **zalo:** expand to 65 modular patches with 5 new clean-room Wave-65 engines ([eca75f5](https://github.com/k4z3x0r/kazexor-patches/commit/eca75f512ad28652a7df2a0a3d79842ae8b75ae4))
+
+## [1.154.0-dev.7](https://github.com/k4z3x0r/kazexor-patches/compare/v1.154.0-dev.6...v1.154.0-dev.7) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **zalo:** support CBZ+20 and adjacent failure stub in AArch64ElfScanner for 26.12.02 ([ac29f88](https://github.com/k4z3x0r/kazexor-patches/commit/ac29f8809901054b24388c8a9f934c067f3ce781))
+
+## [1.154.0-dev.6](https://github.com/k4z3x0r/kazexor-patches/compare/v1.154.0-dev.5...v1.154.0-dev.6) (2026-12-17)
+
+### ✨ New Features
+
+* **zalo:** add 19 clean-room 26.12.02 hidden flags, update REA & sync PATCHES.md ([fee90c3](https://github.com/k4z3x0r/kazexor-patches/commit/fee90c3931b87a961fd38629b3769a9016dc190e))
+
+### 🐛 Bug Fixes
+
+* **maps,shared-ui,locket:** fix Phenotype flag filter ([#289](https://github.com/k4z3x0r/kazexor-patches/issues/289)), dynamic parked-car timer ([#288](https://github.com/k4z3x0r/kazexor-patches/issues/288)), Hub pill toolkit ([#286](https://github.com/k4z3x0r/kazexor-patches/issues/286)), Nav Vehicle Avatar ([#285](https://github.com/k4z3x0r/kazexor-patches/issues/285)) & Locket >900KB downscale ([#278](https://github.com/k4z3x0r/kazexor-patches/issues/278)) ([f77d0f0](https://github.com/k4z3x0r/kazexor-patches/commit/f77d0f078443412cdc8f20f347751d6513a1bf74))
+
+## [1.154.0-dev.5](https://github.com/k4z3x0r/kazexor-patches/compare/v1.154.0-dev.4...v1.154.0-dev.5) (2026-12-17)
+
+### ✨ New Features
+
+* **filemanager:** add File Manager Plus (com.alphainventor.filemanager) clean-room Organizer Mode Morphe patch suite (App [#20](https://github.com/k4z3x0r/kazexor-patches/issues/20), 4 patches, 60-lang L10n) ([f3dbac0](https://github.com/k4z3x0r/kazexor-patches/commit/f3dbac094d5f71f4318a5f66ff24c14c6e0810ea))
+
+### 🐛 Bug Fixes
+
+* **spotify,locket,messenger,instagram:** harden Master Pause gating, upload/recall diagnostics, and custom font studio ([8d7e8b2](https://github.com/k4z3x0r/kazexor-patches/commit/8d7e8b276ea111f9e605c54394c45cea827942f3))
+* **spotify,locket,messenger:** unify Master Pause hook telemetry, add gallery skip diag & recall vault metrics ([57769ed](https://github.com/k4z3x0r/kazexor-patches/commit/57769ed61ed7bdf2934fc6546ac6bcf802808a0a))
+
+## [1.154.0-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.154.0-dev.3...v1.154.0-dev.4) (2026-12-17)
+
+### ✨ New Features
+
+* **duolingo:** add 12 hidden feature switches and DuolingoHiddenLab suite ([18523be](https://github.com/k4z3x0r/kazexor-patches/commit/18523bec4278daa9f4ff18166660f3ad43c50344))
+
+### 🐛 Bug Fixes
+
+* **messenger:** infer per-track PCM sample rate & linearly resample call audio ([#235](https://github.com/k4z3x0r/kazexor-patches/issues/235)) ([dc55d76](https://github.com/k4z3x0r/kazexor-patches/commit/dc55d76f4de5f8114f90443d460980b7f4c4f708))
+* **photos,messenger,zalo:** support Photos 8.4.0 StorageInfo ([#277](https://github.com/k4z3x0r/kazexor-patches/issues/277)), filter E2EE placeholders ([#279](https://github.com/k4z3x0r/kazexor-patches/issues/279)/[#271](https://github.com/k4z3x0r/kazexor-patches/issues/271)) & restore Zalo missed-call capsule ([#242](https://github.com/k4z3x0r/kazexor-patches/issues/242)) ([94afbd6](https://github.com/k4z3x0r/kazexor-patches/commit/94afbd6cfa2486b7968772c847ffdecb493929cb))
+* **spotify:** scope Now Playing Vertical Scroll Lock strictly to Now Playing screen ([#284](https://github.com/k4z3x0r/kazexor-patches/issues/284)) ([b173d12](https://github.com/k4z3x0r/kazexor-patches/commit/b173d1287f7bae165db65420f4d3f5907558e073))
+
+## [1.154.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.154.0-dev.2...v1.154.0-dev.3) (2026-12-17)
+
+### ✨ New Features
+
+* **amazonmusic:** add Amazon Music (com.amazon.mp3) clean-room Aurora suite (6 patches, DSP studio & 60-lang L10n) ([8ec34f2](https://github.com/k4z3x0r/kazexor-patches/commit/8ec34f2fed995d7f0e255449880555607b8b2cab))
+* **duolingo,zalo:** add Super/Max unlock & update 9 CH Play baselines ([2f5574a](https://github.com/k4z3x0r/kazexor-patches/commit/2f5574a4875796103768b2ae3609b210ab5d71f3))
+* **locket:** add collapsible auto-dim viewfinder dock, live portrait glow preview, and Wave 16 unit tests ([f1ae094](https://github.com/k4z3x0r/kazexor-patches/commit/f1ae094d8c584345f6f04411b0663a34112ab06d))
+* **locket:** add pixel-accurate iOS-style 4-corner vector viewfinder HUD and glass 1x/2x zoom pill ([ee26c10](https://github.com/k4z3x0r/kazexor-patches/commit/ee26c10107fef2e0071831742a06531228920912))
+* **locket:** replace timer dialog with inline iOS frosted pill bar (Off/3s/5s/10s) ([4cccf64](https://github.com/k4z3x0r/kazexor-patches/commit/4cccf64473f6b269fa3bf7d4d20571695f1e78fc))
+* **locket:** wire real CameraX hardware zoom, live GPU TextureView styles, and verified iOS HUD actions on 2.5.1 ([9a12e06](https://github.com/k4z3x0r/kazexor-patches/commit/9a12e064d953d89925ad48fe7911b6f4aeb39026))
+* **photos:** add batch album ZIP exporter, pattern auto-archiver & in-place modal UX ([#265](https://github.com/k4z3x0r/kazexor-patches/issues/265), [#266](https://github.com/k4z3x0r/kazexor-patches/issues/266), [#267](https://github.com/k4z3x0r/kazexor-patches/issues/267)) ([fc1e08b](https://github.com/k4z3x0r/kazexor-patches/commit/fc1e08b7b3e908efe91b95ea1b5fab5fda29d02e))
+
+### 🐛 Bug Fixes
+
+* **aurora:** fix Android 16 shortcut 'App not installed' & Compose/Bloks Settings entry detection for Instagram & Spotify ([0419ee6](https://github.com/k4z3x0r/kazexor-patches/commit/0419ee60464b23dd47a4a56a467d46d7d73273b6))
+* **ci,spotify:** sync patches-list/matrix after SoundCloud cleanup (973) & add SponsorBlock status indicator ([#234](https://github.com/k4z3x0r/kazexor-patches/issues/234)) ([f55a9cd](https://github.com/k4z3x0r/kazexor-patches/commit/f55a9cd64b0461c09b80300dbcbaba66190bfa63))
+* **ci:** register com.amazon.mp3 and sync FEATURE_GAP_MATRIX counts ([f33dab6](https://github.com/k4z3x0r/kazexor-patches/commit/f33dab60cd3e245e7701d53f11bf339d83a9de01))
+* **locket:** arm iOS self-timer on select and intercept shutter tap until countdown hits 0 ([8779c49](https://github.com/k4z3x0r/kazexor-patches/commit/8779c4924fc48b9a09a8fb23aa928f7c239fdee8))
+* **locket:** exclude Pocket Lock and 1-Hand viewfinder badges from enableAllAppliedFeatures ([a39e7c1](https://github.com/k4z3x0r/kazexor-patches/commit/a39e7c1453ca33400ae7b8fc36bfb97acb2656b9))
+* **locket:** keep camera viewfinder 100% clean in enableAllAppliedFeatures ([b498e7c](https://github.com/k4z3x0r/kazexor-patches/commit/b498e7c0b1bb085227c1bea974f208b202ddb58a))
+* **locket:** preserve Native 2.5.1 WebP thumbnails and enforce <900KB upload ceiling to prevent Storage 403 ([6ab3055](https://github.com/k4z3x0r/kazexor-patches/commit/6ab30550bcf90674ac3a95c63ed565865b860eb3))
+* **locket:** remove floating viewfinder quick-strip overlay to keep camera UI 100% clean ([4deab88](https://github.com/k4z3x0r/kazexor-patches/commit/4deab88067beeac83091f9390171111d39870aca))
+* **maps:** add APPWIDGET_UPDATE query & dynamic VIETMAP LIVE/WYN provider discovery for Android 15-17 / MagicOS ([969783c](https://github.com/k4z3x0r/kazexor-patches/commit/969783c7016b0c43d4ed3c7fe7a14ad1d7d4d6f0))
+* **maps:** install Settings fragment layout watcher & Android 16/17 safe shortcut for Maps 26.x Settings sheet ([1905ad9](https://github.com/k4z3x0r/kazexor-patches/commit/1905ad96087a34a7d41dbb484abec2e03441f24e))
+* **messenger,locket:** fix PixelCopy deadlock ([#235](https://github.com/k4z3x0r/kazexor-patches/issues/235)), skip draft re-grade on gallery upload ([#274](https://github.com/k4z3x0r/kazexor-patches/issues/274)) & sync feature gap matrix ([6cc56ee](https://github.com/k4z3x0r/kazexor-patches/commit/6cc56ee47bb846f4de395fb5c153d2a327889b23))
+* **messenger:** promote unclaimed notification & snapshot recalls by threadKey or senderHint in ThreadView ([#262](https://github.com/k4z3x0r/kazexor-patches/issues/262)) ([1529071](https://github.com/k4z3x0r/kazexor-patches/commit/1529071da28c8f8cedd99e770e5f4e20742e4c4a))
+* **zalo,locket:** restore missed-call capsule in Zalo Dynamic Island ([#242](https://github.com/k4z3x0r/kazexor-patches/issues/242)) & add Morphe/RVX YT Music broadcast actions ([#269](https://github.com/k4z3x0r/kazexor-patches/issues/269)) ([ab6f1c0](https://github.com/k4z3x0r/kazexor-patches/commit/ab6f1c05479129d405a044e148d9d4ff8ec9e87f))
+* **zalo:** bridge TalkBack ACTION_CLICK to parent/child & synthetic touch tap for VoiceBoard mode switcher ([#270](https://github.com/k4z3x0r/kazexor-patches/issues/270)) ([a20ea18](https://github.com/k4z3x0r/kazexor-patches/commit/a20ea189bd2d937fb53f9bc1fcab3185e6cec15e))
+
+## [1.154.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.154.0-dev.1...v1.154.0-dev.2) (2026-12-16)
+
+### ✨ New Features
+
+* **locket:** add Wave 16 Apex Studio & WebApp-Killer suite (5 patches) ([75d6d5e](https://github.com/k4z3x0r/kazexor-patches/commit/75d6d5ebaac36d71a10af343f29afd6188d64dbf))
+
+## [1.154.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.153.0...v1.154.0-dev.1) (2026-12-16)
+
+### ✨ New Features
+
+* **locket:** wire 2.5.1 Monthly Rewind 24/7 schedule and live Gold/Overlays Remote Config flags ([b53682e](https://github.com/k4z3x0r/kazexor-patches/commit/b53682e40aeee5b86497b8a2a4cb6060f9224cc0))
+
 ## [1.153.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.152.0...v1.153.0) (2026-12-16)
 
 ### ✨ New Features

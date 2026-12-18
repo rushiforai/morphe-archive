@@ -157,33 +157,4 @@ object Constants {
             ),
         ),
     )
-
-    val COMPATIBILITY_APPCLONER = Compatibility(
-        name = "App Cloner Premium & Add-ons",
-        packageName = "com.applisto.appcloner.premium",
-        // Single APK distributed from appcloner.app / Google Play.
-        apkFileType = ApkFileType.APK,
-        appIconColor = 0x2196F3,
-        signatures = setOf(
-            // CN=AppListo, O=AppListo, L=Zuchwil, ST=Solothurn, C=CH
-            // (AppListo's own release certificate; SHA-256 of its DER form.)
-            "f76b40a563b1d9d3f6afbb7944c9fa09e5a20ca84573349c54f33c8c32f5827d",
-        ),
-        targets = listOf(
-            // Any newer release is accepted experimentally: the fingerprints below match
-            // by the DexProtector host class shape, which is stable across versions, but
-            // they are not verified against those versions.
-            AppTarget(
-                version = null,
-                minSdk = 23,
-                isExperimental = true,
-            ),
-            // Confirmed working version.
-            AppTarget(
-                version = "4.1.1",
-                minSdk = 23,
-            ),
-        ),
-        formFactor = FormFactor.MOBILE,
-    )
 }

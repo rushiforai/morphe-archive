@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: GPL-3.0-only
  *
  * Mesma mecânica do VideoDownloaderSpoofSignaturePatch (trocar PackageInfo.CREATOR por um proxy
- * que devolve o certificado original; origem: L-JINBIN/ApkSignatureKillerEx), reaproveitando a
  * extensão genérica Lapp/morphe/extension/telegraph/SpoofSignature; (só tem os placeholders
  * <package-name> e <certificate> no <clinit>). O certificado original vem do próprio APK de
  * entrada (packageMetadata), então não precisa de opção manual nem do app instalado.

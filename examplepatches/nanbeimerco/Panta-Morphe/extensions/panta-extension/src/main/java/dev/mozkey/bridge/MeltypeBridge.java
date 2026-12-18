@@ -131,6 +131,10 @@ public final class MeltypeBridge {
         if (det == null || !autoDetect || passwordField || rawUtf8 == null || rawUtf8.length == 0) {
             return null;
         }
+        // Gboard's own editors (Translate's source box, Emoji/GIF search) fall back to stock
+        // composing with the segment strip hidden: English read here could not be picked back,
+        // the letters would stay as typed (dainari) with no candidates. The engine types them.
+        if (SegmentStrip.isInlineEditorActive()) return null;
         String raw = new String(rawUtf8, StandardCharsets.UTF_8);
         try {
             LanguageMemory mem = useLearning ? memory : null;

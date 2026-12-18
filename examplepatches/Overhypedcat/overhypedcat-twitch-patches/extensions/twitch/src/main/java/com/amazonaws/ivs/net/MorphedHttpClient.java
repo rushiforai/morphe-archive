@@ -5,6 +5,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 import android.content.Context;
 import android.os.Handler;
@@ -26,6 +27,9 @@ import app.morphed.extension.twitch.settings.PatchSettings;
 import app.morphed.extension.twitch.unlock.QualityUnlock;
 import app.morphed.extension.twitch.hls.UrlKey;
 import app.morphed.extension.twitch.patches.DebugLog;
+import app.morphed.extension.twitch.patches.LoadedStream;
+import app.morphed.extension.twitch.patches.PlayerRefresher;
+import app.morphed.extension.twitch.patches.PreviewHandover;
 import app.morphed.extension.twitch.patches.Watching;
 import app.morphed.extension.twitch.patches.StreamAdsPatch;
 
@@ -47,6 +51,7 @@ public final class MorphedHttpClient implements HttpClient {
     private static volatile boolean setupFailureShown;
 
     private final HttpClient delegate;
+    private final LoadedStream loaded = new LoadedStream();
 
     private MorphedHttpClient(HttpClient delegate) {
         this.delegate = delegate;
@@ -66,7 +71,9 @@ public final class MorphedHttpClient implements HttpClient {
         try {
             setup.run();
             DebugLog.log("Player HTTP client created: " + client.description());
-            return new MorphedHttpClient(client);
+            MorphedHttpClient wrapped = new MorphedHttpClient(client);
+            PlayerRefresher.clientCreated(wrapped.loaded);
+            return wrapped;
         } catch (Throwable t) {
             // Setting up failed: the player keeps its own client so video still plays (without the patches).
             reportSetupFailure(t);
@@ -126,6 +133,9 @@ public final class MorphedHttpClient implements HttpClient {
         long start = SystemClock.elapsedRealtime();
         String channel = QualityUnlock.channelOf(url);
         boolean preview = channel != null && StreamAdsPatch.isPreview(url);
+        boolean list = isStreamList(url, channel);
+        if (list) loaded.asked(url);
+        else if (url.contains(".m3u8")) PreviewHandover.look(loaded);
         if (!preview) noteStream(url, channel);
         Watching.request(url);
         byte[] blank = StreamAdsPatch.blankAnswer(url);
@@ -141,7 +151,8 @@ public final class MorphedHttpClient implements HttpClient {
         }
         boolean unlock = channel != null && !preview && Included.qualityUnlock()
                 && PatchSettings.qualityUnlock();
-        direct(request, callback, url, start, unlock, StreamAdsPatch.shouldInspect(url), !preview && isStreamList(url, channel));
+        direct(request, callback, url, start, unlock, StreamAdsPatch.shouldInspect(url), !list ? null
+                : preview ? playlist -> loaded.previewCame(url, playlist) : playlist -> Watching.opened(url, playlist));
     }
 
     /** Answers request with the empty MP4 in place of an ad segment, as the player's own clients answer. */
@@ -171,10 +182,13 @@ public final class MorphedHttpClient implements HttpClient {
                 && (channel != null || url.contains("/vod/"));
     }
 
-    /** A request over the normal connection, its playlist unlocked and ad-blocked as needed. */
+    /**
+     * A request over the normal connection, its playlist unlocked and ad-blocked as needed. opened: told a stream's
+     * playlist list as the player gets it; null for any other request.
+     */
     private void direct(Request request, ResponseCallback callback, String url, long start, boolean unlock, boolean inspect,
-                        boolean opened) {
-        if (!inspect && !unlock && !opened) {
+                        Consumer<String> opened) {
+        if (!inspect && !unlock && opened == null) {
             // Timed only while the debug mode is on, so normal playback pays nothing for it.
             delegate.execute(request, DebugLog.isOn() ? timed(url, start, callback) : callback);
             return;
@@ -208,7 +222,7 @@ public final class MorphedHttpClient implements HttpClient {
     }
 
     private static void readBody(Response response, Request request, ResponseCallback callback, String url, long start,
-                                 long headers, boolean unlock, boolean inspect, boolean opened) {
+                                 long headers, boolean unlock, boolean inspect, Consumer<String> opened) {
                 response.readContent(new BodyCollector(request) {
                     @Override
                     void onBody(byte[] body) {
@@ -248,7 +262,7 @@ public final class MorphedHttpClient implements HttpClient {
     private void tunnelFallback(Request request, ResponseCallback callback, String url, long start, String why) {
         DebugLog.log("Quality unlock: " + UrlKey.of(url) + " goes direct (" + why + ")");
         QualityUnlock.tunnelFailed(why);
-        direct(request, callback, url, start, false, StreamAdsPatch.shouldInspect(url), false);
+        direct(request, callback, url, start, false, StreamAdsPatch.shouldInspect(url), null);
     }
 
     /** A request of an unlocked stream, made through the VPN tunnel and answered to the player. */
@@ -281,7 +295,7 @@ public final class MorphedHttpClient implements HttpClient {
                 // Through a tunnel left behind (the stream moved to another server, or left a slow one): only this
                 // request goes direct, the stream's way now isn't in question.
                 DebugLog.log("Quality unlock: " + UrlKey.of(url) + " failed through a tunnel left behind, asked directly");
-                direct(request, callback, url, start, false, StreamAdsPatch.shouldInspect(url), false);
+                direct(request, callback, url, start, false, StreamAdsPatch.shouldInspect(url), null);
                 return;
             }
             tunnelFallback(request, callback, url, start, Messages.of(e));
@@ -325,7 +339,7 @@ public final class MorphedHttpClient implements HttpClient {
 
     private static void deliver(Request request, Response response, ResponseCallback callback, String url,
                                 byte[] body, long start, long headers, long downloaded, boolean unlock, boolean inspect,
-                                boolean opened) {
+                                Consumer<String> opened) {
         // The player may have given up on this request (left the stream, switched quality, timed out).
         if (request.isCancelled()) {
             if (DebugLog.isOn()) DebugLog.log("Playlist " + UrlKey.of(url) + " cancelled before processing");
@@ -340,7 +354,7 @@ public final class MorphedHttpClient implements HttpClient {
             if (unlock) playlist = QualityUnlock.master(url, playlist, false);
             if (inspect) playlist = StreamAdsPatch.process(url, playlist);
             // The stream opened to watch: song removal works for it while its playlists are asked for.
-            if (opened && playlist != null) Watching.opened(url, playlist);
+            if (opened != null && playlist != null) opened.accept(playlist);
             if (playlist != null && !playlist.equals(original)) {
                 output = playlist.getBytes(StandardCharsets.UTF_8);
             }

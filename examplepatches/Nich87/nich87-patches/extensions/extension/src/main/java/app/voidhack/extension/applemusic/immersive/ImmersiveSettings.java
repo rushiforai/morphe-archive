@@ -3,7 +3,6 @@ package app.voidhack.extension.applemusic.immersive;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
-import android.util.Log;
 import android.content.res.ColorStateList;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -11,58 +10,42 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import app.voidhack.extension.applemusic.appearance.SettingsPage;
-import app.voidhack.extension.applemusic.library.LibrarySettings;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
 public final class ImmersiveSettings {
-    private static Object revision;
     private ImmersiveSettings() {}
-
-    private static Object mutableState(Object value) { return value; }
 
     private static String text(Context context, String key, Object... args) {
         int id = context.getResources().getIdentifier("voidhack_immersive_" + key, "string", context.getPackageName());
         return context.getString(id, args);
     }
 
-    public static List<?> withPreferences(List<?> items) {
-        Activity activity = LibrarySettings.activity();
-        if (activity == null || activity.isFinishing()) return items;
-        try {
-            if (revision == null) revision = mutableState(new Object());
-            revision.getClass().getMethod("getValue").invoke(revision);
-            ImmersivePrefs prefs = new ImmersivePrefs(activity);
-            List<String> details = new ArrayList<>();
-            if (prefs.enabled) {
-                if (prefs.artwork) details.add(text(activity, prefs.crop ? "crop" : "blend"));
-                if (prefs.bars) details.add(text(activity, "fullscreen"));
-                details.add(text(activity, "hide_after", duration(activity, prefs.timeout)));
-                if (prefs.awake) details.add(text(activity, "awake"));
-                if (prefs.title) details.add(text(activity, "retain"));
-            }
-            String summary = prefs.enabled ? android.text.TextUtils.join(" · ", details) : text(activity, "off");
-            return LibrarySettings.withActionCategory(items, text(activity, "category"), text(activity, "name"),
-                    summary, () -> {
-                        Activity owner = LibrarySettings.activity();
-                        if (owner != null && !owner.isFinishing()) open(owner, () -> !owner.isFinishing() && !owner.isDestroyed(), null);
-                    });
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w("ImmersivePlayer", "Could not create settings row", error);
-            return items;
-        }
+    public static String settingsTitle(Context context) {
+        return text(context, "name");
+    }
+
+    public static String summary(Activity activity) {
+        ImmersivePrefs prefs = new ImmersivePrefs(activity);
+        if (!prefs.enabled) return text(activity, "off");
+        List<String> details = new ArrayList<>();
+        if (prefs.artwork) details.add(text(activity, prefs.crop ? "crop" : "blend"));
+        if (prefs.bars) details.add(text(activity, "fullscreen"));
+        details.add(text(activity, "hide_after", duration(activity, prefs.timeout)));
+        if (prefs.awake) details.add(text(activity, "awake"));
+        if (prefs.title) details.add(text(activity, "retain"));
+        return android.text.TextUtils.join(" · ", details);
     }
 
     private static String duration(Activity owner, int millis) {
         return millis == 0 ? text(owner, "off") : text(owner, "seconds", millis / 1000);
     }
 
-    private static void changed() {
-        if (revision == null) return;
-        try { revision.getClass().getMethod("setValue", Object.class).invoke(revision, new Object()); }
-        catch (ReflectiveOperationException error) { Log.w("ImmersivePlayer", "Could not refresh settings", error); }
+    public static void open(Activity owner, Runnable dismissed) {
+        if (owner == null || owner.isFinishing() || owner.isDestroyed()) return;
+        open(owner, () -> !owner.isFinishing() && !owner.isDestroyed(), dismissed);
     }
 
     static Dialog open(Activity owner, BooleanSupplier active, Runnable dismissed) {
@@ -127,7 +110,6 @@ public final class ImmersiveSettings {
             Switch control = addSwitchRow(group, label(name), label(name + "_description"), checked, value -> {
                 if (!active.getAsBoolean()) { dialog.dismiss(); return; }
                 prefs.store.edit().putBoolean(key, value).apply();
-                changed();
                 if (key.equals("artwork")) showStyles(value, prefs.store.getBoolean("crop", false));
             });
             control.setTrackTintList(new ColorStateList(
@@ -146,7 +128,6 @@ public final class ImmersiveSettings {
             View row = addRadioRow(styles, label(name), label(name + "_description"), selectedCrop == crop, () -> {
                 if (!active.getAsBoolean()) { dialog.dismiss(); return; }
                 prefs.store.edit().putBoolean("crop", crop).apply();
-                changed();
                 showStyles(true, crop);
             });
             row.setEnabled(enabled);
@@ -158,7 +139,6 @@ public final class ImmersiveSettings {
             addSegments(durations, ImmersivePrefs.TIMEOUTS, durationLabels, selected, millis -> {
                 if (!active.getAsBoolean()) { dialog.dismiss(); return; }
                 prefs.store.edit().putInt("timeout", millis).apply();
-                changed();
                 showDurations(millis);
             });
         }

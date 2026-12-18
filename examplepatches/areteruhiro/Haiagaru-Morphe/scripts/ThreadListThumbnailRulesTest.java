@@ -22,6 +22,9 @@ public final class ThreadListThumbnailRulesTest {
         check(mirror!=null&&mirror.openingDatUrl("1790000000").equals("https://die-or.work/img/b/dat/1790000000.dat"));
         check(ThreadListThumbnailRules.board("http://die-or.work/may/b/")!=null);
         check(ThreadListThumbnailRules.board("https://die-or.work/other/b/")==null);
+        for (String path : new String[]{"", "/", "//", "//android/", "/android//", "/android/extra/"})
+            check(ThreadListThumbnailRules.board("https://egg.5ch.io" + path) == null);
+        check(ThreadListThumbnailRules.board("https://egg.5ch.io/android").name.equals("android"));
         var board = ThreadListThumbnailRules.board("https://egg.5ch.io/android/");
         check(board != null && board.name.equals("android") && board.host.equals("egg.5ch.io"));
         check(board.settingsKey().equals("5ch:egg.5ch.io/android"));

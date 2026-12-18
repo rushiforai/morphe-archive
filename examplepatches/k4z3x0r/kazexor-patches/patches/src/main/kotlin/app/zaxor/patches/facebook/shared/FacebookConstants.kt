@@ -48,11 +48,11 @@ internal object FacebookConstants {
     val COMPATIBILITY_FACEBOOK = Compatibility(
         name = "Facebook",
         packageName = PACKAGE_FACEBOOK,
-        description = "Meta Facebook 590.1.0.55.111 with KazeXor 24-patch clean-room Aurora suite: External Browser Redirect, Tracking Link Sanitizer, Anti-Phishing Shield, Sponsored & Meta AI Declutter, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
+        description = "Meta Facebook 591.1.0.61.56 with KazeXor 24-patch clean-room Aurora suite: External Browser Redirect, Tracking Link Sanitizer, Anti-Phishing Shield, Sponsored & Meta AI Declutter, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
         appIconColor = 0x1877F2,
         signatures = setOf(CERT_API33, CERT_LEGACY, CERT_PLAY_LINEAGE),
         targets = listOf(
-            AppTarget(version = "590.1.0.55.111", minSdk = 30),
+            AppTarget(version = "591.1.0.61.56", minSdk = 30),
         ),
     )
 }

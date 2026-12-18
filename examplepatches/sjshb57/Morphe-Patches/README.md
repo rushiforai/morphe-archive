@@ -15,15 +15,15 @@
 ## 补丁列表
 
 <!-- PATCHES_START -->
-> **[v1.13.0](https://github.com/sjshb57/Morphe-Patches/releases/tag/v1.13.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**176 patches** across **11 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.14.0](https://github.com/sjshb57/Morphe-Patches/releases/tag/v1.14.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**180 patches** across **11 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Battery Guru**](PATCHES.md#battery-guru-compaget96batteryguru) | 11 | `2.5.1.3` | [`com.paget96.batteryguru`](https://play.google.com/store/apps/details?id=com.paget96.batteryguru) |
-| 2 | [**Geometry Dash Lite**](PATCHES.md#geometry-dash-lite-comrobtopxgeometryjumplite) | 8 | `2.2.148` | [`com.robtopx.geometryjumplite`](https://play.google.com/store/apps/details?id=com.robtopx.geometryjumplite) |
-| 3 | [**Geometry Dash Meltdown**](PATCHES.md#geometry-dash-meltdown-comrobtopxgeometrydashmeltdown) | 8 | `2.2.148` | [`com.robtopx.geometrydashmeltdown`](https://play.google.com/store/apps/details?id=com.robtopx.geometrydashmeltdown) |
-| 4 | [**Geometry Dash SubZero**](PATCHES.md#geometry-dash-subzero-comrobtopxgeometrydashsubzero) | 8 | `2.2.148` | [`com.robtopx.geometrydashsubzero`](https://play.google.com/store/apps/details?id=com.robtopx.geometrydashsubzero) |
-| 5 | [**Geometry Dash World**](PATCHES.md#geometry-dash-world-comrobtopxgeometrydashworld) | 8 | `2.2.148` | [`com.robtopx.geometrydashworld`](https://play.google.com/store/apps/details?id=com.robtopx.geometrydashworld) |
+| 2 | [**Geometry Dash Lite**](PATCHES.md#geometry-dash-lite-comrobtopxgeometryjumplite) | 9 | `2.2.148` | [`com.robtopx.geometryjumplite`](https://play.google.com/store/apps/details?id=com.robtopx.geometryjumplite) |
+| 3 | [**Geometry Dash Meltdown**](PATCHES.md#geometry-dash-meltdown-comrobtopxgeometrydashmeltdown) | 9 | `2.2.148` | [`com.robtopx.geometrydashmeltdown`](https://play.google.com/store/apps/details?id=com.robtopx.geometrydashmeltdown) |
+| 4 | [**Geometry Dash SubZero**](PATCHES.md#geometry-dash-subzero-comrobtopxgeometrydashsubzero) | 9 | `2.2.148` | [`com.robtopx.geometrydashsubzero`](https://play.google.com/store/apps/details?id=com.robtopx.geometrydashsubzero) |
+| 5 | [**Geometry Dash World**](PATCHES.md#geometry-dash-world-comrobtopxgeometrydashworld) | 9 | `2.2.148` | [`com.robtopx.geometrydashworld`](https://play.google.com/store/apps/details?id=com.robtopx.geometrydashworld) |
 | 6 | [**Neat Reader**](PATCHES.md#neat-reader-comgzhineatreaderr2main) | 10 | `8.3.5` | [`com.gzhi.neatreader.r2.main`](https://play.google.com/store/apps/details?id=com.gzhi.neatreader.r2.main) |
 | 7 | [**Pixel Studio**](PATCHES.md#pixel-studio-compixelstudio) | 10 | `5.57` | [`com.PixelStudio`](https://play.google.com/store/apps/details?id=com.PixelStudio) |
 | 8 | [**vomic漫**](PATCHES.md#vomic漫-vomicv1) | 12 | `1.3.0` | [`vomic.v1`](https://play.google.com/store/apps/details?id=vomic.v1) |

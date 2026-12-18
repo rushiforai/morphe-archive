@@ -29,7 +29,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 private object ChatNotificationEntryFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    parameters = listOf("Lcom/zing/zalo/control/ContactProfile;", "L", "Z", "Z"),
     filters = listOf(
         string("checkShowNotificationInternal ignore noti: "),
         string("Skip noti for msg ("),

@@ -14,7 +14,6 @@ import java.lang.reflect.Modifier;
 
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
@@ -95,7 +94,9 @@ public final class LocketCompactPreviewScale {
         }
     }
 
-    /** Stable Function0 dispatcher for the Z Flip cover Move-to-top button. */
+    /**
+     * Stable Function0 dispatcher for the Z Flip cover Move-to-top button.
+     */
     public static Function0<?> getReturnToCameraAction() {
         return RETURN_TO_CAMERA_DISPATCHER;
     }
@@ -138,12 +139,16 @@ public final class LocketCompactPreviewScale {
         return Math.min(cardSizeDp, available);
     }
 
-    /** Bottom reserve above navBar for the History card column (158dp stock). */
+    /**
+     * Bottom reserve above navBar for the History card column (158dp stock).
+     */
     public static float historyCardBottomOffset(float stockDp) {
         return coverLayout ? COVER_HISTORY_CARD_BOTTOM_DP : stockDp;
     }
 
-    /** Bottom offset above navBar for the History reply/activity bar (102dp stock). */
+    /**
+     * Bottom offset above navBar for the History reply/activity bar (102dp stock).
+     */
     public static float historyReplyBottomOffset(float stockDp) {
         return coverLayout ? COVER_HISTORY_REPLY_BOTTOM_DP : stockDp;
     }
@@ -159,14 +164,16 @@ public final class LocketCompactPreviewScale {
         coverLayout = cover;
     }
 
-    /** Whether the camera screen last composed on a short cover viewport. */
+    /**
+     * Whether the camera screen last composed on a short cover viewport.
+     */
     public static boolean isCoverLayout() {
         return coverLayout;
     }
 
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || !LocketSettings.isCompactPreviewPatchApplied()) {
+                || !LocketSettings.COMPACT_PREVIEW.isApplied()) {
             return;
         }
         activityRef = new WeakReference<>(activity);

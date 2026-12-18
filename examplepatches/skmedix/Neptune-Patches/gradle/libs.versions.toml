@@ -1,0 +1,27 @@
+# Every tool the build downloads. Checksums are in verification-metadata.xml: after a bump, run
+#   ./gradlew --write-verification-metadata sha256 build
+# and check the new hashes against the ones the projects publish.
+[versions]
+# The Morphe CLI that patchApk patches Discord with.
+morphe-cli = "2.7.1-dev.6"
+# The patcher API the patches compile against. It's on GitHub Packages, which needs a token, so it comes from
+# Morphe Desktop's jar instead; its Patcher-Version goes in the bundle's manifest.
+morphe-api = "1.18.0"
+kotlin = "2.4.0"
+r8 = "8.12.22"
+gson = "2.14.0"
+terser = "5.44.0"
+acorn = "8.15.0"
+# Discord 358.15 runs HBC98; this hermesc is the one that emits it.
+hermes-compiler = "250829098.0.19"
+
+[libraries]
+morphe-cli = { module = "app.morphe:morphe-desktop", version.ref = "morphe-cli" }
+morphe-api = { module = "app.morphe:morphe-desktop", version.ref = "morphe-api" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+r8 = { module = "com.android.tools:r8", version.ref = "r8" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+android-platform = { module = "com.android.sdk:platform-35", version = "r02" }
+terser = { module = "npm:terser", version.ref = "terser" }
+acorn = { module = "npm:acorn", version.ref = "acorn" }
+hermes-compiler = { module = "npm:hermes-compiler", version.ref = "hermes-compiler" }

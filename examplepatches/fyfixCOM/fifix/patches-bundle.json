@@ -1,9 +1,9 @@
 {
-  "created_at": "2026-12-14T18:43:18",
-  "description": "### \ud83d\udc1b Bug Fixes\n\n* **Discord - Unlock Nitro themes and Local bookmarks:** Fixed saved theme and bookmark data overwriting their switches, with recovery of data from older settings files; thanks to @itserenx for reporting the Nitro themes issue ([#20](https://github.com/fyfixCOM/fifix/issues/20))\n* **Discord - Settings and restart:** Fixed restart racing pending settings writes and prevented failed settings reads or writes from silently overwriting preferences or restarting\n* **Discord - Cold boot verification:** Fixed the cold boot test setup when the Hermes VM exists but its launcher is missing\n",
-  "download_url": "https://github.com/fyfixCOM/fifix/releases/download/v0.1.23/fifix-0.1.23.mpp",
-  "page_url": "https://github.com/fyfixCOM/fifix/releases/tag/v0.1.23",
+  "created_at": "2026-12-17T21:57:49",
+  "description": "### \u2728 New Features\n\n* **Discord - Server settings viewer:** Added a local viewer and an experimental native settings mode, thanks to @itserenx for the suggestion and Roles testing; native mode simulates client permissions and write blocking is best-effort, so do not edit, save, or delete settings ([#21](https://github.com/fyfixCOM/fifix/issues/21))\n* **Discord - Viewer and media controls:** Added optional image zoom, GIF favorites tags and search, and Hub background choices; Android device testing is still needed\n* **Discord - Translation, bookmarks and diagnostics:** Added translation scope controls, bookmark tags and filters, backup preview, health and performance information, and opt-in previous-process diagnostics which may contain private data\n\n### \ud83d\udc1b Bug Fixes\n\n* **Discord - Diagnostics:** Fixed deletion racing an in-flight previous-process capture and prevented failed captures from reporting stale results\n* **Discord - Audit and test setup:** Fixed contract audit cache initialization on clean checkouts and APKM resolution in UI setup\n\n### \ud83d\udd27 Improvements\n\n* **Discord - Testing status:** Real-device behavior remains unverified for several features; session loss after minimizing ([#22](https://github.com/fyfixCOM/fifix/issues/22)) and animated emoji corners ([#23](https://github.com/fyfixCOM/fifix/issues/23)) remain under investigation and are not fixed\n* **Discord - Sensitive media:** Complete cross-view privacy controls are not included; existing settings should not be treated as a full-coverage protection policy\n",
+  "download_url": "https://github.com/fyfixCOM/fifix/releases/download/v0.1.24/fifix-0.1.24.mpp",
+  "page_url": "https://github.com/fyfixCOM/fifix/releases/tag/v0.1.24",
   "public_key": "SDmNmMm9bctTcxhNGpXanJxv87Xup1g5YfvWgRn/rx8=",
   "signature_download_url": "",
-  "version": "0.1.23"
+  "version": "0.1.24"
 }

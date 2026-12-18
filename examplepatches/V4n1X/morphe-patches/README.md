@@ -9,10 +9,11 @@ To add the source manually, use `https://github.com/V4n1X/morphe-patches` under 
 ## Available patches
 
 <!-- PATCHES_START -->
-**Bundle:** [v1.6.0](https://github.com/V4n1X/morphe-patches/releases/tag/v1.6.0) · 7 patches
+**Bundle:** [v1.7.0](https://github.com/V4n1X/morphe-patches/releases/tag/v1.7.0) · 13 patches
 
 | App | Supported versions | Patches |
 | --- | --- | --- |
+| **ABRP** | 🧪 `8.0.3` | Allow custom Android Auto hosts<br>Developer role selector<br>Disable analytics collection<br>Disable expo-updates<br>Force dark theme<br>Unlock Premium |
 | **Native Camera** | `1.4.8` | Unlock Native Camera Pro |
 | **Parcello** | 🧪 `2.2.20` | Disable ads |
 | **SoundCloud** | `2026.11.02-release`<br>`2026.08.26-release`<br>🧪 `2026.09.23-release`<br>`2026.11.20-release` | AMOLED dark theme<br>Disable analytics<br>Disable consent popup<br>Enable SoundCloud Go<br>Material You dynamic theme |
@@ -41,7 +42,8 @@ Based on patches from:
 
 - [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) — AMOLED dark theme, analytics/telemetry patch
 - [kondratjev/morphe-patches](https://github.com/kondratjev/morphe-patches) — Enable SoundCloud Go, consent popup & analytics patches
-- [johninnld/nl-morphe-patches](https://gitlab.com/johninnld/nl-morphe-patches) — SoundCloud Go reference implementation, ad-config handling and plan-transition hooks
+- [johninnld/nl-morphe-patches](https://gitlab.com/johninnld/nl-morphe-patches) — SoundCloud Go reference implementation, ad-config handling and plan-transition hooks; ABRP Android Auto host and automotive premium references
+- [nullroute3/morphe-patches](https://github.com/nullroute3/morphe-patches) — ABRP Hermes bytecode premium unlock, expo-updates and analytics manifest patches
 - [WaggBR/Wagg13Patch_Morphe](https://github.com/WaggBR/Wagg13Patch_Morphe) and [heval99/Heval-Morphe-Patches](https://github.com/heval99/Heval-Morphe-Patches) — Native Camera premium and PairIP license-check reference implementations
 
 Built on the official [MorpheApp/morphe-patches-template](https://github.com/MorpheApp/morphe-patches-template).

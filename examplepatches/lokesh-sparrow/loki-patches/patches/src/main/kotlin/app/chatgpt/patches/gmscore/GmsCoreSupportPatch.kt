@@ -7,7 +7,6 @@ package app.chatgpt.patches.gmscore
 
 import app.chatgpt.patches.shared.Constants.COMPATIBILITY_CHATGPT
 import app.loki.patches.universal.appGmsCoreSupportPatch
-import app.loki.patches.universal.replaceStrings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.iface.Method
@@ -19,9 +18,6 @@ private const val PROVIDER_KEY = "androidx.credentials.CREDENTIAL_PROVIDER_KEY"
 
 /** Feature the provider picker checks first (TVs always use the Play services provider). */
 private const val LEANBACK = "android.software.leanback"
-
-/** Play services API the provider uses for "Sign in with Google"; MicroG-RE answers it under its own name. */
-private const val IDENTITY_CREDENTIALS = "com.google.android.gms.identitycredentials.service.START"
 
 private fun Method.loads(string: String) = implementation?.instructions?.any {
     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == string
@@ -63,9 +59,5 @@ val gmsCoreSupportPatch = appGmsCoreSupportPatch(
     }
     if (patched != 1) throw PatchException("ChatGPT: credentials provider picker not found ($patched)")
 
-    // That provider asks for the Google account through Play services' identity-credentials service, which the shared
-    // rename list does not cover, so the account sheet came from the real Play services (its one account) instead of
-    // MicroG-RE (which offers this service since 7.x).
-    val renamed = replaceStrings { if (it == IDENTITY_CREDENTIALS) "app.revanced.android.gms.identitycredentials.service.START" else null }
-    if (renamed == 0) throw PatchException("ChatGPT: identity-credentials service not found")
+    // That provider's identity-credentials service is renamed by the shared GmsCore patch for every app.
 }

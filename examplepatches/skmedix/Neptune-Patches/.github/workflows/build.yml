@@ -27,44 +27,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js & Java 21
+      - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+
+      # Releases resolve every tool fresh, so a cache entry can never end up in a published bundle. Gradle checks
+      # every download against gradle/verification-metadata.xml either way.
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: "temurin"
           java-version: "21"
-
-      # Releases download every tool fresh, so a cache entry can never end up in a published bundle.
-      - name: Cache build toolchains & hermesc
-        if: github.ref_type != 'tag'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: work/tools
-          key: venus-tools-hbc98-v1-${{ hashFiles('scripts/build.py') }}
-
-      - name: Download pinned hermesc (HBC98 / 250829098.0.19)
-        run: |
-          mkdir -p work/tools
-          if [ ! -x work/tools/hermesc ]; then
-            curl -fsSL "https://registry.npmjs.org/hermes-compiler/-/hermes-compiler-250829098.0.19.tgz" -o work/tools/hermes-compiler.tgz
-            echo "839af099f0926b5ebbd738ba54764a3f40e35dfc3aac91babf56f8eb7c69280e  work/tools/hermes-compiler.tgz" | sha256sum -c -
-            tar -xzf work/tools/hermes-compiler.tgz -C work/tools --strip-components=3 package/hermesc/linux64-bin/hermesc
-            chmod +x work/tools/hermesc
-          fi
-          work/tools/hermesc --version
+          cache: ${{ github.ref_type != 'tag' && 'gradle' || '' }}
 
       - name: Build and test .mpp bundle
-        run: python3 scripts/build.py
-
-      - name: Precompile Neptune runtime to HBC98 (bootstrap.hbc)
-        run: |
-          sed 's|/\*__FEATURES__\*/|globalThis.__venusFeatures|g' patches/build/bootstrap.js > patches/build/bootstrap.precompile.js
-          work/tools/hermesc -emit-binary -O -g0 -w \
-            -out=patches/build/bootstrap.hbc \
-            patches/build/bootstrap.precompile.js
-          ls -lh patches/build/bootstrap.hbc
+        run: ./gradlew build --no-daemon ${{ github.ref_type == 'tag' && '--no-build-cache' || '' }}
 
       - name: Write release notes
         if: github.ref_type == 'tag'

@@ -59,7 +59,7 @@ val hideSearchDetailToolbarButtonsPatch = patch(
         """.trimIndent())
 
         update.addInstructions(0, """
-            invoke-static/range {p1 .. p1}, Lapp/morphe/extension/baidumap/search/SearchDetailFilter;->filterToolbarButtons(Ljava/util/List;)Ljava/util/List;
+            invoke-static {p1}, Lapp/morphe/extension/baidumap/search/SearchDetailFilter;->filterToolbarButtons(Ljava/util/List;)Ljava/util/List;
             move-result-object p1
         """.trimIndent())
     }

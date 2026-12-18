@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
@@ -105,6 +106,24 @@ private val issueFormSheetPatch = bytecodePatch {
                 """,
             )
         }
+
+        // Closing the sheet with back keeps the typed text as a draft in the app. onDismiss compares two strings of the
+        // sheet, the text it was opened with and the text now, and shows "Saved" when they differ.
+        val dismiss = mutableClassDefBy(sheet).methods.singleOrNull {
+            it.name == "onDismiss" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/DialogInterface;")
+        } ?: throw PatchException("Issue forms: the comment sheet's onDismiss not found")
+        val texts = dismiss.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            .filter { it.definingClass == sheet && it.type == "Ljava/lang/String;" }.distinct()
+        if (texts.size < 2) throw PatchException("Issue forms: the comment sheet's texts not found")
+        if ((dismiss.implementation?.registerCount ?: 0) < 4) throw PatchException("Issue forms: no free register")
+        dismiss.addInstructions(
+            0,
+            """
+                iget-object v0, p0, $sheet->${texts[0].name}:Ljava/lang/String;
+                iget-object v1, p0, $sheet->${texts[1].name}:Ljava/lang/String;
+                invoke-static { p0, v0, v1 }, $ISSUE_FORM->dismissed(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V
+            """,
+        )
 
         val form = mutableClassDefBy(ISSUE_FORM)
         fun stub(name: String) = form.methods.first { it.name == name }

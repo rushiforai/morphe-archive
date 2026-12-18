@@ -78,6 +78,11 @@ final class UnavailableModels {
         }
 
         String contentArtworkUri(String packageName) {
+            return contentArtworkUri(packageName, persistentId, albumPersistentId, musicVideo, artworkToken);
+        }
+
+        static String contentArtworkUri(String packageName, long persistentId, long albumPersistentId,
+                                        boolean musicVideo, String artworkToken) {
             if (packageName == null || packageName.isEmpty()) return "";
             long targetPid;
             int contentType;
@@ -94,7 +99,7 @@ final class UnavailableModels {
                 return "";
             }
             StringBuilder uri = new StringBuilder();
-            uri.append("content://").append(packageName).append(".provider.ArtworkProvider/library/")
+            uri.append("content://").append(UnavailableCatalog.artworkAuthority(packageName)).append("/library/")
                     .append(contentType).append('/').append(targetPid);
             boolean hasQuery = false;
             if (!artworkToken.isEmpty()) {

@@ -29,48 +29,95 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 'lts/*'
-          cache: 'npm'
+      - name: Check version bump
+        id: version_check
+        run: |
+          VERSION=$(grep -E '^version\s*=' gradle.properties | head -n1 | cut -d= -f2 | xargs)
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Install dependencies
-        run: npm install
+          SHOULD_RELEASE="false"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if ! git rev-parse "refs/tags/v${VERSION}" >/dev/null 2>&1; then
+              SHOULD_RELEASE="true"
+            else
+              echo "Tag v${VERSION} already exists; skipping release."
+            fi
+          elif [ "${{ github.ref }}" = "refs/heads/main" ] \
+            && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            if git diff "${{ github.event.before }}" "${{ github.sha }}" -- gradle.properties | grep -qE '^\+version\s*='; then
+              if ! git rev-parse "refs/tags/v${VERSION}" >/dev/null 2>&1; then
+                SHOULD_RELEASE="true"
+              else
+                echo "Tag v${VERSION} already exists; skipping release."
+              fi
+            fi
+          fi
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
 
-      - name: Clean up orphaned release tags
+      - name: Build release artifacts
+        if: steps.version_check.outputs.should_release == 'true'
+        run: |
+          VERSION="${{ steps.version_check.outputs.version }}"
+          ./gradlew :patches:buildAndroid generatePatchesList --no-daemon
+          jq --arg v "$VERSION" '.version=$v' patches-list.json > patches-list.json.tmp
+          mv patches-list.json.tmp patches-list.json
+          python3 .github/scripts/generate_patches_readme.py "${{ github.repository }}" "${{ github.ref_name }}" patches-list.json README.md
+
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -n "$PREV_TAG" ]; then
+            NOTES=$(git log "${PREV_TAG}..HEAD" --pretty=format:"* %s (%h)" --no-merges)
+          else
+            NOTES=$(git log -n 10 --pretty=format:"* %s (%h)" --no-merges)
+          fi
+
+          python3 - "$VERSION" "${{ github.repository }}" "$NOTES" <<'EOF'
+          import datetime, json, sys
+          version, repo, notes = sys.argv[1], sys.argv[2], sys.argv[3]
+          bundle = {
+              "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": f"## v{version}\n\n{notes}".strip(),
+              "download_url": f"https://github.com/{repo}/releases/download/v{version}/patches-{version}.mpp",
+              "signature_download_url": "",
+              "version": version,
+          }
+          with open("patches-bundle.json", "w", encoding="utf-8") as f:
+              json.dump(bundle, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+          EOF
+
+      - name: Commit updated metadata
+        if: steps.version_check.outputs.should_release == 'true'
+        run: |
+          VERSION="${{ steps.version_check.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-list.json patches-bundle.json README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: Release v${VERSION} [skip ci]"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+
+      - name: Create GitHub Release
+        if: steps.version_check.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for tag in $(git tag --merged HEAD 'v*'); do
-            if ! git ls-remote --exit-code origin "refs/notes/semantic-release-${tag}" >/dev/null 2>&1 \
-              && ! gh release view "${tag}" >/dev/null 2>&1; then
-              echo "Removing orphaned tag ${tag} (no release and no semantic-release note)"
-              git tag -d "${tag}" || true
-              git push origin ":refs/tags/${tag}" || true
-            fi
-          done
-
-      # Semantic release runs its own Gradle build command.
-      # Only dev and main branch will generate a release as specified by .releaserc
-      - name: Release
-        uses: cycjimmy/semantic-release-action@v8
-        id: release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+          VERSION="${{ steps.version_check.outputs.version }}"
+          NOTES=$(python3 -c 'import json; print(json.load(open("patches-bundle.json"))["description"])')
+          gh release create "v${VERSION}" \
+            patches/build/libs/patches-"${VERSION}".mpp \
+            --title "v${VERSION}" \
+            --notes "$NOTES" \
+            --target "${{ github.ref_name }}"
 
       - name: Attest
-        if: steps.release.outputs.new_release_published == 'true'
+        if: steps.version_check.outputs.should_release == 'true'
         uses: actions/attest-build-provenance@v4
         with:
-          subject-name: 'Aqua Patches ${{ steps.release.outputs.new_release_git_tag }}'
+          subject-name: 'Aqua Patches v${{ steps.version_check.outputs.version }}'
           subject-path: patches/build/libs/patches-*.mpp
 
-      # Always verify compilation when semantic-release did not publish a release.
-      # This covers non-main/dev branches, chore commits, docs commits, etc.
+      # Verify compilation on normal commits without publishing a release.
       - name: Verify project compiles
-        if: steps.release.outputs.new_release_published != 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        if: steps.version_check.outputs.should_release != 'true'
         run: ./gradlew :patches:buildAndroid clean --no-daemon

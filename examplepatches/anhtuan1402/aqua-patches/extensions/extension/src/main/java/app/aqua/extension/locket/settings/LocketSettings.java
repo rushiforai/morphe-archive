@@ -39,8 +39,6 @@ public final class LocketSettings {
     public static final String KEY_GRID_OVERLAY = "grid_overlay";
     public static final String KEY_CAMERA_TIMER = "camera_timer";
     public static final String KEY_CAMERA_TIMER_SEC = "camera_timer_sec"; // 3, 5, 10
-    public static final String KEY_ZOOM_PICKER = "zoom_picker";
-    public static final String KEY_VOLUME_ZOOM = "volume_zoom";
     public static final String KEY_FILM_STYLE_ID = "film_style_id";
     public static final String KEY_CAMERA_FRAME_ID = "camera_frame_id";
     public static final String KEY_PHOTOBOOTH_COUNT = "photobooth_count"; // 0=off, 2, 3, 4, 6
@@ -218,14 +216,6 @@ public final class LocketSettings {
 
     public static int getCameraTimerSec() {
         return getInt(KEY_CAMERA_TIMER_SEC, 0);
-    }
-
-    public static boolean isZoomPickerEnabled() {
-        return cameraPatchRegistered();
-    }
-
-    public static boolean isVolumeZoomEnabled() {
-        return cameraPatchRegistered() && getBool(KEY_VOLUME_ZOOM, false);
     }
 
     public static String getFilmStyleId() {

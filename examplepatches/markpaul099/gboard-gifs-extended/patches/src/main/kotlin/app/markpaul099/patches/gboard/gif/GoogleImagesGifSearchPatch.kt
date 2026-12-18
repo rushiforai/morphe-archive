@@ -9,8 +9,13 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val RUNTIME_CLASS = "Lapp/markpaul099/extension/gifsextended/GifSearchRuntime;"
 
@@ -62,6 +67,56 @@ val googleImagesGifSearchPatch = bytecodePatch(
                 """
                     invoke-static/range { v$bodyRegister .. v$bodyRegister }, $RUNTIME_CLASS->convertResponse(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v$bodyRegister
+                """
+            )
+        }
+
+        TenorGifAttributionFingerprint.let {
+            val instructions = it.method.implementation!!.instructions
+            val tenorDomainIndex = instructions.indexOfFirst { instruction ->
+                instruction is ReferenceInstruction
+                        && (instruction.reference as? StringReference)?.string == "tenor.com"
+            }
+            check(tenorDomainIndex >= 0) { "Tenor GIF attribution instruction not found" }
+            val domainRegister = (instructions[tenorDomainIndex] as OneRegisterInstruction).registerA
+            // v3 is the result ID, which has our "google_" prefix for Google Images results.
+            it.method.addInstructions(
+                tenorDomainIndex + 1,
+                """
+                    invoke-static { v3, v$domainRegister }, $RUNTIME_CLASS->rewriteGifAttribution(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v$domainRegister
+                """
+            )
+        }
+
+        // TenorResult.getImage builds the attribution shown for each result tile.
+        TenorResultGifAttributionFingerprint.let {
+            val instructions = it.method.implementation!!.instructions
+            val tenorDomainIndex = instructions.indexOfFirst { instruction ->
+                instruction is ReferenceInstruction
+                        && (instruction.reference as? StringReference)?.string == "tenor.com"
+            }
+            check(tenorDomainIndex >= 0) { "Tenor result attribution instruction not found" }
+
+            val resultObjectRead = instructions.take(tenorDomainIndex).lastOrNull { instruction ->
+                instruction.opcode == Opcode.IGET_OBJECT &&
+                        instruction is ReferenceInstruction &&
+                        (instruction.reference as? FieldReference)?.let { field ->
+                            field.definingClass == "Lrpx;" &&
+                                    field.type == "Ljava/lang/String;"
+                        } == true
+            } ?: error("Tenor result object field read not found")
+            val resultObjectReadRegisters = resultObjectRead as TwoRegisterInstruction
+            val hostRegister =
+                (instructions[tenorDomainIndex] as OneRegisterInstruction).registerA
+            val idRegister = 3
+
+            it.method.addInstructions(
+                tenorDomainIndex + 1,
+                """
+                    iget-object v$idRegister, v${resultObjectReadRegisters.registerB}, Lrpx;->b:Ljava/lang/String;
+                    invoke-static { v$idRegister, v$hostRegister }, $RUNTIME_CLASS->rewriteGifAttribution(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v$hostRegister
                 """
             )
         }

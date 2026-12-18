@@ -161,6 +161,10 @@ public final class DuolingoRuntime {
                 window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
                 window.setStatusBarColor(Color.BLACK);
                 window.setNavigationBarColor(Color.BLACK);
+                View decor = window.getDecorView();
+                if (decor != null) {
+                    applyAmoledDarkSurfacePass(decor);
+                }
             }
             if (DuolingoSettings.isActive(DuolingoPatchFeature.REFRESH_120HZ)) {
                 requestHighestRefreshRate(activity, window);
@@ -377,6 +381,25 @@ public final class DuolingoRuntime {
             return true;
         }
         return false;
+    }
+
+    private static void applyAmoledDarkSurfacePass(View v) {
+        if (v == null) return;
+        try {
+            if (v.getBackground() instanceof ColorDrawable) {
+                int c = ((ColorDrawable) v.getBackground()).getColor();
+                // Remap Duolingo dark slate backgrounds (#131F24, #141F23, #1B2B34, #202F36) to pure AMOLED black
+                if (c == 0xFF131F24 || c == 0xFF141F23 || c == 0xFF1B2B34 || c == 0xFF202F36) {
+                    v.setBackgroundColor(Color.BLACK);
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) v;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    applyAmoledDarkSurfacePass(vg.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     private static void registerFlipGuard(final Activity activity) {

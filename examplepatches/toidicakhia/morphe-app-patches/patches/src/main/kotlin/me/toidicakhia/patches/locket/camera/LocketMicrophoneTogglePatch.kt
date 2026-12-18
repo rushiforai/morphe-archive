@@ -31,7 +31,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketPendingRecordingStartFingerprint
+import me.toidicakhia.patches.locket.locketCameraControlsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.util.addPermission
 
@@ -54,7 +57,7 @@ private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMi
 val locketMicrophoneTogglePatch = bytecodePatch(
     name = "Microphone toggle",
     description = "Adds a mic button to the top-right of Locket's camera preview in video " +
-        "mode. Tap it to record the next video with or without sound.",
+            "mode. Tap it to record the next video with or without sound.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -79,7 +82,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         val startBody = startImplementation.instructions.toList()
         val newIndex = startBody.indexOfFirst { instruction ->
             instruction.opcode == Opcode.NEW_INSTANCE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lu51;"
+                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lv51;"
         }
         // 🐉 microphone-toggle-patch-91e254
         if (newIndex < 0) {
@@ -88,8 +91,8 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         val setIndex = (newIndex until minOf(startBody.size, newIndex + 16)).firstOrNull { index ->
             val instruction = startBody[index]
             instruction.opcode == Opcode.INVOKE_VIRTUAL &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() ==
-                "Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V"
+                    (instruction as? ReferenceInstruction)?.reference?.toString() ==
+                    "Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V"
         } ?: throw PatchException("Could not locate the recording audio flag write.")
         val setInvoke = startBody[setIndex] as? FiveRegisterInstruction
             ?: throw PatchException("The recording audio flag write is not a 35c invoke.")
@@ -111,7 +114,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         ) {
             throw PatchException(
                 "Recording audio flag register v$audioRegister is not the expected " +
-                    "false constant; refusing to clobber a reused register."
+                        "false constant; refusing to clobber a reused register."
             )
         }
         startMethod.addInstruction(setIndex + 1, "const/4 v$audioRegister, 0x0")

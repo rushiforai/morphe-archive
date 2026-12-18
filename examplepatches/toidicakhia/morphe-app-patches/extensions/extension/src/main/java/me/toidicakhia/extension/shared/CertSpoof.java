@@ -10,7 +10,9 @@ public final class CertSpoof {
     private CertSpoof() {
     }
 
-    /** Decodes a 40-character hex SHA-1 string into its 20 digest bytes. */
+    /**
+     * Decodes a 40-character hex SHA-1 string into its 20 digest bytes.
+     */
     public static byte[] sha1FromHex(String hex) {
         if (hex == null || hex.length() != 40) {
             throw new IllegalArgumentException("Expected 40-character hex SHA-1 string");

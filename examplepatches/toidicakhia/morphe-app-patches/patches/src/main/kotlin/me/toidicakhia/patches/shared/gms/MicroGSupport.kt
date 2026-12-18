@@ -1,14 +1,10 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/shared/gms/MicroGSupport.kt
 package me.toidicakhia.patches.shared.gms
 
-import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.*
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
-import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.literal
-import app.morphe.patcher.methodCall
-import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.findMutableMethodOf
@@ -20,8 +16,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
-import me.toidicakhia.patches.util.addMetaData
 import me.toidicakhia.patches.shared.gms.GmsConstants.QUERIES_PACKAGES
+import me.toidicakhia.patches.util.addMetaData
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -244,7 +240,8 @@ internal fun rewriteMicroGStrings(vendorGroupId: String): Map<String, String> {
             var methodHits: ArrayList<Pair<Int, String>>? = null
             insns.forEachIndexed { index, ins ->
                 if (ins.opcode != Opcode.CONST_STRING && ins.opcode != Opcode.CONST_STRING_JUMBO) return@forEachIndexed
-                val value = ((ins as ReferenceInstruction).reference as? StringReference)?.string ?: return@forEachIndexed
+                val value =
+                    ((ins as ReferenceInstruction).reference as? StringReference)?.string ?: return@forEachIndexed
                 val replacement = rewriteGmsString(value, exactReplacements, authorityReplacements)
                 if (replacement != null && replacement != value) {
                     val hits = methodHits ?: ArrayList<Pair<Int, String>>().also { methodHits = it }

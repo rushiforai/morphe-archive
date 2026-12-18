@@ -40,6 +40,12 @@ React Native app (`assets/index.android.bundle`). Cast code is in `com.stremio.c
 - **Hook point**: the external-player `ActivityResultContract` in `defpackage/e7.java`, `createIntent` switch **case 2**. Input `i12 { Uri a; long b /*position*/ }`. Logic: if the host is `youtube.com`, return a VIEW intent; otherwise `Intent(ACTION_VIEW)` with extras `return_result=true`, `startfrom=(int)pos`, `position=(int)pos`, `setDataAndType(uri, "video/*")`.
   - Fingerprint on strings: `"return_result"`, `"startfrom"`, `"position"`, `"video/*"`, `"youtube.com"`. Obfuscated names (`e7`, `i12`) will change between versions; the strings should not.
   - The metadata available at this point is only the URI and position. Title and poster would need another hook (optional).
+- `server.js` (4.23.0) has desktop Stremio's whole casting module (SSDP/DLNA, mDNS/Chromecast with receiver
+  `74B9F456`, `/casting/` API), but mounts it only when `"android" !== process.platform`, so on the phone
+  `/casting/` is "Cannot GET" (checked on the device, 2026-12-15). Re-enabling it would not help: its DLNA
+  client always plays through `/casting/transcode.mp4` (ffmpeg), and the phone has no ffmpeg. DLNA has to be
+  done by the extension, sending the direct stream URL. The `.apkm` is the asset of the `stremio-input`
+  release of this repo (download by asset id with `gh api -H "Accept: application/octet-stream"`).
 - No anti-tamper or Play Integrity checks found. `zl.v(MainApplication)` reads `signingInfo`, but it is tied to Firebase startup code, not an enforcement check.
 - Google sign-in code is present. Re-signing breaks "Sign in with Google"; email login should be fine. The official app must be uninstalled first.
 - **Player** (checked in the real APK): three engines behind one interface, chosen by enum `r85`
@@ -80,7 +86,7 @@ React Native app (`assets/index.android.bundle`). Cast code is in `com.stremio.c
 
 ## Patch design
 
-1. **Bytecode patch**: at the start of `e7` case 2 (or on its returned intent), call an extension method, for example `CastHook.wrap(Intent original, Uri uri, long pos): Intent`. When casting is enabled, return an explicit intent to the extension's `CastActivity` carrying the uri and position; otherwise return the original intent. The user turns on "play in external player" in Stremio settings to use it.
+1. **Bytecode patch**: at the start of `e7` case 2 (or on its returned intent), call the extension: `CastHook.onCreateIntent(Context)` at the start, and `CastHook.wrap(Intent): Intent` on the returned intent, which reads the uri and position from it. When casting is enabled, it returns an explicit intent to the extension's `CastActivity` carrying them; otherwise the original intent. The user turns on "play in external player" in Stremio settings to use it.
 2. **Extension (Kotlin)**:
    - `CastOptionsProvider` (receiver ID is a patch option, `C0CAF481` by default, with an automatic fallback to
      `CC1AD845` at runtime; see `ReceiverChoice`).
@@ -104,8 +110,8 @@ On a phone and Chromecast with the real Stremio 2.7.0 (patched with Morphe Manag
 external player" works, so the `e7` fingerprint, CastActivity, the device picker and the resources work. The
 cast button did not appear: its hooks were on libVLC natives, but the stream played in Stremio's ExoPlayer.
 Now the stream, position and subtitle come from Stremio's player interface `n65` (`StremioPlayerHooks.kt`,
-found by the `Track(type=` string and signatures), which covers all engines; the libVLC/mpv native hooks are
-only a fallback.
+found by the `Track(type=` string and signatures), which covers all engines. The libVLC/mpv native hooks
+were removed (2026-12-14): in 2.7.0 `n65` is always found, so they never ran.
 
 The first button was a floating overlay at the top right of the player, which covered and blocked Stremio's own
 buttons there (user report). It was removed. The button is now drawn by Stremio itself, in its control bar after
@@ -120,11 +126,20 @@ User report (2026-12-13): the button works. The user disliked the old cast scree
 "-30 s / +30 s"); it is now `CastRemoteView`, styled like Stremio's player, with a 10 s step and a dark theme.
 The device picker is `CastDevicesView` in a plain `Dialog`, styled like the standard Cast "Cast to" list
 (TV icon `drawable/streamiocast_tv` added by CastResourcesPatch, name, status line, the connected device
-highlighted, "Stop casting" while casting). Screenshots in `docs/screenshots/` were rendered with Paparazzi
+highlighted, "Stop casting" while casting). The three views share their colors, font and building blocks in `CastUi`. Screenshots in `docs/screenshots/` were rendered with Paparazzi
 (layoutlib) in a scratch project, with Stremio's drawables and fonts copied in; not committed.
-Not yet tried on the device: the new cast screen and picker, subtitles.
+The cast screen has the TV's volume (slider and mute, `CastSession.setVolume`/`setMute`, updated by a
+`Cast.Listener`), and the phone's volume buttons change it while the screen is open (`dispatchKeyEvent`, 5 %
+steps; the Cast media session is off, so nothing else does). Icons `streamiocast_volume`/`_volume_off`.
+Subtitle timing and size (`CastSubtitlesView`, opened by Stremio's `subtitles` icon in the cast screen's top
+bar, shown when a subtitle is cast): 0.25 s steps and 50–200 % in 25 % steps; Reset goes back to the player's
+delay and 100 %; the size is kept (SharedPreferences `subtitle_size`). Stremio's receiver gets the whole message
+again (`trackContentId`, `offset`, `style.fontSize` = 3em × size): it does not refetch the same link, and a
+message without a link and with the current offset would clear the subtitles. Google's receiver: size only, by
+`setTextTrackStyle` (font scale); its timing is fixed in the subtitle link when the stream loads.
+Not yet tried on the device: the volume controls, the subtitle controls, subtitles.
 
-Done and checked without a device, against `testing/stremio-stand-in` (see README):
+Done and checked without a device, against `testing/stremio-stand-in` (see docs/DEVELOPMENT.md):
 - Patch "Cast to Chromecast" (`patches/.../cast/`), extension (`extensions/extension/`), resources.
 - `./gradlew :patches:patchApk` applies it to the stand-in, as an APK or an `.apkm` bundle (merged by the
   patcher's own `ApkMerger`, so APKEditor is likely not needed), and the SDK DEX verifier and class hierarchy
@@ -145,9 +160,8 @@ Not yet checked (needs a phone, a Chromecast and the real APK):
   gives app R classes their missing fields (set by LibraryResources), and logs anything still missing. On the
   stand-in, nothing is left. Read the log for the real APK. Not tested at runtime: whether the renamed GMS
   basement classes (DynamiteModule, GoogleApiAvailability) work next to Stremio's own copies.
-- Fallback when `n65` is not found (as on the stand-in): native call sites of libVLC (`nativeSetMedia`,
-  `nativeNewFromMedia`, `nativeStop`, `nativeRelease`) and mpv (static `MPVLib.command`, `destroy`). Without
-  Stremio's control bar (stand-in) there is no button; casting still works through the external player.
+- When `n65` or the control bar is not found (as on the stand-in), there is no cast button; casting still
+  works through the external player.
 
 Findings while building it:
 - Morphe merges an extension's classes; an app class of the same name wins (`ClassMerger`), whole: none of
@@ -164,9 +178,71 @@ Findings while building it:
   `K`/`T`, delay from `z`) to CastActivity, which sends it through `MediaUrls.subtitleUrl` (the phone's
   `/subtitles.vtt`) as the custom message (Stremio's receiver) or as a text `MediaTrack` (Default Media
   Receiver). The external-player path gets no subtitle: Stremio passes only the uri and position.
+- The external-player hook (`e7`) is applied only when the cast button cannot be added (no `n65` or no
+  control bar): with the button, "Play in external player" opens the real external player (user request,
+  2026-12-15). On the stand-in there is no button, so the hook is applied there.
+- DLNA (branch `feature/dlna`, 2026-12-15): `Dlna`/`DlnaXml` in the extension, the TVs listed in the
+  same picker (ids `dlna:<UDN>`), the same CastRemoteView. Direct stream URL (Wi-Fi IP rewrite), no
+  subtitles, no transcoding. Builds, unit tests and the real APK's DEX verification pass; not yet tried on a
+  TV (the user has a Hisense).
 - The receiver falls back to `CC1AD845` by itself: once per cast after a session start, load or playback
   failure (reset when the next cast starts), and for good (SharedPreferences `app.streamiocast.cast`) only when
   the device reports APPLICATION_NOT_FOUND. CastActivity then shows "Use Stremio's receiver again".
+- Audio conversion (2026-12-16, branch `feat/audio-converter`; replaces the `/hlsv2` attempt of PR #10-#13):
+  Chromecasts cannot decode AC3/E-AC3/DTS/TrueHD. The patch adds an LGPL ffmpeg/ffprobe build
+  (`scripts/build-ffmpeg-android.sh`) as `lib/arm64-v8a/libstreamiocast_*.so` (Android 10+ runs programs
+  only from `nativeLibraryDir`; Stremio has `extractNativeLibs=true`). Morphe Manager patches the base APK
+  of a bundle on its own (no `lib/`): the binaries go into the base then, and are left out only when `lib/`
+  has other ABIs and no arm64-v8a.
+  - Why not Stremio's `/hlsv2`: its `requiresTranscoding` re-encodes the video with libx264 whenever ffprobe
+    finds no keyframe index (common for a torrent read from the start; the error is swallowed). The LGPL
+    build has no libx264, so the device got "video track: HTTP 500". Stremio's receiver also plays HLS from
+    0 and retries hls.js errors forever.
+  - Now as desktop Stremio's `Casting.transcode`: `ConvertServer` (no Android classes, unit tested) on port
+    11471, all interfaces, a random key (`files/streamiocast_convert.key`) in every request. `GET /convert?k&t&u`
+    runs `ffmpeg -ss t -i u -map 0:v:0 -map 0:a:0 -c:v copy -c:a aac -ac 2 … -f matroska pipe:1` per request
+    (no index needed). It runs in `CastService` (below), so it listens only while casting. Log in
+    `cache/streamiocast_convert.log` (hosts only: debrid links hold tokens).
+  - CastActivity: `/hlsv2/probe` of Stremio's server for the codecs and duration (converts only when the
+    first audio is not aac/mp3/opus), then reads 256 KB of `/convert` over Wi-Fi (EBML header) before
+    casting. The cast goes to Stremio's receiver (plain `<video>`, `video/x-matroska`), `currentTime` 0,
+    metadata `seekTime` (s) and `duration` (ms), which the receiver uses for its time bar. Seeking reloads
+    from the new position (debounced 800 ms).
+  - ffmpeg starts a copied video at the keyframe before `t` (its seek also subtracts 0.13 s when there are
+    B-frames): `GET /start` with the same `t` runs the same seek with `-copyts -frames:v 1 -debug_ts -f null`
+    and answers that keyframe's time, which is the stream's time 0. It runs next to the load; until it
+    answers, `t` stands in. Position = that + the receiver's time.
+  - Subtitles: Stremio's receiver shows the cue at `currentTime - offset` and keeps cues in time order for
+    a binary search, and Stremio's `/subtitles.vtt?offset=` breaks the order with negative shifts. So
+    `GET /subtitles?k&shift&u` (only from `http://127.0.0.1:11470/`) moves the cues earlier itself and drops
+    those before 0; the receiver's `offset` stays the user's delay.
+  - ffmpeg reconnects to the source (`-reconnect*`), so a dropped debrid connection does not end the
+    stream; a converted stream that still ends over a minute early is loaded again (3 times at most).
+    ffmpeg's messages are logged with every link cut to its host.
+  - Checked on a PC (2026-12-16) with the Linux build, a 25 min H.264 + E-AC3 5.1 MKV behind a slow server
+    (3 s per request, 2 MB/s): `/start` at 1016 s said 1014 s (as ffmpeg's output), Chromium played the
+    stream with audio decoding, and the receiver's own `parsesubs.js`/`subsync.js` showed the cue for
+    movie second 1016 at stream time 2.3 s. Not yet on a phone and Chromecast. DLNA still gets the raw URL.
+- Casting with Stremio closed (2026-12-17, branch `fix/background-and-subtitles`; user report on dev.10:
+  casting stopped when Stremio left the screen). Android freezes an app's processes without a foreground
+  service. `CastService` (main process, `foregroundServiceType="mediaPlayback"`; Stremio 2.7.0 already has
+  the permissions) runs from the first load of a Cast session ("Casting to <TV>" notification with "Stop
+  casting") and stops 20 s after the session ends (3 min if none ever connected). It holds the converter
+  and ticks the subtitle feed, with a partial wake lock and a Wi-Fi lock (as ExoPlayer for network streams);
+  a suspended or resuming session counts as connected. If Android refuses the service, the converter starts
+  in the activity's process. Torrents also need Stremio's own server, which stops in the background
+  unless Stremio's "Run in the background" setting is on; the patch cannot change that.
+- Subtitles through the Cast connection (same branch; user report: no subtitles on dev.10). The receiver
+  fetched them from the phone over plain http from an https page; current Chrome blocks that (mixed
+  content and local network access, checked with Chromium 158), and what the Chromecast's browser allows
+  could not be checked here. Now `SubtitleFeed` fetches the WebVTT from Stremio's server on the phone,
+  parses it (`Vtt`), and sends Stremio's receiver its usual message with a `data:text/vtt;base64,…` link
+  holding the cues around the position (at most 36 KB of text, about 48 KB of message, under Cast's 64 KB;
+  about 10 minutes of a typical subtitle), and the next part 3 minutes before the end of the one it has or
+  after a seek out of it. The receiver's `loadSubs` (`fetch` + `parseSubs`) reads a `data:` link like any
+  other (checked in Chromium with the receiver's own scripts). Delay and size still go in the same message.
+  Google's receiver keeps the subtitle link in the load (converted streams through the converter's
+  `/subtitles`, which now answers CORS preflights). Not yet tried on a device.
 - The template's release workflow fails on every push until `main` and `dev` branches exist on GitHub.
 
 ## References

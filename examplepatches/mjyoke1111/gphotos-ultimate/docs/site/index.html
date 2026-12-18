@@ -28,10 +28,10 @@
     }
     html[data-theme="light"] {
       --bg: #F8FAFC; --bg-elev: #FFFFFF; --surface: rgba(255, 255, 255, 0.88); --surface-strong: #FFFFFF;
-      --code: #0F172A; --border: rgba(15, 23, 42, 0.12); --border-hi: rgba(13, 148, 136, 0.45);
-      --text: #0F172A; --text-2: #334155; --muted: #475569; --accent: #0D9488; --accent-hi: #0F766E;
-      --accent-ink: #FFFFFF; --accent-soft: rgba(13, 148, 136, 0.11); --violet: #4F46E5; --violet-soft: rgba(79, 70, 229, 0.10);
-      --amber: #D97706; --amber-soft: rgba(217, 119, 6, 0.10); --rose: #E11D48; --rose-soft: rgba(225, 29, 72, 0.10);
+      --code: #0F172A; --border: rgba(15, 23, 42, 0.12); --border-hi: rgba(17, 94, 89, 0.45);
+      --text: #0F172A; --text-2: #334155; --muted: #475569; --accent: #115E59; --accent-hi: #134E4A;
+      --accent-ink: #FFFFFF; --accent-soft: rgba(17, 94, 89, 0.10); --violet: #4F46E5; --violet-soft: rgba(79, 70, 229, 0.10);
+      --amber: #92400E; --amber-soft: rgba(217, 119, 6, 0.10); --rose: #BE123C; --rose-soft: rgba(225, 29, 72, 0.10);
     }
     *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; scroll-padding-top: 84px; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; overflow-x: clip; }
@@ -41,8 +41,8 @@
     img { display: block; max-width: 100%; height: auto; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
     .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 20px; }
-    .skip-link { position: absolute; left: -9999px; }
-    .skip-link:focus { position: fixed; left: 16px; top: 16px; z-index: 999; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; font-weight: 700; }
+    .skip-link { position: fixed; top: -120px; inset-inline-start: 16px; z-index: 999; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 8px; font-weight: 700; }
+    .skip-link:focus { top: 16px; }
 
     header.site-header { position: sticky; top: 0; z-index: 60; height: var(--hdr); background: rgba(7, 11, 20, 0.72); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); }
     html[data-theme="light"] header.site-header { background: rgba(248, 250, 252, 0.84); }
@@ -50,6 +50,7 @@
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; }
     .brand img { width: 32px; height: 32px; border-radius: 8px; }
     .nav-links { display: flex; align-items: center; gap: 20px; color: var(--text-2); font-size: 0.92rem; font-weight: 500; }
+    .nav-links a { display: inline-flex; align-items: center; min-height: 32px; }
     .nav-links a:hover { color: var(--accent); }
     .nav-actions { display: flex; align-items: center; gap: 10px; }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
@@ -60,7 +61,7 @@
     .btn--primary:hover { background: var(--accent-hi); }
     .btn--secondary { background: var(--surface); color: var(--text); }
     .btn--secondary:hover { border-color: var(--border-hi); }
-    .btn--sm { padding: 7px 14px; font-size: 0.84rem; }
+    .btn--sm { padding: 7px 14px; font-size: 0.84rem; min-height: 32px; }
     .mobile-only { display: none; }
     .drawer { display: none; padding: 14px 20px 20px; background: var(--bg-elev); border-bottom: 1px solid var(--border); }
     .drawer.is-open { display: grid; gap: 10px; }
@@ -80,7 +81,7 @@
     .hero-grid { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(260px, 0.82fr); gap: 36px; align-items: center; }
     .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
     .release-pill { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 0.85rem; margin-bottom: 24px; }
-    .release-pill a { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+    .release-pill a { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 4px; font-family: var(--mono); font-weight: 700; color: var(--accent); }
     .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; }
     .kpi strong { display: block; font: 800 1.38rem/1.15 var(--font); color: var(--text); }
@@ -121,6 +122,7 @@
     .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.91rem; }
     .ctrl-row:last-child { border-bottom: 0; }
     .ctrl-row input[type="time"], .ctrl-row input[type="range"] { accent-color: var(--accent); }
+    .ctrl-row input[type="checkbox"] { width: 24px; height: 24px; min-width: 24px; min-height: 24px; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
     .ctrl-row input[type="time"] { background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-family: var(--mono); }
     .timeline-track { position: relative; height: 28px; border-radius: 10px; background: rgba(148, 163, 184, 0.14); border: 1px solid var(--border); overflow: hidden; margin: 12px 0 8px; cursor: ew-resize; }
     .timeline-win { position: absolute; top: 0; bottom: 0; background: rgba(45, 212, 191, 0.34); }
@@ -146,13 +148,17 @@
 
     .lightbox { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; background: rgba(3, 7, 15, 0.92); backdrop-filter: blur(8px); padding: 20px; }
     .lightbox.is-open { display: flex; }
-    .lb-panel { max-width: 980px; width: 100%; display: grid; gap: 12px; justify-items: center; }
-    .lb-img { max-height: 76vh; width: auto; border-radius: 16px; border: 1px solid var(--border-hi); }
+    .lb-panel { max-width: 980px; width: 100%; max-height: calc(100dvh - 40px); display: grid; gap: 12px; justify-items: center; }
+    .lb-img { max-height: 70vh; max-width: 100%; width: auto; object-fit: contain; border-radius: 16px; border: 1px solid var(--border-hi); }
     .lb-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; color: #F1F5F9; }
+    .lb-bar .muted { color: #CBD5E1; }
+    .lb-bar .btn--secondary { background: rgba(17, 28, 51, 0.85); color: #F1F5F9; border-color: rgba(148, 163, 184, 0.35); }
     footer { padding: 38px 0 48px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.88rem; }
     .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
     .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+    .footer-links a { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 2px; }
     .footer-links a:hover { color: var(--accent); }
+    .repo-badges-bar a { display: inline-flex; align-items: center; min-height: 28px; }
 
     @media (max-width: 960px) {
       .hero-grid, .sim-grid, .grid-2, .grid-3, .patch-grid { grid-template-columns: 1fr; }
@@ -163,6 +169,17 @@
     @media (max-width: 540px) { .kpis, .grid-4, .shots-grid { grid-template-columns: 1fr; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
   </style>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('gphotos-theme');
+        const mode = (saved === 'light' || saved === 'dark')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', mode);
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -179,7 +196,7 @@
       </nav>
       <div class="nav-actions">
         <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme" title="Toggle light or dark theme">☀</button>
-        <a class="btn btn--primary btn--sm desktop-only" href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&amp;name=G%20Photos%20Ultimate" target="_blank" rel="noopener noreferrer">Add Source</a>
+        <a class="btn btn--primary btn--sm desktop-only" href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&amp;name=GPhotos%20Ultimate" target="_blank" rel="noopener noreferrer">Add Source</a>
         <button id="nav-toggle" class="icon-btn mobile-only" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open menu">☰</button>
       </div>
     </div>
@@ -205,7 +222,7 @@
             Backup Health, Storage Rescue, Library Power, Comfort Declutter, and Flag Snapshots activate cleanly on demand.
           </p>
           <div class="cta-row">
-            <a class="btn btn--primary" href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&amp;name=G%20Photos%20Ultimate" target="_blank" rel="noopener noreferrer">One-Click Add to Morphe Manager</a>
+            <a class="btn btn--primary" href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&amp;name=GPhotos%20Ultimate" target="_blank" rel="noopener noreferrer">One-Click Add to Morphe Manager</a>
             <a id="download-mpp-btn" class="btn btn--secondary" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.1/patches-1.2.1.mpp">Download patches-1.2.1.mpp</a>
             <a class="btn btn--secondary" href="https://github.com/mjyoke1111/gphotos-ultimate" target="_blank" rel="noopener noreferrer">GitHub Source</a>
           </div>
@@ -238,7 +255,7 @@
           <h2>Why GPhotos Ultimate Outperforms Every Offering</h2>
           <p class="lead">Honest feature-by-feature comparison against Stock Google Photos, legacy ReVanced forks, and standard upstream MGP.</p>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Feature comparison table">
           <table>
             <thead>
               <tr><th>Capability</th><th>Stock Photos</th><th>Legacy Forks</th><th>Upstream MGP</th><th class="col-win">GPhotos Ultimate</th></tr>
@@ -267,11 +284,11 @@
         </div>
         <div class="filter-bar">
           <div class="filter-tabs" role="tablist" aria-label="Filter patches by group">
-            <button class="tab-btn is-active" type="button" data-filter="all">All (22)</button>
-            <button class="tab-btn" type="button" data-filter="ultimate">Ultimate Opt-In (6)</button>
-            <button class="tab-btn" type="button" data-filter="core">Backup &amp; Core (6)</button>
-            <button class="tab-btn" type="button" data-filter="toolkit">Toolkit &amp; AI (5)</button>
-            <button class="tab-btn" type="button" data-filter="ui">Privacy &amp; UI (5)</button>
+            <button class="tab-btn is-active" type="button" role="tab" aria-selected="true" data-filter="all">All (22)</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-filter="ultimate">Ultimate Opt-In (6)</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-filter="core">Backup &amp; Core (6)</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-filter="toolkit">Toolkit &amp; AI (5)</button>
+            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-filter="ui">Privacy &amp; UI (5)</button>
           </div>
           <input id="patch-search" class="search-box" type="search" placeholder="Search patch name or capability..." aria-label="Filter patches" />
         </div>
@@ -291,9 +308,9 @@
             <h3>Policy &amp; Environment Controls</h3>
             <div class="ctrl-row"><label for="sim-enabled">Enable Full-Speed Background Network</label><input id="sim-enabled" type="checkbox" checked /></div>
             <div class="ctrl-row"><label for="sim-sched">Scheduled Window (overnight wrap supported)</label><input id="sim-sched" type="checkbox" checked /></div>
-            <div class="ctrl-row"><label for="sim-start">Window Start / End</label><span><input id="sim-start" type="time" value="23:00" /> → <input id="sim-end" type="time" value="07:00" /></span></div>
-            <div class="ctrl-row"><label for="sim-wifi-guard">Wi-Fi Only Guard / On Wi-Fi Now</label><span><input id="sim-wifi-guard" type="checkbox" checked /> / <input id="sim-wifi-now" type="checkbox" checked /></span></div>
-            <div class="ctrl-row"><label for="sim-chg-guard">Charging Guard / On Charger</label><span><input id="sim-chg-guard" type="checkbox" /> / <input id="sim-chg-now" type="checkbox" /></span></div>
+            <div class="ctrl-row"><label for="sim-start">Window Start / End</label><span><input id="sim-start" type="time" value="23:00" /> → <input id="sim-end" type="time" value="07:00" aria-label="Window end time" /></span></div>
+            <div class="ctrl-row"><label for="sim-wifi-guard">Wi-Fi Only Guard / On Wi-Fi Now</label><span><input id="sim-wifi-guard" type="checkbox" checked /> / <input id="sim-wifi-now" type="checkbox" checked aria-label="On Wi-Fi now" /></span></div>
+            <div class="ctrl-row"><label for="sim-chg-guard">Charging Guard / On Charger</label><span><input id="sim-chg-guard" type="checkbox" /> / <input id="sim-chg-now" type="checkbox" aria-label="On charger now" /></span></div>
             <div class="ctrl-row"><label for="sim-clock">Clock (<span id="sim-clock-lbl" class="mono">01:30</span>)</label><input id="sim-clock" type="range" min="0" max="1435" step="5" value="90" /></div>
             <div class="ctrl-row"><label for="sim-temp">Battery Temp (<span id="sim-temp-lbl" class="mono">36.5°C</span>)</label><input id="sim-temp" type="range" min="32" max="48" step="0.5" value="36.5" /></div>
           </div>
@@ -469,8 +486,26 @@
 
       const rootEl = document.documentElement;
       const themeBtn = document.getElementById('theme-toggle');
-      const setTheme = (t) => { rootEl.setAttribute('data-theme', t); themeBtn.textContent = t === 'light' ? '☾' : '☀'; };
-      themeBtn.addEventListener('click', () => setTheme(rootEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light'));
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      const setTheme = (t, persist) => {
+        rootEl.setAttribute('data-theme', t);
+        themeBtn.textContent = t === 'light' ? '☾' : '☀';
+        themeBtn.setAttribute('aria-pressed', String(t === 'light'));
+        if (themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#F8FAFC' : '#070B14');
+        if (persist) {
+          try { localStorage.setItem('gphotos-theme', t); } catch (_) {}
+        }
+      };
+      setTheme(rootEl.getAttribute('data-theme') || 'dark', false);
+      themeBtn.addEventListener('click', () => setTheme(rootEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light', true));
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: light)');
+        const onScheme = (e) => {
+          try { if (localStorage.getItem('gphotos-theme')) return; } catch (_) {}
+          setTheme(e.matches ? 'light' : 'dark', false);
+        };
+        if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onScheme);
+      }
 
       const navBtn = document.getElementById('nav-toggle');
       const drawer = document.getElementById('mobile-drawer');
@@ -489,9 +524,26 @@
         patchGrid.innerHTML = items.map((p) => `<article class="patch-card"><div class="patch-meta"><h3>${p.name}</h3><span class="tag ${p.def ? 'tag--on' : 'tag--opt'}">${p.def ? 'Default ON' : 'Opt-In'}</span></div><p>${p.desc}</p><div class="patch-opts">${p.opts.length ? 'Options: ' + p.opts.join(', ') : 'Plug-and-play · zero required options'}</div></article>`).join('') || '<p class="muted">No matching patches.</p>';
       }
       document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
-        document.querySelectorAll('[data-filter]').forEach((x) => x.classList.remove('is-active'));
-        b.classList.add('is-active'); curFilter = b.dataset.filter; renderPatches();
+        document.querySelectorAll('[data-filter]').forEach((x) => { x.classList.remove('is-active'); x.setAttribute('aria-selected', 'false'); });
+        b.classList.add('is-active'); b.setAttribute('aria-selected', 'true'); curFilter = b.dataset.filter; renderPatches();
       }));
+      document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+        tablist.addEventListener('keydown', (e) => {
+          const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+          const idx = tabs.indexOf(document.activeElement);
+          if (idx === -1 || !tabs.length) return;
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = tabs.length - 1;
+          if (next !== -1) {
+            e.preventDefault();
+            tabs[next].focus();
+            tabs[next].click();
+          }
+        });
+      });
       searchEl.addEventListener('input', renderPatches);
       renderPatches();
 
@@ -557,26 +609,45 @@
       const shotsEl = el('shots-grid');
       shotsEl.innerHTML = SHOTS.map((s, i) => `<button class="shot-card" type="button" data-shot-index="${i}"><img src="${s.src}" alt="${s.title}" width="1080" height="2280" loading="lazy" /><div class="shot-body"><h3>${s.title}</h3><p>${s.desc}</p></div></button>`).join('');
 
-      const lb = el('lightbox'), lbImg = el('lightbox-img'), lbTitle = el('lightbox-title'), lbDesc = el('lightbox-desc'), lbCnt = el('lightbox-counter');
-      let lbItems = SHOTS, lbIdx = 0;
+      const lb = el('lightbox'), lbImg = el('lightbox-img'), lbTitle = el('lightbox-title'), lbDesc = el('lightbox-desc'), lbCnt = el('lightbox-counter'), lbCloseBtn = el('lightbox-close');
+      let lbItems = SHOTS, lbIdx = 0, lastLbTrigger = null;
       const drawLb = () => {
         const it = lbItems[lbIdx]; if (!it) return;
         lbImg.src = it.src; lbImg.alt = it.title; lbTitle.textContent = it.title; lbDesc.textContent = it.desc;
         lbCnt.textContent = lbItems.length > 1 ? `${lbIdx + 1} / ${lbItems.length}` : 'Architecture';
         el('lightbox-prev').hidden = lbItems.length <= 1; el('lightbox-next').hidden = lbItems.length <= 1;
       };
-      const openLb = (items, idx) => { lbItems = items; lbIdx = idx; drawLb(); lb.classList.add('is-open'); lb.setAttribute('aria-hidden', 'false'); };
-      const closeLb = () => { lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true'); };
+      const openLb = (items, idx) => {
+        lastLbTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        lbItems = items; lbIdx = idx; drawLb();
+        lb.classList.add('is-open'); lb.setAttribute('aria-hidden', 'false');
+        lbCloseBtn.focus();
+      };
+      const closeLb = () => {
+        if (!lb.classList.contains('is-open')) return;
+        lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true');
+        if (lastLbTrigger && lastLbTrigger.isConnected) lastLbTrigger.focus();
+        lastLbTrigger = null;
+      };
       document.querySelectorAll('[data-shot-index]').forEach((b) => b.addEventListener('click', () => openLb(SHOTS, +b.dataset.shotIndex || 0)));
       el('poster-trigger').addEventListener('click', () => openLb([POSTER], 0));
       el('lightbox-prev').addEventListener('click', () => { lbIdx = (lbIdx - 1 + lbItems.length) % lbItems.length; drawLb(); });
       el('lightbox-next').addEventListener('click', () => { lbIdx = (lbIdx + 1) % lbItems.length; drawLb(); });
-      el('lightbox-close').addEventListener('click', closeLb);
+      lbCloseBtn.addEventListener('click', closeLb);
       lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeLb();
-        else if (lb.classList.contains('is-open') && e.key === 'ArrowLeft') { lbIdx = (lbIdx - 1 + lbItems.length) % lbItems.length; drawLb(); }
-        else if (lb.classList.contains('is-open') && e.key === 'ArrowRight') { lbIdx = (lbIdx + 1) % lbItems.length; drawLb(); }
+        if (!lb.classList.contains('is-open')) return;
+        if (e.key === 'Escape') { e.preventDefault(); closeLb(); }
+        else if (e.key === 'ArrowLeft') { lbIdx = (lbIdx - 1 + lbItems.length) % lbItems.length; drawLb(); }
+        else if (e.key === 'ArrowRight') { lbIdx = (lbIdx + 1) % lbItems.length; drawLb(); }
+        else if (e.key === 'Tab') {
+          const focusables = Array.from(lb.querySelectorAll('button:not([disabled]):not([hidden]), a[href], [tabindex]:not([tabindex="-1"])'))
+            .filter((node) => !node.hidden && node.offsetParent !== null);
+          if (!focusables.length) return;
+          const first = focusables[0], last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
       });
 
       const wireCopy = (btnId, getTxt) => el(btnId).addEventListener('click', async () => {

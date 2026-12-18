@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T07:34:06",
-  "description": "## [1.31.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.30.1...v1.31.0) (2026-12-14)\n\n### ✨ New Features\n\n* **macrofactor:** add Workouts 1.5.0 App Check stub and harden premium rewrite ([cc29318](https://github.com/callMeBeyonder/morphe-patches/commit/cc29318b8bf0291e44763650d5c9ce3d18801eec))",
-  "download_url": "https://github.com/callMeBeyonder/morphe-patches/releases/download/v1.31.0/patches-1.31.0.mpp",
+  "created_at": "2026-12-17T12:49:08",
+  "description": "## [1.32.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.31.0...v1.32.0) (2026-12-17)\n\n### ✨ New Features\n\n* **gravl:** add Unlock Gravl Pro patch for 1.55.6 ([fffc7d9](https://github.com/callMeBeyonder/morphe-patches/commit/fffc7d962124e02b50f8c91d7f8bb3cae9812e7f))",
+  "download_url": "https://github.com/callMeBeyonder/morphe-patches/releases/download/v1.32.0/patches-1.32.0.mpp",
   "signature_download_url": "",
-  "version": "1.31.0"
+  "version": "1.32.0"
 }

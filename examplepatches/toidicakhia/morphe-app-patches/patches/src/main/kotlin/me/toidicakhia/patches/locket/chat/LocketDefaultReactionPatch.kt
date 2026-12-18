@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketDefaultReactionPatch = locketConfigTogglePatch(
     name = "Default quick reaction",
     description = "Chooses which emoji appears first in the quick-reaction row. " +
-        "Applies after restart.",
+            "Applies after restart.",
     category = LocketCategories.CHAT,
     markMethod = "markDefaultReactionPatchApplied",
     default = false,

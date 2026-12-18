@@ -79,12 +79,16 @@ public final class LocketCaptionPresets {
                     : DEFAULT_TEXT_COLOR;
         }
 
-        /** Returns {@code true} when this card displays a leading emoji icon. */
+        /**
+         * Returns {@code true} when this card displays a leading emoji icon.
+         */
         public boolean hasEmoji() {
             return !emoji.isEmpty();
         }
 
-        /** Returns 2 ARGB ints for 2-stop cards or 3 ARGB ints for 3-stop cards. */
+        /**
+         * Returns 2 ARGB ints for 2-stop cards or 3 ARGB ints for 3-stop cards.
+         */
         public int[] toGradientColors() {
             int start = parseCssColorInt(fromHex, 0xFF232526);
             int end = parseCssColorInt(toHex, 0xFF414345);
@@ -95,7 +99,9 @@ public final class LocketCaptionPresets {
             return new int[]{start, end};
         }
 
-        /** Returns the parsed Android ARGB int for {@link #textColorHex}. */
+        /**
+         * Returns the parsed Android ARGB int for {@link #textColorHex}.
+         */
         public int toTextColorInt() {
             return parseCssColorInt(textColorHex, 0xE6FFFFFF);
         }
@@ -104,7 +110,9 @@ public final class LocketCaptionPresets {
     private LocketCaptionPresets() {
     }
 
-    /** Called from {@code LocketApplication.onCreate} when patch-time custom cards are provided. */
+    /**
+     * Called from {@code LocketApplication.onCreate} when patch-time custom cards are provided.
+     */
     public static void setPatchCustomPresets(String spec) {
         patchCustomPresetsSpec = sanitizeCustomSpec(spec);
     }
@@ -113,12 +121,16 @@ public final class LocketCaptionPresets {
         return patchCustomPresetsSpec;
     }
 
-    /** Sanitizes and normalizes a semicolon-separated custom caption spec under all safety caps. */
+    /**
+     * Sanitizes and normalizes a semicolon-separated custom caption spec under all safety caps.
+     */
     public static String sanitizeCustomSpec(String rawSpec) {
         return serializeCustomCards(parseCustomCards(rawSpec));
     }
 
-    /** Merges user-saved studio cards with patch-time custom cards (capped cleanly at 16 on parse). */
+    /**
+     * Merges user-saved studio cards with patch-time custom cards (capped cleanly at 16 on parse).
+     */
     public static String resolveEffectiveCustomPresets(String userSavedSpec) {
         String patchSpec = patchCustomPresetsSpec;
         String userSpec = userSavedSpec == null ? "" : userSavedSpec.trim();
@@ -131,7 +143,9 @@ public final class LocketCaptionPresets {
         return userSpec + ";" + patchSpec;
     }
 
-    /** Parses a semicolon-separated custom caption spec into structured {@link CustomCard} objects. */
+    /**
+     * Parses a semicolon-separated custom caption spec into structured {@link CustomCard} objects.
+     */
     public static List<CustomCard> parseCustomCards(String customSpec) {
         List<CustomCard> out = new ArrayList<>();
         if (customSpec == null || customSpec.trim().isEmpty()) {
@@ -187,7 +201,9 @@ public final class LocketCaptionPresets {
         return out;
     }
 
-    /** Serializes a {@link CustomCard} list back to the compact semicolon-separated spec string. */
+    /**
+     * Serializes a {@link CustomCard} list back to the compact semicolon-separated spec string.
+     */
     public static String serializeCustomCards(List<CustomCard> cards) {
         if (cards == null || cards.isEmpty()) {
             return "";

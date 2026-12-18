@@ -24,7 +24,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketResourceFontFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -35,7 +37,7 @@ private const val FONTS = "Lme/toidicakhia/extension/locket/LocketFonts;"
 val locketCustomFontPatch = bytecodePatch(
     name = "Custom font",
     description = "Replaces Locket's text with a system font chosen in Locket Extra. " +
-        "Applies after restart.",
+            "Applies after restart.",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -44,7 +46,7 @@ val locketCustomFontPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 custom-font-patch-3bdecc
+        // 🐉 custom-font-patch-3bdecc
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markCustomFontPatchApplied()V")

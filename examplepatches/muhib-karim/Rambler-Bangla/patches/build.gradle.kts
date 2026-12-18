@@ -63,10 +63,14 @@ val generatedPatchInfoDir = layout.buildDirectory.dir("generated/sources/patchBu
 val generatedVersionBindingsDir = layout.buildDirectory.dir("generated/sources/versionBindings/kotlin/main")
 val generatedPreviewAssetsResourcesDir = layout.buildDirectory.dir("generated/resources/previewAssets/main")
 val generatedQuickJsResourcesDir = layout.buildDirectory.dir("generated/resources/quickJsNative/main")
+val generatedOfflineNativeResourcesDir = layout.buildDirectory.dir("generated/resources/offlineVoiceNative/main")
 val generatedSettingsTextResourcesDir = layout.buildDirectory.dir("generated/resources/settingsText/main")
 val generatedSettingsTextIndexResourcesDir = layout.buildDirectory.dir("generated/resources/settingsTextIndex/main")
 val extensionQuickJsAssetsDir = project(":extensions:extension").layout.buildDirectory.dir(
     "generated/quickJsAssets/gboardpatches"
+)
+val extensionOfflineNativeAssetsDir = project(":extensions:rambler-enhancements").layout.buildDirectory.dir(
+    "generated/offlineNativeAssets/rambler-offline-native"
 )
 val extensionSettingsTextAssetsDir = project(":extensions:extension").layout.buildDirectory.dir(
     "generated/settingsTextAssets/gboard-settings-text"
@@ -191,6 +195,14 @@ val syncQuickJsNativeResources = tasks.register<Sync>("syncQuickJsNativeResource
     into(generatedQuickJsResourcesDir.map { it.dir("quickjs-native") })
 }
 
+val syncOfflineVoiceNativeResources = tasks.register<Sync>("syncOfflineVoiceNativeResources") {
+    dependsOn(":extensions:rambler-enhancements:prepareOfflineNativePayloads")
+    from(extensionOfflineNativeAssetsDir) {
+        include("arm64-v8a/*.so.gz")
+    }
+    into(generatedOfflineNativeResourcesDir.map { it.dir("offline-voice-native") })
+}
+
 val syncSettingsTextResources = tasks.register<Sync>("syncSettingsTextResources") {
     dependsOn(":extensions:extension:generateSettingsText")
     from(extensionSettingsTextAssetsDir) {
@@ -275,6 +287,7 @@ sourceSets.named("main") {
     java.srcDir(generatedVersionBindingsDir)
     resources.srcDir(generatedPreviewAssetsResourcesDir)
     resources.srcDir(generatedQuickJsResourcesDir)
+    resources.srcDir(generatedOfflineNativeResourcesDir)
     resources.srcDir(generatedSettingsTextResourcesDir)
     resources.srcDir(generatedSettingsTextIndexResourcesDir)
     resources.srcDir("../extensions/rambler-enhancements/src/main/resources")
@@ -349,6 +362,7 @@ tasks {
         dependsOn(
             generatePreviewAssetsIndex,
             syncQuickJsNativeResources,
+            syncOfflineVoiceNativeResources,
             syncSettingsTextResources,
             generateSettingsTextAssetsIndex
         )
@@ -360,6 +374,7 @@ tasks {
             generateGboardVersionBindings,
             generatePreviewAssetsIndex,
             syncQuickJsNativeResources,
+            syncOfflineVoiceNativeResources,
             syncSettingsTextResources,
             generateSettingsTextAssetsIndex
         )

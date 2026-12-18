@@ -13,6 +13,7 @@ public final class BbsMenuHtml {
  private static final Pattern THREAD_PAGE=Pattern.compile(
      "(?is)<meta\\b[^>]*\\bog:type\\b[^>]*\\b(?:article|forum\\.topic)\\b[^>]*>");
  private static final Pattern THREAD_ADDRESS=Pattern.compile("(?i)/(?:test|bbs)/read\\.cgi/[^\\s'\"<>]+/[0-9]{9,}(?=[/'\"?#\\s>]|$)");
+ private static final Pattern ENTITY = Pattern.compile("&(#(?:[xX][0-9a-fA-F]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp);");
  static String siteKey(String server){
   String host=server.toLowerCase(Locale.ROOT);
   if(host.equals("jbbs.livedoor.jp"))return "shitaraba.net";
@@ -101,12 +102,37 @@ public final class BbsMenuHtml {
   return isThreadDocument(html)?"<title>"+escape(board)+"</title>":html;
  }
  static String decode(String text){
-  Matcher m=Pattern.compile("&(#(?:[xX][0-9a-fA-F]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp);").matcher(text);StringBuffer out=new StringBuffer();
-  while(m.find()){String token=m.group(1),value=m.group();
-   try{if(token.startsWith("#")){int point=token.matches("#[xX].*")?Integer.parseInt(token.substring(2),16):Integer.parseInt(token.substring(1));if(Character.isValidCodePoint(point)&&!(point>=0xd800&&point<=0xdfff))value=new String(Character.toChars(point));}
-    else {switch(token){case "amp":value="&";break;case "lt":value="<";break;case "gt":value=">";break;case "quot":value="\"";break;case "apos":value="'";break;case "nbsp":value=" ";break;}}
-   }catch(IllegalArgumentException ignored){}m.appendReplacement(out,Matcher.quoteReplacement(value));
-  }m.appendTail(out);return out.toString();
+  Matcher m = ENTITY.matcher(text);
+  if (!m.find()) return text;
+  StringBuffer out = new StringBuffer(text.length());
+  do {
+   String token = m.group(1);
+   String value = m.group();
+   if (token.startsWith("#")) {
+    try {
+     char marker = token.charAt(1);
+     boolean hex = marker == 'x' || marker == 'X';
+     int point = Integer.parseInt(token.substring(hex ? 2 : 1), hex ? 16 : 10);
+     if (Character.isValidCodePoint(point) && (point < 0xd800 || point > 0xdfff)) {
+      value = new String(Character.toChars(point));
+     }
+    } catch (IllegalArgumentException ignored) {
+     // Preserve out-of-range entities as literal text.
+    }
+   } else {
+    switch (token) {
+     case "amp": value = "&"; break;
+     case "lt": value = "<"; break;
+     case "gt": value = ">"; break;
+     case "quot": value = "\""; break;
+     case "apos": value = "'"; break;
+     case "nbsp": value = " "; break;
+    }
+   }
+   m.appendReplacement(out, Matcher.quoteReplacement(value));
+  } while (m.find());
+  m.appendTail(out);
+  return out.toString();
  }
  private static String escape(String s){return s.replace("&","&amp;").replace("\"","&quot;").replace("<","&lt;").replace(">","&gt;");}
  private BbsMenuHtml(){}

@@ -38,7 +38,7 @@ internal object BookingConstants {
         appIconColor = 0x003580,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(
-            AppTarget(version = "71.8", minSdk = 32),
+            AppTarget(version = "71.8.1", minSdk = 32),
         ),
     )
 }
@@ -105,4 +105,5 @@ internal object BookingFeatureId {
     const val REMOVE_MICROPHONE_ACCESS = "bk_remove_mic_permission"
     const val REMOVE_UNNEEDED_PERMISSIONS = "bk_remove_unneeded_perms"
     const val MICROG_GMSCORE_BRIDGE = "bk_microg_gmscore_bridge"
+    const val GEO_PRICING_SHIELD = "bk_geo_pricing_shield"
 }

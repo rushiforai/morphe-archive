@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 hxreborn
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Mecanismo portado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/
  * patches/graphmessenger/misc/fix/signature/SpoofSignaturePatch.kt):
- * https://github.com/hxreborn/morphe-patches
  *
  * O Telegraph confere a própria assinatura em dois lugares independentes:
  *  1) Dentro do código nativo de libtmessages.49.so (ver NativeCertificateChecks):
@@ -49,9 +46,10 @@ private val spoofNativeCertificateDigestPatch = rawResourcePatch {
     }
 }
 
+// No `name`: essential fix, hidden from selection. Every visible Telegraph patch
+// dependsOn it, so it always runs (AGENTS.md, "Patch selection").
 @Suppress("unused")
 val spoofSignaturePatch = bytecodePatch(
-    name = "Spoof Telegraph signature",
     description = "Makes the patched app open normally instead of closing because it looks modified.",
     default = true
 ) {

@@ -14,11 +14,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import me.toidicakhia.patches.locket.privacy.BlockedReturn
 import me.toidicakhia.patches.locket.privacy.prependTelemetryGuard
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotSame
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class LocketDisableTelemetryPatchTest {
 

@@ -1,4 +1,4 @@
-package app.template.patches.picsart
+package app.morphe.patches.picsart
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -13,6 +13,7 @@ import app.morphe.util.getReference
 import app.morphe.util.registersUsed
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -52,11 +53,11 @@ val picsartEnableDarkModePatch = bytecodePatch(
     }
 }
 
-// Verified against the installed Picsart 30.9.5 base APK. Legacy Files layouts use
-// lightBackgroundMain directly, the bottom navigation hard-codes its light token config,
-// and the profile tab is a Mini App WebView (myobfuscated/xK/h).
+// Verified against the installed Picsart 31.2.6 base APK: tokens Um0/a.b/c (Wm0/g),
+// toolbar myobfuscated/KK/K1, badge myobfuscated/c90/f, WebView myobfuscated/WN/m
+// (factory myobfuscated/WN/b), navigation super myobfuscated/F60/q with colors in d(...).
 private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
-    val designTokens = mutableClassDefBy("Lmyobfuscated/th0/a;")
+    val designTokens = mutableClassDefBy("Lmyobfuscated/Um0/a;")
     val tokenInitializer = designTokens.methods.single { it.name == "<clinit>" }
     val tokenCode = tokenInitializer.implementation?.instructions?.toList()
         ?: throw PatchException("PicsArt: design token initializer has no implementation")
@@ -65,7 +66,7 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
         val fieldIndex = tokenCode.indexOfFirst { instruction ->
             instruction.opcode == Opcode.SPUT_OBJECT &&
                 instruction.getReference<FieldReference>()?.let { reference ->
-                    reference.definingClass == "Lmyobfuscated/th0/a;" && reference.name == fieldName
+                    reference.definingClass == "Lmyobfuscated/Um0/a;" && reference.name == fieldName
                 } == true
         }
         check(fieldIndex >= 3) { "PicsArt: design token $fieldName initialization not found" }
@@ -73,7 +74,7 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
         check(
             constructor.opcode == Opcode.INVOKE_DIRECT &&
                 constructor.getReference<MethodReference>()?.let { reference ->
-                    reference.definingClass == "Lmyobfuscated/vh0/g;" && reference.name == "<init>"
+                    reference.definingClass == "Lmyobfuscated/Wm0/g;" && reference.name == "<init>"
                 } == true,
         ) { "PicsArt: design token $fieldName constructor changed" }
 
@@ -88,17 +89,17 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
         tokenInitializer.replaceInstruction(lightIndex, "const-string v$lightRegister, \"#000000\"")
     }
 
-    val homeToolbarBinder = mutableClassDefBy("Lcom/picsart/home/t;")
+    val homeToolbarBinder = mutableClassDefBy("Lmyobfuscated/KK/K1;")
     val toolbarConstructor = homeToolbarBinder.methods.single {
         it.name == "<init>" &&
             it.parameterTypes.map { type -> type.toString() } == listOf(
                 "Lcom/picsart/home/HomeFragment;",
-                "Lmyobfuscated/gQ/i;",
-                "Lmyobfuscated/pM/e;",
-                "Lmyobfuscated/ST/m;",
-                "Lcom/picsart/search/a;",
-                "Lcom/picsart/subscription/trypro/a;",
-                "Lmyobfuscated/Di/k;",
+                "Lmyobfuscated/b7/c;",
+                "Lmyobfuscated/SP/f;",
+                "Lmyobfuscated/OX/o;",
+                "Lmyobfuscated/yU/l0;",
+                "Lmyobfuscated/de0/e;",
+                "Lmyobfuscated/Bg/b;",
             )
     }
     val toolbarCode = toolbarConstructor.implementation?.instructions?.toList()
@@ -127,23 +128,34 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
     }
     val searchRegister = searchCall.registerC
     val notificationRegister = notificationCall.registerC
-    if (toolbarCode.none { it.getReference<MethodReference>()?.definingClass == "Landroid/content/res/ColorStateList;" }) {
-        check(toolbarConstructor.implementation!!.registerCount >= 10) {
-            "PicsArt: home toolbar binder lost its scratch registers"
+    // Stock ctor already calls setImageTintList with a black Wm0/b.b(Z) list, so guard only
+    // on our own ColorStateList.valueOf marker. Scratch v5/v6 are dead after the notification
+    // setImageDrawable invoke (dexdump KK/K1 <init>, registers=10): v5 (c90/f drawable) is
+    // redefined by new-instance at the next instruction before any read, v6 (last the
+    // Wm0/b.b result / move-result at 00a4-00a5) is redefined by const/4 at 00ad before any read.
+    val scratchColorRegister = 5
+    val scratchListRegister = 6
+    if (toolbarCode.none { instruction ->
+            instruction.getReference<MethodReference>()?.let { reference ->
+                reference.definingClass == "Landroid/content/res/ColorStateList;" && reference.name == "valueOf"
+            } == true
+        }) {
+        check(toolbarConstructor.implementation!!.registerCount == 10) {
+            "PicsArt: home toolbar binder register count changed (expected 10, scratch v5/v6)"
         }
         toolbarConstructor.addInstructions(
             notificationDrawableIndex + 1,
             """
-                const v0, 0xffb3b3b3
-                invoke-static { v0 }, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
-                move-result-object v1
-                invoke-virtual { v$searchRegister, v1 }, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
-                invoke-virtual { v$notificationRegister, v1 }, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
+                const v$scratchColorRegister, 0xffb3b3b3
+                invoke-static { v$scratchColorRegister }, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+                move-result-object v$scratchListRegister
+                invoke-virtual { v$searchRegister, v$scratchListRegister }, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
+                invoke-virtual { v$notificationRegister, v$scratchListRegister }, Landroid/widget/ImageView;->setImageTintList(Landroid/content/res/ColorStateList;)V
             """.trimIndent(),
         )
     }
 
-    val notificationDrawable = mutableClassDefBy("Lmyobfuscated/Y40/f;")
+    val notificationDrawable = mutableClassDefBy("Lmyobfuscated/c90/f;")
     val notificationConstructor = notificationDrawable.methods.single {
         it.name == "<init>" &&
             it.parameterTypes.map { type -> type.toString() } == listOf(
@@ -170,7 +182,7 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
         }
     }
 
-    val webViewConstructor = mutableClassDefBy("Lmyobfuscated/xK/h;")
+    val webViewConstructor = mutableClassDefBy("Lmyobfuscated/WN/m;")
         .methods
         .single {
             it.name == "<init>" &&
@@ -214,7 +226,7 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
         )
     }
 
-    val webViewFactory = mutableClassDefBy("Lmyobfuscated/xK/b;")
+    val webViewFactory = mutableClassDefBy("Lmyobfuscated/WN/b;")
         .methods
         .single { it.name == "invoke" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;" }
     val factoryCode = webViewFactory.implementation?.instructions?.toList()
@@ -263,7 +275,7 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
     val superIndex = updatedConstructorCode.indexOfFirst { instruction ->
         instruction.opcode == Opcode.INVOKE_DIRECT &&
             instruction.getReference<MethodReference>()?.let { reference ->
-                reference.definingClass == "Lmyobfuscated/w20/m;" && reference.name == "<init>"
+                reference.definingClass == "Lmyobfuscated/F60/q;" && reference.name == "<init>"
             } == true
     }
     check(superIndex >= 0) { "PicsArt: navigation super constructor call not found" }
@@ -285,12 +297,12 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
     )
 
     val navigationColors = navigationClass.methods.single {
-        it.name == "c" && it.returnType == "V" &&
+        it.name == "d" && it.returnType == "V" &&
             it.parameterTypes.map { type -> type.toString() } == listOf(
                 "Landroidx/appcompat/widget/AppCompatImageView;",
-                "Lmyobfuscated/w20/t;",
+                "Lmyobfuscated/F60/y;",
                 "Lcom/ds/picsart/view/text/PicsartTextView;",
-                "Lmyobfuscated/w20/s;",
+                "Lmyobfuscated/F60/x;",
                 "Z",
             )
     }
@@ -301,7 +313,7 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
             instruction.opcode == Opcode.INVOKE_STATIC &&
                 instruction.getReference<MethodReference>()?.let { reference ->
                     reference.definingClass == "Lcom/picsart/studio/navigation/MainTabsNavigationView;" &&
-                        reference.name == "l"
+                        reference.name == "n"
                 } == true
         }
         .map { it.index }
@@ -311,7 +323,7 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
         .filter { (_, instruction) ->
             instruction.opcode == Opcode.IGET &&
                 instruction.getReference<FieldReference>()?.let { reference ->
-                    reference.definingClass == "Lmyobfuscated/w20/o;" &&
+                    reference.definingClass == "Lmyobfuscated/F60/u;" &&
                         reference.name in setOf("c", "d") && reference.type == "I"
                 } == true
         }
@@ -341,7 +353,7 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
             instruction.opcode == Opcode.INVOKE_STATIC &&
                 instruction.getReference<MethodReference>()?.let { reference ->
                     reference.definingClass == "Lcom/picsart/studio/navigation/MainTabsNavigationView;" &&
-                        reference.name == "l"
+                        reference.name == "n"
                 } == true
         }
         .map { it.index }
@@ -366,6 +378,151 @@ private fun BytecodePatchContext.applyPicsArtDarkUiFixes() {
                 const/4 p4, 0x1
             """.trimIndent(),
             ExternalLabel(readyLabel, navigationColors.getInstruction(index + 1)),
+        )
+    }
+
+    // Search zero-state root: Um0.g.k.a.a.c() paints it white in every mode; use the dark getter (theme2 A.4.1).
+    val searchZeroStateMethod = mutableClassDefBy("Lcom/picsart/search/ui/fragment/SearchZeroStateFragment;")
+        .methods.single {
+            it.name == "T1" &&
+                it.parameterTypes.map { type -> type.toString() } == listOf(
+                    "Landroid/view/View;",
+                    "Landroid/os/Bundle;",
+                ) && it.returnType == "V"
+        }
+    val searchCode = searchZeroStateMethod.implementation?.instructions?.toList()
+        ?: throw PatchException("PicsArt: SearchZeroStateFragment T1 has no implementation")
+    val searchSites = searchCode.withIndex().filter { (index, instruction) ->
+        instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+            instruction.getReference<MethodReference>()?.let { reference ->
+                reference.definingClass == "Landroid/view/View;" && reference.name == "setBackgroundColor" &&
+                    reference.parameterTypes.map { type -> type.toString() } == listOf("I") && reference.returnType == "V"
+            } == true &&
+            index >= 5 &&
+            searchCode[index - 1].opcode == Opcode.MOVE_RESULT &&
+            searchCode[index - 2].opcode == Opcode.INVOKE_VIRTUAL &&
+            searchCode[index - 2].getReference<MethodReference>()?.let { reference ->
+                reference.definingClass == "Lmyobfuscated/Wm0/g;" && reference.name == "c" &&
+                    reference.parameterTypes.isEmpty() && reference.returnType == "I"
+            } == true &&
+            searchCode[index - 3].opcode == Opcode.IGET_OBJECT &&
+            searchCode[index - 3].getReference<FieldReference>()?.let { reference ->
+                reference.definingClass == "Lmyobfuscated/Wm0/b;" && reference.name == "a" &&
+                    reference.type == "Lmyobfuscated/Wm0/g;"
+            } == true &&
+            searchCode[index - 4].opcode == Opcode.IGET_OBJECT &&
+            searchCode[index - 4].getReference<FieldReference>()?.let { reference ->
+                reference.definingClass == "Lmyobfuscated/Wm0/c;" && reference.name == "a" &&
+                    reference.type == "Lmyobfuscated/Wm0/b;"
+            } == true &&
+            searchCode[index - 5].opcode == Opcode.SGET_OBJECT &&
+            searchCode[index - 5].getReference<FieldReference>()?.let { reference ->
+                reference.definingClass == "Lmyobfuscated/Um0/g;" && reference.name == "k" &&
+                    reference.type == "Lmyobfuscated/Wm0/c;"
+            } == true
+    }.map { it.index }
+    check(searchSites.size == 1) {
+        "PicsArt: expected exactly one SearchZeroStateFragment root background site, found ${searchSites.size}"
+    }
+    val searchSite = searchSites.single()
+    val searchBackgroundCall = searchCode[searchSite] as FiveRegisterInstruction
+    val searchGetterCall = searchCode[searchSite - 2] as FiveRegisterInstruction
+    check(searchBackgroundCall.registerCount == 2 && searchGetterCall.registerCount == 1) {
+        "PicsArt: SearchZeroStateFragment root background register shape changed"
+    }
+    check(searchCode[searchSite - 1].registersUsed.single() == searchBackgroundCall.registerD) {
+        "PicsArt: SearchZeroStateFragment root background color register changed"
+    }
+    check(searchGetterCall.registerC == searchCode[searchSite - 3].registersUsed[0]) {
+        "PicsArt: SearchZeroStateFragment root background receiver register changed"
+    }
+    searchZeroStateMethod.replaceInstruction(
+        searchSite - 2,
+        "invoke-virtual {v${searchGetterCall.registerC}}, Lmyobfuscated/Wm0/g;->b()I",
+    )
+
+    // Onboarding quiz cards: Um0.f.b.a(false) is black in both modes (theme2 B.2). Inserting a
+    // const/4 0x1 for the arg register here corrupts its later reuse as the ColorStateList
+    // state-set array index (leaves entry 0 null -> crash), so replace this invoke with the
+    // same-receiver dark getter b()I instead, touching no register.
+    val onboardingConstructor = mutableClassDefBy(
+        "Lcom/picsart/growth/onboardiq/impl/presentation/components/view/OnboardingItem;",
+    ).methods.single {
+        it.name == "<init>" &&
+            it.parameterTypes.map { type -> type.toString() } == listOf(
+                "Landroid/content/Context;",
+                "Landroid/util/AttributeSet;",
+            ) && it.returnType == "V"
+    }
+    val onboardingCode = onboardingConstructor.implementation?.instructions?.toList()
+        ?: throw PatchException("PicsArt: OnboardingItem constructor has no implementation")
+    val onboardingSites = onboardingCode.withIndex().filter { (index, instruction) ->
+        instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+            instruction.getReference<MethodReference>()?.let { reference ->
+                reference.definingClass == "Lmyobfuscated/Wm0/g;" && reference.name == "a" &&
+                    reference.parameterTypes.map { type -> type.toString() } == listOf("Z") && reference.returnType == "I"
+            } == true &&
+            index >= 1 &&
+            onboardingCode[index - 1].opcode == Opcode.SGET_OBJECT &&
+            onboardingCode[index - 1].getReference<FieldReference>()?.let { reference ->
+                reference.definingClass == "Lmyobfuscated/Um0/f;" && reference.name == "b" &&
+                    reference.type == "Lmyobfuscated/Wm0/h;"
+            } == true
+    }.map { it.index }
+    check(onboardingSites.size == 1) {
+        "PicsArt: expected exactly one OnboardingItem Um0.f.b a(Z) site, found ${onboardingSites.size}"
+    }
+    val onboardingSite = onboardingSites.single()
+    val onboardingCall = onboardingCode[onboardingSite] as FiveRegisterInstruction
+    check(onboardingCall.registerCount == 2) { "PicsArt: OnboardingItem Um0.f.b a(Z) register shape changed" }
+    check(onboardingCode[onboardingSite - 1].registersUsed[0] == onboardingCall.registerC) {
+        "PicsArt: OnboardingItem Um0.f.b receiver register changed"
+    }
+    val onboardingBoolRegister = onboardingCall.registerD
+    val onboardingBoolConst = onboardingCode.take(onboardingSite).lastOrNull { instruction ->
+        instruction.opcode == Opcode.CONST_4 && instruction.registersUsed.firstOrNull() == onboardingBoolRegister
+    }
+    check(
+        onboardingBoolConst is NarrowLiteralInstruction && onboardingBoolConst.narrowLiteral == 0,
+    ) { "PicsArt: OnboardingItem Um0.f.b a(Z) boolean const changed" }
+    // Stock shape only (undisturbed): receiver is Um0.f.b, a Wm0/h which extends Wm0/g, and
+    // Wm0/g.b()I (dark hex) exists on the superclass, so the 1-register replacement is valid.
+    onboardingConstructor.replaceInstruction(
+        onboardingSite,
+        "invoke-virtual {v${onboardingCall.registerC}}, Lmyobfuscated/Wm0/g;->b()I",
+    )
+
+    // FILLED button foreground is black in dark via h.t (theme2 B.3); return white when dark.
+    // Actual dex descriptor is Lmyobfuscated/sb/e; (jadx renames the package to p2056sb).
+    val filledMethod = mutableClassDefBy("Lmyobfuscated/sb/e;").methods.single {
+        it.name == "a" &&
+            it.parameterTypes.map { type -> type.toString() } == listOf(
+                "Landroid/content/Context;",
+                "Lmyobfuscated/Wm0/c;",
+                "Z",
+            ) && it.returnType == "Landroid/content/res/ColorStateList;"
+    }
+    val filledCode = filledMethod.implementation?.instructions?.toList()
+        ?: throw PatchException("PicsArt: FILLED resolver has no implementation")
+    check(filledCode.isNotEmpty()) { "PicsArt: FILLED resolver has no instructions" }
+    if (filledCode.none { instruction ->
+            instruction.getReference<MethodReference>()?.let { reference ->
+                reference.definingClass == "Landroid/content/res/ColorStateList;" && reference.name == "valueOf"
+            } == true
+        }) {
+        check(filledMethod.implementation!!.registerCount == 4) {
+            "PicsArt: FILLED resolver register count changed (expected p0..p3)"
+        }
+        filledMethod.addInstructionsWithLabels(
+            0,
+            """
+                if-eqz p3, :picsart_filled_original
+                const p1, -0x1
+                invoke-static { p1 }, Landroid/content/res/ColorStateList;->valueOf(I)Landroid/content/res/ColorStateList;
+                move-result-object p1
+                return-object p1
+            """.trimIndent(),
+            ExternalLabel("picsart_filled_original", filledMethod.getInstruction(0)),
         )
     }
 }

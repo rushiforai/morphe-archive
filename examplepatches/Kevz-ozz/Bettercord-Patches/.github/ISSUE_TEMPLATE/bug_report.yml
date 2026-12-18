@@ -4,30 +4,46 @@ title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: input
-    id: versions
+    id: bettercord_version
     attributes:
-      label: Versions
-      description: Bettercord bundle version, Discord target version, Morphe Manager version, and Android version.
-      placeholder: "Bettercord 0.0.12 · Discord 355.10 · Morphe Manager 2.9.0 · Android 15"
+      label: Bettercord version
+      description: Stable or pre-release bundle version shown in Morphe Manager or Bettercord settings.
+      placeholder: "e.g. v0.0.13 or v0.0.14-beta.2"
+    validations:
+      required: true
+  - type: input
+    id: discord_version
+    attributes:
+      label: Discord version
+      description: Unmodified Discord APK version you patched.
+      placeholder: "e.g. 357.17 - Stable (357017)"
+    validations:
+      required: true
+  - type: input
+    id: device_android
+    attributes:
+      label: Android version & device
+      description: Android release, phone model, and Morphe Manager version.
+      placeholder: "e.g. Android 16 · Pixel 9 Pro · Morphe Manager 2.11+"
     validations:
       required: true
   - type: input
     id: patch
     attributes:
       label: Affected patch or feature
-      placeholder: "e.g. Custom Rich Presence, Keep deleted messages"
+      placeholder: "e.g. Unlock Nitro themes, Quest Web Runner, Rich Presence"
     validations:
       required: true
   - type: textarea
     id: description
     attributes:
       label: What happened?
-      description: Steps to reproduce and what you expected to happen.
+      description: Steps to reproduce, what you expected, and whether turning the toggle off restores stock behavior.
     validations:
       required: true
   - type: textarea
     id: logs
     attributes:
-      label: Bettercord debug log / crash report (optional)
-      description: Export from Discord Settings -> Bettercord -> Patch Health, Backup & About. Never paste tokens.
+      label: Troubleshooting report (optional)
+      description: Copy from Discord Settings → Bettercord → Troubleshooting / Diagnostics (no adb needed). Never paste tokens or passwords.
       render: text

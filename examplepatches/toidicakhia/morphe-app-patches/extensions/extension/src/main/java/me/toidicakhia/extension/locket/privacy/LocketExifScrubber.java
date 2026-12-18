@@ -3,9 +3,6 @@ package me.toidicakhia.extension.locket.privacy;
 
 import android.annotation.SuppressLint;
 import android.media.ExifInterface;
-
-import me.toidicakhia.extension.locket.LocketSettings;
-import me.toidicakhia.extension.locket.debug.LocketLogger;
 import android.net.Uri;
 import android.os.Build;
 
@@ -26,6 +23,9 @@ import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 @SuppressWarnings("unused")
 public final class LocketExifScrubber {
@@ -61,7 +61,7 @@ public final class LocketExifScrubber {
     }
 
     public static void scrubBeforeUpload(String localFilePath) {
-        if (!LocketSettings.isExifScrubberActive()) {
+        if (!LocketSettings.EXIF_SCRUBBER.isActive()) {
             return;
         }
         if (localFilePath == null || localFilePath.trim().isEmpty()) {
@@ -465,7 +465,7 @@ public final class LocketExifScrubber {
             return false;
         }
         return type == BOX_KEYS || type == BOX_ILST || type == BOX_UDTA
-                || type == 0x68646C72   || type == BOX_CXYZ || type == BOX_LOCI || type == BOX_FREE;
+                || type == 0x68646C72 || type == BOX_CXYZ || type == BOX_LOCI || type == BOX_FREE;
     }
 
     private static void zeroRange(RandomAccessFile raf, long offset, long length) throws IOException {

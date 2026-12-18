@@ -7,19 +7,18 @@ import android.content.SharedPreferences;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.voidhack.extension.applemusic.appearance.SettingsPage;
 import app.voidhack.extension.applemusic.discord.DiscordLine;
-import app.voidhack.extension.applemusic.discord.DiscordPresence;
-import app.voidhack.extension.applemusic.discord.DiscordOAuth;
 import app.voidhack.extension.applemusic.discord.DiscordLoginActivity;
+import app.voidhack.extension.applemusic.discord.DiscordOAuth;
+import app.voidhack.extension.applemusic.discord.DiscordPresence;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.lang.ref.WeakReference;
 
 public final class DiscordSettings {
     private static final String ID = "application_id";
@@ -28,7 +27,7 @@ public final class DiscordSettings {
     private static final String OAUTH = "use_oauth";
     private static final String LISTEN = "listen_button";
     private static final String PROJECT = "project_button";
-    private static Object settingsRevision;
+    private static WeakReference<Page> currentPage = new WeakReference<>(null);
 
     private DiscordSettings() {}
 
@@ -62,58 +61,56 @@ public final class DiscordSettings {
 
     public static String defaultId(Context context) { return text(context, "application_id"); }
 
-    // Bound to the target version's Compose mutableStateOf by the patch.
-    private static Object mutableState(Object initial) { return initial; }
+    public static void open(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        currentPage = new WeakReference<>(new Page(activity));
+    }
 
-    public static List<?> withPreferences(List<?> items) {
-        Activity activity = LibrarySettings.activity();
-        if (activity == null || activity.isFinishing() || items.isEmpty()) return items;
-        try {
-            SharedPreferences prefs = preferences(activity);
-            if (settingsRevision == null) settingsRevision = mutableState(new Object());
-            MusicReflection.call(settingsRevision, "getValue");
+    private static final class Page extends SettingsPage {
+        private final SharedPreferences prefs;
+        private final LinearLayout body = createScrollBody();
+
+        Page(Activity activity) {
+            super(activity, "Discord Rich Presence", PatchSettings.backLabel(activity));
+            prefs = preferences(activity);
+            refresh();
+        }
+
+        private void refresh() {
+            body.removeAllViews();
             String id = applicationId(prefs, defaultId(activity));
-            List<Object> rows = new ArrayList<>();
-            rows.add(toggle(activity, prefs, ENABLED, "share", false, null));
-            rows.add(toggle(activity, prefs, OAUTH, "use_oauth", false, usesOAuth(prefs) ? "OAuth 2.0" : "IPC"));
-            if (usesOAuth(prefs)) {
+            boolean oauth = usesOAuth(prefs);
+            LinearLayout connection = addListGroup(body);
+            toggle(connection, ENABLED, "share", false, null);
+            toggle(connection, OAUTH, "use_oauth", false, oauth ? "OAuth 2.0" : "IPC");
+            if (oauth) {
                 boolean linked = DiscordOAuth.linked(prefs, id);
-                String info = DiscordOAuth.status(prefs, id);
-                rows.add(action(text(activity, linked ? "unlink" : "link"),
-                        statusText(activity, info), () -> {
+                addActionRow(connection, DiscordSettings.text(activity, linked ? "unlink" : "link"),
+                        statusText(activity, DiscordOAuth.status(prefs, id)), () -> {
                             if (linked) DiscordOAuth.get(activity).unlink(id);
                             else DiscordLoginActivity.open(activity);
-                        }));
+                        });
             }
-            rows.add(action(text(activity, "id_title"), id, () -> editId(activity)));
-            rows.add(toggle(activity, prefs, HIDE_PAUSED, "hide_paused", false, null));
-            rows.add(action(text(activity, "display_text"), DiscordLine.NAME.read(prefs),
-                    () -> DiscordTextEditor.show(activity, prefs)));
-            rows.add(toggle(activity, prefs, LISTEN, "listen_toggle", true, null));
-            rows.add(toggle(activity, prefs, PROJECT, "project_toggle", true, null));
-            Object group = MusicReflection.create("com.apple.android.music.settings2.model.b$a",
-                    "Discord Rich Presence", rows, null, 58);
-            List<Object> result = new ArrayList<>(items);
-            result.add(1, group);
-            return result;
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w("AppleMusicDiscord", "Could not build Discord settings", error);
-            return items;
+            addActionRow(connection, DiscordSettings.text(activity, "id_title"), id, () -> editId(activity));
+
+            LinearLayout display = addListGroup(body);
+            toggle(display, HIDE_PAUSED, "hide_paused", false, null);
+            addActionRow(display, DiscordSettings.text(activity, "display_text"), DiscordLine.NAME.read(prefs),
+                    () -> DiscordTextEditor.show(activity, prefs));
+
+            LinearLayout buttons = addListGroup(body);
+            toggle(buttons, LISTEN, "listen_toggle", true, null);
+            toggle(buttons, PROJECT, "project_toggle", true, null);
         }
-    }
 
-    private static Object action(String title, String summary, Runnable click) throws ReflectiveOperationException {
-        return MusicReflection.create("com.apple.android.music.settings2.model.b$b$b", title, summary,
-                false, null, null, MusicReflection.action(click::run), 378);
-    }
-
-    private static Object toggle(Activity activity, SharedPreferences prefs, String key, String label,
-                                 boolean initial, String summary) throws ReflectiveOperationException {
-        return MusicReflection.create("com.apple.android.music.settings2.model.b$b$e",
-                prefs.getBoolean(key, initial), text(activity, label), summary, true, MusicReflection.toggle(value -> {
-                    prefs.edit().putBoolean(key, value).apply();
-                    changed(activity);
-                }));
+        private void toggle(LinearLayout group, String key, String label, boolean initial, String summary) {
+            separateRows(group);
+            addSwitchRow(group, DiscordSettings.text(activity, label), summary, prefs.getBoolean(key, initial), value -> {
+                prefs.edit().putBoolean(key, value).apply();
+                DiscordPresence.refreshSharing(activity);
+                if (OAUTH.equals(key)) refresh();
+            }).setMinHeight(dp(52));
+        }
     }
 
     static void changed(Activity activity) {
@@ -122,9 +119,9 @@ public final class DiscordSettings {
     }
 
     public static void invalidate() {
-        if (settingsRevision == null) return;
-        try { MusicReflection.call(settingsRevision, "setValue", new Object()); }
-        catch (ReflectiveOperationException error) { Log.w("AppleMusicDiscord", "Could not refresh settings", error); }
+        Page page = currentPage.get();
+        if (page == null || !page.dialog.isShowing() || page.activity.isFinishing() || page.activity.isDestroyed()) return;
+        page.refresh();
     }
 
     private static boolean valid(String value) {

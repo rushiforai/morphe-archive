@@ -1,7 +1,38 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
+    {
+      "name": "AMOLED theme",
+      "description": "Adds a \"Black (AMOLED)\" option to the Theme setting: pure black backgrounds on every screen, with slightly lifted cards, bars and dialogs so layers stay readable. Works with Material You colors. Pick it in Settings > Theme.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.fdroid.fdroid",
+          "name": "F-Droid",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 2000053,
+                "ARMEABI_V7A": 2000053,
+                "X86_64": 2000053,
+                "X86": 2000053
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "AMOLED theme",
       "description": "Makes dark mode pure black. Light mode stays the same.",
@@ -19,6 +50,40 @@
             {
               "version": "5.9.18",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "AMOLED theme",
+      "description": "Turns the Dark Theme into pure black for OLED screens (backgrounds, toolbar, tabs, status bar and settings) and enables it by default. You can still switch it off in Settings.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.joeykrim.rootcheck",
+          "name": "Root Checker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.5.13",
+              "versionCodes": {
+                "ARM64_V8A": 212,
+                "ARMEABI_V7A": 212,
+                "X86_64": 212,
+                "X86": 212
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -94,6 +159,24 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "1.261209.19",
+              "versionCodes": {
+                "ARM64_V8A": 26120919
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.261211.19",
+              "versionCodes": {
+                "ARM64_V8A": 26121119
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -104,7 +187,9 @@
       "name": "Anti-delete messages",
       "description": "Keeps messages that other people delete, while your own deletes still work.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "ir.ilmili.telegraph",
@@ -117,15 +202,51 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Anti-screenshot notification",
+      "description": "Blocks screenshot notifications from being sent to the other user.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "ir.ilmili.telegraph",
+          "name": "Telegraph (Graph Messenger)",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0088CC",
+          "signatures": [
+            "e7d5ad736aeecd2fe237679e4deaf2a40bb32fc07837fe48778a5b41c0418862"
+          ],
+          "targets": [
+            {
+              "version": "13.4.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 74231
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -144,7 +265,9 @@
       "name": "Archive current story",
       "description": "Adds \"Archive current story\" to the long-press menu of your own story avatar.",
       "default": false,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -169,10 +292,55 @@
       "options": []
     },
     {
+      "name": "Black AMOLED theme",
+      "description": "Makes the dark theme of every accent color truly black (windows, cards, toolbar, dialogs and Material 3 surfaces). The light theme is not changed.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "flar2.devcheck",
+          "name": "DevCheck",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4CA044",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.68",
+              "versionCodes": {
+                "ARM64_V8A": 668,
+                "ARMEABI_V7A": 668,
+                "X86_64": 668,
+                "X86": 668
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "devCheckPureBlackCards",
+          "title": "Pure black cards",
+          "description": "On: windows, cards and the toolbar are #000000 (only raised surfaces such as dialogs stay a hair lighter). Off: cards are a barely lighter black so their edges stay visible.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Block Graph servers",
       "description": "Stops the app contacting graphmessenger.com, which sends ads, forced-update warnings and recommended chats.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "ir.ilmili.telegraph",
@@ -185,15 +353,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -235,6 +400,24 @@
               "version": "1.261120.19",
               "versionCodes": {
                 "ARM64_V8A": 26112019
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.261209.19",
+              "versionCodes": {
+                "ARM64_V8A": 26120919
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.261211.19",
+              "versionCodes": {
+                "ARM64_V8A": 26121119
               },
               "isExperimental": false,
               "minSdk": null,
@@ -312,7 +495,7 @@
     },
     {
       "name": "Block usage tracking",
-      "description": "Stops the app sending information about what you do in it to outside marketing/analytics companies.",
+      "description": "Stops the app from sending your activity to Firebase and AppsFlyer.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -365,6 +548,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "14.47.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -375,7 +565,9 @@
       "name": "Bypass channel restrictions",
       "description": "Allows opening, viewing and forwarding content from restricted and sensitive channels.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "ir.ilmili.telegraph",
@@ -388,15 +580,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -421,9 +610,12 @@
     },
     {
       "name": "Change games folder",
-      "description": "Saves downloaded games to Download/IGAMESPS2/ISO so the ISO files can be copied out and played in an emulator or with Open PS2 Loader (OPL) on a real PS2. It also keeps a finished install from going back to \"Waiting\".",
-      "default": true,
-      "dependencies": [],
+      "description": "Saves downloaded games to Download/IGAMESPS2/ISO so the ISO files can be copied out and played in an emulator or with Open PS2 Loader (OPL) on a real PS2.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "app.igames.ps2",
@@ -480,7 +672,9 @@
       "name": "Custom sun value",
       "description": "Sets the starting sun and the amount each sun pickup adds.",
       "default": false,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.ea.game.pvzfree_row",
@@ -665,6 +859,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "14.47.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -689,6 +890,37 @@
               "version": "5.494.0",
               "versionCodes": {
                 "ARMEABI_V7A": 5845
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics",
+      "description": "Stops the app from sending usage data to Xiaomi.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.android.camera",
+          "name": "Xiaomi Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.7.000500.0",
+              "versionCodes": {
+                "ARM64_V8A": 670005000,
+                "ARMEABI_V7A": 670005000,
+                "X86_64": 670005000,
+                "X86": 670005000
               },
               "isExperimental": false,
               "minSdk": null,
@@ -750,6 +982,37 @@
               "version": "5.494.0",
               "versionCodes": {
                 "ARMEABI_V7A": 5845
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Turns off Firebase Analytics, Google Analytics, advertising ID collection and Crashlytics through the manifest.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.devmarques.gcambrasil",
+          "name": "GB Clube",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2E7D32",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.2.18",
+              "versionCodes": {
+                "ARM64_V8A": 191
               },
               "isExperimental": false,
               "minSdk": null,
@@ -911,7 +1174,9 @@
       "name": "Download speed boost",
       "description": "Uses larger download chunks and more parallel connections to speed up downloads.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "ir.ilmili.telegraph",
@@ -924,15 +1189,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1080,7 +1342,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "30.9.5",
+              "version": "31.2.6",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1169,7 +1431,9 @@
       "name": "Faster plant recharge",
       "description": "Plants are ready again immediately, or keep the original recharge time.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.ea.game.pvzfree_row",
@@ -1207,36 +1471,8 @@
       ]
     },
     {
-      "name": "Fix notification registration",
-      "description": "Stops the game crashing on startup on phones that don't have Google's old notification service.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.ea.game.pvzfree_row",
-          "name": "Plants vs. Zombies FREE",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#4CAF50",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "3.19.0",
-              "versionCodes": {
-                "ARM64_V8A": 3190
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Ghost mode",
-      "description": "Hides your online status and keeps messages unread until you reply in the chat.",
+      "description": "Hides your online status and keeps messages unread until you reply in the chat. Adds an on/off switch in Settings > Chat.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -1253,15 +1489,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1275,6 +1508,100 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Glass effect",
+      "description": "Gives the main screen a frosted-glass look: see-through cards and bars over the wallpaper, plus a soft light edge on the bottom bar. Settings and dialogs stay solid. With window blur (Android 12+) the wallpaper is also blurred; without it the surfaces stay translucent over the sharp wallpaper. WARNING: online translation will not work in patched builds. Morphe re-signs the APK and Google's servers reject re-signed apps (HTTP 400, 'check your connection' error, spatula app-credential check against the Google signing certificate). This affects every re-signed build, patched or not; use the original APK for online translation.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.translate",
+          "name": "Google Translate",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "10.47.83.1035954505.3-release",
+              "versionCodes": {
+                "ARM64_V8A": 701187762,
+                "ARMEABI_V7A": 701187762,
+                "X86_64": 701187762,
+                "X86": 701187762
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Glass navigation bar",
+      "description": "Gives the bottom navigation buttons a frosted glass look.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.pinterest",
+          "name": null,
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "14.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.45.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.47.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "glassStyle",
+          "title": "Glass style",
+          "description": "Separate buttons: glass on each navigation button. Single pill: one glass pill behind all buttons.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "separate",
+          "values": {
+            "Separate buttons": "separate",
+            "Single pill": "pill"
+          }
+        }
+      ]
     },
     {
       "name": "Glassify Remove Ads",
@@ -1336,7 +1663,7 @@
     },
     {
       "name": "GmsCore support (microG)",
-      "description": "Lets you sign in with a Google account without Google's own apps, using the free replacement app GmsCore. You must install GmsCore first.",
+      "description": "Routes Google Play Services calls to GmsCore/microG so Google account sign-in works after the app is re-signed. Requires GmsCore (app.revanced.android.gms) installed.",
       "default": false,
       "dependencies": [
         "ResourcePatch"
@@ -1367,6 +1694,24 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "1.261209.19",
+              "versionCodes": {
+                "ARM64_V8A": 26120919
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.261211.19",
+              "versionCodes": {
+                "ARM64_V8A": 26121119
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1392,6 +1737,95 @@
           "targets": [
             {
               "version": "3.3.6 Lancelot",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "HappyMod Privacy Hardening",
+      "description": "Disables adb backup of app data, un-exports the services and receiver that other apps could start, and drops a legacy launcher-settings permission.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.happymod.apk",
+          "name": "HappyMod",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2EBD59",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.4.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "HappyMod Remove Ads",
+      "description": "Blocks the ad networks the app talks to (AdMob, Unity Ads, Mintegral, OpenMediation and others), so interstitial, rewarded and banner ads can't load.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.happymod.apk",
+          "name": "HappyMod",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2EBD59",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.4.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "HappyMod Remove Trackers",
+      "description": "Disables Firebase Analytics and Crashlytics collection, drops the advertising-ID permissions and blocks the telemetry hosts the app contacts (Umeng, Firebase, torrent-library stats).",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.happymod.apk",
+          "name": "HappyMod",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2EBD59",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.4.5",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1436,6 +1870,39 @@
       "options": []
     },
     {
+      "name": "Hide Premium promotions",
+      "description": "Hides upsell banners and 'go premium' buttons so the app shows only your tools.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.adobe.lrmobile",
+          "name": "Lightroom",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "12.0.11",
+              "versionCodes": {
+                "ARM64_V8A": 711201110,
+                "ARMEABI_V7A": 711201110,
+                "X86_64": 711201110,
+                "X86": 711201110
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Try PRO button",
       "description": "Removes the \"Try PRO\" pill from the home toolbar and the create tab.",
       "default": true,
@@ -1452,7 +1919,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "30.9.5",
+              "version": "31.2.6",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1495,6 +1962,13 @@
             },
             {
               "version": "2.10.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.11.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1786,6 +2260,37 @@
       "options": []
     },
     {
+      "name": "Hide menu items",
+      "description": "Hides Manage subscription, Share and About from the main menu.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "flar2.devcheck",
+          "name": "DevCheck",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4CA044",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.68",
+              "versionCodes": {
+                "ARM64_V8A": 668,
+                "ARMEABI_V7A": 668,
+                "X86_64": 668,
+                "X86": 668
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide profile plans",
       "description": "Removes the Badoo Extra / Premium plans card from the Plans tab of the profile.",
       "default": true,
@@ -1931,6 +2436,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2.11.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1997,7 +2509,9 @@
       "name": "Hide typing indicator",
       "description": "Hides your typing indicator from other users in all chats.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "ir.ilmili.telegraph",
@@ -2010,15 +2524,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -2065,7 +2576,9 @@
       "name": "Infinite sun",
       "description": "Every level starts with a huge amount of sun that never goes up or down, so you can plant anything at any time.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.ea.game.pvzfree_row",
@@ -2103,10 +2616,79 @@
       ]
     },
     {
-      "name": "InstaPrime v8 full mod (beta 2)",
-      "description": "Installs the full InstaPrime v8 mod with its extra Premium features and texts.",
+      "name": "Initial plant damage",
+      "description": "Configures initial damage values for selected plants.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.ea.game.pvzfree_row",
+          "name": "Plants vs. Zombies FREE",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.19.0",
+              "versionCodes": {
+                "ARM64_V8A": 3190
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "damage20",
+          "title": "Damage 20",
+          "description": "Damage for standard shooter projectiles.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 20,
+          "values": null
+        },
+        {
+          "key": "damage40",
+          "title": "Damage 40",
+          "description": "Damage for Chomper.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 40,
+          "values": null
+        },
+        {
+          "key": "damage60",
+          "title": "Damage 60",
+          "description": "Damage for Potato Mine.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 60,
+          "values": null
+        },
+        {
+          "key": "damage115",
+          "title": "Damage 115",
+          "description": "Damage for Cherry Bomb.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 115,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "InstaPrime v8 full mod (beta 2)",
+      "description": "Full InstaPrime V8.1 mod (base 451.0.0.53.80, arm64): local Premium, ads/analytics/update off",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.instaprime.android",
@@ -2118,10 +2700,12 @@
           "targets": [
             {
               "version": "451.0.0.53.80",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2147483647
+              },
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "arm64-v8a InstaPrime V8.1 Clone only (SHA-256 1226331FC74FFDCCC21A5C62F2E65A16F9B3B14A2C4CAEA514E32FF94AD4D97D)"
             }
           ]
         }
@@ -2169,31 +2753,27 @@
       ]
     },
     {
-      "name": "Instants Mod",
-      "description": "Post photos and videos from your gallery (with a square crop editor), replay the last Instant you passed, and save your friends' Instants.",
+      "name": "Instants Mod (457)",
+      "description": "Gallery photo/video upload for Instagram Instants 457, with the camera's filters.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
         "BytecodePatch",
-        "BytecodePatch",
-        "ResourcePatch",
-        "ResourcePatch",
-        "BytecodePatch",
-        "BytecodePatch"
+        "ResourcePatch"
       ],
       "compatiblePackages": [
         {
           "packageName": "com.instagram.moonshot",
-          "name": "Instagram Instants",
+          "name": "Instagram Instants (457)",
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#E1306C",
           "signatures": null,
           "targets": [
             {
-              "version": "451.0.0.53.106",
+              "version": "457.0.0.56.73",
               "versionCodes": {
-                "ARM64_V8A": 45201468
+                "ARM64_V8A": 45801171
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2208,7 +2788,9 @@
       "name": "Keep timed media",
       "description": "Stops photos, videos and voice messages with a timer from self-destructing after you open them.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "ir.ilmili.telegraph",
@@ -2221,21 +2803,46 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Make it work on new Android",
+      "description": "Lets the app install and run on Android 16 and newer. Asks for location permission when it opens.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.wissemspeed",
+          "name": "GPS SpeedoMeter",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.3.2",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -2286,6 +2893,34 @@
       "options": []
     },
     {
+      "name": "Mod Settings",
+      "description": "Adds a Mod Settings screen to the Instants settings with toggles for the mod features and privacy options.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.moonshot",
+          "name": "Instagram Instants (457)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E1306C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "457.0.0.56.73",
+              "versionCodes": {
+                "ARM64_V8A": 45801171
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Non-MIUI support",
       "description": "Lets Xiaomi Notes install and run on non-Xiaomi phones by including the missing Xiaomi system pieces it expects.",
       "default": true,
@@ -2305,6 +2940,40 @@
               "version": "3.3.2.3",
               "versionCodes": {
                 "ARM64_V8A": 3323
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Permission prompt on start",
+      "description": "Shows the \"All files access\" permission dialog when the app starts and opens the app's own settings page.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mi.android.globalFileexplorer",
+          "name": "Mi File Manager",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF6900",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "V1-250221",
+              "versionCodes": {
+                "ARM64_V8A": 20250221,
+                "ARMEABI_V7A": 20250221,
+                "X86_64": 20250221,
+                "X86": 20250221
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2375,7 +3044,7 @@
     },
     {
       "name": "Prevent screenshot detection",
-      "description": "Stops the app noticing when you take a screenshot or record the screen. Based on Ri-Vanced Universal Morphe Patches.",
+      "description": "Stops the app noticing when you take a screenshot or record the screen.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -2403,7 +3072,7 @@
     },
     {
       "name": "ROM compatibility layer",
-      "description": "Lets Pixel Launcher run on phones that aren't Pixels, on custom Android 16 systems — tested on HyperOS.",
+      "description": "Lets Pixel Launcher run on non-Pixel Android 16 ROMs, -tested in HyperOS",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -2434,6 +3103,34 @@
     },
     {
       "name": "Remove Ads",
+      "description": "Removes ads from Picsart.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.picsart.studio",
+          "name": "Picsart",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.2.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Ads",
       "description": "Removes all ads from the app. Works only on version 3.40.1.",
       "default": true,
       "dependencies": [
@@ -2453,34 +3150,6 @@
               "versionCodes": {
                 "ARM64_V8A": 1034001
               },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remove Ads",
-      "description": "Removes ads from Picsart.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.picsart.studio",
-          "name": "Picsart",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "30.9.5",
-              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -2583,7 +3252,9 @@
       "name": "Remove Telegraph ads",
       "description": "Removes sponsored messages, video ads and the sponsored proxy.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "ir.ilmili.telegraph",
@@ -2596,15 +3267,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -2624,6 +3292,7 @@
       "description": "Stops hidden services from collecting how you use the app and from sending crash/usage reports.",
       "default": true,
       "dependencies": [
+        "BytecodePatch",
         "ResourcePatch"
       ],
       "compatiblePackages": [
@@ -2638,15 +3307,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -2724,6 +3390,41 @@
     },
     {
       "name": "Remove ads",
+      "description": "Disables ads (banner, interstitial, open, rewarded) and the consent pop-up.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.ovz.carscanner",
+          "name": "Car Scanner",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.1.50",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.52",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Stops the ad service from loading the full-screen ads. Requires \"Unlock premium\".",
       "default": true,
       "dependencies": [
@@ -2788,6 +3489,36 @@
     },
     {
       "name": "Remove ads",
+      "description": "Stops the app from loading AdMob banner, interstitial, rewarded and native ads.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.devmarques.gcambrasil",
+          "name": "GB Clube",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2E7D32",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.2.18",
+              "versionCodes": {
+                "ARM64_V8A": 191
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Removes the ads and upgrade pop-ups.",
       "default": true,
       "dependencies": [],
@@ -2803,6 +3534,40 @@
             {
               "version": "5.9.18",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes native, interstitial and consent-dialog ads and stops the ad SDKs from starting.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mi.android.globalFileexplorer",
+          "name": "Mi File Manager",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF6900",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "V1-250221",
+              "versionCodes": {
+                "ARM64_V8A": 20250221,
+                "ARMEABI_V7A": 20250221,
+                "X86_64": 20250221,
+                "X86": 20250221
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -2870,7 +3635,9 @@
       "name": "Remove ads",
       "description": "Skips the video ads. Rewards from ad prompts are given right away.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.ea.game.pvzfree_row",
@@ -2951,6 +3718,37 @@
                 "ARMEABI_V7A": 84,
                 "X86_64": 84,
                 "X86": 84
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Marks the Remove Ads purchase as owned: no banners, interstitials, native ads or consent prompts.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.joeykrim.rootcheck",
+          "name": "Root Checker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.5.13",
+              "versionCodes": {
+                "ARM64_V8A": 212,
+                "ARMEABI_V7A": 212,
+                "X86_64": 212,
+                "X86": 212
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3060,41 +3858,6 @@
       "options": []
     },
     {
-      "name": "Remove ads",
-      "description": "Disables ads (banner, interstitial, open, rewarded) and the consent pop-up.",
-      "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.ovz.carscanner",
-          "name": "Car Scanner",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "2.1.50",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.2.52",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Remove ads and unlock features",
       "description": "Removes all ads and unlocks the features that normally ask you to watch an ad first.",
       "default": true,
@@ -3167,15 +3930,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -3245,6 +4005,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "14.47.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -3255,7 +4022,9 @@
       "name": "Remove restrictions",
       "description": "Allows copying, forwarding, saving and screenshots in restricted chats and channels.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "ir.ilmili.telegraph",
@@ -3268,15 +4037,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -3326,7 +4092,7 @@
     },
     {
       "name": "Remove screenshot restriction",
-      "description": "Allows screenshots and screen recording in the app. Based on Ri-Vanced Universal Morphe Patches.",
+      "description": "Allows screenshots and screen recording in the app.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3372,15 +4138,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -3396,23 +4159,61 @@
       "options": []
     },
     {
-      "name": "Restore trust on re-signed builds",
-      "description": "Fixes the patched app so Instagram features that check the app's signature keep working instead of failing.",
+      "name": "Run on any phone",
+      "description": "Lets the Xiaomi camera app run on phones that are not made by Xiaomi.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
-          "packageName": "com.instagram.android",
-          "name": "Instagram",
+          "packageName": "com.android.camera",
+          "name": "Xiaomi Camera",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FC483C",
+          "apkFileType": "APK",
+          "appIconColor": null,
           "signatures": null,
           "targets": [
             {
-              "version": "452.1.0.53.64",
+              "version": "6.7.000500.0",
               "versionCodes": {
-                "ARM64_V8A": 385811006
+                "ARM64_V8A": 670005000,
+                "ARMEABI_V7A": 670005000,
+                "X86_64": 670005000,
+                "X86": 670005000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Run on non-Xiaomi devices",
+      "description": "Lets the app install and run outside MIUI/HyperOS: forces the Global build flow, uses the standard Android storage permission and removes the dependency on Xiaomi framework classes.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mi.android.globalFileexplorer",
+          "name": "Mi File Manager",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF6900",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "V1-250221",
+              "versionCodes": {
+                "ARM64_V8A": 20250221,
+                "ARMEABI_V7A": 20250221,
+                "X86_64": 20250221,
+                "X86": 20250221
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3427,7 +4228,9 @@
       "name": "Save Instants to gallery",
       "description": "Adds a \"Save to gallery\" option to the Instants menu, so you can keep the photo or video you are viewing.",
       "default": false,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -3513,8 +4316,36 @@
       "options": []
     },
     {
+      "name": "Skip onboarding and login",
+      "description": "Skips the login screen and the first-run onboarding quiz on cold start, opening straight on Home as a guest. You can still log in any time from the Profile tab. Note: after some time using the app as a guest, PicsArt may require you to log in to continue using it.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.picsart.studio",
+          "name": "Picsart",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.2.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Sources warning button",
-      "description": "Adds a warning button next to the bell. 'Patch info not found' messages wait there instead of popping up.",
+      "description": "Adds a warning button next to the bell. Source update warnings wait there instead of popping up.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3548,6 +4379,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2.11.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -3555,39 +4393,220 @@
       "options": []
     },
     {
-      "name": "Spoof Telegraph signature",
-      "description": "Makes the patched app open normally instead of closing because it looks modified.",
+      "name": "Speedtest Black AMOLED theme",
+      "description": "Replaces the navy background and card colors with pure black and near-black, so the whole app is AMOLED friendly.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.zwanoo.android.speedtest",
+          "name": "Speedtest",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3A7CF5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 267026,
+                "ARMEABI_V7A": 267026,
+                "X86_64": 267026,
+                "X86": 267026
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speedtest Disable Appvestor",
+      "description": "Stops the Appvestor stats and attribution SDK from starting.",
       "default": true,
       "dependencies": [
-        "RawResourcePatch"
+        "ResourcePatch"
       ],
       "compatiblePackages": [
         {
-          "packageName": "ir.ilmili.telegraph",
-          "name": "Telegraph (Graph Messenger)",
+          "packageName": "org.zwanoo.android.speedtest",
+          "name": "Speedtest",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0088CC",
-          "signatures": [
-            "e7d5ad736aeecd2fe237679e4deaf2a40bb32fc07837fe48778a5b41c0418862"
-          ],
+          "apkFileType": "APK",
+          "appIconColor": "#3A7CF5",
+          "signatures": null,
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "7.1.6",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 267026,
+                "ARMEABI_V7A": 267026,
+                "X86_64": 267026,
+                "X86": 267026
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speedtest Disable CellRebel",
+      "description": "Stops the CellRebel background network-measurement SDK from starting.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "org.zwanoo.android.speedtest",
+          "name": "Speedtest",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3A7CF5",
+          "signatures": null,
+          "targets": [
             {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
+              "version": "7.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 267026,
+                "ARMEABI_V7A": 267026,
+                "X86_64": 267026,
+                "X86": 267026
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speedtest Disable Firebase Performance",
+      "description": "Turns off Firebase Performance Monitoring and Firebase Sessions data collection.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.zwanoo.android.speedtest",
+          "name": "Speedtest",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3A7CF5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 267026,
+                "ARMEABI_V7A": 267026,
+                "X86_64": 267026,
+                "X86": 267026
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speedtest Disable comScore",
+      "description": "Stops the comScore audience analytics SDK from starting.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.zwanoo.android.speedtest",
+          "name": "Speedtest",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3A7CF5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 267026,
+                "ARMEABI_V7A": 267026,
+                "X86_64": 267026,
+                "X86": 267026
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speedtest Remove Ads",
+      "description": "Hides the banner and the ad shown after a speed test, and stops the ad SDK from starting.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "org.zwanoo.android.speedtest",
+          "name": "Speedtest",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3A7CF5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 267026,
+                "ARMEABI_V7A": 267026,
+                "X86_64": 267026,
+                "X86": 267026
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speedtest Unlock Ad-Free",
+      "description": "Marks the account as ad-free locally, so the app stops offering the ad-free purchase.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.zwanoo.android.speedtest",
+          "name": "Speedtest",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3A7CF5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.1.6",
+              "versionCodes": {
+                "ARM64_V8A": 267026,
+                "ARMEABI_V7A": 267026,
+                "X86_64": 267026,
+                "X86": 267026
+              },
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -3693,11 +4712,40 @@
       "options": []
     },
     {
+      "name": "Stop sending phone data",
+      "description": "Stops the app from reading your accounts and phone details and sending them to its developer.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.wissemspeed",
+          "name": "GPS SpeedoMeter",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.3.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Story like history",
       "description": "Keeps a local history of the stories you liked in the last 24 hours and shows it in a native grid, opened from the story \"...\" menu.",
       "default": false,
       "dependencies": [
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -3751,8 +4799,44 @@
       "options": []
     },
     {
+      "name": "Tinder AMOLED Theme",
+      "description": "Turns the dark theme backgrounds (main surface, cards, sheets, menus and profile screens) pure black.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Tinder Block User Button",
-      "description": "Puts a quick Block button on the swipe screen so you can block a profile right there.",
+      "description": "Replaces the swipe screen's First Impression button with Tinder's block-user flow.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3767,7 +4851,84 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tinder Chat Privacy",
+      "description": "Stops sending typing indicators (1:1 and room chats). Read receipts are derived server-side when a chat is opened, so they cannot be suppressed client-side.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tinder Clean Shares",
+      "description": "Strips tracking parameters from shared profile links and disables screenshot detection (the prompt that offers to share the profile after a screenshot).",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3780,7 +4941,7 @@
     },
     {
       "name": "Tinder Disable Consent Prompt",
-      "description": "Hides Tinder's privacy pop-up. Nothing is accepted on your behalf.",
+      "description": "Suppresses Tinder's in-house privacy/consent (TCF) pop-up. No consent is granted.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -3795,7 +4956,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3808,7 +4969,7 @@
     },
     {
       "name": "Tinder Disable Paywall Flow",
-      "description": "Stops Tinder's paywall/upgrade screens opening, including ones you tap yourself.",
+      "description": "Short-circuits Tinder's central paywall launcher so no paywall screen opens. Also blocks upgrade screens you open yourself.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -3823,7 +4984,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3851,7 +5019,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3864,7 +5039,7 @@
     },
     {
       "name": "Tinder Disable WebView Preconnect",
-      "description": "Stops Tinder crashing on startup on some phones.",
+      "description": "Prevents a startup crash on some devices caused by the Google Ads component.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3879,7 +5054,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3907,7 +5082,171 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tinder Glass UI",
+      "description": "Frosted-glass look for the main screen: floating pill tab bar, glass gamepad buttons and header controls.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tinder Hide AI Features",
+      "description": "Hides Tinder's AI photo suggestions entry in the profile media picker.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tinder Hide Premium Settings",
+      "description": "Removes the paid Settings entries (Get Super Likes, Get Boosts, Incognito, Passport Mode) and the Incognito option from Control My Visibility.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tinder Mod Config",
+      "description": "Adds a MOD Config button at the top of My Preferences that opens the mod menu.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tinder Pin Likes You Card",
+      "description": "Keeps the 'Likes you' card pinned at the top of your matches.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3936,7 +5275,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3964,7 +5303,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3977,7 +5316,7 @@
     },
     {
       "name": "Tinder Remove Plan Banners",
-      "description": "Removes the Gold/Platinum/Plus self-promotion banners and cards (profile, settings, discovery preferences) and the See All Likes button on the Likes tab.",
+      "description": "Removes the Gold/Platinum/Plus self-promotion banners and cards (profile, settings, discovery preferences), the See All Likes button and the Gold paywall that opens when you scroll to the end of the Likes tab.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3992,7 +5331,42 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tinder Remove Rate Prompt",
+      "description": "Removes the in-app review prompt that asks you to rate Tinder with stars on the Play Store.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4005,7 +5379,7 @@
     },
     {
       "name": "Tinder Remove Upsell Dialogs",
-      "description": "Removes pop-ups pushing paid features such as Platinum Likes, Boost and Secret Admirer.",
+      "description": "Removes upsell pop-ups such as Boost, Primetime Boost, and Secret Admirer.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -4020,7 +5394,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4033,7 +5407,7 @@
     },
     {
       "name": "Tinder Remove Upsells",
-      "description": "Removes sponsored messages in chats and pop-ups pushing paid features such as Likes You and Boost.",
+      "description": "Removes sponsored chat messages.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -4048,7 +5422,77 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tinder Show Liked Names",
+      "description": "Experimental: asks the Likes grid to render the unblurred name for every like. Real data only appears if the server sent it; photos may stay blurred.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.46.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tinder Typing Read Proxy",
+      "description": "While the other person is typing, shows the sent-status marker on your outgoing messages and on the chat list, treating their typing as a read receipt.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinder",
+          "name": "Tinder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FD267A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.44.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4077,7 +5521,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "17.41.0",
+              "version": "17.46.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4178,6 +5622,66 @@
               "version": "3.40.1",
               "versionCodes": {
                 "ARM64_V8A": 1034001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks VIP/VIP+ in the app through the native RevenueCat layer (no server check, no Play Billing purchase).",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.devmarques.gcambrasil",
+          "name": "GB Clube",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2E7D32",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.2.18",
+              "versionCodes": {
+                "ARM64_V8A": 191
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks premium features.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.evozi.injector",
+          "name": "HTTP Injector",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#008577",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 244
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4339,6 +5843,34 @@
     },
     {
       "name": "Unlock Premium",
+      "description": "Unlocks premium features in Picsart.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.picsart.studio",
+          "name": "Picsart",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.2.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
       "description": "Unlocks all Pro features without a subscription and removes the 12-photo limit of the photo picker.",
       "default": true,
       "dependencies": [],
@@ -4386,34 +5918,6 @@
               "versionCodes": {
                 "ARM64_V8A": 61
               },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock Premium",
-      "description": "Unlocks premium features in Picsart.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.picsart.studio",
-          "name": "Picsart",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "30.9.5",
-              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -4497,15 +6001,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -4585,6 +6086,37 @@
       "options": []
     },
     {
+      "name": "Unlock hidden features",
+      "description": "Turns on the advanced settings page and extra camera options that are hidden by default.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.android.camera",
+          "name": "Xiaomi Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.7.000500.0",
+              "versionCodes": {
+                "ARM64_V8A": 670005000,
+                "ARMEABI_V7A": 670005000,
+                "X86_64": 670005000,
+                "X86": 670005000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium",
       "description": "Marks the \"Remove Ads\" purchase as owned: hides the purchase button/menu and the full-screen ad.",
       "default": true,
@@ -4605,6 +6137,106 @@
                 "ARMEABI_V7A": 60,
                 "X86_64": 60,
                 "X86": 60
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks the Pro tools, tests, themes and colors.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "flar2.devcheck",
+          "name": "DevCheck",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4CA044",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.68",
+              "versionCodes": {
+                "ARM64_V8A": 668,
+                "ARMEABI_V7A": 668,
+                "X86_64": 668,
+                "X86": 668
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks premium features and removes ads.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "br.com.ctncardoso.ctncar",
+          "name": "Drivvo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "14.3",
+              "versionCodes": {
+                "ARM64_V8A": 269,
+                "ARMEABI_V7A": 269,
+                "X86_64": 269,
+                "X86": 269
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks premium features so paid tools and filters are available for free.\n\nNOTE: \"Recommended Presets\" tab shows \"Service unavailable\" because Adobe's server detects the modified app and returns empty list. Morphe patches cannot strip libpairipcore.so like regular mod APKs.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.adobe.lrmobile",
+          "name": "Lightroom",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "12.0.11",
+              "versionCodes": {
+                "ARM64_V8A": 711201110,
+                "ARMEABI_V7A": 711201110,
+                "X86_64": 711201110,
+                "X86": 711201110
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4669,6 +6301,39 @@
                 "ARMEABI_V7A": 84,
                 "X86_64": 84,
                 "X86": 84
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Marks Root Checker Pro, Verify BusyBox and the Bundle as purchased: unlocks the Pro tabs and the Dark Theme setting and hides the upgrade offers.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.joeykrim.rootcheck",
+          "name": "Root Checker",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.5.13",
+              "versionCodes": {
+                "ARM64_V8A": 212,
+                "ARMEABI_V7A": 212,
+                "X86_64": 212,
+                "X86": 212
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4773,7 +6438,9 @@
       "name": "Use normal paste",
       "description": "Lets you paste copied text normally, including formatted text, instead of the app's special paste handling.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "ir.ilmili.telegraph",
@@ -4786,15 +6453,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -5000,7 +6664,9 @@
       "name": "Voice to music",
       "description": "Plays voice notes in the full music player with a seek bar and background playback.",
       "default": false,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "ir.ilmili.telegraph",
@@ -5013,15 +6679,12 @@
           ],
           "targets": [
             {
-              "version": "13.2.2.2",
+              "version": "13.4.6.2",
               "versionCodes": {
-                "ARM64_V8A": 73051,
-                "ARMEABI_V7A": 73051,
-                "X86_64": 73051,
-                "X86": 73051
+                "ARM64_V8A": 74231
               },
               "isExperimental": false,
-              "minSdk": 23,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -5038,10 +6701,11 @@
     },
     {
       "name": "Watch history",
-      "description": "Keeps a local history of the stories, posts, reels and profiles you open, without ads. Open it from the story \"...\" menu, or from the settings gear menu if you enable the related patch.",
+      "description": "Keeps a local history of the stories, posts, reels and profiles you open, without ads. Opened from the story \"...\" menu, or from the gear menu when that patch is also applied.",
       "default": false,
       "dependencies": [
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {

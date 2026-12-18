@@ -1,6 +1,5 @@
 package me.toidicakhia.patches.vtvgo
 
-import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
@@ -10,6 +9,7 @@ import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 
 @Suppress("unused")
 val vtvgoDisableAnalyticsPatch = bytecodePatch(
@@ -29,9 +29,9 @@ val vtvgoDisableAnalyticsPatch = bytecodePatch(
         FirebaseCollectionToggleFingerprint.matchSingle().method.apply {
             val flagIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.IGET_BOOLEAN &&
-                    getReference<FieldReference>()?.let { reference ->
-                        reference.definingClass == "Las1;" && reference.name == "I"
-                    } == true
+                        getReference<FieldReference>()?.let { reference ->
+                            reference.definingClass == "Las1;" && reference.name == "I"
+                        } == true
             }
             val flagRegister = getInstruction<OneRegisterInstruction>(flagIndex).registerA
             val instruction = if (flagRegister < 16) {

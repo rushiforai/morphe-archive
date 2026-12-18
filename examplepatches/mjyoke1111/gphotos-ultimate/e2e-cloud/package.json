@@ -1,0 +1,10 @@
+{
+  "name": "gphotos-ultimate-e2e-cloud",
+  "private": true,
+  "type": "module",
+  "description": "Cloud-only end-user agent testing dependencies (installed only on CI runners)",
+  "dependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "playwright": "^1.52.0"
+  }
+}

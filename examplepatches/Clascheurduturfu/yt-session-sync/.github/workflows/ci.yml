@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Android patch bundle
+        run: ./gradlew buildAndroid --no-daemon
+
+      - name: Verify browser extension syntax and manifest
+        run: |
+          node --check browser-extension/background.js
+          node --check browser-extension/content.js
+          node --check browser-extension/popup.js
+          node -e 'JSON.parse(require("fs").readFileSync("browser-extension/manifest.json", "utf8"))'
+
+      - name: Verify reference server syntax
+        run: python3 -m py_compile server-example/server.py

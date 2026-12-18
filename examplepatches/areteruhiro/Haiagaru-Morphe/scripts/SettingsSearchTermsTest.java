@@ -18,6 +18,12 @@ public final class SettingsSearchTermsTest {
             {"スレッド表示の設定","スレの表示設定"},{"新着時に自動リロードを行う","自動更新"},
             {"掲示板一覧を編集","BBSMENU"},{"送信済みの書込履歴","書き込み"},
             {"画像を表示・動画サムネイルを生成","サムネイル・画像"}};
+        String rulesLabel = "F9対策ルールの自動更新（開発中）";
+        check(!SettingsSearchTerms.matches(rulesLabel,"自動リロード"),"no unrelated rules updater");
+        check(!SettingsSearchTerms.matchesAny(rulesLabel,"リロード"),"no unrelated partial match");
+        check(SettingsSearchTerms.matches(rulesLabel,"自動更新"),"literal rule update retained");
+        check(new SettingsSearchTerms.Query("自動リロード").match(rulesLabel,new java.util.HashMap<>()) == 0,"rank excludes rule updates");
+        check(new SettingsSearchTerms.Query("自動更新").match("自動リロードの通知音",new java.util.HashMap<>()) == 2,"reverse search retained");
         for(String[] pair:pairs){
             check(SettingsSearchTerms.matches(pair[0],pair[1]),"Haiagaru alias "+pair[1]);
             check(SettingsSearchTerms.reset(Pattern.compile(Pattern.quote(pair[1]),2).matcher(""),pair[0]).find(),"native alias "+pair[1]);
@@ -49,6 +55,12 @@ public final class SettingsSearchTermsTest {
         check(SettingsSearchTerms.matches("Cookieを削除","　ＣＯＯＫＩＥ　"),"NFKC and trim");
         check(SettingsSearchTerms.matches("エッヂ:記者ID/スレ名から過去スレを検索 エッヂの記者IDから検索",
                 "エッジの記者IDから検索"), "natural reporter-search button query");
+        for (String[] pair : pairs) {
+            String input = pair[0] + "　別の設定";
+            String q = pair[1] + "、別の設定";
+            check(SettingsSearchTerms.matches(input, q), "mixed separator alias " + q);
+            check(SettingsSearchTerms.matchesAny(input, pair[1] + "・未一致"), "mixed token alias " + q);
+        }
         System.out.println("Settings aliases: "+checks+" checks passed");
     }
 }

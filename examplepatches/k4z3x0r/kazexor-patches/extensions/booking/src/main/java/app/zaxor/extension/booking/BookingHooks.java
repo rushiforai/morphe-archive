@@ -195,6 +195,22 @@ public final class BookingHooks {
         return "f_recent_desc";
     }
 
+    public static String getSpoofedCountryCodeIfActive() {
+        if (!BookingSettings.isActive(BookingPatchFeature.GEO_PRICING_SHIELD)) {
+            return null;
+        }
+        return BookingSettings.getSpoofCountryCode();
+    }
+
+    public static boolean shouldOverrideUsPricing() {
+        return BookingSettings.isActive(BookingPatchFeature.GEO_PRICING_SHIELD);
+    }
+
+    public static boolean getSpoofedIsUserFromUS() {
+        String code = BookingSettings.getSpoofCountryCode();
+        return "us".equalsIgnoreCase(code);
+    }
+
     public static boolean shouldInterceptBackPress() {
         return BookingSettings.isActive(BookingPatchFeature.DOUBLE_BACK_EXIT);
     }

@@ -203,32 +203,63 @@ internal val copyMessagePartPatch = patch {
         val textReg = lowLocals.firstOrNull {
             it !in liveAtCapture && it !in usedBetweenCaptureAndReturn && safeBeforeMultiOption(it)
         }
-        check(textReg != null) { "Partial copy: no untouched low register available to carry message text" }
         val tmpReg = lowLocals.firstOrNull {
             it != textReg && it !in liveAtCapture && it !in usedInSingleBranch
         }
         check(tmpReg != null) { "Partial copy: no free low register available in single-option branch" }
 
-        // Insert higher index first so optionsListIdx + 1 stays valid.
-        copy.addInstructionsWithLabels(
-            singleBranchIdx,
-            """
-                invoke-virtual/range {p1 .. p1}, ${contextGetter.definingClass}->${contextGetter.name}()Landroid/content/Context;
-                move-result-object v$tmpReg
-                invoke-static {v$tmpReg, v$textReg}, $PARTIAL_TEXT_COPY->tryShow(Landroid/content/Context;Ljava/lang/String;)Z
-                move-result v$tmpReg
-                if-eqz v$tmpReg, :zaxor_partial_copy_skip
-                return-void
-            """.trimIndent(),
-            ExternalLabel("zaxor_partial_copy_skip", copy.getInstruction(singleBranchIdx)),
-        )
-        copy.addInstructions(
-            optionsListIdx + 1,
-            """
-                move-object/from16 v$textReg, p0
-                iget-object v$textReg, v$textReg, $textField
-            """.trimIndent(),
-        )
+        if (textReg != null) {
+            // Insert higher index first so optionsListIdx + 1 stays valid.
+            copy.addInstructionsWithLabels(
+                singleBranchIdx,
+                """
+                    invoke-virtual/range {p1 .. p1}, ${contextGetter.definingClass}->${contextGetter.name}()Landroid/content/Context;
+                    move-result-object v$tmpReg
+                    invoke-static {v$tmpReg, v$textReg}, $PARTIAL_TEXT_COPY->tryShow(Landroid/content/Context;Ljava/lang/String;)Z
+                    move-result v$tmpReg
+                    if-eqz v$tmpReg, :zaxor_partial_copy_skip
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("zaxor_partial_copy_skip", copy.getInstruction(singleBranchIdx)),
+            )
+            copy.addInstructions(
+                optionsListIdx + 1,
+                """
+                    move-object/from16 v$textReg, p0
+                    iget-object v$textReg, v$textReg, $textField
+                """.trimIndent(),
+            )
+        } else {
+            val postCapture = code.subList(optionsListIdx + 1, code.size)
+            val captureReg = lowLocals.firstOrNull { reg ->
+                if (reg in liveAtCapture) return@firstOrNull false
+                val firstUse = postCapture.firstOrNull { reg in it.usedRegisters() } ?: return@firstOrNull true
+                val op = firstUse.opcode
+                op == Opcode.MOVE_RESULT || op == Opcode.MOVE_RESULT_OBJECT ||
+                    op == Opcode.CONST_4 || op == Opcode.CONST_16 || op == Opcode.CONST ||
+                    op == Opcode.CONST_STRING || op == Opcode.NEW_INSTANCE || op == Opcode.SGET_OBJECT
+            } ?: tmpReg
+            copy.addInstructionsWithLabels(
+                singleBranchIdx,
+                """
+                    invoke-virtual/range {p1 .. p1}, ${contextGetter.definingClass}->${contextGetter.name}()Landroid/content/Context;
+                    move-result-object v$tmpReg
+                    invoke-static {v$tmpReg}, $PARTIAL_TEXT_COPY->tryShowCaptured(Landroid/content/Context;)Z
+                    move-result v$tmpReg
+                    if-eqz v$tmpReg, :zaxor_partial_copy_skip
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("zaxor_partial_copy_skip", copy.getInstruction(singleBranchIdx)),
+            )
+            copy.addInstructions(
+                optionsListIdx + 1,
+                """
+                    move-object/from16 v$captureReg, p0
+                    iget-object v$captureReg, v$captureReg, $textField
+                    invoke-static {v$captureReg}, $PARTIAL_TEXT_COPY->capturePendingText(Ljava/lang/String;)V
+                """.trimIndent(),
+            )
+        }
         registerHooks(PatchId.SELECTABLE_PARTIAL_TEXT_COPY, copy)
         attachZaxorSettings("attachPartialTextCopy")
     }

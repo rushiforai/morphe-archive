@@ -1,34 +1,7 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.0.6",
+  "version": "2.1.0",
   "patches": [
-    {
-      "name": "24-hour arrival time",
-      "description": "Shows the arrival time of navigation apps as a 24-hour clock (21:03) instead of 9:03 p.m.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "app.seb3thehacker.gearslip",
-          "name": "Gearslip",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1F1F1F",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "0.4.0-alpha",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
     {
       "name": "Alerts bar in Android Auto",
       "description": "Shows a vertical bar on the right of the Android Auto map with the reports on your route in the next 10 km: speed cameras, police, accidents, jams, hazards and closures. In a section control zone it also shows your average speed, the speed limit and the distance left.",
@@ -72,7 +45,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "0.4.0-alpha",
+              "version": "0.5.4-alpha",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -99,7 +72,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "0.4.0-alpha",
+              "version": "0.5.4-alpha",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -138,33 +111,6 @@
       "options": []
     },
     {
-      "name": "High resolution video",
-      "description": "Uses the car's sharpest video format, up to 1920x1080, on cars whose touchscreen reports a smaller size.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "app.seb3thehacker.gearslip",
-          "name": "Gearslip",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1F1F1F",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "0.4.0-alpha",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Keep music player entries",
       "description": "Shows only the music player when an app also provides a car Settings service, including YT Music Morphe.",
       "default": true,
@@ -180,7 +126,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "0.4.0-alpha",
+              "version": "0.5.4-alpha",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -207,7 +153,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "0.4.0-alpha",
+              "version": "0.5.4-alpha",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -234,7 +180,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "0.4.0-alpha",
+              "version": "0.5.4-alpha",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -275,7 +221,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "0.4.0-alpha",
+              "version": "0.5.4-alpha",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -302,7 +248,34 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "0.4.0-alpha",
+              "version": "0.5.4-alpha",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sharper video",
+      "description": "Sends the car a sharper picture, as Gearslip 0.4 did: up to 25 Mbit/s over a cable and 15 Mbit/s over Wi-Fi, instead of 8. The phone gets warmer; Gearslip still lowers it when the phone is hot.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.seb3thehacker.gearslip",
+          "name": "Gearslip",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1F1F1F",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.5.4-alpha",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -383,7 +356,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "0.4.0-alpha",
+              "version": "0.5.4-alpha",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -410,7 +383,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "0.4.0-alpha",
+              "version": "0.5.4-alpha",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -437,34 +410,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "0.4.0-alpha",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Wireless video quality",
-      "description": "Over a wireless connection, Gearslip sends 30 frames per second at about a third of the cable's bitrate (at most 8 Mbit/s). This sends 60 frames per second when the car offers it, and 60% of the cable's bitrate, at most 15 Mbit/s. Turn on Adaptive video quality, in case the car's Wi-Fi can't keep up.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "app.seb3thehacker.gearslip",
-          "name": "Gearslip",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1F1F1F",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "0.4.0-alpha",
+              "version": "0.5.4-alpha",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

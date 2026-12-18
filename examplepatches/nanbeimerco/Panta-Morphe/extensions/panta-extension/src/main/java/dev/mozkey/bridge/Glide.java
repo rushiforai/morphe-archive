@@ -117,6 +117,14 @@ final class Glide {
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
             if (injecting) return super.dispatchTouchEvent(ev);
+            boolean held;
+            try {
+                held = LongPress.onTouch(ev);
+            } catch (Throwable t) {
+                Log.e(TAG, "long press touch", t);
+                held = false;
+            }
+            if (held) return true;
             boolean mine;
             try {
                 mine = onTouch(ev);
@@ -137,6 +145,7 @@ final class Glide {
     static void attach(Frame f, View gboardView) {
         frame = f;
         gboard = gboardView;
+        LongPress.attach(f, gboardView);
         if (!DataAssets.hasAsset(f.getContext(), ASSET_SGM)) return;  // built without glide
         if (overlay == null || overlay.getContext() != f.getContext()) overlay = new Overlay(f.getContext());
         if (overlay.getParent() instanceof ViewGroup) ((ViewGroup) overlay.getParent()).removeView(overlay);
@@ -144,6 +153,11 @@ final class Glide {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         load(f.getContext().getApplicationContext() != null ? f.getContext().getApplicationContext() : f.getContext());
         showIdle();
+    }
+
+    /** A long-press popup took this touch: a glide may not start from it. */
+    static void dropTouch() {
+        if (state == TRACK) state = IDLE;
     }
 
     /** Settings changed: the prompt shows or goes. */

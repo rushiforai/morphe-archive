@@ -5,11 +5,7 @@ import me.toidicakhia.patches.claude.network.claudeTrustUserCertificatesPatch
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class ClaudeTrustUserCertificatesPatchTest {
     private fun parseXml(xml: String): Document =

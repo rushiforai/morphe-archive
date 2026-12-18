@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.Opcode
 
 private object ImagineLimitBannerFingerprint : Fingerprint(
     definingClass = GrokNames.IMAGINE_CONTENT,
-    name = "invoke",
+    name = GrokNames.IMAGINE_CONTENT_METHOD,
     isStatic = false,
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
@@ -62,12 +62,12 @@ val hideUpgradePromptsPatch = bytecodePatch(
         if (enabled != true) return@execute
 
         ImagineLimitBannerFingerprint.method.apply {
-            requireRegisterCount(46)
+            requireRegisterCount(35)
             val bannerIndex = indexOfReference(Opcode.IGET_OBJECT, GrokNames.IMAGINE_LIMIT_BANNER)
-            requireRegisters(bannerIndex, 15, 10)
-            // v15 only holds targetState; lambda returns Unit when state is null.
-            // Insert immediately after read, preserving all labels and data in v10.
-            addInstruction(bannerIndex + 1, "const/4 v15, 0x0")
+            requireRegisters(bannerIndex, 7, 1)
+            // v7 only holds targetState; lambda returns Unit when state is null.
+            // Insert immediately after read, preserving all labels and data in v1.
+            addInstruction(bannerIndex + 1, "const/4 v7, 0x0")
         }
         SettingsUpsellTitleFingerprint.method.requireRegisterCount(7)
         SettingsUpsellEligibilityFingerprint.method.apply {

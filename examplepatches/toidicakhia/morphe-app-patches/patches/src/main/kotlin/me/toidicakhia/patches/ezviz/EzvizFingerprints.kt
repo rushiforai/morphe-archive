@@ -14,10 +14,10 @@ val EzvizAdsSwitchFingerprint = Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
-                (instruction.reference as? MethodReference)?.let { reference ->
-                    reference.definingClass == "Lcom/ezviz/ads/internal/manager/AdsConfigManager;" &&
-                        reference.name == "adsSettingSwitch"
-                } == true
+                    (instruction.reference as? MethodReference)?.let { reference ->
+                        reference.definingClass == "Lcom/ezviz/ads/internal/manager/AdsConfigManager;" &&
+                                reference.name == "adsSettingSwitch"
+                    } == true
         } == true
     }
 )
@@ -78,10 +78,10 @@ val EzvizLegacyHttpClientConstructorFingerprint = Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
-                (instruction.reference as? MethodReference)?.let { reference ->
-                    reference.definingClass == "Lokhttp3/OkHttpClient\$Builder;" &&
-                        reference.name == "build"
-                } == true
+                    (instruction.reference as? MethodReference)?.let { reference ->
+                        reference.definingClass == "Lokhttp3/OkHttpClient\$Builder;" &&
+                                reference.name == "build"
+                    } == true
         } == true
     }
 )
@@ -95,10 +95,10 @@ val EzvizSignatureCheckFingerprint = Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
-                (instruction.reference as? MethodReference)?.let { reference ->
-                    reference.definingClass == "Landroid/content/pm/Signature;" &&
-                        reference.name == "hashCode"
-                } == true
+                    (instruction.reference as? MethodReference)?.let { reference ->
+                        reference.definingClass == "Landroid/content/pm/Signature;" &&
+                                reference.name == "hashCode"
+                    } == true
         } == true
     }
 )

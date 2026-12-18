@@ -18,11 +18,15 @@ import java.lang.reflect.Method;
  * with the target build's exact obfuscated screen-ID method (e.g., {@code aD()} on 18.8.3,
  * {@code aB()} on 18.0.3).
  */
-public final class EncarnianSettingsFragment extends CommonPreferenceFragment {
+public class EncarnianSettingsFragment extends CommonPreferenceFragment {
 
-    private static final String SCREEN_NAME = "encarnian_patches_settings";
+    private static final String DEFAULT_SCREEN_NAME = "encarnian_patches_settings";
 
     public EncarnianSettingsFragment() {}
+
+    protected String getScreenXmlName() {
+        return DEFAULT_SCREEN_NAME;
+    }
 
     @Override
     public int morpheScreenXmlResId() {
@@ -30,14 +34,21 @@ public final class EncarnianSettingsFragment extends CommonPreferenceFragment {
     }
 
     /**
-     * Resolves {@code R.xml.encarnian_patches_settings} dynamically by name at runtime
+     * Resolves this fragment's {@code R.xml.*} preference screen dynamically by name at runtime
      * so neither the patch nor the extension needs a hardcoded resource ID or package name.
      */
     public static int resolveScreenXmlId(Object fragmentInstance) {
         try {
+            String screenName = DEFAULT_SCREEN_NAME;
+            if (fragmentInstance instanceof EncarnianSettingsFragment) {
+                String custom = ((EncarnianSettingsFragment) fragmentInstance).getScreenXmlName();
+                if (custom != null && custom.length() > 0) {
+                    screenName = custom;
+                }
+            }
             Context ctx = resolveContext(fragmentInstance);
             if (ctx != null && ctx.getResources() != null) {
-                int id = ctx.getResources().getIdentifier(SCREEN_NAME, "xml", ctx.getPackageName());
+                int id = ctx.getResources().getIdentifier(screenName, "xml", ctx.getPackageName());
                 if (id != 0) return id;
             }
         } catch (Throwable ignored) {}

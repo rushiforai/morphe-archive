@@ -14,7 +14,7 @@ import java.util.List;
  * have this car's name in them, so a car added later starts with its own.
  */
 final class Destroyer05 {
-    /** The car's name in BYD Destroyer Services (car_model). */
+    /** The car's name in BYD Destroyer Services (car_model); a trim may follow it. */
     private static final String MODEL = "BYD Destroyer 05";
 
     /** The parts of the page that can be turned off (on until then): id, name, description. Ids as in the module. */
@@ -39,23 +39,26 @@ final class Destroyer05 {
     private Destroyer05() {
     }
 
-    static boolean is(String model) {
-        return MODEL.equals(model);
+    /** [info]: what {@link CarInfo#info} gave. */
+    static boolean is(Bundle info) {
+        String model = info == null ? null : info.getString("car_model");
+        return model != null && (model.equals(MODEL) || model.startsWith(MODEL + " "));
     }
 
     static boolean isKey(String key) {
         return key != null && key.startsWith(PREFIX);
     }
 
-    /** The settings, for the module. */
-    static Bundle values(SharedPreferences preferences) {
+    /** The settings, for the module, and what they don't say yet from [info]. */
+    static Bundle values(SharedPreferences preferences, Bundle info) {
         List<String> hidden = new ArrayList<>();
         for (String[] part : PARTS) if (!preferences.getBoolean(SHOW + part[0], true)) hidden.add(part[0]);
         Bundle values = new Bundle();
         values.putStringArray("order", order(preferences).toArray(new String[0]));
         values.putStringArray("hidden", hidden.toArray(new String[0]));
         values.putString("colour", preferences.getString(COLOUR, COLOURS[0][0]));
-        values.putBoolean("sunroof", preferences.getBoolean(SUNROOF, false));
+        values.putBoolean("sunroof", preferences.getBoolean(SUNROOF, info.getBoolean("has_sunroof")));   // the trim has one (Premium), until chosen here
+        values.putString("trim", info.getString("car_trim"));   // null before BYD Destroyer Services 1.3.0
         values.putBoolean("litres", preferences.getBoolean(LITRES, true));
         return values;
     }
@@ -66,8 +69,8 @@ final class Destroyer05 {
     }
 
     /** The settings and their names, for the module's settings page. */
-    static Bundle page(SharedPreferences preferences) {
-        Bundle values = values(preferences);
+    static Bundle page(SharedPreferences preferences, Bundle info) {
+        Bundle values = values(preferences, info);
         List<String> order = order(preferences);
         String[][] parts = PARTS.clone();
         java.util.Arrays.sort(parts, java.util.Comparator.comparingInt(part -> order.indexOf(part[0])));

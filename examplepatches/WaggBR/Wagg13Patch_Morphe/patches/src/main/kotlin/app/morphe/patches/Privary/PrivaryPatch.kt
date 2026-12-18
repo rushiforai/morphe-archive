@@ -19,7 +19,7 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
-import hoodles.morphe.patches.all.microg.microGSupportPatch
+import app.morphe.patches.all.microg.microGSupportPatch
 
 private const val PKG = "com.fourchars.privary"
 private const val VERSION = "3.3.6 Lancelot"

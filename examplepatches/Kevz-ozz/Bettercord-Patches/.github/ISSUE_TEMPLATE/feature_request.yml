@@ -7,10 +7,11 @@ body:
     id: idea
     attributes:
       label: What would you like Bettercord to do?
-      description: Keep in mind patches can only change the Android client — server-enforced features (like server-side Nitro limits or upload caps) cannot be bypassed.
+      description: Patches can only change the Android client — server-enforced limits (like server-side Nitro entitlements or upload caps) cannot be bypassed.
     validations:
       required: true
   - type: textarea
     id: context
     attributes:
-      label: Extra context or screenshots (optional)
+      label: Extra context, use case, or screenshots (optional)
+      description: Mention any related patch name, setting, or Discord screen if relevant.

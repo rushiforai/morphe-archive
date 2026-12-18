@@ -1,0 +1,6 @@
+id=obdeleven-premium
+name=OBDeleven PRO (APK mount)
+version=0.108.0
+versionCode=1
+author=particle
+description=Mounts the Unlock PRO build over the Play-signed base APK, so the OBDeleven backend still sees the genuine signature and its Play Integrity headers keep working.

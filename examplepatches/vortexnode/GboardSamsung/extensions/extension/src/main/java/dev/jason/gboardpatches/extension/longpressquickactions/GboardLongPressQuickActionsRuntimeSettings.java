@@ -56,6 +56,16 @@ public final class GboardLongPressQuickActionsRuntimeSettings {
         }
     }
 
+    public static boolean isAllLayoutsEnabled() {
+        try {
+            Snapshot current = snapshot();
+            return current.enabled && current.allLayouts;
+        } catch (Throwable failure) {
+            logFailure("failed to resolve all-layouts runtime settings", failure);
+            return false;
+        }
+    }
+
     public static boolean isDisableEnterOneHandedEnabled() {
         try {
             return snapshot().disableEnterOneHanded;
@@ -91,7 +101,7 @@ public final class GboardLongPressQuickActionsRuntimeSettings {
     static Snapshot snapshotFromPreferences(SharedPreferences preferences,
             long loadedAtElapsedMs) {
         if (preferences == null) {
-            return new Snapshot(loadedAtElapsedMs, false, false, false, false, "unavailable");
+            return new Snapshot(loadedAtElapsedMs, false, false, false, false, GboardLongPressQuickActionsSettings.DEFAULT_ALL_LAYOUTS, "unavailable");
         }
         return new Snapshot(
                 loadedAtElapsedMs,
@@ -99,6 +109,7 @@ public final class GboardLongPressQuickActionsRuntimeSettings {
                 GboardLongPressQuickActionsSettings.readGlobeDragEnabled(preferences),
                 GboardLongPressQuickActionsSettings.readSelectAllWhenUnselected(preferences),
                 GboardLongPressQuickActionsSettings.readDisableEnterOneHanded(preferences),
+                GboardLongPressQuickActionsSettings.readAllLayouts(preferences),
                 "local");
     }
 
@@ -134,7 +145,7 @@ public final class GboardLongPressQuickActionsRuntimeSettings {
             return previous != null
                     ? new Snapshot(loadedAtElapsedMs, previous.enabled,
                             previous.globeDragEnabled, previous.selectAllWhenUnselected,
-                            previous.disableEnterOneHanded, "last-known")
+                            previous.disableEnterOneHanded, previous.allLayouts, "last-known")
                     : snapshotFromPreferences(null, loadedAtElapsedMs);
         }
         try {
@@ -146,7 +157,7 @@ public final class GboardLongPressQuickActionsRuntimeSettings {
             return previous != null
                     ? new Snapshot(loadedAtElapsedMs, previous.enabled,
                             previous.globeDragEnabled, previous.selectAllWhenUnselected,
-                            previous.disableEnterOneHanded, "last-known")
+                            previous.disableEnterOneHanded, previous.allLayouts, "last-known")
                     : snapshotFromPreferences(null, loadedAtElapsedMs);
         }
     }
@@ -205,6 +216,7 @@ public final class GboardLongPressQuickActionsRuntimeSettings {
         final boolean globeDragEnabled;
         final boolean selectAllWhenUnselected;
         final boolean disableEnterOneHanded;
+        final boolean allLayouts;
         final String source;
 
         Snapshot(long loadedAtElapsedMs, boolean enabled, boolean globeDragEnabled,
@@ -216,11 +228,19 @@ public final class GboardLongPressQuickActionsRuntimeSettings {
         Snapshot(long loadedAtElapsedMs, boolean enabled, boolean globeDragEnabled,
                 boolean selectAllWhenUnselected, boolean disableEnterOneHanded,
                 String source) {
+            this(loadedAtElapsedMs, enabled, globeDragEnabled, selectAllWhenUnselected,
+                    disableEnterOneHanded, GboardLongPressQuickActionsSettings.DEFAULT_ALL_LAYOUTS, source);
+        }
+
+        Snapshot(long loadedAtElapsedMs, boolean enabled, boolean globeDragEnabled,
+                boolean selectAllWhenUnselected, boolean disableEnterOneHanded,
+                boolean allLayouts, String source) {
             this.loadedAtElapsedMs = loadedAtElapsedMs;
             this.enabled = enabled;
             this.globeDragEnabled = globeDragEnabled;
             this.selectAllWhenUnselected = selectAllWhenUnselected;
             this.disableEnterOneHanded = disableEnterOneHanded;
+            this.allLayouts = allLayouts;
             this.source = source == null ? "unknown" : source;
         }
     }

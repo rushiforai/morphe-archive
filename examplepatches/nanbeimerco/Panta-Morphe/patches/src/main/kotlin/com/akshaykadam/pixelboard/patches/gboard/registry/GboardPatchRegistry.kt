@@ -60,7 +60,7 @@ private fun gboardPublicResourcePatch(
 val gboardAdvancedVoiceTypingPatch = gboardPublicResourcePatch(
     featureId = "advanced_voice_typing",
     name = "Advanced Voice Typing",
-    description = "Enable Advanced Voice Typing with automatic punctuation and rambler mode.",
+    description = "自動句読点とランブラーモード付きの高度な音声入力を使えるようにします。",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -74,7 +74,7 @@ val gboardAdvancedVoiceTypingPatch = gboardPublicResourcePatch(
 val gboardAiWritingToolsPatch = gboardPublicResourcePatch(
     featureId = "ai_writing_tools",
     name = "AI Writing Tools",
-    description = "Enable AI writing tools with support for all languages.",
+    description = "AI 文章ツールを、すべての言語で使えるようにします。",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -95,7 +95,7 @@ val gboardAiWritingToolsPatch = gboardPublicResourcePatch(
 val gboardSignatureBypassPatch = gboardPublicResourcePatch(
     featureId = "add_gboard_signature_bypass",
     name = "Add Gboard Signature Bypass",
-    description = "Bypass Gboard signature whitelist checks and force them to pass.",
+    description = "Gboard の署名チェック（許可リストの確認）を常に通るようにします。",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD_SIGNATURE_BYPASS)
@@ -108,8 +108,8 @@ val gboardSignatureBypassPatch = gboardPublicResourcePatch(
 val gboardPackageRenamePatch = gboardPublicResourcePatch(
     featureId = "package_rename",
     name = "Package Rename",
-    description = "Rename the package to dev.mozkey.panta.gboard and allow " +
-        "a custom app name so it can be installed alongside the official Gboard and other Panta builds.",
+    description = "パッケージ名を dev.mozkey.panta.gboard に変え、アプリ名を選べるようにします。" +
+        "公式 Gboard や他の Panta と並べてインストールできます。",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -128,7 +128,7 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
             put("Gboard Patches", "Gboard Patches")
             put("Gboard Mod", "Gboard Mod")
         },
-        title = "App Name",
+        title = "アプリ名",
         description = "",
         required = true,
     ) { value ->
@@ -136,8 +136,8 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
     }
     val signingCertificate = stringOption(
         key = SIGNING_CERTIFICATE_SHA256_OPTION,
-        title = "Signing certificate SHA-256",
-        description = "Optional SHA-256 digest of the certificate used to sign PixelBoard for Gboard 18.6.10 and 18.8.3.",
+        title = "署名証明書の SHA-256",
+        description = "任意。Gboard 18.6.10・18.8.3 向けに署名する証明書の SHA-256 ダイジェストです。",
     ) { value ->
         isValidSigningCertificateSha256(value)
     }

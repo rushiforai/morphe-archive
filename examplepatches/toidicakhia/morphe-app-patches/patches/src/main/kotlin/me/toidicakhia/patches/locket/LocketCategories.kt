@@ -29,10 +29,12 @@ internal object LocketCategories {
     const val FRIENDS = "Friends"
     const val GOLD = "Gold"
     const val HISTORY = "History"
+
     // 🐉 categories-9e0e8a
     const val PRIVACY = "Privacy"
     const val NETWORK = "Network"
     const val WIDGET = "Widget"
     const val FIXES = "Fixes"
     const val SYSTEM = "System"
+    const val EXPERT = "Expert"
 }

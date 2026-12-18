@@ -1,7 +1,7 @@
 package app.sjshb57.patches.qqmusic.promotions
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.patch.patch
 import app.sjshb57.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
@@ -29,8 +29,7 @@ val blockVipWebPagePatch = patch(
             it.opcode == Opcode.RETURN_VOID
         }
         check(returnIndex >= 0) { "Missing onCreate return" }
-        val originalLabels = implementation.instructions[returnIndex].location.labels.toList()
-        method.addInstructions(
+        method.addInstructionsAtControlFlowLabel(
             returnIndex,
             """
                 iget-object t0, p0, Lcom/tencent/qqmusiccommon/hybrid/HybridViewActivity;->entryWR:Ljava/lang/ref/WeakReference;
@@ -50,12 +49,5 @@ val blockVipWebPagePatch = patch(
                 :skip_vip_web_page
             """
         )
-
-        // 将原有返回分支重定向到新增判断，保留新增的退出标签。
-        val entry = implementation.instructions[returnIndex].location
-        originalLabels.forEach { label ->
-            label.location.labels.remove(label)
-            entry.labels.add(label)
-        }
     }
 }

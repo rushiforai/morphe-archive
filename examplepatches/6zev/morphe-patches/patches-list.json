@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "patches": [
     {
       "name": "ADB speed-up: keep the server alive",
@@ -100,6 +100,33 @@
           "targets": [
             {
               "version": "3.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock native engine (3.10)",
+      "description": "Disarms the anti-tamper in the 3.10 libraries by reading their constructor table, PLT stubs and JNI symbols instead of fixed offsets: the constructors return immediately, the mutex the verification routine destroys is left alone, the library can no longer be unloaded, and the JNI entry that aborts the runtime returns.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "dev.vodik7.tvquickactions",
+          "name": "tvQuickActions Pro",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.10.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

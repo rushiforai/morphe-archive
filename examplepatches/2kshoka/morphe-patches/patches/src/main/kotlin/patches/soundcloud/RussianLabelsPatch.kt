@@ -10,13 +10,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 /** Only server-owned section labels and system playlist prefixes are eligible; entity titles and search input are excluded. */
-internal val vietnameseUiLabelsPatch = bytecodePatch {
+internal val russianUiLabelsPatch = bytecodePatch {
     dependsOn(originalInput)
     extendWith("extensions/soundcloud.mpe")
     execute {
         fun fieldKey(field: FieldReference) = "${field.definingClass}->${field.name}:${field.type}"
-        // Verified display-only fields for SoundCloud 2026.11.02. Never read entity titles,
-        // identifiers, links or search input. Keep domain/cache values in their original language.
         val fieldsByModel = mapOf(
             "sdui/components/SDUIView\$Header" to listOf("b", "c"),
             "sdui/components/SDUIView\$Banner" to listOf("b", "c"),

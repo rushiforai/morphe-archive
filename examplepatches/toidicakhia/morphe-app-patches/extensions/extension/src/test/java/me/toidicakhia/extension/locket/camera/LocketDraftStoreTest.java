@@ -9,9 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
-
 import me.toidicakhia.extension.locket.LocketSettings;
-
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -132,8 +131,8 @@ class LocketDraftStoreTest {
                     ("photo-" + i).getBytes(StandardCharsets.UTF_8));
             File vid = (i == 0)
                     ? writeBytes(
-                            new File(srcDir, "vid_" + i + ".mp4"),
-                            ("video-" + i).getBytes(StandardCharsets.UTF_8))
+                    new File(srcDir, "vid_" + i + ".mp4"),
+                    ("video-" + i).getBytes(StandardCharsets.UTF_8))
                     : null;
             LocketDraftStore.DraftRecord rec =
                     LocketDraftStore.saveFilesSync(img, vid, vid != null ? 1500L : 0L, "cap-" + i);
@@ -413,22 +412,22 @@ class LocketDraftStoreTest {
         assertEquals(3, listenerCalls.get());
 
         // 3. Global pause enabled: hasActiveComposerDraft() is false & updates are ignored.
-        prefs.edit().putBoolean(LocketSettings.KEY_PAUSED, true).apply();
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
         assertFalse(LocketDraftController.hasActiveComposerDraft());
         LocketDraftController.onCaptureStateUpdated(withoutDraft);
         assertEquals(3, listenerCalls.get());
 
         // 4. Unpaused but Moment drafts toggle disabled: still inactive & ignored.
         prefs.edit()
-                .putBoolean(LocketSettings.KEY_PAUSED, false)
-                .putBoolean(LocketSettings.KEY_MOMENT_DRAFTS, false)
+                .putBoolean(LocketSettings.PAUSED.key(), false)
+                .putBoolean(LocketSettings.MOMENT_DRAFTS.key(), false)
                 .apply();
         assertFalse(LocketDraftController.hasActiveComposerDraft());
         LocketDraftController.onCaptureStateUpdated(withoutDraft);
         assertEquals(3, listenerCalls.get());
 
         // 5. Re-enabled: active again and VM reference preserved.
-        prefs.edit().putBoolean(LocketSettings.KEY_MOMENT_DRAFTS, true).apply();
+        prefs.edit().putBoolean(LocketSettings.MOMENT_DRAFTS.key(), true).apply();
         assertTrue(LocketDraftController.hasActiveComposerDraft());
         assertSame(fakeVm, LocketDraftController.getCaptureViewModelForTest());
     }
@@ -446,7 +445,7 @@ class LocketDraftStoreTest {
         assertTrue(LocketDraftController.hasActiveComposerDraft());
 
         // Toggle Moment drafts off; composer transitions to empty while hooks are bypassed.
-        prefs.edit().putBoolean(LocketSettings.KEY_MOMENT_DRAFTS, false).apply();
+        prefs.edit().putBoolean(LocketSettings.MOMENT_DRAFTS.key(), false).apply();
         stateFlow.value = new FakeCaptureState(null);
         LocketDraftController.onCaptureStateUpdated(stateFlow.value);
         // syncFromViewModel is a no-op while inactive.
@@ -454,19 +453,19 @@ class LocketDraftStoreTest {
         assertFalse(LocketDraftController.hasActiveComposerDraft());
 
         // Toggle Moment drafts back on; stale cached flag would still be true until resynced.
-        prefs.edit().putBoolean(LocketSettings.KEY_MOMENT_DRAFTS, true).apply();
+        prefs.edit().putBoolean(LocketSettings.MOMENT_DRAFTS.key(), true).apply();
         assertTrue(LocketDraftController.hasActiveComposerDraft());
 
         LocketDraftController.syncFromViewModel();
         assertFalse(LocketDraftController.hasActiveComposerDraft());
 
         // Transition back to a live draft while paused, then unpause and resync.
-        prefs.edit().putBoolean(LocketSettings.KEY_PAUSED, true).apply();
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
         stateFlow.value = new FakeCaptureState(new Object());
         LocketDraftController.syncFromViewModel();
         assertFalse(LocketDraftController.hasActiveComposerDraft());
 
-        prefs.edit().putBoolean(LocketSettings.KEY_PAUSED, false).apply();
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), false).apply();
         LocketDraftController.syncFromViewModel();
         assertTrue(LocketDraftController.hasActiveComposerDraft());
     }
@@ -516,7 +515,7 @@ class LocketDraftStoreTest {
         assertTrue(watcherStart >= 0 && watcherEnd > watcherStart, "Could not locate visibilityWatcher");
         String watcherBody = overlaySrc.substring(watcherStart, watcherEnd);
         assertTrue(
-                watcherBody.contains("!LocketSettings.isMomentDraftsActive()"),
+                watcherBody.contains("!LocketSettings.MOMENT_DRAFTS.isActive()"),
                 "visibilityWatcher must early-return when Moment drafts is disabled");
         assertFalse(
                 watcherBody.contains("LocketCameraControls.findPreviewHost("),
@@ -603,13 +602,15 @@ class LocketDraftStoreTest {
 
     private static void resetSettingsState(SharedPreferences prefs, boolean applied)
             throws Exception {
-        Field prefsField = LocketSettings.class.getDeclaredField("cachedPreferences");
+        Field prefsField = LocketPreferences.class.getDeclaredField("cachedPreferences");
         prefsField.setAccessible(true);
         prefsField.set(null, prefs);
 
-        Field appliedField = LocketSettings.class.getDeclaredField("momentDraftsPatchApplied");
-        appliedField.setAccessible(true);
-        appliedField.setBoolean(null, applied);
+        if (applied) {
+            LocketSettings.markApplied("momentDrafts");
+        } else {
+            LocketSettings.unmarkApplied("momentDrafts");
+        }
     }
 
     private static void awaitQuietly(CountDownLatch latch) {

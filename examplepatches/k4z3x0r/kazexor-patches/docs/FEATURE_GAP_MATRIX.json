@@ -5,7 +5,7 @@
   "repositories_probed": 400,
   "active_external_providers": 67,
   "portfolio_apps_count": 18,
-  "total_live_kazexor_patches": 970,
+  "total_live_kazexor_patches": 1001,
   "total_unique_external_candidates": 375,
   "global_status_counts": {
     "ALREADY_IMPLEMENTED": 317,
@@ -209,6 +209,26 @@
     }
   ],
   "applications": {
+    "com.amazon.mp3": {
+      "app_name": "Amazon Music",
+      "package_name": "com.amazon.mp3",
+      "target_version": null,
+      "target_version_code": null,
+      "our_patch_count": 6,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": []
+    },
+    "com.alphainventor.filemanager": {
+      "app_name": "File Manager Plus",
+      "package_name": "com.alphainventor.filemanager",
+      "target_version": null,
+      "target_version_code": null,
+      "our_patch_count": 4,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": []
+    },
     "com.cloudflare.onedotonedotonedotone": {
       "app_name": "1.1.1.1 WARP",
       "package_name": "com.cloudflare.onedotonedotonedotone",
@@ -226,7 +246,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[C4-EXCL-warp1111-02] SSL_PINNING_BYPASS (okhttp3.CertificatePinner bypass in VPN security client)",
@@ -235,7 +255,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[C4-EXCL-warp1111-03] WARP+ license key generators or quota bypasses",
@@ -244,7 +264,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[WARP-01] WARP Live Colo Trace & Pure OLED Studio",
@@ -295,10 +315,10 @@
     "com.booking": {
       "app_name": "Booking",
       "package_name": "com.booking",
-      "target_version": "71.8",
-      "target_version_code": 32253,
+      "target_version": "71.8.1",
+      "target_version_code": 32257,
       "apk_sha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
-      "our_patch_count": 19,
+      "our_patch_count": 20,
       "external_providers_count": 4,
       "external_providers": [],
       "candidates": [
@@ -309,7 +329,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[C4-EXCL-booking-02] Hooking or altering any Stripe, Adyen, 3DS2 CardinalCommerce, PayNowWebViewActivity, or CaptchaWebViewActivity payment/fraud flows",
@@ -318,7 +338,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[BOOK-01] Booking Scarcity Dark-Pattern & Cross-Sell Declutter",
@@ -380,22 +400,13 @@
     "com.duolingo": {
       "app_name": "Duolingo",
       "package_name": "com.duolingo",
-      "target_version": "6.108.3",
-      "target_version_code": 2514,
+      "target_version": "6.109.5",
+      "target_version_code": 2520,
       "apk_sha256": "2bffd094fdbcfaa8e0f1878190dd237b2d2c9d581384f3d80956b7a3513e2e2f",
-      "our_patch_count": 12,
+      "our_patch_count": 14,
       "external_providers_count": 4,
       "external_providers": [],
       "candidates": [
-        {
-          "external_patch_name": "[C4-EXCL-duolingo-01] Super Duolingo / Duolingo Max entitlement spoofing (User.hasPlus, subscriberLevel, MaxHooksUserData) — EXCLUDED",
-          "status": "EXCLUDED",
-          "primary_provider": "External Utility/Navigation Audit",
-          "primary_commit_sha": "2026-12-15-omega",
-          "license": "NOASSERTION",
-          "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
-        },
         {
           "external_patch_name": "[C4-EXCL-duolingo-02] Unlimited Hearts / Energy bypass (com.duolingo.core.energy.models.EnergyConfig) — EXCLUDED",
           "status": "EXCLUDED",
@@ -403,7 +414,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[C4-EXCL-duolingo-03] XP RampUp timer freeze / infinite timer cheat (RampupTimerState) — EXCLUDED",
@@ -412,7 +423,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[C4-EXCL-duolingo-04] Automated lesson/XP farming bots — EXCLUDED",
@@ -421,7 +432,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[DUO-01] Duolingo Multi-Network Ad & Upsell Interstitial Shield",
@@ -651,7 +662,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "GPL-3.0",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Triggering Instant Games rewarded-ad completion callbacks to claim paid/monetized in-game currency or rewards while blocking the ad."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Triggering Instant Games rewarded-ad completion callbacks to claim paid/monetized in-game currency or rewards while blocking the ad."
         }
       ]
     },
@@ -706,7 +717,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[MAPS-01] Maps Zero-R8 gRPC Structural Bridge & Survey Hard Guard",
@@ -1356,7 +1367,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Bypasses Google One / Google Account 15 GB cloud storage quota via device identity spoofing; prohibited by Section 22."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Bypasses Google One / Google Account 15 GB cloud storage quota via device identity spoofing; prohibited by ."
         },
         {
           "external_patch_name": "[C2-EXCL-photos-02] Google One Paid Cloud AI Server Entitlement Bypass",
@@ -1365,7 +1376,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Server-gated paid subscription entitlement prohibited by Section 22."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Server-gated paid subscription entitlement prohibited by ."
         },
         {
           "external_patch_name": "[photos_issue174_173_206_modernization] Photos 8.4.0 Settings Inset Fix, Days/Months Grid Selector Preservation & Non-Root Backup Readiness Fix",
@@ -1475,7 +1486,7 @@
       "target_version": "2.5.1",
       "target_version_code": 680,
       "apk_sha256": "629722200af00a0bb5a86c0769e7971cc984a96e0e74db35bb400a5c9b8eb035",
-      "our_patch_count": 108,
+      "our_patch_count": 113,
       "external_providers_count": 4,
       "external_providers": [
         {
@@ -3382,7 +3393,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid Locket Gold subscription falsification)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid Locket Gold subscription falsification)."
         },
         {
           "external_patch_name": "[C3-EXCL-locket-02] Paid Gold profile badge & paid custom widget frame entitlement bypass",
@@ -3391,7 +3402,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid Locket Gold subscription falsification)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid Locket Gold subscription falsification)."
         },
         {
           "external_patch_name": "[LOCKET-CR-01] Native 2.5.0 Coil 3 Disk Cache & History v4 Architecture Migration",
@@ -3730,7 +3741,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Paid subscription bypass prohibited by Section 22."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Paid subscription bypass prohibited by ."
         },
         {
           "external_patch_name": "[C2-EXCL-netflix-02] Widevine L1/L3 DRM Stream Decryption, Screen-Capture Bypass of DRM SurfaceView, or Key Extraction",
@@ -3739,7 +3750,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: DRM circumvention prohibited by Section 22."
+          "rationale": "Excluded under security/entitlement/non-root boundary: DRM circumvention prohibited by ."
         },
         {
           "external_patch_name": "[nf_995_zero_obfuscation_hygiene] Netflix 9.95.0 Zero-Obfuscation Symbol Cleanup & CLv2 Structural Telemetry Hardening",
@@ -3815,7 +3826,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid entitlement falsification)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid entitlement falsification)."
         },
         {
           "external_patch_name": "[C3-EXCL-reddit-02] Paid Collectible Avatar shop unlockers ( note: local custom launcher app icons via activity-alias remain compliant )",
@@ -3824,7 +3835,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid entitlement falsification)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid entitlement falsification)."
         },
         {
           "external_patch_name": "[REDDIT-CR-01] Clean Media Saver & Attribution Banner Removal",
@@ -3900,7 +3911,7 @@
       "target_version": "2026.12.04-release",
       "target_version_code": 384070,
       "apk_sha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
-      "our_patch_count": 13,
+      "our_patch_count": 11,
       "external_providers_count": 4,
       "external_providers": [],
       "candidates": [
@@ -3911,7 +3922,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Paid subscription entitlement bypass prohibited by Section 22."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Paid subscription entitlement bypass prohibited by ."
         },
         {
           "external_patch_name": "[C2-EXCL-soundcloud-02] Go+ Offline HLS Download Unlocker (HlsDownloadManager / OfflineDownloadsRepository)",
@@ -3920,7 +3931,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Paid offline tier & Widevine DRM license feature prohibited by Section 22."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Paid offline tier & Widevine DRM license feature prohibited by ."
         },
         {
           "external_patch_name": "[C2-EXCL-soundcloud-03] Server-Gated 256kbps AAC HQ Stream & Full-Length Unlock of 30s Go+ Previews",
@@ -3929,7 +3940,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Paid streaming tier & server-gated catalog entitlement (note: client-side AUTO-SKIPPING 30s preview snippets so free queues don't stall IS allowed and recommended)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Paid streaming tier & server-gated catalog entitlement (note: client-side AUTO-SKIPPING 30s preview snippets so free queues don't stall IS allowed and recommended)."
         },
         {
           "external_patch_name": "[sc_playback_speed_pitch_studio] Native Playback Speed & Pitch Studio (0.5x–2.5x · Pitch Lock, Slowed & Nightcore)",
@@ -4060,7 +4071,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Server-side paid account entitlement & Widevine DRM protected audio tier; porting external third-party mod code is also prohibited."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Server-side paid account entitlement & Widevine DRM protected audio tier; porting external third-party mod code is also prohibited."
         },
         {
           "external_patch_name": "[C2-EXCL-spotify-02] Spotify Premium Account Entitlement Spoof / Server-Gated Offline Downloads / 320kbps Very High Force-Unlock",
@@ -4069,7 +4080,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Paid subscription entitlement bypass prohibited by Section 22."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Paid subscription entitlement bypass prohibited by ."
         },
         {
           "external_patch_name": "[C2-EXCL-spotify-03] Paid Audiobook Hours Quota Unlock",
@@ -4078,7 +4089,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Server-side paid quota entitlement prohibited by Section 22."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Server-side paid quota entitlement prohibited by ."
         },
         {
           "external_patch_name": "[sp_issue179_high_reg_sig_and_blank_home_guard] High-Register (v16+) Signature/Installer Trust Fix & Blank-Home Fallback Watchdog (Issue #179)",
@@ -4265,7 +4276,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid subscription entitlement bypass / server abuse / anti-bot rules)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid subscription entitlement bypass / server abuse / anti-bot rules)."
         },
         {
           "external_patch_name": "[C3-EXCL-tinder-02] Spoof Tinder Gold / Tinder Plus / Tinder Platinum / Tinder Select client flags",
@@ -4274,7 +4285,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid subscription entitlement bypass / server abuse / anti-bot rules)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid subscription entitlement bypass / server abuse / anti-bot rules)."
         },
         {
           "external_patch_name": "[C3-EXCL-tinder-03] Unlimited free Likes / free Rewind / free Super-Likes / free Boost / free Passport server bypasses",
@@ -4283,7 +4294,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid subscription entitlement bypass / server abuse / anti-bot rules)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid subscription entitlement bypass / server abuse / anti-bot rules)."
         },
         {
           "external_patch_name": "[C3-EXCL-tinder-04] Automated mass-swiping / auto-liker bot scripts (GreasyFork Tinder AutoLiker / AutoSwipe)",
@@ -4292,7 +4303,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid subscription entitlement bypass / server abuse / anti-bot rules)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid subscription entitlement bypass / server abuse / anti-bot rules)."
         },
         {
           "external_patch_name": "[TINDER-CR-01] Swipe, Super-Like & Unmatch Confirmation Shield",
@@ -4379,7 +4390,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[C4-EXCL-waze-02] Root-only Android Auto OEM signature hacks",
@@ -4388,7 +4399,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Excluded under Section 22 boundary."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Excluded under boundary."
         },
         {
           "external_patch_name": "[WAZE-01] Waze Native JNI Zero-Speed Takeover & Pin Ad Shield",
@@ -4453,7 +4464,7 @@
       "target_version": "26.12.01",
       "target_version_code": 261201901,
       "apk_sha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
-      "our_patch_count": 50,
+      "our_patch_count": 65,
       "external_providers_count": 6,
       "external_providers": [
         {
@@ -4795,7 +4806,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5096,7 +5107,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Media, Story Saver, File Keeper & Media Purge"
+            "1-Tap Media, Story Saver & Expired Media"
           ],
           "rationale": "Equivalent profile avatar Save to Gallery already implemented in SaveMediaPatch.kt"
         },
@@ -5154,7 +5165,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Media, Story Saver, File Keeper & Media Purge"
+            "1-Tap Media, Story Saver & Expired Media"
           ],
           "rationale": "Equivalent profile cover Save to Gallery already implemented in SaveMediaPatch.kt"
         },
@@ -5247,7 +5258,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Camera, Lossless Photos, 1080p Video & Picker"
+            "Pro Camera & 1080p Video Capture"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5265,7 +5276,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Camera, Lossless Photos, 1080p Video & Picker"
+            "Pro Camera & 1080p Video Capture"
           ],
           "rationale": "Equivalent original photo quality patch already implemented"
         },
@@ -5322,7 +5333,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Equivalent Business Box hiding already implemented"
         },
@@ -5340,7 +5351,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5378,7 +5389,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
+            "1-Tap Master Ghost Mode & Stealth Receipts"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5416,7 +5427,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Equivalent Media Box hiding already implemented"
         },
@@ -5435,7 +5446,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Equivalent Media Box hiding already implemented"
         },
@@ -5453,7 +5464,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5472,7 +5483,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
+            "1-Tap Master Ghost Mode & Stealth Receipts"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -5529,7 +5540,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5547,7 +5558,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
+            "1-Tap Master Ghost Mode & Stealth Receipts"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5565,7 +5576,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
+            "1-Tap Master Ghost Mode & Stealth Receipts"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5622,7 +5633,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Equivalent zStyle & OA hiding already implemented"
         },
@@ -5641,7 +5652,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Equivalent zStyle & OA hiding already implemented"
         },
@@ -5699,7 +5710,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Media, Story Saver, File Keeper & Media Purge"
+            "1-Tap Media, Story Saver & Expired Media"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5864,7 +5875,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "VN Notification Rules, Quiet Schedule, History & Cooldown"
+            "VN Notification Keyword Rules & @All Mute"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5882,7 +5893,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Chat Ergonomics, External Links, Copy & Exact Time"
+            "Chat Ergonomics, Multi-Select & Pin Jump"
           ],
           "rationale": "Equivalent external browser link routing already implemented"
         },
@@ -5975,7 +5986,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Chat Ergonomics, External Links, Copy & Exact Time"
+            "Chat Ergonomics, Multi-Select & Pin Jump"
           ],
           "rationale": "Equivalent external browser link routing already implemented"
         },
@@ -5993,7 +6004,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Chat Ergonomics, External Links, Copy & Exact Time"
+            "Chat Ergonomics, Multi-Select & Pin Jump"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -6011,7 +6022,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Biometric App Lock & Relock Grace Timer"
+            "Biometric Chat & App Lock"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -6031,7 +6042,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Camera, Lossless Photos, 1080p Video & Picker"
+            "Pro Camera & 1080p Video Capture"
           ],
           "rationale": "Equivalent original photo quality patch already implemented"
         },
@@ -6183,7 +6194,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Media, Story Saver, File Keeper & Media Purge"
+            "1-Tap Media, Story Saver & Expired Media"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -6219,7 +6230,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Media, Story Saver, File Keeper & Media Purge"
+            "1-Tap Media, Story Saver & Expired Media"
           ],
           "rationale": "Equivalent Zalo story & media saver already implemented"
         },
@@ -6237,7 +6248,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Pro Camera, Lossless Photos, 1080p Video & Picker"
+            "Pro Camera & 1080p Video Capture"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -6257,7 +6268,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
+            "1-Tap Master Ghost Mode & Stealth Receipts"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -6277,7 +6288,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
+            "1-Tap Master Ghost Mode & Stealth Receipts"
           ],
           "rationale": "Equivalent typing indicator blocker already implemented"
         },
@@ -6331,7 +6342,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
+            "1-Tap Master Ghost Mode & Stealth Receipts"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -6366,7 +6377,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Equivalent Business Box hiding already implemented"
         },
@@ -6384,7 +6395,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Inbox Declutter (Hide Media, Business & OA Boxes)"
+            "Inbox Privacy Declutter & Compact Layout"
           ],
           "rationale": "Equivalent Media Box hiding already implemented"
         },
@@ -6438,7 +6449,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
+            "1-Tap Master Ghost Mode & Stealth Receipts"
           ],
           "rationale": "Equivalent typing indicator blocker already implemented"
         },
@@ -6456,7 +6467,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
+            "1-Tap Master Ghost Mode & Stealth Receipts"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -6485,7 +6496,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid zCloud/zStyle subscription falsification & unauthorized role spoofing)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid zCloud/zStyle subscription falsification & unauthorized role spoofing)."
         },
         {
           "external_patch_name": "[C3-EXCL-zalo-02] Unlock paid zStyle subscription themes/frames (ElectroHeavenVN/ZaloXposed UnlockZStyleHook)",
@@ -6494,7 +6505,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid zCloud/zStyle subscription falsification & unauthorized role spoofing)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid zCloud/zStyle subscription falsification & unauthorized role spoofing)."
         },
         {
           "external_patch_name": "[C3-EXCL-zalo-03] Spoof group admin/owner role permissions (ElectroHeavenVN/ZaloXposed FakeAdminHook, FakeOwnerHook)",
@@ -6503,7 +6514,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "NOASSERTION",
           "kazexor_patch_names": [],
-          "rationale": "Excluded under Section 22 security/entitlement/non-root boundary: Violates Section 22 (paid zCloud/zStyle subscription falsification & unauthorized role spoofing)."
+          "rationale": "Excluded under security/entitlement/non-root boundary: Violates (paid zCloud/zStyle subscription falsification & unauthorized role spoofing)."
         },
         {
           "external_patch_name": "[ZALO-CR-01] Anti-Peeping Privacy Blur Shield for Inbox & Active Chat",

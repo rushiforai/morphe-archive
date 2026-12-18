@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T04:13:07",
-  "description": "## [1.12.3](https://github.com/richomeless/Gboard-learn-patch/compare/v1.12.2...v1.12.3) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **mic:** keep microphone unblocked 90s after a Rambler session so re-presses do not toggle it mid-start ([9a8b7fc](https://github.com/richomeless/Gboard-learn-patch/commit/9a8b7fc1593a74121fe6f651700b18e0775d6268))",
-  "download_url": "https://github.com/richomeless/Gboard-learn-patch/releases/download/v1.12.3/patches-1.12.3.mpp",
+  "created_at": "2026-12-18T02:49:34",
+  "description": "## [1.14.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.13.0...v1.14.0) (2026-12-18)\n\n### ✨ New Features\n\n* add OTP auto copy patch ([e730a69](https://github.com/richomeless/Gboard-learn-patch/commit/e730a69527c110ebed30ae667508ff7ec36f2b23))",
+  "download_url": "https://github.com/richomeless/Gboard-learn-patch/releases/download/v1.14.0/patches-1.14.0.mpp",
   "signature_download_url": "",
-  "version": "1.12.3"
+  "version": "1.14.0"
 }

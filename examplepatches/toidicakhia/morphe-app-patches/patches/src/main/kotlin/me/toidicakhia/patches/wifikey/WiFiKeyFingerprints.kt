@@ -217,7 +217,7 @@ val WiFiKeyFrameworkCredentialProviderFingerprint = Fingerprint(
         method.implementation?.instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
                 reference.definingClass == "Landroid/os/Build\$VERSION;" &&
-                    reference.name == "SDK_INT"
+                        reference.name == "SDK_INT"
             } == true
         } == true
     },
@@ -293,7 +293,7 @@ val WiFiKeyFirebaseCertDigestFingerprint = Fingerprint(
         val readsSignatures = instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
                 reference.definingClass == "Landroid/content/pm/PackageInfo;" &&
-                    reference.name == "signatures"
+                        reference.name == "signatures"
             } == true
         } == true
         hasSha1Literal && readsSignatures

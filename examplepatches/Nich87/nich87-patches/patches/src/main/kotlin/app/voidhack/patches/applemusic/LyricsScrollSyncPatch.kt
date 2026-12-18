@@ -820,7 +820,7 @@ internal val lyricsScrollSyncPatch = bytecodePatch {
     }
 }
 
-private fun MutableClass.addBridge(
+internal fun MutableClass.addBridge(
     name: String,
     parameters: List<String>,
     returnType: String,

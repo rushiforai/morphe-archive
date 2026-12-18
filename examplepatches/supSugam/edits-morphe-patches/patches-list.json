@@ -1,0 +1,192 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Disable telemetry",
+      "description": "Disables Meta Analytics2/Falco event logging, batch uploads, periodic device info reporting, and DetectKit telemetry.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.basel",
+          "name": "Edits",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "410.0.0.62.71",
+              "versionCodes": {
+                "ARM64_V8A": 861001207
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Export Instagram fonts",
+      "description": "Long-press any font in the text editor font picker to save or share its native TTF/OTF file.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.basel",
+          "name": "Edits",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "410.0.0.62.71",
+              "versionCodes": {
+                "ARM64_V8A": 861001207
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide update banner",
+      "description": "Hides the out-of-date app build update banner on the Projects screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.basel",
+          "name": "Edits",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "410.0.0.62.71",
+              "versionCodes": {
+                "ARM64_V8A": 861001207
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Restore Meta signature trust",
+      "description": "Spoofs Meta's signing certificate for re-signed Edits APKs to preserve app integrity and IG sharing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.basel",
+          "name": "Edits",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "410.0.0.62.71",
+              "versionCodes": {
+                "ARM64_V8A": 861001207
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock custom font import and gated fonts",
+      "description": "Enables importing custom .ttf/.otf fonts and unlocks MobileConfig-gated fonts and font tabs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.basel",
+          "name": "Edits",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "410.0.0.62.71",
+              "versionCodes": {
+                "ARM64_V8A": 861001207
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unrestricted audio export",
+      "description": "Prevents Edits from blocking local export or muting copyrighted/licensed audio during export and IG sharing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.basel",
+          "name": "Edits",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "410.0.0.62.71",
+              "versionCodes": {
+                "ARM64_V8A": 861001207
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

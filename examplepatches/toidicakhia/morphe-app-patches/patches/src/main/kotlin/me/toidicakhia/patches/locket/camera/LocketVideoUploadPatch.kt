@@ -22,14 +22,16 @@ package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketLibraryImportLaunchFingerprint
+import me.toidicakhia.patches.locket.LocketLibraryPickResultFingerprint
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -40,7 +42,7 @@ private const val VIDEO_UPLOAD =
 val locketVideoUploadPatch = bytecodePatch(
     name = "Upload videos from camera roll",
     description = "Lets Locket's gallery button pick videos and sends them through the " +
-        "recorded-video crop, preview and upload pipeline.",
+            "recorded-video crop, preview and upload pipeline.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -60,13 +62,13 @@ val locketVideoUploadPatch = bytecodePatch(
             (launchBody[index] as? ReferenceInstruction)
                 ?.reference
                 ?.toString()
-                ?.contains("Ltn9;->b()") == true
+                ?.contains("Ldo9;->b()") == true
         }
         // 🐉 video-upload-patch-7fad79
         if (launchSites.size != 1) {
             throw PatchException(
                 "Expected 1 library import launch in v7.invokeSuspend, " +
-                    "found ${launchSites.size}."
+                        "found ${launchSites.size}."
             )
         }
         val callIndex = launchSites.single()
@@ -79,7 +81,7 @@ val locketVideoUploadPatch = bytecodePatch(
             callIndex + 2,
             """
                 sget-object v2, Lkp;->a:Lkp;
-                iput-object v2, v$requestRegister, Lthb;->a:Lmp;
+                iput-object v2, v$requestRegister, Lhib;->a:Lmp;
             """.trimIndent()
         )
 

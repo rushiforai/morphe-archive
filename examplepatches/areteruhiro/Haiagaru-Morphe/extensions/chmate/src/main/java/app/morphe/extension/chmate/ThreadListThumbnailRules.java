@@ -31,6 +31,13 @@ final class ThreadListThumbnailRules {
         String settingsKey(){return "5ch:"+host+"/"+name;}
         String legacySettingsKey(){return "5ch:"+name;}
     }
+    private static final Pattern MIRROR_PATH = Pattern.compile("^/(?:(?:test/read\\.cgi/)?)(img/b|may/b)(?:/[0-9]{9,11})?/?$");
+    private static final Pattern THREAD_PATH = Pattern.compile("^/test/read\\.cgi/([a-zA-Z0-9_-]{1,80})/[0-9]{9,11}/?$",Pattern.CASE_INSENSITIVE);
+    private static final Pattern EDGE_PATH = Pattern.compile("^/liveedge/[0-9]{9,11}/?$",Pattern.CASE_INSENSITIVE);
+    private static final Pattern YOUTUBE_QUERY = Pattern.compile("(?:^|&)v=([A-Za-z0-9_-]{11})(?:&|$)");
+    private static final Pattern YOUTUBE_PATH = Pattern.compile("^/(?:shorts|embed|live)/([A-Za-z0-9_-]{11})/?$");
+    private static final Pattern NUMERIC_HOST = Pattern.compile("[0-9.]+");
+    private static final Pattern YOUTUBE_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
     private static final Pattern DIAGNOSTIC=Pattern.compile("^\\{server:([^,]+), name:([^,]+), created:");
     private static final Pattern NAME=Pattern.compile("[a-zA-Z0-9_-]{1,80}");
     private static final Pattern IMAGE=Pattern.compile("(?i)\\.(?:jpe?g|png|webp|gif|avif)$");
@@ -49,17 +56,22 @@ final class ThreadListThumbnailRules {
             host=host.toLowerCase(Locale.ROOT);
             boolean edge=host.equals("bbs.eddibb.cc");
             if(host.equals("die-or.work")){
-                Matcher mirror=Pattern.compile("^/(?:(?:test/read\\.cgi/)?)(img/b|may/b)(?:/[0-9]{9,11})?/?$").matcher(path);
+                Matcher mirror=MIRROR_PATH.matcher(path);
                 return mirror.matches()?new Board(host,mirror.group(1)):null;
             }
             if(!(host.endsWith(".5ch.io")||host.endsWith(".5ch.net")||edge))return null;
-            Matcher thread=Pattern.compile("^/test/read\\.cgi/([a-zA-Z0-9_-]{1,80})/[0-9]{9,11}/?$",Pattern.CASE_INSENSITIVE).matcher(path);
-            Matcher edgeThread=Pattern.compile("^/liveedge/[0-9]{9,11}/?$",Pattern.CASE_INSENSITIVE).matcher(path);
-            String name=thread.matches()?thread.group(1):edge&&edgeThread.matches()?"liveedge":path.replaceFirst("^/","").replaceFirst("/$","");
+            Matcher thread=THREAD_PATH.matcher(path);
+            String name=thread.matches()?thread.group(1):edge&&EDGE_PATH.matcher(path).matches()?"liveedge":stripSlashes(path);
             if(!NAME.matcher(name).matches())return null;
             if(edge&&!"liveedge".equalsIgnoreCase(name))return null;
             return new Board(host,name.toLowerCase(Locale.ROOT));
         }catch(IllegalArgumentException invalid){return null;}
+    }
+
+    private static String stripSlashes(String path) {
+        int start = path.startsWith("/") ? 1 : 0;
+        int end = path.endsWith("/") ? path.length() - 1 : path.length();
+        return end <= start ? "" : path.substring(start, end);
     }
 
     static boolean publicImage(String address){
@@ -70,7 +82,7 @@ final class ThreadListThumbnailRules {
             host=host.toLowerCase(Locale.ROOT);
             return host.contains(".")&&!host.endsWith(".local")&&!host.endsWith(".localhost")&&!host.endsWith(".internal")
                     &&!host.endsWith(".test")&&!host.endsWith(".invalid")&&!host.endsWith(".onion")
-                    &&!host.matches("[0-9.]+")&&!host.contains(":");
+                    &&!NUMERIC_HOST.matcher(host).matches()&&!host.contains(":");
         }catch(IllegalArgumentException invalid){return false;}
     }
 
@@ -142,14 +154,14 @@ final class ThreadListThumbnailRules {
             }else if(host.equals("youtube.com")||host.equals("www.youtube.com")||host.equals("m.youtube.com")
                     ||host.equals("www.youtube-nocookie.com")){
                 if(path.equals("/watch")&&uri.getRawQuery()!=null){
-                    Matcher m=Pattern.compile("(?:^|&)v=([A-Za-z0-9_-]{11})(?:&|$)").matcher(uri.getRawQuery());
+                    Matcher m=YOUTUBE_QUERY.matcher(uri.getRawQuery());
                     if(m.find())id=m.group(1);
                 }else{
-                    Matcher m=Pattern.compile("^/(?:shorts|embed|live)/([A-Za-z0-9_-]{11})/?$").matcher(path);
+                    Matcher m=YOUTUBE_PATH.matcher(path);
                     if(m.matches())id=m.group(1);
                 }
             }
-            return id!=null&&id.matches("[A-Za-z0-9_-]{11}")
+            return id!=null&&YOUTUBE_ID.matcher(id).matches()
                     ?"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg":null;
         }catch(IllegalArgumentException invalid){return null;}
     }

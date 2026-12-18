@@ -428,6 +428,30 @@ public class InboxLabelRowPinRobolectricTest {
         }
     }
 
+    @Test
+    public void nativeLabelRowIsHiddenWhenPriorityAndOtherAreDisabled() {
+        InboxFilter.setVisibleModes(context, java.util.EnumSet.of(InboxFilter.Mode.UNREAD));
+        openMessagesTab();
+        zaloShowsLabelRow();
+
+        assertEquals(View.GONE, row.getVisibility());
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) theOnlyStrip().getLayoutParams();
+        assertEquals(0, lp.topMargin);
+
+        InboxFilter.setVisibleModes(context, java.util.EnumSet.of(InboxFilter.Mode.PRIORITY));
+        InboxFilter.refreshAllBars(false);
+        frame();
+        assertEquals(View.VISIBLE, row.getVisibility());
+
+        InboxFilter.setHideNativeTabsEnabled(context, true);
+        frame();
+        assertEquals(View.GONE, row.getVisibility());
+
+        InboxFilter.setHideNativeTabsEnabled(context, false);
+        frame();
+        assertEquals(View.VISIBLE, row.getVisibility());
+    }
+
     /** One measure and layout of the window, and its pre-draw, with no posted work run. */
     private void layoutOnly() {
         View decor = activity.getWindow().getDecorView();

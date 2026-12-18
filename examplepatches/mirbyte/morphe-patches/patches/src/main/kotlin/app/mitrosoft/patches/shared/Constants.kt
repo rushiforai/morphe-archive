@@ -26,6 +26,7 @@ object Constants {
             AppTarget(version = "6.70.0.5693432.0411be1ed"),
             AppTarget(version = "6.71.0.5706597.b05d0421"),
             AppTarget(version = "6.72.0.5723694.bb6a1b0d0"),
+            AppTarget(version = "6.73.0.5755393.393419c64"),
         )
     )
 

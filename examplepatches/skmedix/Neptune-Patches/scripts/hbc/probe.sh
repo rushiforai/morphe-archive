@@ -6,7 +6,7 @@
 #   sh scripts/hbc/probe.sh probe.js                 # against patches/build/bootstrap.js
 #   sh scripts/hbc/probe.sh probe.js --debug a,b,c   # compacts a copy exposing those top-level names
 #   FEATURES='{iconPacks:true}' sh scripts/hbc/probe.sh probe.js
-# Needs: sh scripts/hbc/bench_setup.sh Discord.apkm (tools, VM, bundle). Builds the Kotlin test jar it needs.
+# Needs: sh scripts/hbc/bench_setup.sh Discord.apkm (tools, VM, bundle) and ./gradlew build.
 set -e
 cd "$(dirname "$0")/../.."
 PROBE="$1"; [ -f "$PROBE" ] || { echo "usage: sh scripts/hbc/probe.sh probe.js [--debug name,name] [runtime.js]" >&2; exit 2; }
@@ -19,11 +19,7 @@ fi
 [ -n "$1" ] && RUNTIME="$1"
 BUNDLE=work/new/assets/index.android.bundle
 [ -f "$BUNDLE" ] || { echo "Missing $BUNDLE: run sh scripts/hbc/bench_setup.sh Discord.apkm" >&2; exit 2; }
-K=work/tools/kotlinc/bin/kotlinc; export JAVA_OPTS=-Xmx384m
-[ -f patches/build/classes.jar ] || $K -no-stdlib -no-reflect -jvm-target 11 -Xlambdas=class \
-  -cp work/tools/morphe.jar:work/tools/gson.jar $(find patches/src/main/kotlin -name '*.kt') -d patches/build/classes.jar
-[ -f patches/build/hbc-prelude-tests.jar ] || $K -no-stdlib -no-reflect -Xfriend-paths=patches/build/classes.jar \
-  -cp patches/build/classes.jar:work/tools/morphe.jar tests/native/HbcPreludeTest.kt -d patches/build/hbc-prelude-tests.jar
+[ -d patches/build/native-tests ] || { echo "Missing patches/build/native-tests: run ./gradlew build" >&2; exit 2; }
 FEATURES=${FEATURES:-'{picker:true,voice:true,noDelete:true,freeNitro:true,hiddenChannels:true,platformIndicators:true,quests:true,customThemes:true,translate:true,iconPacks:true,serverInfo:true,messageHighlight:true,appIcons:true,accountSwitcher:true,userNotif:true,reviewDB:true}'}
 python3 - "$PROBE" "$BUNDLE" "$OUT/startup.js" <<'PY'
 import sys; sys.path.insert(0, 'scripts/hbc'); from hbc import Bundle
@@ -37,6 +33,5 @@ probe = probe.encode('ascii', 'backslashreplace').decode()   # the prelude injec
 open(sys.argv[3], 'w').write(src.replace(mark, mark + '\n' + probe))
 PY
 { cat "$OUT/startup.js"; echo; sed "s#/\*__FEATURES__\*/#$FEATURES#" "$RUNTIME"; } > "$OUT/combined.js"
-java -Xmx600m -cp patches/build/hbc-prelude-tests.jar:patches/build/classes.jar:work/tools/morphe.jar \
-  app.venus.patches.HbcPreludeTestKt "$BUNDLE" "$OUT/build" "$OUT/combined.js" >/dev/null
+java -Xmx600m -cp 'patches/build/native-tests/*' app.venus.patches.HbcPreludeTestKt "$BUNDLE" "$OUT/build" "$OUT/combined.js" >/dev/null
 timeout 120 work/hermes/hermes-vm "$OUT/build/environment.hbc"

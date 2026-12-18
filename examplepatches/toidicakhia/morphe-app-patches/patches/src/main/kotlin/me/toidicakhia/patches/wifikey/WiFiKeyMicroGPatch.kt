@@ -1,21 +1,11 @@
 package me.toidicakhia.patches.wifikey
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.InstallerType
-import app.morphe.patcher.patch.PatchAvailability
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
-import me.toidicakhia.patches.shared.gms.GmsConstants.GMS_CORE_VENDOR_GROUP_ID
-import me.toidicakhia.patches.shared.gms.MicroGResourceSession
-import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
-import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
-import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
-import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
+import me.toidicakhia.patches.shared.gms.*
 
 private const val WIFIMASTER_PACKAGE_NAME = "com.halo.wifikey.wifilocating"
 
@@ -73,35 +63,20 @@ private val wifiKeyMicroGResourcePatch = resourcePatch {
 val wifiKeyMicroGSupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-        "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
-        "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+            "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
+            "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
     default = false
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
 
-    val gmsCoreVendorGroupId by stringOption(
-        key = "gmsCoreVendorGroupId",
-        default = GMS_CORE_VENDOR_GROUP_ID,
-        values = mapOf(
-            "MicroG-RE (app.revanced)" to "app.revanced",
-            "Vanced microG (com.mgoogle)" to "com.mgoogle",
-            "Upstream microG (org.microg)" to "org.microg",
-        ),
-        title = "GmsCore vendor group ID",
-        description = "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
-        required = true,
-        validator = { isValidVendorGroupId(it) },
+    val microG = microGOptions(
+        defaultCertSha1 = WIFIMASTER_ORIGINAL_CERT_SHA1,
+        certDescription = "SHA-1 of WiFi Master's original signing certificate, presented by MicroG for Google Sign-In. " +
+                "Keep in sync with the Spoof Firebase signing certificate patch.",
+        certValidator = { WIFIMASTER_CERT_SHA1_HEX.matches(it?.trim().orEmpty()) },
     )
-
-    val spoofedSignatureSha1 by stringOption(
-        key = "spoofedSignatureSha1",
-        default = WIFIMASTER_ORIGINAL_CERT_SHA1,
-        title = "Original signing certificate SHA-1",
-        description = "SHA-1 of WiFi Master's original signing certificate, presented by MicroG for Google Sign-In. " +
-            "Keep in sync with the Spoof Firebase signing certificate patch.",
-        required = true,
-        validator = { WIFIMASTER_CERT_SHA1_HEX.matches(it?.trim().orEmpty()) },
-    )
+    val gmsCoreVendorGroupId by microG.vendorGroupId
+    val spoofedSignatureSha1 by microG.spoofedSignatureSha1
 
     availability { installer, _ ->
         when (installer) {
@@ -113,8 +88,8 @@ val wifiKeyMicroGSupportPatch = bytecodePatch(
     dependsOn(wifiKeyMicroGResourcePatch)
 
     execute {
-        val vendorGroupId = gmsCoreVendorGroupId?.trim()?.takeIf { it.isNotEmpty() } ?: GMS_CORE_VENDOR_GROUP_ID
-        val sha1 = spoofedSignatureSha1?.trim()?.lowercase()
+        val vendorGroupId = gmsCoreVendorGroupId
+        val sha1 = spoofedSignatureSha1
             ?: throw PatchException("Enter the original signing certificate SHA-1.")
         if (!WIFIMASTER_CERT_SHA1_HEX.matches(sha1)) {
             throw PatchException("The signing certificate SHA-1 must be exactly 40 hex characters.")

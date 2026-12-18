@@ -262,6 +262,40 @@ public class ZaloRemoteConfigTest {
     }
 
     @Test
+    public void zalo261202SweepUnlocksAll17VerifiedClientFlags() {
+        int chatUx = ZaloRemoteConfig.FLAG_HIDDEN_CHAT_UX;
+        assertEquals(1, ZaloRemoteConfig.evaluateInt("chat_animated_content@enable", 0, chatUx));
+        assertEquals(1, ZaloRemoteConfig.evaluateInt("chat_thumb_generate@enable", 0, chatUx));
+        assertEquals(1, ZaloRemoteConfig.evaluateInt("chat@message@wrong_message_timestamp@enable", 0, chatUx));
+        assertEquals(1, ZaloRemoteConfig.evaluateLegacyInt("ENABLE_CHAT_BUBBLES_ANDROID_11", 0, chatUx));
+        assertTrue(ZaloRemoteConfig.evaluateLegacyBool("ENABLE_COMMENT_PHOTO_STICKER", false, chatUx));
+        assertTrue(ZaloRemoteConfig.evaluateLegacyBool("ENABLE_AUTO_PLAY_STICKER_IN_STICKER_POPUP", false, chatUx));
+
+        int netCam = ZaloRemoteConfig.FLAG_HIDDEN_NETWORK_CAMERA;
+        assertEquals(1, ZaloRemoteConfig.evaluateInt("cache_manager@enable", 0, netCam));
+        assertEquals(1, ZaloRemoteConfig.evaluateInt("platform@webview@preinit@enable", 0, netCam));
+
+        int social = ZaloRemoteConfig.FLAG_HIDDEN_SOCIAL_BEAUTY;
+        assertEquals(1, ZaloRemoteConfig.evaluateInt("social@emoji_status@anim_tab_me@enable", 0, social));
+        assertEquals(1, ZaloRemoteConfig.evaluateInt("features@profile_music@suggest_music@enable", 0, social));
+        assertEquals(1, ZaloRemoteConfig.evaluateInt("friend_profile@enable", 0, social));
+
+        int tools = ZaloRemoteConfig.FLAG_HIDDEN_TOOLS_CLEANUP;
+        assertEquals(1, ZaloRemoteConfig.evaluateInt("safety@zinstant@security_hub@enable", 0, tools));
+        assertEquals(1L, ZaloRemoteConfig.evaluateLong("friend@relation_cleanup@filter_chat@enable", 0L, tools));
+        assertEquals(1L, ZaloRemoteConfig.evaluateLong("friend@relation_cleanup@suggest_from_delete_friend@enable", 0L, tools));
+        assertEquals(1, ZaloRemoteConfig.evaluateLegacyInt("ENABLE_BIOMETRIC_SETTING_2FA_LOGIN", 0, tools));
+        assertTrue(ZaloRemoteConfig.evaluateLegacyBool("ENABLE_BIG_OLD_FILE_TOOL", false, tools));
+
+        int call = ZaloRemoteConfig.FLAG_HIDDEN_SPEECH_TRANSLATE_CALL;
+        assertEquals(1, ZaloRemoteConfig.evaluateLegacyInt("ENABLE_CALL_TEXT_SUPPORT", 0, call));
+
+        int media = ZaloRemoteConfig.FLAG_HIDDEN_MEDIA_READER;
+        assertEquals(1, ZaloRemoteConfig.evaluateInt("media_picker@pick_quality@using_remember_quality", 0, media));
+        assertEquals(0, ZaloRemoteConfig.evaluateInt("media_picker@pick_quality@show_beta_badge", 1, media));
+    }
+
+    @Test
     public void hiddenLabPrefsArePortableInSettingsBackup() {
         String[] keys = {
             ZaxorPrefs.HIDDEN_CHAT_UX,

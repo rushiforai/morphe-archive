@@ -93,9 +93,6 @@ private const val URNS = "Lcom/soundcloud/android/urn/Urns;"
 
 private const val DOWNLOAD_STATE = "Lcom/soundcloud/android/ui/components/compose/buttons/DownloadActionButton\$State;"
 private const val DOWNLOAD_BUTTON_KT = "Lcom/soundcloud/android/ui/components/compose/buttons/DownloadActionButtonKt;"
-private const val TOP_APP_BAR_KT = "Lcom/soundcloud/android/ui/components/compose/toolbars/TopAppBarKt;"
-private const val ACTION_ROW_SCOPE = "Lcom/soundcloud/android/ui/components/compose/toolbars/TopAppBarScopes\$ActionRowScope;"
-private const val CAST_INSTALLER = "Lcom/soundcloud/android/cast/ui/CastButtonInstaller;"
 private const val START_ACTIONS_ROW_SCOPE = "Lcom/soundcloud/android/ui/components/compose/cards/SocialPlayableActionBar\$StartActionsRowScope;"
 private const val SOCIAL_BAR_KT = "Lcom/soundcloud/android/ui/components/compose/cards/SocialPlayableActionBarKt;"
 private const val SOCIAL_BAR_VIEW = "Lcom/soundcloud/android/ui/components/cards/SocialPlayableActionBar;"
@@ -114,8 +111,6 @@ private const val USER_LIKES_FRAGMENT = "Lcom/soundcloud/android/profile/UserLik
 private const val USER_PLAYABLE_FRAGMENT = "Lcom/soundcloud/android/profile/UserProfilePlayableFragment;"
 private const val USER_TRACKS_FRAGMENT = "Lcom/soundcloud/android/profile/UserTracksFragment;"
 private const val USER_HEADER_RENDERER = "Lcom/soundcloud/android/profile/renderer/UserHeaderRenderer;"
-private const val PROFILE_BUCKETS_FRAGMENT = "Lcom/soundcloud/android/profile/ProfileBucketsFragment;"
-private const val PROFILE_SCREEN_KT = "Lcom/soundcloud/android/profile/ProfileScreenKt;"
 
 private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
@@ -328,7 +323,7 @@ private fun BytecodePatchContext.resolveMethod(
 @Suppress("unused")
 val trackDownloadPatch = bytecodePatch(
     name = "Download tracks from anywhere",
-    description = "Adds native offline download buttons to Artist Top Tracks, User Likes/Reposts, Artist All Tracks, and Artist Profile.",
+    description = "Adds native offline download buttons to Artist Top Tracks, User Likes/Reposts, and Artist All Tracks.",
     default = true,
 ) {
     compatibleWith(soundcloud)
@@ -469,10 +464,6 @@ val trackDownloadPatch = bytecodePatch(
             throw PatchException("ApiCollection.getNextPageLink not found")
         }
 
-        // В 2026.12.x R8 закрыл и поле, и геттер TrackItem в UserProfileOperations$Playable
-        // (private / package-private), так что читать их снаружи нельзя (IllegalAccessError).
-        // Поэтому добавляем в сам Playable публичный final-метод morpheGetTrack(),
-        // который читает своё же поле/геттер легально, а мост вызывает уже его.
         val playableMut = mutableClassDefBy(PLAYABLE)
         val playableTrackFields = playableMut.fields.filter {
             it.type == TRACK_ITEM && !AccessFlags.STATIC.isSet(it.accessFlags)
@@ -1132,91 +1123,6 @@ val trackDownloadPatch = bytecodePatch(
             addInstructions(
                 castIdx + 1,
                 "invoke-static/range {v$barReg .. v$barReg}, $HELPER->attachToUserTracksActionBar($OBJECT)V",
-            )
-        }
-
-        // ---------------------------------------------------------------------
-        // 7. Экран 4: Профиль артиста (ProfileBucketsFragment + ProfileScreenKt)
-        // ---------------------------------------------------------------------
-        run {
-            val profileFrag = mutableClassDefBy(PROFILE_BUCKETS_FRAGMENT)
-            val userUrnGetter = profileFrag.methods.singleOrNull {
-                it.parameterTypes.isEmpty() && it.returnType == USER_URN
-            } ?: throw PatchException("ProfileBucketsFragment UserUrn getter not found")
-
-            val onCreateView = profileFrag.methods.single {
-                it.name == "onCreateView" &&
-                    it.parameterTypes.size == 3 &&
-                    it.returnType == VIEW
-            }
-            val returnIdx = onCreateView.instructions.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
-            if (returnIdx < 0) throw PatchException("ProfileBucketsFragment.onCreateView return not found")
-            val returnReg = (onCreateView.getInstruction(returnIdx) as OneRegisterInstruction).registerA
-
-            onCreateView.addInstructions(
-                returnIdx,
-                "invoke-static/range {v$returnReg .. v$returnReg}, $HELPER->tagProfileView($OBJECT)V",
-            )
-            onCreateView.addInstructions(
-                0,
-                """
-                    invoke-virtual/range {p0 .. p0}, $PROFILE_BUCKETS_FRAGMENT->${userUrnGetter.name}()$USER_URN
-                    move-result-object v0
-                    invoke-static {v0}, $HELPER->setPendingProfileUrn($OBJECT)V
-                """,
-            )
-
-            val profileScreenClass = classDefBy(PROFILE_SCREEN_KT)
-            val (topBarMethod, topBarCallIdx) = profileScreenClass.methods.firstNotNullOfOrNull { m ->
-                val insns = m.implementation?.instructions?.toList() ?: return@firstNotNullOfOrNull null
-                val idx = insns.indexOfFirst { insn ->
-                    insn.methodRef()?.let { ref ->
-                        ref.definingClass == TOP_APP_BAR_KT &&
-                            ref.parameterTypes.count { it.toString() == "Lkotlin/jvm/functions/Function3;" } >= 2
-                    } == true
-                }
-                if (idx >= 0) m to idx else null
-            } ?: throw PatchException("ProfileScreenKt TopAppBarKt call not found")
-
-            val psInsns = topBarMethod.implementation!!.instructions.toList()
-            val actionsWrapIdx = (topBarCallIdx - 1 downTo 0).firstOrNull {
-                psInsns[it].methodRef()?.definingClass == COMPOSABLE_LAMBDA_KT
-            } ?: throw PatchException("ProfileScreenKt actions ComposableLambdaKt wrapper not found")
-
-            val actionsLambdaType = (actionsWrapIdx - 1 downTo 0).firstNotNullOfOrNull { idx ->
-                val insn = psInsns[idx]
-                if (insn.opcode == Opcode.NEW_INSTANCE) {
-                    insn.typeRef()?.type?.takeIf { !it.startsWith("Landroidx/") && !it.startsWith("Lkotlin/") }
-                } else null
-            } ?: throw PatchException("ProfileScreenKt ActionRowScope lambda class not found")
-
-            val actionsLambdaClass = mutableClassDefBy(actionsLambdaType)
-            val actionsMethod = actionsLambdaClass.methods.singleOrNull { m ->
-                val insns = m.implementation?.instructions ?: return@singleOrNull false
-                val hasScope = insns.any { it.opcode == Opcode.CHECK_CAST && it.typeRef()?.type == ACTION_ROW_SCOPE }
-                val hasCast = insns.any { it.opcode == Opcode.CHECK_CAST && it.typeRef()?.type == CAST_INSTALLER }
-                hasScope && hasCast
-            } ?: throw PatchException("ProfileScreenKt ActionRowScope method not found in $actionsLambdaType")
-
-            val amInsns = actionsMethod.instructions.toList()
-            val scopeCastIdx = amInsns.indexOfFirst {
-                it.opcode == Opcode.CHECK_CAST && it.typeRef()?.type == ACTION_ROW_SCOPE
-            }
-            val castCallIdx = (scopeCastIdx until amInsns.size).firstOrNull { idx ->
-                amInsns[idx].methodRef()?.let { ref ->
-                    ref.definingClass == ACTION_ROW_SCOPE &&
-                        ref.parameterTypes.any { it.toString() == CAST_INSTALLER } &&
-                        ref.parameterTypes.any { it.toString() == COMPOSER }
-                } == true
-            } ?: throw PatchException("ActionRowScope Cast installer call not found in $actionsLambdaType")
-
-            val castCallRef = amInsns[castCallIdx].methodRef()!!
-            val composerParamPos = castCallRef.parameterTypes.indexOfFirst { it.toString() == COMPOSER }
-            val composerReg = amInsns[castCallIdx].argumentRegister(1 + composerParamPos)
-
-            actionsMethod.addInstructions(
-                castCallIdx,
-                "invoke-static/range {v$composerReg .. v$composerReg}, $HELPER->renderProfileDownloadButton($OBJECT)V",
             )
         }
     }

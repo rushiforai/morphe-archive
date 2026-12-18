@@ -12,11 +12,13 @@ object Constants {
         // (base + config.arm64_v8a + en/it + xxhdpi); the base APK alone is not installable.
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x0D1B2A,
+        // versionName of the APKS bundle (versionCodes 80-82). RevenueCat's
+        // `hybridcommon` keeps its class and method names unminified across the whole
+        // 4.10.x line, so one fingerprint covers every build.
         targets = listOf(
-            AppTarget(
-                // Manifest versionName of the APKS bundle (versionCode 80).
-                version = "4.10.0"
-            )
+            AppTarget(version = "4.10.0"),
+            AppTarget(version = "4.10.1"),
+            AppTarget(version = "4.10.2")
         )
     )
 }

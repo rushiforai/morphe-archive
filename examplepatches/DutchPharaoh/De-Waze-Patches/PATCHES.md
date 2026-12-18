@@ -1,28 +1,26 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.0.6** (`main`) · **17 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.1.0** (`main`) · **15 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
 ## Gearslip (app.seb3thehacker.gearslip)
 
-**Supported versions:** `0.4.0-alpha`
+**Supported versions:** `0.5.4-alpha`
 
 | Patch | Details |
 |---|---|
-| **24-hour arrival time** | Shows the arrival time of navigation apps as a 24-hour clock (21:03) instead of 9:03 p.m. |
 | **Audio with a locked phone** | Starts the car audio (audio through Gearslip) when the phone is still locked as it is connected. Gearslip shows itself over the lock screen only for the moment it asks Android for the audio, then steps aside to the lock screen again. |
 | **Directions on the car's dashboard** | Shows the directions on the car's dashboard (instrument cluster), as Android Auto does: claims the car's navigation focus while an app navigates, and also sends the turns and distances in the newer messages (0x8006/0x8007) that cars on protocol 1.6 and later read. |
-| **High resolution video** | Uses the car's sharpest video format, up to 1920x1080, on cars whose touchscreen reports a smaller size. |
 | **Keep music player entries** | Shows only the music player when an app also provides a car Settings service, including YT Music Morphe. |
 | **Lanes image** | Shows the lanes image a navigation app sends, as Android Auto does, instead of Gearslip's own drawing of the lane list. Waze sends a single placeholder lane (a right arrow) in that list, and the real lanes only in the image. |
 | **Nav bar pin limit** | Lets you pin more apps to the car's nav bar. Gearslip allows 3.<br><sub>Options: Pinned apps</sub> |
 | **No route auto-start** | Removes the 5-second countdown on the Go button of a route preview (alternative routes in Waze), so the route only starts when you tap Go, as in Android Auto. |
 | **Notifications button** | Adds a bell to the car's nav bar, left of the clock, that opens a screen with only the phone's notifications and lights up when a new one comes in. The dashboard stays as it is. |
+| **Sharper video** | Sends the car a sharper picture, as Gearslip 0.4 did: up to 25 Mbit/s over a cable and 15 Mbit/s over Wi-Fi, instead of 8. The phone gets warmer; Gearslip still lowers it when the phone is hot. |
 | **Waze hide sound button** | Removes Waze's sound button from the top row. Its place stays free, so the other buttons don't move and Waze's trip bar can start in the top-right corner, also in split screen. |
 | **Waze map buttons** | Keeps Waze's trip bar on the right edge clear: the report button moves next to search, the zoom button to the bottom right, and the pan button is removed. |
 | **Waze pinch to zoom** | Lets you zoom the Waze map by pinching, as in Android Auto. Gearslip sends only the zoom, not the scroll, to Waze while you pinch. |
-| **Wireless video quality** | Over a wireless connection, Gearslip sends 30 frames per second at about a third of the cable's bitrate (at most 8 Mbit/s). This sends 60 frames per second when the car offers it, and 60% of the cable's bitrate, at most 15 Mbit/s. Turn on Adaptive video quality, in case the car's Wi-Fi can't keep up. |
 
 ---
 

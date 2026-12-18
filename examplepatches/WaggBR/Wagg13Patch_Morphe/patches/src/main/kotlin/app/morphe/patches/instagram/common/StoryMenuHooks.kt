@@ -9,8 +9,6 @@
  * false for labels that are not its own so the chain falls through to Instagram's original code.
  *
  * The way a custom entry is added to the options dialog (append to the label array being built,
- * then intercept the tap) follows Piko's StoryButton <https://github.com/crimera/piko>
- * (GPLv3; see NOTICE.piko).
  */
 
 package app.morphe.patches.instagram.common

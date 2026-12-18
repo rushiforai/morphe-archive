@@ -4,8 +4,16 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore:
+      - '*.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.nvmrc'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '*.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.nvmrc'
   workflow_dispatch:
 
 permissions:

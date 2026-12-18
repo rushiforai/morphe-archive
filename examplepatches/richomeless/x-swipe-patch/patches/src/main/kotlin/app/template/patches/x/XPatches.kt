@@ -10,7 +10,10 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.resourcePatch
+import org.w3c.dom.Element
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -79,6 +82,64 @@ private val xExtensionPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
 }
 
+
+/**
+ * Compose VerticalPager implementation (merged into a repackaged holder whose name moves
+ * between releases), matched by its stable parameter roles and Orientation.Vertical,
+ * following Piko's "Disable video player scrolling" approach.
+ */
+private object VerticalPagerFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(
+        "Landroidx/compose/foundation/pager/",
+        "Landroidx/compose/ui/Modifier;",
+        "Landroidx/compose/foundation/layout/",
+        "Landroidx/compose/foundation/pager/",
+        "I",
+        "Landroidx/compose/ui/",
+        "Landroidx/compose/foundation/gestures/snapping/",
+        "Z",
+        "Lkotlin/jvm/functions/Function1;",
+        "L",
+        "Landroidx/compose/foundation/gestures/snapping/",
+        "Landroidx/compose/foundation/",
+        "Lkotlin/jvm/functions/Function4;",
+        "Landroidx/compose/runtime/Composer;",
+        "I",
+        "I",
+        "I",
+    ),
+    filters = listOf(
+        fieldAccess(
+            opcode = com.android.tools.smali.dexlib2.Opcode.SGET_OBJECT,
+            definingClass = "Landroidx/compose/foundation/gestures/",
+            name = "Vertical"
+        )
+    ),
+    custom = { method, _ ->
+        method.parameterTypes[9].startsWith("Landroidx/compose/ui/input/nestedscroll/") ||
+            method.parameterTypes[9].startsWith("Landroidx/compose/foundation/pager/")
+    },
+)
+
+/** Force userScrollEnabled=false on the video VerticalPager. Silent, part of the swipe patch. */
+private fun disableVideoPlayerScrolling() {
+    val method = VerticalPagerFingerprint.method
+    val paramSlots = method.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 }
+    val p0 = method.implementation!!.registerCount - paramSlots
+    val boolIndex = method.parameterTypes.indexOfFirst { it == "Z" }
+    val scrollRegister = p0 + boolIndex
+    val maskRegister = p0 + method.parameterTypes.lastIndex
+    method.addInstructions(
+        0,
+        """
+            const/4 v$scrollRegister, 0x0
+            const v0, -0x101
+            and-int v$maskRegister, v$maskRegister, v0
+        """
+    )
+}
+
 @Suppress("unused")
 val swipeFullscreenPatch = patch(
     name = "Swipe to fullscreen",
@@ -114,6 +175,9 @@ val swipeFullscreenPatch = patch(
                 invoke-static {p1}, $EXTENSION_CLASS;->setCloseEvent(Ljava/lang/Object;)V
             """
         )
+
+        // 3) Disable vertical video-player scrolling (no next-video swipe in the viewer).
+        disableVideoPlayerScrolling()
     }
 }
 
@@ -271,6 +335,12 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_rotation_summary" to "Fullscreen landscape follows how the phone is held",
     "swipepatches_audio_title" to "Keep audio playing",
     "swipepatches_audio_summary" to "Do not take audio focus from other apps or stop when they play audio",
+    "swipepatches_group_account_title" to "Account",
+    "swipepatches_group_account_summary" to "Move your signed-in account between profiles or devices",
+    "swipepatches_export_token_title" to "Export login token",
+    "swipepatches_export_token_summary" to "Copy the signed-in account as JSON",
+    "swipepatches_import_token_title" to "Import login token",
+    "swipepatches_import_token_summary" to "Add an account from exported JSON",
 )
 
 /** Adds the strings above to res/values/strings.xml. Not selectable on its own. */
@@ -429,7 +499,7 @@ private object PipParamsFingerprint : Fingerprint(
 @Suppress("unused")
 val pipShortVideosPatch = patch(
     name = "PiP for short videos",
-    description = "Short videos also go picture-in-picture when you leave X while they play, the same way long videos already do. The video still has to be playing and unmuted.",
+    description = "Short videos also go picture-in-picture when you leave X while they play, the same way long videos already do. It still has to be playing and unmuted.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
@@ -437,17 +507,60 @@ val pipShortVideosPatch = patch(
     dependsOn(xExtensionPatch)
 
     execute {
-        // Allow PiP for this media and feed the gate a background state that always reads true.
+        // Allow PiP for this media and feed the gate a background state that always reads true
+        // (f3.c is MutableStateFlow(Boolean.TRUE); coroutines names are obfuscated in X).
         // The muted and playing checks inside stay, so paused or muted videos and off-screen
         // pages still do not register PiP.
         PipParamsFingerprint.method.addInstructions(
             0,
             """
                 const/4 p2, 0x1
-                invoke-static {}, $EXTENSION_CLASS;->pipAlwaysFlow()Ljava/lang/Object;
+                invoke-static {}, $EXTENSION_CLASS;->pipFlow()Ljava/lang/Object;
                 move-result-object p3
                 check-cast p3, Lkotlinx/coroutines/flow/c3;
+                invoke-static {p4}, $EXTENSION_CLASS;->pipAspect(Ljava/lang/Float;)Ljava/lang/Float;
+                move-result-object p4
+                invoke-static {p5}, $EXTENSION_CLASS;->pipSize(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object p5
+                check-cast p5, Landroidx/compose/ui/unit/l;
             """
+        )
+    }
+}
+
+/** Adds the LoginTokenActivity launcher entry. Not selectable on its own. */
+private val loginTokenManifestPatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { document ->
+            val application = document.getElementsByTagName("application").item(0) as Element
+            val activity = document.createElement("activity").apply {
+                setAttribute("android:name", "app.template.extension.xswipe.LoginTokenActivity")
+                setAttribute("android:label", "X Login Token")
+                setAttribute("android:exported", "false")
+                setAttribute("android:theme", "@android:style/Theme.Material.NoActionBar")
+                setAttribute("android:taskAffinity", "app.template.xswipe.logintoken")
+                setAttribute("android:launchMode", "singleTask")
+                setAttribute("android:excludeFromRecents", "true")
+            }
+            application.appendChild(activity)
+        }
+    }
+}
+
+@Suppress("unused")
+val loginTokenPatch = patch(
+    name = "Import/Export login token",
+    description = "Exports the signed-in account as JSON from Piko settings and imports it from the sign-in screen in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch, loginTokenManifestPatch)
+
+    execute {
+        ApplicationOnCreateFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, Lapp/template/extension/xswipe/LoginTokenHooks;->install(Landroid/app/Application;)V"
         )
     }
 }

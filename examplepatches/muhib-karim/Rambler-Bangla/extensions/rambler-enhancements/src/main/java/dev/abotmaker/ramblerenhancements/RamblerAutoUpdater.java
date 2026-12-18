@@ -52,7 +52,7 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class RamblerAutoUpdater {
     private static final String TAG = "RamblerUpdater";
-    public static final String CURRENT_VERSION = "40.22.0";
+    public static final String CURRENT_VERSION = "41.1.1";
     public static final String REPO_SLUG = "muhib-karim/Rambler-Bangla";
     public static final String REPO_WEB_PREFIX = "https://github.com/" + REPO_SLUG + "/";
     public static final String RELEASES_PAGE_URL = REPO_WEB_PREFIX + "releases";

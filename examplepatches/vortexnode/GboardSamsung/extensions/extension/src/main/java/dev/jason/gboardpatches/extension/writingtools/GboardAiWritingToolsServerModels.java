@@ -8,7 +8,7 @@ public final class GboardAiWritingToolsServerModels {
             "writing_helper_text_stylization_model_version";
 
     public static final String PROOFREAD_MODEL = "202408051448_prod_sd_config";
-    public static final String STYLIZATION_MODEL = "composer_stylization_base";
+    public static final String STYLIZATION_MODEL = "202504090000_writing_tools_config";
 
     private GboardAiWritingToolsServerModels() {
     }

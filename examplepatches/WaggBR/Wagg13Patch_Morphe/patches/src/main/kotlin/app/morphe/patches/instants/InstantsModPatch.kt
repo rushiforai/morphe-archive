@@ -3,30 +3,26 @@ package app.morphe.patches.instants
 import app.morphe.patcher.patch.bytecodePatch
 
 /**
- * The single selectable Instants patch. The parts are unnamed (not loadable on their
- * own) and are pulled in as dependencies:
- *  - [instantsActivityPatch]: records the main activity for the extension.
- *  - [instantsGalleryPatch]: gallery button that posts a picked photo or short video through the camera pipeline.
- *  - [instantsModMarkPatch]: "Mod by Wagg13 - Morphed" row on the About screen (Telegram link).
- *  - [instantsWordmarkPatch]: "WInstants" header logo.
+ * Version-isolated aggregate for Instants 457.0.0.56.73: gallery photo/video upload.
+ * This is the only Instants patch active; 451 patches are no longer supported.
+ *
+ * The parts are unnamed (not loadable on their own) and are pulled in as dependencies:
+ *  - [instantsGallery457Patch]: gallery upload path, HQ gate substitution and save-to-photos gating.
+ *  - [instantsViewer457Patch]: viewer state hooks (friends' Instants menu).
  *  - [instantsIconPatch]: "W" launcher icon.
- *  - [instantsGoBackPatch]: "Go back" button that replays the last Instant that was passed.
- *  - [instantsSaveImagePatch]: "Save to gallery" row (photos and videos) in the friends' Instant overflow menu.
+ *
+ * The wordmark and About-screen Mod row still anchor on 451 resources/trace strings that are absent
+ * in 457.0.0.56.73, so they are not part of this aggregate.
  */
 @Suppress("unused")
-val instantsModPatch = bytecodePatch(
-    name = "Instants Mod",
-    description = "Post photos and videos from your gallery (with a square crop editor), replay the last Instant you passed, and save your friends' Instants.",
+val instantsMod457Patch = bytecodePatch(
+    name = "Instants Mod (457)",
+    description = "Gallery photo/video upload for Instagram Instants 457, with the camera's filters.",
 ) {
-    compatibleWith(INSTANTS_COMPATIBILITY)
-
+    compatibleWith(INSTANTS_457_COMPATIBILITY)
     dependsOn(
-        instantsActivityPatch,
-        instantsGalleryPatch,
-        instantsModMarkPatch,
-        instantsWordmarkPatch,
+        instantsGallery457Patch,
+        instantsViewer457Patch,
         instantsIconPatch,
-        instantsSaveImagePatch,
-        instantsGoBackPatch,
     )
 }

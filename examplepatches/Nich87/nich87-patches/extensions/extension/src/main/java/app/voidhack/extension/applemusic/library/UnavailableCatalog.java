@@ -371,7 +371,7 @@ public final class UnavailableCatalog {
         return fallbackHls;
     }
 
-    private byte[] ampGet(String operation, String url) throws IOException {
+    byte[] ampGet(String operation, String url) throws IOException {
         validateAmpUrl(url);
         ensureAuthTokens(false);
         boolean refreshedToken = false;
@@ -522,6 +522,14 @@ public final class UnavailableCatalog {
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             return null;
         }
+    }
+
+    static String artworkAuthority(String packageName) {
+        return packageName + ".provider.ArtworkProvider";
+    }
+
+    public static boolean isArtworkAuthority(String packageName, String authority) {
+        return artworkAuthority(packageName).equals(authority) || artworkAuthority("com.apple.android.music").equals(authority);
     }
 
     public static String normalizeArtworkUrl(String rawUrl, int sizePx) {

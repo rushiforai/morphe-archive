@@ -587,6 +587,7 @@ public final class GboardPatchesSettingsContract {
         private int leadingIcon = GboardPatchesIcons.NONE;
         private String leadingTone;
         private ToggleRow entryToggle;
+        private boolean entryHasSubSettings = true;
         private boolean highlightDot;
 
         public RowDecoration leadingIcon(int icon, String tone) {
@@ -610,6 +611,15 @@ public final class GboardPatchesSettingsContract {
 
         public ToggleRow getEntryToggle() {
             return entryToggle;
+        }
+
+        public RowDecoration entryHasSubSettings(boolean hasSubSettings) {
+            this.entryHasSubSettings = hasSubSettings;
+            return this;
+        }
+
+        public boolean hasEntrySubSettings() {
+            return entryHasSubSettings;
         }
 
         public RowDecoration highlightDot(boolean highlightDot) {

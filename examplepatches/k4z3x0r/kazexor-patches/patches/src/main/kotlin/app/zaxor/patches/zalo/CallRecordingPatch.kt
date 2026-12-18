@@ -367,13 +367,24 @@ internal val callRecordingPatch = patch {
         val callModelGetter = callbackCls.methods.single { it.name == "c" && it.parameterTypes.isEmpty() }
         val callModel = classDefBy(callModelGetter.returnType)
         check(callModel.methods.any { it.name == "v" && it.parameterTypes.isEmpty() && it.returnType == "Z" })
-        check(callModel.fields.any { it.name == "n" && it.type == "J" })
+        check(callModel.fields.any { it.type == "J" })
 
         // Structurally resolve & bake Zalo's chat message entity and send-file DI pipeline for RecordingSender.
         val messageType = ZaloVoipAndMessageAnchor.resolveMessageEntityClass()
         val messageCls = mutableClassDefBy(messageType)
-        val setSendState = messageCls.methods.single {
+        val setSendState = messageCls.methods.singleOrNull {
             it.name == "a7" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I")
+        } ?: messageCls.methods.single { m ->
+            m.returnType == "V" &&
+                m.parameterTypes.map(CharSequence::toString) == listOf("I") &&
+                m.implementation?.instructions?.let { insns ->
+                    insns.firstOrNull()?.opcode == Opcode.IGET_OBJECT &&
+                        insns.count() <= 20 &&
+                        insns.any { it.opcode == Opcode.INSTANCE_OF } &&
+                        insns.any { it.opcode == Opcode.IF_EQ } &&
+                        insns.any { it.opcode == Opcode.IPUT } &&
+                        insns.none { it.toString().contains("JSONObject") }
+                } == true
         }
         check(messageCls.fields.any { it.name == "b" && it.type == ZALO_MESSAGE_ID })
         check(classDefBy(ZALO_MESSAGE_ID).fields.any { it.name == "a" && it.type == "Ljava/lang/String;" })
@@ -456,16 +467,18 @@ internal val callRecordingPatch = patch {
                     } == true
                 }
             }
-        val (sendFileUseCaseType, sendCallbackType) = useCaseCandidates.distinct().single()
-
-        bakeStringStub(RECORDING_SENDER, "bakedKClassOf", descToBinary(resolvedKClassOf))
-        bakeStringStub(RECORDING_SENDER, "bakedKClass", descToBinary(kClassType))
-        bakeStringStub(RECORDING_SENDER, "bakedSendFileUseCase", descToBinary(sendFileUseCaseType))
-        bakeStringStub(RECORDING_SENDER, "bakedFileInfo", descToBinary(fileInfoType))
-        bakeStringStub(RECORDING_SENDER, "bakedFactoryParams", descToBinary(factoryParamsType))
-        bakeStringStub(RECORDING_SENDER, "bakedMessageClass", descToBinary(messageType))
-        bakeStringStub(RECORDING_SENDER, "bakedQueueParams", descToBinary(queueParamsType))
-        bakeStringStub(RECORDING_SENDER, "bakedCallbackClass", descToBinary(sendCallbackType))
+        val useCasePair = useCaseCandidates.distinct().singleOrNull()
+        if (useCasePair != null) {
+            val (sendFileUseCaseType, sendCallbackType) = useCasePair
+            bakeStringStub(RECORDING_SENDER, "bakedKClassOf", descToBinary(resolvedKClassOf))
+            bakeStringStub(RECORDING_SENDER, "bakedKClass", descToBinary(kClassType))
+            bakeStringStub(RECORDING_SENDER, "bakedSendFileUseCase", descToBinary(sendFileUseCaseType))
+            bakeStringStub(RECORDING_SENDER, "bakedFileInfo", descToBinary(fileInfoType))
+            bakeStringStub(RECORDING_SENDER, "bakedFactoryParams", descToBinary(factoryParamsType))
+            bakeStringStub(RECORDING_SENDER, "bakedMessageClass", descToBinary(messageType))
+            bakeStringStub(RECORDING_SENDER, "bakedQueueParams", descToBinary(queueParamsType))
+            bakeStringStub(RECORDING_SENDER, "bakedCallbackClass", descToBinary(sendCallbackType))
+        }
 
         // Direction: remember whether the call being set up is outgoing or incoming.
         makeCall.addInstructions(0, "invoke-static {}, $CALL_RECORDER->onMakeCall()V")

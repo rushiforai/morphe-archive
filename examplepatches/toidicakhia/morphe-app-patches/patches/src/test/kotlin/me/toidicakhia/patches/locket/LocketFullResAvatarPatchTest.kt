@@ -29,22 +29,22 @@ class LocketFullResAvatarPatchTest {
     }
 
     @Test
-    fun `avatar composable fingerprint matches Locket 2_5_1 ud7_k signature`() {
-        assertEquals("Lud7;", readFingerprintProp(LocketAvatarComposableFingerprint, "getDefiningClass"))
+    fun `avatar composable fingerprint matches Locket 2_5_2 ce7_k signature`() {
+        assertEquals("Lce7;", readFingerprintProp(LocketAvatarComposableFingerprint, "getDefiningClass"))
         assertEquals("k", readFingerprintProp(LocketAvatarComposableFingerprint, "getName"))
         assertEquals(
             listOf(
                 "Ljava/lang/String;",
                 "F",
                 "J",
-                "Lm3a;",
+                "Lu3a;",
                 "F",
                 "Ljava/util/List;",
                 "F",
-                "La76;",
+                "Ld76;",
                 "J",
-                "Lgm6;",
-                "Lyn6;",
+                "Lpm6;",
+                "Lgo6;",
                 "I",
                 "I"
             ),
@@ -54,24 +54,24 @@ class LocketFullResAvatarPatchTest {
     }
 
     @Test
-    fun `remote image composable fingerprint matches Locket 2_5_1 xu9_e signature`() {
-        assertEquals("Lxu9;", readFingerprintProp(LocketRemoteImageComposableFingerprint, "getDefiningClass"))
+    fun `remote image composable fingerprint matches Locket 2_5_2 gv9_e signature`() {
+        assertEquals("Lgv9;", readFingerprintProp(LocketRemoteImageComposableFingerprint, "getDefiningClass"))
         assertEquals("e", readFingerprintProp(LocketRemoteImageComposableFingerprint, "getName"))
         assertEquals(
             listOf(
                 "Ljava/lang/String;",
                 "Ljava/lang/String;",
-                "Lm3a;",
+                "Lu3a;",
                 "Lkotlin/jvm/functions/Function0;",
                 "Z",
-                "Lqk3;",
+                "Lrk3;",
                 "I",
                 "Z",
                 "Ljava/lang/Integer;",
                 "Lkotlin/jvm/functions/Function0;",
                 "Z",
-                "Ls08;",
-                "Lyn6;",
+                "Lb18;",
+                "Lgo6;",
                 "I",
                 "I",
                 "I"

@@ -92,6 +92,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
     private boolean cachedVisCollapsed = false;
     private boolean cachedVisDark = false;
     private boolean cachedVisInitialized = false;
+    private int cachedThemeVersion = -1;
     private int cachedSyncState = -1;
     private boolean cachedSyncDark = false;
     private int cachedCanvasLeft = Integer.MIN_VALUE;
@@ -250,6 +251,16 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         }
         if (topBarCluster.getVisibility() != View.VISIBLE) topBarCluster.setVisibility(View.VISIBLE);
         if (toolbarSyncBtn.getVisibility() != View.VISIBLE) toolbarSyncBtn.setVisibility(View.VISIBLE);
+        int curThemeVer = BetterTheme.version();
+        if (cachedThemeVersion != curThemeVer) {
+            cachedThemeVersion = curThemeVer;
+            cachedTabInitialized = false;
+            cachedVisInitialized = false;
+            cachedSyncState = -1;
+            applyTheme();
+            updateSyncIcon(BetterPageBridge.getSyncState());
+            rebuildToolRow(false);
+        }
         updateTabButtons();
         updateToolVisibility();
         positionFloatingToolPill();
@@ -352,7 +363,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         }
         toolbarSyncBtn.setRotation(0f);
 
-        Drawable d = FluentIcons.createSyncIcon(activity, state, 21, dark);
+        Drawable d = FluentIcons.createSyncIcon(activity, state, 21, dark, BetterTheme.toolbarIcon(activity, dark));
         toolbarSyncBtn.setCompoundDrawablesRelative(d, null, null, null);
 
         // Only spin the Fluent circular sync arrows during active sync — NEVER rotate a cloud!
@@ -830,7 +841,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
             addDivider(row);
 
             boolean dark = TablePopups.isDark(activity);
-            int accent = dark ? 0xFFB57BFF : 0xFF7719AA;
+            int accent = BetterTheme.accentBright(dark);
 
             eraserBtn = makeColoredDrawBtn("Eraser", GlassIcons.Kind.ERASER_TOOL, accent);
             eraserBtn.setOnClickListener(v -> selectDrawTool(TOOL_ERASER));
@@ -920,7 +931,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
     private void refreshDrawSelection() {
         boolean dark = TablePopups.isDark(activity);
         int fg = dark ? 0xFFFFFFFF : 0xFF202028;
-        int defaultAccent = dark ? 0xFFB57BFF : 0xFF7719AA;
+        int defaultAccent = BetterTheme.accentBright(dark);
 
         for (int i = 0; i < drawPresetBtns.size(); i++) {
             int ringColor = i < presets.size() ? presets.get(i).argbColor : defaultAccent;
@@ -968,7 +979,8 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         cachedTabDark = dark;
 
         int idleFg = dark ? 0xFFC2C2CE : 0xFF4C4C58;
-        int tableIdleFg = dark ? 0xFFD9A6FF : 0xFF7719AA;
+        int tableIdleFg = BetterTheme.accentBright(dark);
+        int onAccent = BetterTheme.onAccent(dark);
 
         tabButtons[MODE_TABLE].setVisibility((inTable || activeMode == MODE_TABLE) ? View.VISIBLE : View.GONE);
 
@@ -980,7 +992,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
 
             if (selected) {
                 b.setBackground(new LiquidGlassDrawable(activity, dark, LiquidGlassDrawable.Variant.ACTIVE_PILL, 15f));
-                b.setTextColor(Color.WHITE);
+                b.setTextColor(onAccent);
             } else {
                 styleFlatRipple(b, Color.TRANSPARENT, i == MODE_TABLE ? tableIdleFg : idleFg, 15, dp(13));
             }
@@ -1035,13 +1047,14 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
     private void applyToggleGlass(View v, boolean active, boolean dark, int idleFg, int padH) {
         if (v == null) return;
         if (active) {
+            int onAccent = BetterTheme.onAccent(dark);
             v.setBackground(new LiquidGlassDrawable(activity, dark, LiquidGlassDrawable.Variant.ACTIVE_PILL, 11f));
             v.setPadding(padH, 0, padH, 0);
             if (v instanceof Button) {
                 Button b = (Button) v;
-                b.setTextColor(Color.WHITE);
+                b.setTextColor(onAccent);
                 Drawable[] ds = b.getCompoundDrawablesRelative();
-                if (ds[0] != null) ds[0].setTint(Color.WHITE);
+                if (ds[0] != null) ds[0].setTint(onAccent);
             }
         } else {
             styleFlatRipple(v, Color.TRANSPARENT, idleFg, 11, padH);
@@ -1067,7 +1080,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
             collapsed ? GlassIcons.Kind.CHEVRON_DOWN : GlassIcons.Kind.CHEVRON_UP,
             15,
             fg,
-            dark ? 0xFFB57BFF : 0xFF7719AA
+            BetterTheme.accentBright(dark)
         );
         collapseBtn.setCompoundDrawablesRelative(chev, null, null, null);
     }
@@ -1343,7 +1356,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         Button b = new Button(activity);
         boolean dark = TablePopups.isDark(activity);
         int fg = dark ? 0xFFF2F2F8 : 0xFF1A1A20;
-        int accent = dark ? 0xFFB57BFF : 0xFF7719AA;
+        int accent = BetterTheme.accentBright(dark);
         b.setAllCaps(false);
         b.setTextSize(12.5f);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -1372,7 +1385,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         Button b = new Button(activity);
         boolean dark = TablePopups.isDark(activity);
         int fg = dark ? 0xFFE6E6EE : 0xFF3A3A44;
-        int accent = dark ? 0xFFB57BFF : 0xFF7719AA;
+        int accent = BetterTheme.accentBright(dark);
         b.setAllCaps(false);
         b.setTooltipText(tooltip);
         b.setContentDescription(tooltip);

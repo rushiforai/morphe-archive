@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="316" viewBox="0 0 1280 316" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla Live Traction — 13,631 Downloads, 79 Releases, 12 Stars</title>
-  <desc id="desc">Auto-updated GitHub popularity and release traction card for muhib-karim/Rambler-Bangla: 13,631 all-time downloads (12,520 Morphe bundles, 707 signed APKs), 79 published releases, 12 GitHub stars, and 100% community issue resolution.</desc>
+  <title id="title">Rambler Bangla Live Traction — 14,874 Downloads, 85 Releases, 13 Stars</title>
+  <desc id="desc">Auto-updated GitHub popularity and release traction card for muhib-karim/Rambler-Bangla: 14,874 all-time downloads (13,455 Morphe bundles, 860 signed APKs), 85 published releases, 13 GitHub stars, and 92% community issue resolution.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050A14"/><stop offset="0.52" stop-color="#0A1529"/><stop offset="1" stop-color="#0F213D"/></linearGradient>
     <radialGradient id="mintGlow" cx="0.16" cy="0.22" r="0.42"><stop offset="0" stop-color="#34D399" stop-opacity="0.16"/><stop offset="1" stop-color="#34D399" stop-opacity="0"/></radialGradient>
@@ -18,63 +18,63 @@
   <circle cx="42" cy="34" r="5" fill="#34D399"/>
   <text x="56" y="38.5" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#34D399" letter-spacing="1.4">LIVE GITHUB TRACTION &amp; POPULARITY</text>
   <rect x="920" y="20" width="328" height="28" rx="14" fill="#0B192E" stroke="#1E3A5F" stroke-width="1"/>
-  <text x="1084" y="38" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#94A3B8">Synced 2026-12-17 00:49:47 UTC</text>
+  <text x="1084" y="38" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#94A3B8">Synced 2026-12-17 23:49:25 UTC</text>
   <g transform="translate(32 58)">
     <rect width="292" height="92" rx="15" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.2"/>
     <rect x="16" y="0" width="260" height="3" rx="1.5" fill="#34D399" fill-opacity="0.9"/>
     <text x="20" y="25" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#94A3B8" letter-spacing="0.9">ALL-TIME DOWNLOADS</text>
-    <text x="20" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="31" font-weight="800" fill="#F8FAFC">13,631</text>
-    <text x="20" y="79" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#86EFAC">12,520 Morphe .mpp · 707 Signed APKs</text>
+    <text x="20" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="31" font-weight="800" fill="#F8FAFC">14,874</text>
+    <text x="20" y="79" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#86EFAC">13,455 Morphe .mpp · 860 Signed APKs</text>
   </g>
   <g transform="translate(340 58)">
     <rect width="292" height="92" rx="15" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.2"/>
     <rect x="16" y="0" width="260" height="3" rx="1.5" fill="#F6B13E" fill-opacity="0.9"/>
     <text x="20" y="25" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#94A3B8" letter-spacing="0.9">RELEASES SHIPPED</text>
-    <text x="20" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="31" font-weight="800" fill="#F8FAFC">79</text>
-    <text x="20" y="79" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#FCD34D">Latest v40.22.0 · 8 downloads</text>
+    <text x="20" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="31" font-weight="800" fill="#F8FAFC">85</text>
+    <text x="20" y="79" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#FCD34D">Latest v41.1.1 · 30 downloads</text>
   </g>
   <g transform="translate(648 58)">
     <rect width="292" height="92" rx="15" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.2"/>
     <rect x="16" y="0" width="260" height="3" rx="1.5" fill="#FBBF24" fill-opacity="0.9"/>
     <text x="20" y="25" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#94A3B8" letter-spacing="0.9">GITHUB STARS</text>
-    <text x="20" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="31" font-weight="800" fill="#F8FAFC">12</text>
+    <text x="20" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="31" font-weight="800" fill="#F8FAFC">13</text>
     <text x="20" y="79" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#CBD5E1">GPL-3.0 open source · zero telemetry</text>
   </g>
   <g transform="translate(956 58)">
     <rect width="292" height="92" rx="15" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.2"/>
     <rect x="16" y="0" width="260" height="3" rx="1.5" fill="#38BDF8" fill-opacity="0.9"/>
     <text x="20" y="25" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#94A3B8" letter-spacing="0.9">ISSUES RESOLVED</text>
-    <text x="20" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="31" font-weight="800" fill="#F8FAFC">100%</text>
-    <text x="20" y="79" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#7DD3FC">11 / 11 community issues closed</text>
+    <text x="20" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="31" font-weight="800" fill="#F8FAFC">92%</text>
+    <text x="20" y="79" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#7DD3FC">12 / 13 community issues closed</text>
   </g>
   <rect x="32" y="164" width="752" height="128" rx="15" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.2"/>
   <text x="52" y="186" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#94A3B8" letter-spacing="0.9">RECENT RELEASE DOWNLOAD MOMENTUM</text>
   <text x="764" y="186" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#94A3B8">Morphe .mpp + Signed APK per tag</text>
   <line x1="52" y1="264.5" x2="764" y2="264.5" stroke="#1E3A5F" stroke-width="1"/>
-    <rect x="73.5" y="253.5" width="49.6" height="10.5" rx="6" fill="url(#barCyan)"/>
-    <text x="98.2" y="247.5" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">127</text>
-    <text x="98.2" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.15.0</text>
-    <rect x="162.0" y="212.0" width="49.6" height="52.0" rx="6" fill="url(#barCyan)"/>
-    <text x="186.8" y="206.0" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">629</text>
-    <text x="186.8" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.16.0</text>
-    <rect x="250.5" y="244.3" width="49.6" height="19.7" rx="6" fill="url(#barCyan)"/>
-    <text x="275.2" y="238.3" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">238</text>
-    <text x="275.2" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.17.0</text>
-    <rect x="339.0" y="247.7" width="49.6" height="16.3" rx="6" fill="url(#barCyan)"/>
-    <text x="363.8" y="241.7" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">197</text>
-    <text x="363.8" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.18.0</text>
-    <rect x="427.5" y="257.5" width="49.6" height="6.5" rx="6" fill="url(#barCyan)"/>
-    <text x="452.2" y="251.5" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">79</text>
-    <text x="452.2" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.19.0</text>
-    <rect x="516.0" y="251.8" width="49.6" height="12.2" rx="6" fill="url(#barCyan)"/>
-    <text x="540.8" y="245.8" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">148</text>
-    <text x="540.8" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.20.0</text>
-    <rect x="604.5" y="255.6" width="49.6" height="8.4" rx="6" fill="url(#barCyan)"/>
-    <text x="629.2" y="249.6" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">102</text>
-    <text x="629.2" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.21.0</text>
+    <rect x="73.5" y="248.7" width="49.6" height="15.3" rx="6" fill="url(#barCyan)"/>
+    <text x="98.2" y="242.7" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">103</text>
+    <text x="98.2" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.21.0</text>
+    <rect x="162.0" y="219.3" width="49.6" height="44.7" rx="6" fill="url(#barCyan)"/>
+    <text x="186.8" y="213.3" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">301</text>
+    <text x="186.8" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.22.0</text>
+    <rect x="250.5" y="233.8" width="49.6" height="30.2" rx="6" fill="url(#barCyan)"/>
+    <text x="275.2" y="227.8" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">203</text>
+    <text x="275.2" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.22.1</text>
+    <rect x="339.0" y="227.5" width="49.6" height="36.5" rx="6" fill="url(#barCyan)"/>
+    <text x="363.8" y="221.5" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">246</text>
+    <text x="363.8" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v40.23.0</text>
+    <rect x="427.5" y="258.0" width="49.6" height="6.0" rx="6" fill="url(#barCyan)"/>
+    <text x="452.2" y="252.0" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">17</text>
+    <text x="452.2" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">offline…</text>
+    <rect x="516.0" y="212.0" width="49.6" height="52.0" rx="6" fill="url(#barCyan)"/>
+    <text x="540.8" y="206.0" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">350</text>
+    <text x="540.8" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v41.0.0</text>
+    <rect x="604.5" y="249.9" width="49.6" height="14.1" rx="6" fill="url(#barCyan)"/>
+    <text x="629.2" y="243.9" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#E2E8F0">95</text>
+    <text x="629.2" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#94A3B8">v41.1.0</text>
     <rect x="693.0" y="258.0" width="49.6" height="6.0" rx="6" fill="url(#barGold)"/>
-    <text x="717.8" y="252.0" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#FCD34D">8</text>
-    <text x="717.8" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#F6B13E">v40.22.0</text>
+    <text x="717.8" y="252.0" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#FCD34D">30</text>
+    <text x="717.8" y="280" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#F6B13E">v41.1.1</text>
   <rect x="800" y="164" width="448" height="128" rx="15" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.2"/>
   <text x="822" y="186" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#94A3B8" letter-spacing="0.9">VERIFIED SUITE SNAPSHOT</text>
   <rect x="822" y="200" width="194" height="34" rx="9" fill="#071222" stroke="#1E3A5F" stroke-width="1"/>

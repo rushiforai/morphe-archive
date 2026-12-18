@@ -10,6 +10,9 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.TextView;
 
+import java.util.function.Function;
+import java.util.function.IntConsumer;
+
 final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
         ViewTreeObserver.OnPreDrawListener {
     // This resource ID exists in the host APK and is stable for the life of the process.
@@ -27,7 +30,9 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
 
     private final View root;
     private final View target;
-    private final View blur;
+    private final Function<View, LiquidGlass.Backdrop> backdrop;
+    private final IntConsumer onSwipe;
+    private final GlassBlurSuppression blur;
     private final ViewGroup sheet;
     private final int contentId;
     private final GlassPlayerControlsTouch controlsTouch;
@@ -51,9 +56,15 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
     private View decor;
 
     GlassMiniPlayer(View root, View target) {
+        this(root, target, content -> LiquidGlass.backdrop(target, content), null);
+    }
+
+    GlassMiniPlayer(View root, View target, Function<View, LiquidGlass.Backdrop> backdrop, IntConsumer onSwipe) {
         this.root = root;
         this.target = target;
-        blur = LiquidGlass.find(root, "mini_player_blur");
+        this.backdrop = backdrop;
+        this.onSwipe = onSwipe;
+        blur = new GlassBlurSuppression(LiquidGlass.find(root, "mini_player_blur"));
         View sheetView = LiquidGlass.find(root, "player_sheet_container");
         sheet = sheetView instanceof ViewGroup ? (ViewGroup) sheetView : null;
         controlsTouch = sheet == null ? null : new GlassPlayerControlsTouch(sheet);
@@ -80,7 +91,7 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
         if (transition != null && !root.isLayoutRequested() && !sheet.isLayoutRequested()
                 && !content.isLayoutRequested()) {
             updateTransition();
-        } else {
+        } else if (GlassPlayerMorph.isIntermediate(slideProgress) || (transition != null && transition.isRunning())) {
             // A sheet offset can move cached display lists without redrawing
             // them. Schedule a draw even if the host changed only its position.
             sheet.invalidate();
@@ -112,7 +123,10 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
     }
 
     @Override public boolean onPreDraw() {
-        View current = contentId == 0 ? null : root.findViewById(contentId);
+        View current = content;
+        if (contentId != 0 && (current == null || !current.isAttachedToWindow())) {
+            current = (sheet == null ? root : sheet).findViewById(contentId);
+        }
         if (current != content) {
             release();
             content = current;
@@ -122,7 +136,7 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
                     group.setClipToPadding(false);
                     if (parent == root) break;
                 }
-                material = new GlassDrawable(content, LiquidGlass.backdrop(target, content));
+                material = new GlassDrawable(content, backdrop.apply(content));
                 if (material.backdrop != null) {
                     content.setClipToOutline(false);
                     content.setElevation(0f);
@@ -130,7 +144,7 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
                 originalMiniBackground = content.getBackground();
                 content.setBackground(material);
                 motion = new GlassSurfaceMotion(content, material);
-                touch = new GlassMiniTouch(content, motion);
+                touch = new GlassMiniTouch(content, motion, onSwipe);
                 content.setOnTouchListener(touch);
                 for (int i = 0; i < CONTROL_NAMES.length; i++) {
                     View control = LiquidGlass.find(content, CONTROL_NAMES[i]);
@@ -164,7 +178,7 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
                     framePending = true;
                 }
             }
-            if (material.backdrop != null && blur != null) blur.setAlpha(0f);
+            blur.setActive(material.backdrop != null && content.getBackground() == material);
             if (transition != null && framePending) updateTransition();
             if (transition == null || !transition.isRunning()) {
                 boolean hovering = content.isShown() && content.isHovered();
@@ -192,15 +206,17 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
             progress = GlassPlayerMorph.progressAt(sheet.getTop(), expanded, collapsed);
         }
         framePending = false;
-        if (!transition.isRunning() && transition.canAnimate(progress)) {
+        boolean running = transition.isRunning();
+        if (!running && transition.canAnimate(progress)) {
             touch.cancel();
             motion.stop();
         }
         transition.update(progress, material);
-        transition.invalidate();
+        if (running || transition.isRunning()) transition.invalidate();
     }
 
     private void release() {
+        blur.setActive(false);
         if (transition != null) {
             transitionPlayer.removeOnLayoutChangeListener(transitionLayout);
             content.removeOnLayoutChangeListener(transitionLayout);

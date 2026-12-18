@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "patches": [
     {
       "name": "Disable PairIP license check",
@@ -18,6 +18,32 @@
           "targets": [
             {
               "version": "26.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock PRO",
+      "description": "Reports the ULTIMATE plan to the app's own subscription mapper, unlocking the PRO surfaces it decides on-device (PRO badge, paywall bypass, ad-free layout, online one-click-app list, crash-data and mileage-check sheets). Credits and anything the OBDeleven backend executes for paying accounts still need a real subscription.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.voltasit.obdeleven",
+          "name": "OBDeleven",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0B1F3A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "0.108.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -146,6 +172,20 @@
           "targets": [
             {
               "version": "4.10.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.10.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.10.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

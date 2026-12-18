@@ -13,11 +13,22 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 /** Full gallery child page beneath the Custom Theme settings page. */
 final class GboardCustomThemeGalleryFeature implements GboardPatchesSettingsContract.Feature {
+    enum SlotTarget {
+        BOTH,
+        DAY,
+        NIGHT
+    }
+
     private final String title;
     private GboardCustomThemeGalleryView activeGallery;
+    private SlotTarget pendingSlotTarget = SlotTarget.BOTH;
 
     GboardCustomThemeGalleryFeature(Context context) {
         title = text(context, R.string.gboard_patches_custom_theme_activity_title);
+    }
+
+    void setPendingSlotTarget(SlotTarget target) {
+        pendingSlotTarget = target == null ? SlotTarget.BOTH : target;
     }
 
     @Override public String getEntryTitle() { return title; }
@@ -59,6 +70,7 @@ final class GboardCustomThemeGalleryFeature implements GboardPatchesSettingsCont
 
     @Override
     public void onHidden(GboardPatchesSettingsContract.FeatureHost host) {
+        pendingSlotTarget = SlotTarget.BOTH;
         closeGallery();
     }
 
@@ -67,7 +79,10 @@ final class GboardCustomThemeGalleryFeature implements GboardPatchesSettingsCont
         // The settings shell invokes custom view factories while applying the screen on the UI
         // thread. Keep all Android View creation and replacement behind that lifecycle seam.
         closeGallery();
+        SlotTarget target = pendingSlotTarget;
+        pendingSlotTarget = SlotTarget.BOTH;
         GboardCustomThemeGalleryView gallery = new GboardCustomThemeGalleryView(host);
+        gallery.setSlotTarget(target);
         activeGallery = gallery;
         return gallery.getView();
     }

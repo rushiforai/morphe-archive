@@ -2,11 +2,7 @@
 package me.toidicakhia.patches.w3schools
 
 import java.io.File
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class SourceSyncTest {
     @Test
@@ -94,7 +90,11 @@ class SourceSyncTest {
 
             val postTotal = allPostRegRegex.findAll(text).count()
             val postOwned = ownedPostRegRegex.findAll(text).toList()
-            assertEquals(postTotal, postOwned.size, "Every registerPostProcessor call in ${file.name} must pass ownerPatch.")
+            assertEquals(
+                postTotal,
+                postOwned.size,
+                "Every registerPostProcessor call in ${file.name} must pass ownerPatch."
+            )
             for (m in postOwned) {
                 val owner = m.groupValues[1].ifEmpty { requireNotNull(patchNameConst) }
                 assertTrue(
@@ -133,7 +133,8 @@ class SourceSyncTest {
             "Missing W3Schools app icon under .github/assets/apps/",
         )
         assertTrue(
-            File(repoRoot, ".github/scripts/generate_patches_md.py").readText().contains(".github/assets/apps/{pkg}.png"),
+            File(repoRoot, ".github/scripts/generate_patches_md.py").readText()
+                .contains(".github/assets/apps/{pkg}.png"),
             "generate_patches_md.py must auto-discover app icons under .github/assets/apps/",
         )
         assertTrue(

@@ -38,8 +38,16 @@ public final class FacebookFeed {
             FacebookPrefs.HIDE_SUGGESTIONS,
             FacebookPrefs.DEFAULT_HIDE_SUGGESTIONS
         );
+        boolean hideFeedReels = FacebookPrefs.bool(
+            FacebookPrefs.HIDE_FEED_REELS,
+            FacebookPrefs.DEFAULT_HIDE_FEED_REELS
+        );
+        boolean hideFeedStories = FacebookPrefs.bool(
+            FacebookPrefs.HIDE_FEED_STORIES,
+            FacebookPrefs.DEFAULT_HIDE_FEED_STORIES
+        );
         boolean focusMode = FacebookPrefs.bool(FacebookPrefs.FOCUS_MODE, FacebookPrefs.DEFAULT_FOCUS_MODE);
-        if (!hideAds && !hideSuggestions && !focusMode) return false;
+        if (!hideAds && !hideSuggestions && !hideFeedReels && !hideFeedStories && !focusMode) return false;
 
         try {
             String category = extractCategory(feedUnitEdge);
@@ -50,6 +58,12 @@ public final class FacebookFeed {
                 }
                 if (hideSuggestions && (upper.contains("PROMOTION") || upper.contains("PYMK")
                     || upper.contains("PYML") || upper.contains("SUGGESTED"))) {
+                    return true;
+                }
+                if (hideFeedReels && (upper.contains("REELS") || upper.contains("SHORT"))) {
+                    return true;
+                }
+                if (hideFeedStories && upper.contains("STORIES")) {
                     return true;
                 }
                 if (focusMode && (upper.contains("ENGAGEMENT") || upper.contains("REELS")
@@ -74,6 +88,14 @@ public final class FacebookFeed {
                         || lower.contains("pymgf") || lower.contains("quickpromotion")
                         || lower.contains("researchpoll") || lower.contains("suggested")
                         || lower.contains("groupsyoumayjoin") || lower.contains("gymj"))) {
+                        return true;
+                    }
+                    if (hideFeedReels && (lower.contains("fbshorts") || lower.contains("reels")
+                        || lower.contains("shortformvideo") || lower.contains("videochannel"))) {
+                        return true;
+                    }
+                    if (hideFeedStories && (lower.contains("storytray") || lower.contains("storiesfeedunit")
+                        || lower.contains("fb_stories"))) {
                         return true;
                     }
                     if (focusMode && (lower.contains("fbshorts") || lower.contains("reels")

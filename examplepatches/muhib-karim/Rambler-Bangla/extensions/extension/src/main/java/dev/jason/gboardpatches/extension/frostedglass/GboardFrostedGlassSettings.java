@@ -13,6 +13,11 @@ public final class GboardFrostedGlassSettings {
     public static final String PREF_KEY_CUSTOM_OPACITY = "pref_frosted_glass_custom_opacity";
     public static final String PREF_KEY_KEY_TRANSPARENCY_MODE = "pref_frosted_glass_key_transparency_mode";
     public static final String PREF_KEY_KEY_CUSTOM_OPACITY = "pref_frosted_glass_key_custom_opacity";
+    public static final String PREF_KEY_DAY_OVERRIDE_ENABLED = "pref_frosted_glass_day_override_enabled";
+    public static final String PREF_KEY_DAY_TRANSPARENCY_MODE = "pref_frosted_glass_day_transparency_mode";
+    public static final String PREF_KEY_DAY_CUSTOM_OPACITY = "pref_frosted_glass_day_custom_opacity";
+    public static final String PREF_KEY_DAY_KEY_TRANSPARENCY_MODE = "pref_frosted_glass_day_key_transparency_mode";
+    public static final String PREF_KEY_DAY_KEY_CUSTOM_OPACITY = "pref_frosted_glass_day_key_custom_opacity";
     // Keep the seamless navigation bar preference in the Frosted Glass settings page.
     public static final String PREF_KEY_SEAMLESS_NAV_BAR_ENABLED = "pref_seamless_nav_bar_enabled";
     public static final boolean DEFAULT_SEAMLESS_NAV_BAR_ENABLED = true;
@@ -20,10 +25,12 @@ public final class GboardFrostedGlassSettings {
     private static final String PREF_KEY_BODY_ALPHA = "pref_frosted_glass_body_alpha";
     private static final String PREF_KEY_KEYTOP_ALPHA = "pref_frosted_glass_keytop_alpha";
     public static final boolean DEFAULT_ENABLED = false;
+    public static final boolean DEFAULT_DAY_OVERRIDE_ENABLED = false;
     public static final int DEFAULT_BLUR_STRENGTH = 20;
     public static final String TRANSPARENCY_MODE_THEME = "theme";
     public static final String TRANSPARENCY_MODE_CUSTOM = "custom";
     public static final int DEFAULT_CUSTOM_OPACITY = 20;
+    public static final int DEFAULT_DAY_CUSTOM_OPACITY = 15;
     public static final int MIN_BLUR_STRENGTH = 1;
     public static final int MAX_BLUR_STRENGTH = 100;
     public static final int MIN_BLUR_RADIUS_PX = 1;
@@ -89,6 +96,35 @@ public final class GboardFrostedGlassSettings {
         return readOpacity(preferences, PREF_KEY_KEY_CUSTOM_OPACITY);
     }
 
+    public static boolean readDayOverrideEnabled(SharedPreferences preferences) {
+        if (preferences == null) return DEFAULT_DAY_OVERRIDE_ENABLED;
+        Object raw = preferences.getAll().get(PREF_KEY_DAY_OVERRIDE_ENABLED);
+        if (raw instanceof Boolean value) return value.booleanValue();
+        if (raw instanceof String value) {
+            if ("true".equalsIgnoreCase(value)) return true;
+            if ("false".equalsIgnoreCase(value)) return false;
+        }
+        return DEFAULT_DAY_OVERRIDE_ENABLED;
+    }
+
+    public static String readDayTransparencyMode(SharedPreferences preferences) {
+        Object value = preferences == null ? null : preferences.getAll().get(PREF_KEY_DAY_TRANSPARENCY_MODE);
+        return TRANSPARENCY_MODE_CUSTOM.equals(value) ? TRANSPARENCY_MODE_CUSTOM : TRANSPARENCY_MODE_THEME;
+    }
+
+    public static int readDayCustomOpacity(SharedPreferences preferences) {
+        return readOpacity(preferences, PREF_KEY_DAY_CUSTOM_OPACITY, DEFAULT_DAY_CUSTOM_OPACITY);
+    }
+
+    public static String readDayKeyTransparencyMode(SharedPreferences preferences) {
+        Object value = preferences == null ? null : preferences.getAll().get(PREF_KEY_DAY_KEY_TRANSPARENCY_MODE);
+        return TRANSPARENCY_MODE_CUSTOM.equals(value) ? TRANSPARENCY_MODE_CUSTOM : TRANSPARENCY_MODE_THEME;
+    }
+
+    public static int readDayKeyCustomOpacity(SharedPreferences preferences) {
+        return readOpacity(preferences, PREF_KEY_DAY_KEY_CUSTOM_OPACITY, DEFAULT_DAY_CUSTOM_OPACITY);
+    }
+
     public static boolean readSeamlessNavBarEnabled(SharedPreferences preferences) {
         Object value = preferences == null ? null : preferences.getAll().get(PREF_KEY_SEAMLESS_NAV_BAR_ENABLED);
         if (value instanceof Boolean enabled) return enabled;
@@ -100,8 +136,12 @@ public final class GboardFrostedGlassSettings {
     }
 
     private static int readOpacity(SharedPreferences preferences, String key) {
+        return readOpacity(preferences, key, DEFAULT_CUSTOM_OPACITY);
+    }
+
+    private static int readOpacity(SharedPreferences preferences, String key, int fallback) {
         if (preferences == null) {
-            return DEFAULT_CUSTOM_OPACITY;
+            return fallback;
         }
         Object raw = preferences.getAll().get(key);
         try {
@@ -109,7 +149,7 @@ public final class GboardFrostedGlassSettings {
                     ? number.intValue() : Integer.parseInt(String.valueOf(raw));
             return sanitizeOpacity(value);
         } catch (Throwable ignored) {
-            return DEFAULT_CUSTOM_OPACITY;
+            return fallback;
         }
     }
 
@@ -198,6 +238,27 @@ public final class GboardFrostedGlassSettings {
 
     public static boolean writeKeyCustomOpacity(Context context, int opacity) {
         return writeOpacity(context, PREF_KEY_KEY_CUSTOM_OPACITY, opacity);
+    }
+
+    public static boolean writeDayOverrideEnabled(Context context, boolean enabled) {
+        return context != null && editor(context)
+                .putBoolean(PREF_KEY_DAY_OVERRIDE_ENABLED, enabled).commit();
+    }
+
+    public static boolean writeDayTransparencyMode(Context context, String mode) {
+        return writeMode(context, PREF_KEY_DAY_TRANSPARENCY_MODE, mode);
+    }
+
+    public static boolean writeDayCustomOpacity(Context context, int opacity) {
+        return writeOpacity(context, PREF_KEY_DAY_CUSTOM_OPACITY, opacity);
+    }
+
+    public static boolean writeDayKeyTransparencyMode(Context context, String mode) {
+        return writeMode(context, PREF_KEY_DAY_KEY_TRANSPARENCY_MODE, mode);
+    }
+
+    public static boolean writeDayKeyCustomOpacity(Context context, int opacity) {
+        return writeOpacity(context, PREF_KEY_DAY_KEY_CUSTOM_OPACITY, opacity);
     }
 
     private static boolean writeOpacity(Context context, String key, int opacity) {

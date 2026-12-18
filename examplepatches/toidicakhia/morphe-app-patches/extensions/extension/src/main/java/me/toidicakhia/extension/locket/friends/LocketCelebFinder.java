@@ -81,7 +81,7 @@ public final class LocketCelebFinder {
             return;
         }
         EXECUTOR.execute(() -> {
-        // 🐉 celeb-finder-36c698
+            // 🐉 celeb-finder-36c698
             Result result = fetch(username);
             MAIN.post(() -> callback.onResult(result));
         });

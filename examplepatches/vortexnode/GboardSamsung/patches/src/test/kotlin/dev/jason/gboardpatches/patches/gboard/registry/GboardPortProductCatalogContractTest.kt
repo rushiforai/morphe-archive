@@ -19,6 +19,9 @@ import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gbo
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.liquidglass.gboardLiquidGlassSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprownumberhints.gboardTopRowNumberHintsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.shared.GboardFlagFamilyFeature
@@ -328,9 +331,9 @@ class GboardPortProductCatalogContractTest {
         val byFeatureId = features().associateBy { feature -> feature["feature_id"].asString }
         val registrations = GboardPublishedPatchCatalog.morpheRegistrations
 
-        assertEquals(5, SOFT_KEY_FEATURE_CONTRACTS.size)
+        assertEquals(8, SOFT_KEY_FEATURE_CONTRACTS.size)
         assertEquals(
-            6,
+            9,
             features().sumOf { feature ->
                 feature.getAsJsonArray("contributions").count { contribution ->
                     contribution.asJsonObject["anchor_family_id"].asString == "soft_key_bind"
@@ -595,6 +598,7 @@ class GboardPortProductCatalogContractTest {
             "enable_split_keyboard" to "version-sensitive",
             "floating_web_search" to "version-sensitive",
             "frosted_glass" to "version-sensitive",
+            "liquid_glass" to "version-sensitive",
             "g_logo_on_spacebar" to "version-sensitive",
             "grammar_checker" to "version-sensitive",
             "incognito_mode_toggle" to "version-sensitive",
@@ -613,6 +617,11 @@ class GboardPortProductCatalogContractTest {
             "typing_stats" to "version-neutral-extension",
             "autofill_toolbar_button" to "version-neutral-extension",
             "whatsapp_enter_key" to "version-neutral-extension",
+            "circle_to_search_enter_key" to "version-neutral-extension",
+            "hide_long_press_accents" to "version-sensitive",
+            "top_row_number_hints" to "version-sensitive",
+            "cursor_magnifier" to "version-neutral-extension",
+            "shift_case_cycling" to "version-neutral-extension",
             "second_toolbar_row" to "version-sensitive",
             "settings_homepage_override" to "version-sensitive",
             "simple_calculator" to "version-sensitive",
@@ -769,12 +778,36 @@ class GboardPortProductCatalogContractTest {
                     "spacebargesture/GboardSpacebarGestureSoftKeyPatch.kt",
             ),
             SoftKeyFeatureContract(
+                "liquid_glass",
+                GboardSoftKeyFamilyFeature.LIQUID_GLASS,
+                gboardLiquidGlassSoftKeyPatch,
+                "gboardLiquidGlassSoftKeyPatch",
+                FEATURE_ROOT +
+                    "liquidglass/GboardLiquidGlassSoftKeyPatch.kt",
+            ),
+            SoftKeyFeatureContract(
                 "toolbar_round_chips",
                 GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS,
                 gboardToolbarRoundChipsSoftKeyPatch,
                 "gboardToolbarRoundChipsSoftKeyPatch",
                 FEATURE_ROOT +
                     "toolbarroundchips/GboardToolbarRoundChipsSoftKeyPatch.kt",
+            ),
+            SoftKeyFeatureContract(
+                "hide_long_press_accents",
+                GboardSoftKeyFamilyFeature.HIDE_LONG_PRESS_ACCENTS,
+                gboardHideLongPressAccentsSoftKeyPatch,
+                "gboardHideLongPressAccentsSoftKeyPatch",
+                FEATURE_ROOT +
+                    "hidelongpressaccents/GboardHideLongPressAccentsSoftKeyPatch.kt",
+            ),
+            SoftKeyFeatureContract(
+                "top_row_number_hints",
+                GboardSoftKeyFamilyFeature.TOP_ROW_NUMBER_HINTS,
+                gboardTopRowNumberHintsSoftKeyPatch,
+                "gboardTopRowNumberHintsSoftKeyPatch",
+                FEATURE_ROOT +
+                    "toprownumberhints/GboardTopRowNumberHintsSoftKeyPatch.kt",
             ),
         )
     }

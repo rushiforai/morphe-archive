@@ -49,7 +49,6 @@ import me.toidicakhia.extension.locket.lock.LocketBiometricLock;
 import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
-
 import org.junit.jupiter.api.Test;
 
 class LocketCoverRailTest {
@@ -239,22 +238,18 @@ class LocketCoverRailTest {
 
     @Test
     void overlayEntryPointsIgnoreNullWindowAndFinishingOrDestroyedActivity() throws Exception {
-        String[] patchFlagNames = {
-                "volumeZoomPatchApplied",
-                "cameraFilmStylePatchApplied",
-                "hideAccountDetailsPatchApplied",
-                "cameraTimerPatchApplied",
-                "screenshotPrivacyPatchApplied",
-                "flashlightPatchApplied"
+        String[] featureIds = {
+                "volumeZoom",
+                "cameraFilmStyle",
+                "hideAccountDetails",
+                "cameraTimer",
+                "screenshotPrivacy",
+                "flashlight"
         };
-        boolean[] savedFlags = new boolean[patchFlagNames.length];
-        Field[] flagFields = new Field[patchFlagNames.length];
-        for (int i = 0; i < patchFlagNames.length; i++) {
-            Field f = LocketSettings.class.getDeclaredField(patchFlagNames[i]);
-            f.setAccessible(true);
-            flagFields[i] = f;
-            savedFlags[i] = f.getBoolean(null);
-            f.setBoolean(null, true);
+        boolean[] savedFlags = new boolean[featureIds.length];
+        for (int i = 0; i < featureIds.length; i++) {
+            savedFlags[i] = LocketSettings.isApplied(featureIds[i]);
+            LocketSettings.markApplied(featureIds[i]);
         }
         try {
             StubActivity[] activities = {
@@ -285,8 +280,12 @@ class LocketCoverRailTest {
                 assertDoesNotThrow(() -> LocketBiometricLock.apply(activity));
             }
         } finally {
-            for (int i = 0; i < flagFields.length; i++) {
-                flagFields[i].setBoolean(null, savedFlags[i]);
+            for (int i = 0; i < featureIds.length; i++) {
+                if (savedFlags[i]) {
+                    LocketSettings.markApplied(featureIds[i]);
+                } else {
+                    LocketSettings.unmarkApplied(featureIds[i]);
+                }
             }
         }
     }

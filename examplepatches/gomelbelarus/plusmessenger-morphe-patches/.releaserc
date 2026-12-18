@@ -7,6 +7,7 @@
         "@semantic-release/commit-analyzer", {
         "releaseRules": [
             { "breaking": true, "release": "major" },
+            { "type": "fix", "subject": "❗Test 13.4.6.1", "release": "patch" },
             { "type": "fix", "release": "patch" },
             { "type": "feat", "release": "minor" },
             { "type": "bump", "release": "patch" },

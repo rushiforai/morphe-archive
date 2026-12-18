@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.35.0",
+  "version": "1.36.0",
   "patches": [
     {
       "name": "Add ability to copy media link",
@@ -199,7 +199,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -226,7 +226,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3063,7 +3063,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3271,7 +3271,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3298,7 +3298,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3325,7 +3325,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4287,7 +4287,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -5644,7 +5644,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -5671,7 +5671,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -5698,7 +5698,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -5725,7 +5725,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -6114,7 +6114,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -6532,7 +6532,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -6559,7 +6559,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -6948,7 +6948,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -7699,7 +7699,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -7726,7 +7726,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -8169,7 +8169,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -8196,7 +8196,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -8223,7 +8223,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "459.1.0.56.68",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

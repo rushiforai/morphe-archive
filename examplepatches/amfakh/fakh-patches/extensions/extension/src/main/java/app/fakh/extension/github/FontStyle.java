@@ -17,12 +17,16 @@ import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.util.SparseArray;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 
 import app.fakh.extension.shared.Features;
 import app.fakh.extension.shared.I18n;
@@ -75,6 +79,156 @@ public final class FontStyle {
         activity.getFragmentManager().beginTransaction().add(new Picker(), "fakh_font_style").commitAllowingStateLoss();
     }
 
+    private static Typeface customFont(Context context) {
+        if (!customLoaded) {
+            customLoaded = true;
+            File file = new File(context.getFilesDir(), FILE);
+            custom = file.exists() ? new Typeface.Builder(file).build() : null;
+        }
+        return custom;
+    }
+
+    /**
+     * Injected at the start of the method that makes the typeface of a Compose font family. Compose text that names no
+     * font, such as a repository description, never asks for a font resource, so it gets the picked font here.
+     *
+     * @param name   the name of the font family, null or empty for the default family
+     * @param weight the weight of the text
+     * @param style  the slant of the text, 1 for italic
+     * @return the picked font in that weight and slant, or null to let Compose make the typeface
+     */
+    private static final ThreadLocal<ArrayList<TextView>> WAITING = ThreadLocal.withInitial(ArrayList::new);
+    private static final SparseArray<Typeface> VARIANTS = new SparseArray<>();
+    private static boolean watching;
+
+    /**
+     * Injected at the start of AppCompat's text setup, which reuses its own registers by the end, so the view is kept
+     * here and {@link #end} gives it the font.
+     *
+     * @param view the text view that is being set up
+     */
+    public static void begin(TextView view) {
+        ArrayList<TextView> views = WAITING.get();
+        if (views.size() > 16) views.clear();
+        views.add(view);
+    }
+
+    /** Injected at each return of AppCompat's text setup: gives the view that was kept by {@link #begin} the font. */
+    public static void end() {
+        ArrayList<TextView> views = WAITING.get();
+        if (views.isEmpty()) return;
+        TextView view = views.remove(views.size() - 1);
+        watch(view.getContext());
+        restyleView(view);
+    }
+
+    /**
+     * Starts watching the screens once, because the app builds some text views in code and the text setup can be reset
+     * after it ran.
+     *
+     * @param context any context of the app
+     */
+    private static void watch(Context context) {
+        if (watching || !(context.getApplicationContext() instanceof android.app.Application)) return;
+        watching = true;
+        ((android.app.Application) context.getApplicationContext()).registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(Activity activity) {
+                View root = activity.getWindow().getDecorView();
+                root.getViewTreeObserver().addOnGlobalLayoutListener(() -> walk(root));
+            }
+            @Override public void onActivityCreated(Activity a, Bundle b) { }
+            @Override public void onActivityStarted(Activity a) { }
+            @Override public void onActivityPaused(Activity a) { }
+            @Override public void onActivityStopped(Activity a) { }
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
+            @Override public void onActivityDestroyed(Activity a) { }
+        });
+    }
+
+    private static void walk(View view) {
+        if (view instanceof TextView) {
+            String name = view.getClass().getName();
+            if (name.equals("android.widget.TextView") || name.equals("androidx.appcompat.widget.AppCompatTextView")
+                    || name.equals("com.google.android.material.textview.MaterialTextView")) {
+                restyleView((TextView) view);
+            }
+        } else if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) walk(group.getChildAt(i));
+        }
+    }
+
+    /**
+     * Gives a text view the picked font in the weight and slant it already has. Code keeps its monospace font.
+     *
+     * @param view the text view
+     */
+    private static synchronized void restyleView(TextView view) {
+        try {
+            if (!Features.has(KEY) || !CUSTOM.equals(style())) return;
+            Typeface face = customFont(view.getContext());
+            Typeface current = view.getTypeface();
+            if (face == null || Build.VERSION.SDK_INT < 28 || VARIANTS.indexOfValue(current) >= 0) return;
+            android.graphics.Paint paint = view.getPaint();
+            if (paint.measureText("i") == paint.measureText("W")) return;
+            int weight = current == null ? 400 : current.getWeight();
+            boolean italic = current != null && current.isItalic();
+            int key = weight * 2 + (italic ? 1 : 0);
+            Typeface variant = VARIANTS.get(key);
+            if (variant == null) {
+                variant = Typeface.create(face, weight, italic);
+                VARIANTS.put(key, variant);
+            }
+            view.setTypeface(variant);
+        } catch (RuntimeException error) {
+            Log.w("FakhPatches", "Font style", error);
+        }
+    }
+
+    private static final String PAGES = "https://appassets.androidplatform.net/";
+    private static final String FONT_URL = PAGES + "fakh-font";
+
+    /**
+     * Injected at the start of onPageFinished of the app's web clients. The markdown of issues, pull requests and
+     * READMEs is a page of the app's own, so it gets the picked font through one style rule, code excluded.
+     *
+     * @param view the web view that finished loading
+     * @param url  the address of the page
+     */
+    public static void page(android.webkit.WebView view, String url) {
+        try {
+            if (url == null || !url.startsWith(PAGES) || !Features.has(KEY) || !CUSTOM.equals(style())) return;
+            if (customFont(view.getContext()) == null) return;
+            view.evaluateJavascript("(function(){if(document.getElementById('fakh-font'))return;"
+                    + "var s=document.createElement('style');s.id='fakh-font';"
+                    + "s.textContent='@font-face{font-family:\"FakhFont\";src:url(\"" + FONT_URL + "\")}"
+                    + "body,body *:not(pre):not(code):not(kbd):not(samp):not(tt){font-family:\"FakhFont\",sans-serif !important}';"
+                    + "document.head.appendChild(s);})()", null);
+        } catch (RuntimeException error) {
+            Log.w("FakhPatches", "Font style", error);
+        }
+    }
+
+    /**
+     * Injected at the start of shouldInterceptRequest of the app's web clients: serves the picked font file to the page.
+     *
+     * @param request the request of the page
+     * @return the font file as a response, or null for any other request
+     */
+    public static android.webkit.WebResourceResponse font(android.webkit.WebView view, android.webkit.WebResourceRequest request) {
+        try {
+            if (!FONT_URL.equals(request.getUrl().toString()) || !Features.has(KEY) || !CUSTOM.equals(style())) return null;
+            File file = new File(view.getContext().getFilesDir(), FILE);
+            if (!file.exists()) return null;
+            android.webkit.WebResourceResponse response = new android.webkit.WebResourceResponse("font/ttf", null, new java.io.FileInputStream(file));
+            response.setResponseHeaders(java.util.Collections.singletonMap("Access-Control-Allow-Origin", "*"));
+            return response;
+        } catch (Exception error) {
+            Log.w("FakhPatches", "Font style", error);
+            return null;
+        }
+    }
+
     /**
      * Injected at the start of the app's ResourcesCompat.getFont. Returns the typeface to use instead of the font
      * resource, or null to let the app load the font itself.
@@ -88,13 +242,8 @@ public final class FontStyle {
             if (!Features.has(KEY) || DEFAULT.equals(style())) return null;
             Typeface family = Typeface.DEFAULT;
             if (CUSTOM.equals(style())) {
-                if (!customLoaded) {
-                    customLoaded = true;
-                    File file = new File(context.getFilesDir(), FILE);
-                    custom = file.exists() ? new Typeface.Builder(file).build() : null;
-                }
-                if (custom == null) return null;
-                family = custom;
+                family = customFont(context);
+                if (family == null) return null;
             }
             Typeface cached = CACHE.get(id);
             if (cached != null) return cached;

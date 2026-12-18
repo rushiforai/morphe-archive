@@ -24,7 +24,32 @@ public final class RulesTest {
   check(shita.toString().contains("/bbs/read.cgi/game/123/1792624522/"),"Shitaraba subject format");
   check(GlobalTitleSearchRules.pink("https://aoi.bbspink.com/a/"),"PINK accepted");check(!GlobalTitleSearchRules.pink("https://bbspink.com.evil.invalid/a/"),"lookalike PINK rejected");
   check(GlobalTitleSearchRules.key("http://egg.5ch.net/test/read.cgi/a/1792624518/").equals(GlobalTitleSearchRules.key("https://egg.5ch.io/test/read.cgi/a/1792624518")),"5ch URL dedup");
+  checkBatchBoundaries();
   for(int n=0;n<1000;n++)check(GlobalTitleSearchRules.matches("HAIAGARU "+n,"haiagaru "+n),"literal numeric token "+n);
   System.out.println("PASS "+count+" global-title subject/matching/link/dedup checks");
+ }
+
+ private static void checkBatchBoundaries() {
+  String board = "https://jbbs.shitaraba.net/game/123/";
+  String first = GlobalTitleSearchRules.threadUrl(board, "1792624518");
+  String second = GlobalTitleSearchRules.threadUrl(board, "1792624519");
+  Set<String> existing = new HashSet<>();
+  for (int i = 0; i < 4998; i++) existing.add("fixture:" + i);
+  GlobalTitleSearchRules.existing("Seen\t3\t" + first + "9-12n\r\n", existing);
+  StringBuilder output = new StringBuilder();
+  GlobalTitleSearchRules.append(output,
+      "1792624518.cgi,Match duplicate (3)\r\n"
+      + "1792624519.cgi,Match after duplicate (103)\n"
+      + "1792624520.cgi,Match past limit (12)\n",
+      board, "match", existing, text -> text);
+  check(output.toString().equals("Match after duplicate\t103\t" + second + "\n"),
+      "mixed line endings, range deduplication, and the last slot");
+  check(existing.size() == 5000 && existing.contains(GlobalTitleSearchRules.key(second)),
+      "result cap counts unique URLs");
+
+  output.setLength(0);
+  GlobalTitleSearchRules.append(output, "1792624518.dat<>Unrelated (3)\n",
+      "not a board URL", "match", new HashSet<>(), text -> text);
+  check(output.length() == 0, "board validation stays lazy when no title matches");
  }
 }

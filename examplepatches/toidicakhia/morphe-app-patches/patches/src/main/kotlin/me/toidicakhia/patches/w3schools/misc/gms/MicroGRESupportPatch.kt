@@ -5,13 +5,7 @@ import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
-import me.toidicakhia.patches.shared.gms.GmsConstants.GMS_CORE_VENDOR_GROUP_ID
-import me.toidicakhia.patches.shared.gms.MicroGResourceSession
-import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
-import me.toidicakhia.patches.shared.gms.microGResourcePatch
-import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
-import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
+import me.toidicakhia.patches.shared.gms.*
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTEGRATIONS
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
@@ -25,25 +19,13 @@ import me.toidicakhia.patches.w3schools.shared.stubVoid
 val microGRESupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-        "with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
+            "with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTEGRATIONS)
 
-    val gmsCoreVendorGroupId by stringOption(
-        key = "gmsCoreVendorGroupId",
-        default = GMS_CORE_VENDOR_GROUP_ID,
-        values = mapOf(
-            "MicroG-RE (app.revanced)" to "app.revanced",
-            "Vanced microG (com.mgoogle)" to "com.mgoogle",
-            "Upstream microG (org.microg)" to "org.microg",
-        ),
-        title = "GmsCore vendor group ID",
-        description = "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
-        required = true,
-        validator = { isValidVendorGroupId(it) },
-    )
+    val gmsCoreVendorGroupId by microGVendorOption()
 
     availability { installer, _ ->
         when (installer) {
@@ -55,7 +37,7 @@ val microGRESupportPatch = bytecodePatch(
     dependsOn(pairipLicenseBypassPatch, microGResourcePatch)
 
     execute {
-        val vendorGroupId = gmsCoreVendorGroupId?.trim()?.takeIf { it.isNotEmpty() } ?: GMS_CORE_VENDOR_GROUP_ID
+        val vendorGroupId = gmsCoreVendorGroupId
 
         // Resolve and stub methods before rewriting "com.google.android.gms" strings in bytecode.
         if (!GooglePlayUtilityFingerprint.stubReturnInt(0)) {

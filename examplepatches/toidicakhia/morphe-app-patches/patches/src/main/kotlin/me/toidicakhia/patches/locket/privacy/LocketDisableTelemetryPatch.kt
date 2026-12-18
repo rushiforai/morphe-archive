@@ -30,11 +30,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.*
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import me.toidicakhia.patches.locket.*
@@ -153,8 +149,8 @@ internal fun MutableMethod.prependTelemetryGuard(
 val locketDisableTelemetryPatch = bytecodePatch(
     name = "Disable all telemetry",
     description = "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, " +
-        "Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase " +
-        "telemetry back on; the third-party SDKs stay off while this patch is applied.",
+            "Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase " +
+            "telemetry back on; the third-party SDKs stay off while this patch is applied.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

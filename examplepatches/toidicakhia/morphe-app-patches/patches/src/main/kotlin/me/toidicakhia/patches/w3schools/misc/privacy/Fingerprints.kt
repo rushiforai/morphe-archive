@@ -65,7 +65,10 @@ internal object FacebookStartIapLoggingFingerprint : Fingerprint(
     name = "startIapLogging",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "V",
-    parameters = listOf("Landroid/content/Context;", "Lcom/facebook/appevents/iap/InAppPurchaseUtils${'$'}BillingClientVersion;"),
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Lcom/facebook/appevents/iap/InAppPurchaseUtils${'$'}BillingClientVersion;"
+    ),
 )
 
 internal object FacebookGpsAraEnableFingerprint : Fingerprint(

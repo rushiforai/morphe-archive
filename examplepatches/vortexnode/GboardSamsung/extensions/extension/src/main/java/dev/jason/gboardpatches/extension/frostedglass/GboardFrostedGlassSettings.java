@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.extension.frostedglass;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /** Settings owned by the module; the theme ZIP remains the source of palette and alpha. */
@@ -179,10 +180,17 @@ public final class GboardFrostedGlassSettings {
             return false;
         }
         boolean committed = editor(context).putBoolean(PREF_KEY_ENABLED, enabled).commit();
-        if (committed) {
-
+        if (committed && enabled) {
+            GboardLiquidGlassSettings.writeEnabledInternal(context, false);
         }
         return committed;
+    }
+
+    public static boolean writeEnabledInternal(Context context, boolean enabled) {
+        if (context == null) {
+            return false;
+        }
+        return editor(context).putBoolean(PREF_KEY_ENABLED, enabled).commit();
     }
 
     public static boolean writeBlurStrength(Context context, int strength) {

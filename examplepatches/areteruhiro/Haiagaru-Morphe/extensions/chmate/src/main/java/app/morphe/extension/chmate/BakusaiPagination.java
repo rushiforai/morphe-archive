@@ -4,6 +4,7 @@ import java.io.IOException;import java.util.*;import java.util.regex.*;import or
 
 /** Validates the complete sequence for DAT output, with optional read-only partial snapshots. */
 final class BakusaiPagination {
+ private static final Pattern PAGE_NUMBER=Pattern.compile("[1-9][0-9]{0,2}");
  interface Fetch {String get(String url)throws IOException;}
  static SiteBoardProtocol.ThreadPage thread(SiteBoardProtocol.Board board,String id,String initial,Fetch fetch)throws IOException{
   return thread(board,id,initial,fetch,pages->{});
@@ -21,7 +22,7 @@ final class BakusaiPagination {
    String url=pending.removeFirst();if(!visited.add(url))continue;if(visited.size()>200)throw new IOException("爆サイのページ数が取得上限を超えました");
    if(!url.equals(origin))remaining.accept(pending.size()+1);
    Document doc=Jsoup.parse(url.equals(origin)?initial:fetch.get(url),url);doc.outputSettings().prettyPrint(false);
-   if(url.equals(origin)){Element selected=doc.selectFirst("form select[name=p] option[selected]");if(selected!=null&&selected.attr("value").matches("[1-9][0-9]{0,2}")){initialLatest=selected.attr("value").equals("1");visited.add(origin+"p="+selected.attr("value")+"/tp=1/");}}
+   if(url.equals(origin)){Element selected=doc.selectFirst("form select[name=p] option[selected]");if(selected!=null&&PAGE_NUMBER.matcher(selected.attr("value")).matches()){initialLatest=selected.attr("value").equals("1");visited.add(origin+"p="+selected.attr("value")+"/tp=1/");}}
    String errorCode=BakusaiAccessError.code(doc);
    if(errorCode!=null){
     if(url.equals(origin)){
@@ -49,7 +50,7 @@ final class BakusaiPagination {
    for(Element a:doc.select("a[href]")){String next=SiteBoardProtocol.resolve(url,a.attr("href"));if(next==null)continue;int hash=next.indexOf('#');if(hash>=0)next=next.substring(0,hash);Matcher m=route.matcher(next);if(m.matches()&&(!m.group(1).equals("1")||!initialLatest)){next=origin+"p="+m.group(1)+"/tp=1/";if(!visited.contains(next)&&!pending.contains(next))pending.add(next);}}
    // The site's page selector can advertise later pages even when one intervening page fails.
    for(Element select:doc.select("form select[name=p]")){Element form=select.closest("form");String action=form==null?null:SiteBoardProtocol.resolve(url,form.attr("action"));if(action==null||!id.equals(SiteBoardProtocol.threadIn(board,action)))continue;
-    for(Element option:select.select("option[value]")){String number=option.attr("value");if(!number.matches("[1-9][0-9]{0,2}")||number.equals("1")&&initialLatest)continue;String next=origin+"p="+number+"/tp=1/";if(!visited.contains(next)&&!pending.contains(next))pending.add(next);}
+    for(Element option:select.select("option[value]")){String number=option.attr("value");if(!PAGE_NUMBER.matcher(number).matches()||number.equals("1")&&initialLatest)continue;String next=origin+"p="+number+"/tp=1/";if(!visited.contains(next)&&!pending.contains(next))pending.add(next);}
    }
   }
   if(title==null&&initialError!=null)throw initialError;

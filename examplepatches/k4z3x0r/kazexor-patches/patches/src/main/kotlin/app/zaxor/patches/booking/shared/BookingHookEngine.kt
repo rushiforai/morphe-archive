@@ -247,6 +247,53 @@ internal fun BytecodePatchContext.ensureBookingPropertyIntelHook() {
     }
 }
 
+internal fun BytecodePatchContext.ensureBookingGeoPricingShieldHook() {
+    val userLocCls = mutableClassDefByOrNull("Lcom/booking/location/UserLocation;")
+    val getUsersCountry = userLocCls?.methods?.firstOrNull {
+        it.name == "getUsersCountryCode" && it.parameterTypes.size == 1 &&
+            it.parameterTypes[0].toString() == "Landroid/content/Context;" &&
+            it.returnType == "Ljava/lang/String;" && it.implementation != null
+    }
+    if (getUsersCountry != null && getUsersCountry.availableLocalScratchRegisters() >= 1 &&
+        getUsersCountry.implementation!!.instructions.none { it.toString().contains("getSpoofedCountryCodeIfActive") }
+    ) {
+        getUsersCountry.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $HOOKS_CLASS->getSpoofedCountryCodeIfActive()Ljava/lang/String;
+                move-result-object v0
+                if-eqz v0, :zaxor_bk_geo_country_orig
+                return-object v0
+                :zaxor_bk_geo_country_orig
+                nop
+            """.trimIndent(),
+        )
+    }
+
+    val priceLocCls = mutableClassDefByOrNull("Lcom/booking/price/common/utils/PriceModeUserLocationUtility;")
+    val isFromUs = priceLocCls?.methods?.firstOrNull {
+        it.name == "isUserFromUS" && it.parameterTypes.isEmpty() &&
+            it.returnType == "Z" && it.implementation != null
+    }
+    if (isFromUs != null && isFromUs.availableLocalScratchRegisters() >= 1 &&
+        isFromUs.implementation!!.instructions.none { it.toString().contains("shouldOverrideUsPricing") }
+    ) {
+        isFromUs.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $HOOKS_CLASS->shouldOverrideUsPricing()Z
+                move-result v0
+                if-eqz v0, :zaxor_bk_geo_us_orig
+                invoke-static {}, $HOOKS_CLASS->getSpoofedIsUserFromUS()Z
+                move-result v0
+                return v0
+                :zaxor_bk_geo_us_orig
+                nop
+            """.trimIndent(),
+        )
+    }
+}
+
 internal fun BytecodePatchContext.ensureBookingSortAndStaysFocusHook() {
     val sortTypeCls = mutableClassDefByOrNull("Lcom/booking/searchquery/SortType;")
     if (sortTypeCls != null) {

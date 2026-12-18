@@ -1,6 +1,7 @@
 package me.toidicakhia.extension.locket.lock;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 
 class LocketBiometricLockTest {
@@ -22,7 +23,7 @@ class LocketBiometricLockTest {
         state.onActivityStopped(70_100L);
         state.onActivityStarted();
         assertTrue(state.shouldLockOnResume(70_150L, 60_000L),
-            "Rotation while locked must NOT bypass lock");
+                "Rotation while locked must NOT bypass lock");
     }
 
     @Test

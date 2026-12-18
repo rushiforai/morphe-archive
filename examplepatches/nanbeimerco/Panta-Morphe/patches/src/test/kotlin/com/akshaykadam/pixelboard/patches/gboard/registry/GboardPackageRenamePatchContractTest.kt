@@ -159,11 +159,10 @@ class GboardPackageRenamePatchContractTest {
         const val TARGET_VERSION_18610_RELEASE = "18.6.10.1002251336-release-arm64-v8a"
         const val TARGET_VERSION_1883_RELEASE = "18.8.3.1022711984-release-arm64-v8a"
         const val PACKAGE_RENAME_DESCRIPTION =
-            "Rename the package to dev.mozkey.panta.gboard " +
-                "and allow a custom app name so it can be installed alongside " +
-                "the official Gboard and other Panta builds."
+            "パッケージ名を dev.mozkey.panta.gboard に変え、アプリ名を選べるようにします。" +
+                "公式 Gboard や他の Panta と並べてインストールできます。"
         const val APP_DISPLAY_NAME_OPTION_KEY = "app_display_name"
-        const val APP_DISPLAY_NAME_OPTION_TITLE = "App Name"
+        const val APP_DISPLAY_NAME_OPTION_TITLE = "アプリ名"
         const val APP_DISPLAY_NAME_OPTION_DESCRIPTION = ""
         const val APP_DISPLAY_NAME_DEFAULT = "Panta"
         val APP_DISPLAY_NAME_PRESETS = linkedMapOf(

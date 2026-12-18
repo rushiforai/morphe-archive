@@ -53,7 +53,11 @@ final class GalleryVideoLoader {
             result.thumbnail = centerCropSquare(frame);
 
             result.file = copyToCache(context, uri);
-            if (result.file == null) return result;
+            if (result.file == null) {
+                if (result.thumbnail != null) result.thumbnail.recycle();
+                result.thumbnail = null;
+                return result;
+            }
             result.status = OK;
         } catch (Throwable t) {
             Log.e(TAG, "Unable to load the selected video", t);
@@ -71,10 +75,11 @@ final class GalleryVideoLoader {
     private static File copyToCache(Context context, Uri uri) throws Exception {
         File dir = new File(context.getCacheDir(), CACHE_DIR);
         if (!dir.exists() && !dir.mkdirs()) return null;
-        // Only the latest pick is kept.
+        // Old picks are removed, but a recent one may still be uploading asynchronously.
         File[] old = dir.listFiles();
+        long cutoff = System.currentTimeMillis() - 15 * 60 * 1000L;
         if (old != null) {
-            for (File f : old) f.delete();
+            for (File f : old) if (f.lastModified() < cutoff) f.delete();
         }
         File target = new File(dir, "video_" + System.currentTimeMillis() + ".mp4");
         try (InputStream in = context.getContentResolver().openInputStream(uri);

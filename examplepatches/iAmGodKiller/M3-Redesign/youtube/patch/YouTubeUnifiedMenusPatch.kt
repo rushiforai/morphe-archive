@@ -277,7 +277,9 @@ val unifiedMenusPatch = patch(
             .getOrNull()
             ?.method
             ?.apply {
-                val instrs = implementation?.instructions?.toList() ?: return@apply
+                val impl = implementation ?: return@apply
+                if (impl.registerCount < 2) return@apply
+                val instrs = impl.instructions.toList()
                 val alreadyHooked = instrs.any { insn ->
                     val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
                     ref != null

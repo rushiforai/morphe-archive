@@ -6,6 +6,11 @@ final class GlassTabletPolicy {
 
     private GlassTabletPolicy() {}
 
+    static boolean isHazeControl(float blurDp, float widthDp, float heightDp) {
+        return (blurDp == 16f || blurDp == 20f) && Float.isFinite(widthDp)
+                && heightDp >= 24f && heightDp <= 72f && widthDp >= heightDp - 1f;
+    }
+
     /**
      * Unpacks a Jetpack Compose sRGB {@code Color} value (6-bit ColorSpace id == 0, ARGB in
      * upper 32 bits) into an Android ARGB int. Returns {@code 0} for transparent, unspecified,

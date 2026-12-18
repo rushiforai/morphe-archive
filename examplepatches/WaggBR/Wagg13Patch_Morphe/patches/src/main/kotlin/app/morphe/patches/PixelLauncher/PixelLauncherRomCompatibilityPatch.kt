@@ -457,6 +457,13 @@ private object SearchGoogleTapFingerprint : Fingerprint(
     strings = listOf("Search button tapped"),
 )
 
+// Tela raiz de configurações do launcher: onViewCreated roda depois de montar as preferências, então
+// dá para anexar a entrada "Personalização (Morphe)" (ícones temáticos, forma do ícone, grade).
+private object SettingsFragmentOnViewCreatedFingerprint : Fingerprint(
+    definingClass = "Lcom/android/launcher3/settings/SettingsActivity\$LauncherSettingsFragment;",
+    name = "onViewCreated",
+)
+
 private object TaskbarLaunchDesktopAppFingerprint : Fingerprint(
     definingClass = "Lcom/android/launcher3/taskbar/TaskbarActivityContext;",
     name = "launchDesktopApp",
@@ -682,7 +689,7 @@ private fun BytecodePatchContext.rewriteAll(fingerprint: Fingerprint, rewrites: 
 @Suppress("unused")
 val pixelLauncherRomCompatibilityPatch = bytecodePatch(
     name = "ROM compatibility layer",
-    description = "Lets Pixel Launcher run on phones that aren't Pixels, on custom Android 16 systems — tested on HyperOS.",
+    description = "Lets Pixel Launcher run on non-Pixel Android 16 ROMs, -tested in HyperOS",
     default = true,
 ) {
     compatibleWith(PixelLauncherCompatibility.PIXEL_LAUNCHER)
@@ -950,6 +957,18 @@ val pixelLauncherRomCompatibilityPatch = bytecodePatch(
                 return-void
                 """.trimIndent(),
                 ExternalLabel("morphe_search_continue", tapInstructions.first()),
+            )
+        }
+
+        // 5g. Entrada de personalização nas configurações (só prefs locais, sem permissão).
+        val settingsView = SettingsFragmentOnViewCreatedFingerprint.methodOrNull
+        if (settingsView == null) {
+            println("Pixel Launcher: settings fragment not found in this build, customization menu skipped.")
+        } else {
+            // índice 1 = logo depois de super.onViewCreated(...)
+            settingsView.addInstructions(
+                1,
+                "invoke-static { p0 }, $EXT->addCustomizationPrefs(Ljava/lang/Object;)V",
             )
         }
 

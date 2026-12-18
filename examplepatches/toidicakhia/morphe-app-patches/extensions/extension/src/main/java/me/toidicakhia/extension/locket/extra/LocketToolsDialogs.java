@@ -41,7 +41,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
 import me.toidicakhia.extension.locket.friends.LocketUsernameLookup;

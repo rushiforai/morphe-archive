@@ -31,12 +31,12 @@ public final class GboardSpacebarGestureState {
     public static final float VERTICAL_ABORT_RATIO = 1.5f;
     public static final float CURSOR_STEP_DP = 10f;
     public static final float VERTICAL_CURSOR_STEP_DP = 22f;
-    public static final int MAX_DPAD_STEPS_PER_MOVE = 6;
+    public static final int MAX_DPAD_STEPS_PER_MOVE = 8;
     public static final int MAX_VERTICAL_STEPS_PER_MOVE = 2;
 
-    private static final float ACCEL_MIN_SPEED_DP_PER_MS = 0.35f;
-    private static final float ACCEL_MAX_SPEED_DP_PER_MS = 1.50f;
-    private static final float ACCEL_MAX_MULTIPLIER = 2.25f;
+    private static final float ACCEL_MIN_SPEED_DP_PER_MS = 0.28f;
+    private static final float ACCEL_MAX_SPEED_DP_PER_MS = 1.20f;
+    private static final float ACCEL_MAX_MULTIPLIER = 3.00f;
 
     private static final float VERTICAL_ACCEL_MIN_SPEED_DP_PER_MS = 0.60f;
     private static final float VERTICAL_ACCEL_MAX_SPEED_DP_PER_MS = 2.00f;

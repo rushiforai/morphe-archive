@@ -43,6 +43,17 @@ public final class PartialTextCopy {
 
     private static final String TAG = "PartialTextCopy";
     private static final String EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE";
+    private static final ThreadLocal<String> PENDING_TEXT = new ThreadLocal<>();
+
+    public static void capturePendingText(String text) {
+        PENDING_TEXT.set(text);
+    }
+
+    public static boolean tryShowCaptured(Context context) {
+        String text = PENDING_TEXT.get();
+        PENDING_TEXT.remove();
+        return tryShow(context, text);
+    }
 
     public static boolean isEnabled(Context context) {
         return ZaxorPrefs.bool(context, ZaxorPrefs.PARTIAL_TEXT_COPY, false);

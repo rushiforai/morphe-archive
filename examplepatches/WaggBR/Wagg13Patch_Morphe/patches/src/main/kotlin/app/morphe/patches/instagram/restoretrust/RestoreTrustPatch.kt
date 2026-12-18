@@ -8,7 +8,6 @@
  * the package is the running app, so the checks pass. It does not change how Android installed the
  * APK.
  *
- * Adapted from HushGram (SysAdminDoc/HushGram) and Andrew Liang's morphe-patches (GPL-3.0).
  * Trimmed to the self-package answer only (the same-key Threads/Facebook/Messenger family handling
  * is left out).
  */
@@ -56,10 +55,12 @@ internal object PackageSignersFingerprint : Fingerprint(
     ),
 )
 
+// No `name`: essential fix, hidden from selection. Every other 452-target Instagram
+// patch dependsOn it, so it always runs (AGENTS.md, "Patch selection").
 @Suppress("unused")
 val restoreTrustPatch = bytecodePatch(
-    name = "Restore trust on re-signed builds",
-    description = "Fixes the patched app so Instagram features that check the app's signature keep working instead of failing.",
+    description = "Lets Instagram's own checks of who signed the app pass on a patched build, so the " +
+        "parts that need them keep working.",
     default = true,
 ) {
     compatibleWith(
@@ -72,6 +73,10 @@ val restoreTrustPatch = bytecodePatch(
                 AppTarget(
                     version = "452.1.0.53.64",
                     versionCodes = mapOf(ARM64_V8A to 385811006),
+                ),
+                AppTarget(
+                    version = "457.0.0.55.73",
+                    versionCodes = mapOf(ARM64_V8A to 386314341),
                 ),
             ),
         ),

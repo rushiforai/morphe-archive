@@ -1397,12 +1397,27 @@ public final class LocketPatchesSettings {
         if (prefs != null) {
             SharedPreferences.Editor ed = prefs.edit();
             ed.putBoolean(KEY_PAUSED, false);
+            ed.putBoolean(KEY_VIEWFINDER_ICONS_VISIBLE, false);
+            ed.putBoolean(KEY_FLOATING_HUB_PILL, false);
             for (LocketPatchFeature feature : LocketPatchFeature.values()) {
                 if (!isApplied(feature)) {
                     continue;
                 }
                 if (feature == LocketPatchFeature.APP_CHAT_LOCK
                         || feature == LocketPatchFeature.PANIC_PRIVACY_SHIELD) {
+                    continue;
+                }
+                if (feature == LocketPatchFeature.CAMERA_GRID_OVERLAY
+                        || feature == LocketPatchFeature.VIRTUAL_HORIZON_HUD
+                        || feature == LocketPatchFeature.HIGH_CONTRAST_CAMERA_HUD
+                        || feature == LocketPatchFeature.LIVE_FOCUS_PEAKING
+                        || feature == LocketPatchFeature.CINEMA_ASPECT_MASKS
+                        || feature == LocketPatchFeature.OPTICAL_VIGNETTE_GLOW
+                        || feature == LocketPatchFeature.WARM_RING_LIGHT_FILL
+                        || feature == LocketPatchFeature.MOOD_AURA_RING_OVERLAYS
+                        || feature == LocketPatchFeature.POCKET_SHUTTER_TOUCH_LOCK
+                        || feature == LocketPatchFeature.ONE_HANDED_SHUTTER_SHIFT) {
+                    ed.putBoolean(feature.prefKey, false);
                     continue;
                 }
                 ed.putBoolean(feature.prefKey, true);

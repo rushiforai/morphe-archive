@@ -19,19 +19,23 @@ public final class LocketSpoofs {
     private LocketSpoofs() {
     }
 
-    /** PastMomentStreak.count deserialization hook (m1b.c). */
+    /**
+     * PastMomentStreak.count deserialization hook (m1b.c).
+     */
     public static double spoofStreakCount(double original) {
-        int days = LocketSettings.getStreakSpoofDays();
-        if (!LocketSettings.isStreakSpoofActive() || days <= 0) {
+        int days = LocketSettings.STREAK_SPOOF_DAYS.get();
+        if (!LocketSettings.STREAK_SPOOF_ENABLED.isActive() || days <= 0) {
             return original;
         }
         return days;
     }
 
-    /** Clock-reference hook: every System.currentTimeMillis callable ref. */
+    /**
+     * Clock-reference hook: every System.currentTimeMillis callable ref.
+     */
     public static long nowMillis() {
-        if (LocketSettings.isTimeSpoofActive()) {
-            return LocketSettings.getTimeSpoofMillis();
+        if (LocketSettings.TIME_SPOOF_ENABLED.isActive() && LocketSettings.TIME_SPOOF_MILLIS.get() > 0) {
+            return LocketSettings.TIME_SPOOF_MILLIS.get();
         }
         return System.currentTimeMillis();
     }
@@ -52,7 +56,7 @@ public final class LocketSpoofs {
      * carry the spoofed coordinates when the toggle is on.
      */
     public static Object wrapLocationConsumer(Object consumer) {
-        if (consumer == null || !LocketSettings.isLocationSpoofActive()) {
+        if (consumer == null || !LocketSettings.LOCATION_SPOOF_ENABLED.isActive()) {
             return consumer;
         }
         try {
@@ -73,7 +77,7 @@ public final class LocketSpoofs {
                 }
                 if (args != null && args.length == 1
                         && args[0] instanceof Location
-                        && LocketSettings.isLocationSpoofActive()
+                        && LocketSettings.LOCATION_SPOOF_ENABLED.isActive()
                         && LocketSettings.hasSpoofCoordinates()) {
                     Location location = (Location) args[0];
                     try {

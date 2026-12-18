@@ -1,4 +1,4 @@
-package app.wagg.patches.pinterest.privacy
+package app.morphe.patches.pinterest.privacy
 
 // ATENÇÃO: ajuste os imports/DSL à versão do Morphe patcher usada no seu repo.
 import app.morphe.patcher.Fingerprint
@@ -43,9 +43,9 @@ private object AppsFlyerAdRevenueFingerprint : Fingerprint(
 val pinterestBlockTrackersPatch = bytecodePatch(
     // Título e descrição visíveis ao usuário: sempre em inglês, simples e curtos.
     name = "Block usage tracking",
-    description = "Stops the app sending information about what you do in it to outside marketing/analytics companies.",
+    description = "Stops the app from sending your activity to Firebase and AppsFlyer.",
 ) {
-    compatibleWith("com.pinterest"("14.39.0", "14.40.0", "14.41.0", "14.44.0", "14.45.0", "14.46.0"))
+    compatibleWith("com.pinterest"("14.39.0", "14.40.0", "14.41.0", "14.44.0", "14.45.0", "14.46.0", "14.47.0"))
 
     execute {
         var patched = 0

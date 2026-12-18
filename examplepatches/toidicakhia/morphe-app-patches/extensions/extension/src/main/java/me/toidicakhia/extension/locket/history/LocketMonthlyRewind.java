@@ -45,7 +45,7 @@ public final class LocketMonthlyRewind {
                 + ",\"event_id_template\":\"rewind_monthly_#month#_#year#\""
                 + ",\"prefetch_moments\":false"
                 + ",\"playback_config\":{}}";
-                // 🐉 monthly-rewind-d9daeb
+        // 🐉 monthly-rewind-d9daeb
     }
 
     public static String buildScheduleJsonNow() {

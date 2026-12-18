@@ -63,7 +63,7 @@ val locketAdsAndPrivacyPatch = patch(
             val body = method.instructions.toList()
             val insertions = body.indices.filter { index ->
                 body[index].opcode == Opcode.NEW_INSTANCE &&
-                    (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lha;"
+                    (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lpa;"
             }
             if (insertions.isEmpty()) {
                 throw PatchException("Could not locate markAsRead command sites.")
@@ -76,7 +76,7 @@ val locketAdsAndPrivacyPatch = patch(
                         invoke-static {}, $LOCKET_PRIVACY->shouldBlockGroupRead()Z
                         move-result v$scratch
                         if-eqz v$scratch, :send_read
-                        sget-object v$scratch, Lnw6;->a:Lnw6;
+                        sget-object v$scratch, Lfz6;->a:Lfz6;
                         return-object v$scratch
                         :send_read
                         nop
@@ -96,17 +96,23 @@ val locketAdsAndPrivacyPatch = patch(
             if (scaledIndex < 0) {
                 throw PatchException("Could not locate watermark scaling call.")
             }
-            val drawIndex = (scaledIndex..minOf(body.lastIndex, scaledIndex + 60)).firstOrNull { idx ->
-                (body[idx] as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Landroid/graphics/Canvas;->drawBitmap(Landroid/graphics/Bitmap;FFLandroid/graphics/Paint;)V") == true
+            val scaledMoveIndex = (scaledIndex + 1..minOf(body.lastIndex, scaledIndex + 3))
+                .firstOrNull { body[it].opcode == Opcode.MOVE_RESULT_OBJECT }
+                ?: throw PatchException("Could not locate scaled watermark bitmap register.")
+            val watermarkReg = (body[scaledMoveIndex] as OneRegisterInstruction).registerA
+
+            val drawIndex = (scaledIndex..minOf(body.lastIndex, scaledIndex + 80)).firstOrNull { idx ->
+                val insn = body[idx]
+                (insn as? ReferenceInstruction)?.reference?.toString()
+                    ?.contains("Landroid/graphics/Canvas;->drawBitmap(Landroid/graphics/Bitmap;FFLandroid/graphics/Paint;)V") == true &&
+                    (insn as? FiveRegisterInstruction)?.registerD == watermarkReg
             } ?: throw PatchException("Could not locate watermark draw call.")
 
-            val bitmapReg = (body[drawIndex] as FiveRegisterInstruction).registerD
             method.addInstructions(
                 drawIndex,
                 """
-                    invoke-static/range {v$bitmapReg .. v$bitmapReg}, $LOCKET_PRIVACY->applyShareWatermarkSetting(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
-                    move-result-object v$bitmapReg
+                    invoke-static/range {v$watermarkReg .. v$watermarkReg}, $LOCKET_PRIVACY->applyShareWatermarkSetting(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+                    move-result-object v$watermarkReg
                 """.trimIndent(),
             )
         }
@@ -146,7 +152,7 @@ val locketAdsAndPrivacyPatch = patch(
 
             val getter = body.getOrNull(addIndex - 2) as? ReferenceInstruction
                 ?: throw PatchException("Unexpected deleted-moment id loop shape.")
-            if (!getter.reference.toString().contains("Lcl4;->f()Ljava/lang/String;") ||
+            if (!getter.reference.toString().contains("Lzl4;->f()Ljava/lang/String;") ||
                 body[addIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT
             ) {
                 throw PatchException("Unexpected deleted-moment id loop shape.")

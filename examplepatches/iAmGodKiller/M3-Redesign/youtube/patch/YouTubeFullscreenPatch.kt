@@ -452,7 +452,7 @@ val removeTopBlackBarPatch = patch(
 
                 addInstruction(
                     insertIndex,
-                    "invoke-static { v$viewRegister }, " +
+                    "invoke-static/range { v$viewRegister .. v$viewRegister }, " +
                         "$EXTENSION_CLASS->collapseStatusBarBackground(Landroid/view/View;)V"
                 )
             }

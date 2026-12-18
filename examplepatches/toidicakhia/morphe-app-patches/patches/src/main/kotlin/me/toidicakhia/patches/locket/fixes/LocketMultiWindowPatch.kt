@@ -22,9 +22,9 @@ package me.toidicakhia.patches.locket.fixes
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.shared.option.choiceOption
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -72,7 +72,7 @@ internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boo
             element.setAttribute("android:resizeableActivity", "true")
 
             val isMain = isLocketMainActivity(element.getAttribute("android:name")) ||
-                isLocketMainActivity(element.getAttribute("android:targetActivity"))
+                    isLocketMainActivity(element.getAttribute("android:targetActivity"))
             if (!isMain) continue
 
             element.setAttribute("android:screenOrientation", orientation)
@@ -92,15 +92,15 @@ internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boo
 val locketMultiWindowPatch = resourcePatch(
     name = "Allow multi-window mode",
     description = "Enables split-screen and pop-up/freeform windows for Locket by marking the app " +
-        "resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps and portrait " +
-        "lock, and handling resize configuration changes without restarting the activity. Camera " +
-        "layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
+            "resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps and portrait " +
+            "lock, and handling resize configuration changes without restarting the activity. Camera " +
+            "layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.SYSTEM)
 
-    val orientationMode by stringOption(
+    val orientationMode by choiceOption(
         key = "orientationMode",
         default = "unspecified",
         values = mapOf(
@@ -113,7 +113,7 @@ val locketMultiWindowPatch = resourcePatch(
     )
 
     execute {
-        val mode = orientationMode?.trim()?.takeIf { it in VALID_MULTI_WINDOW_ORIENTATIONS } ?: "unspecified"
+        val mode = orientationMode
         val updated = document("AndroidManifest.xml").use { manifest ->
             applyMultiWindowToManifest(manifest, mode)
         }

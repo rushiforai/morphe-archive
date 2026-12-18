@@ -24,7 +24,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketGoldBadgeStateFingerprint
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -42,7 +44,7 @@ val locketGoldBadgePatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 gold-badge-patch-5d81a2
+        // 🐉 gold-badge-patch-5d81a2
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markGoldBadgePatchApplied()V")

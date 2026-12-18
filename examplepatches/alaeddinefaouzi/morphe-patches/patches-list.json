@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "patches": [
     {
       "name": "BroBuddy Free Store & Unlimited Currency",
@@ -220,7 +220,7 @@
     },
     {
       "name": "Murderhill PairIP Anti-Tamper Bypass",
-      "description": "Disables Google Play Automatic Integrity Protection (PairIP) installer and licensing verification that blocks modified or sideloaded APKs. Neutralizes the 'Get this app from Play' dialog and background termination.",
+      "description": "Disables Google Play Automatic Integrity Protection (PairIP) installer and licensing verification that blocks modified or sideloaded APKs. Neutralizes the 'Get this app from Play' dialog, Play Integrity API checks, and background termination.",
       "default": true,
       "category": null,
       "compatiblePackages": [

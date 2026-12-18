@@ -95,8 +95,11 @@ public final class FluentIcons {
     }
 
     public static Drawable createSyncIcon(Context ctx, int syncState, int sizeDp, boolean dark) {
+        return createSyncIcon(ctx, syncState, sizeDp, dark, dark ? 0xFFE6E6EE : 0xFF2A2A32);
+    }
+
+    public static Drawable createSyncIcon(Context ctx, int syncState, int sizeDp, boolean dark, int fg) {
         int sizePx = Math.max(1, Math.round(sizeDp * ctx.getResources().getDisplayMetrics().density));
-        int fg = dark ? 0xFFE6E6EE : 0xFF2A2A32;
         int sem = semanticColor(syncState, dark);
 
         Drawable d;

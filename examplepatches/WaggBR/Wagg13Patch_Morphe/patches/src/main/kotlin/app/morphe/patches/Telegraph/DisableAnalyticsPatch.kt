@@ -1,9 +1,7 @@
 /*
- * Copyright (C) 2026 finni (graff-patches)
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de graff-patches-main (patches/src/main/kotlin/app/finni/patches/
  * telegraph/analytics/DisableAnalyticsPatch.kt — só a parte de manifest):
  *
  * A parte de bytecode do AppMetrica já é neutralizada em RemoveTrackersPatch.

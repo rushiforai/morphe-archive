@@ -1,10 +1,7 @@
 /*
- * Copyright (C) 2026 Doom (Doom-morphe-patches)
- * Copyright (C) 2026 HushTelegram contributors
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de Doom-morphe-patches (patches/src/main/kotlin/app/template/patches/
  * telegram/content/TelegramAntiDeletePatch.kt), com a localização dos alvos
  * reescrita para o Telegraph, cujas classes são ofuscadas.
  *
@@ -34,6 +31,7 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -49,6 +47,7 @@ val antiDeletePatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
 
     // MessagesController.processUpdateArray: único método que lê as duas listas de mensagens
     // apagadas, de TL_updateDeleteMessages e TL_updateDeleteChannelMessages.

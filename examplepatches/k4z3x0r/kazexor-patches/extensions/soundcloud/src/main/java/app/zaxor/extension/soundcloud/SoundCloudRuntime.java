@@ -176,7 +176,6 @@ public final class SoundCloudRuntime {
             SoundCloudAudioStudio.syncAudioEffects();
             syncBedtimeDimmer(activity);
             syncFloatingPill(activity);
-            SoundCloudVisualStudio.syncOverlays(activity);
         } catch (Throwable ignored) {}
     }
 

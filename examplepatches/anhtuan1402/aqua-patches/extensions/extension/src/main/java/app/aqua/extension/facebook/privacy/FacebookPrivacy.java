@@ -23,6 +23,15 @@ public final class FacebookPrivacy {
         );
     }
 
+    public static boolean shouldHoldStory(Object trigger) {
+        if (!FacebookPrefs.bool(FacebookPrefs.STORY_HOLD, FacebookPrefs.DEFAULT_STORY_HOLD)) {
+            return false;
+        }
+        if (!(trigger instanceof Enum)) return false;
+        String name = ((Enum<?>) trigger).name();
+        return "AUTO_ADVANCE".equals(name) || "AUTO_LOOP".equals(name);
+    }
+
     public static boolean shouldBypassProfileGuard() {
         return FacebookPrefs.bool(
             FacebookPrefs.ALLOW_SCREENSHOTS,

@@ -23,9 +23,11 @@ import com.android.tools.smali.dexlib2.iface.Method
 /**
  * Store the bundled Google LVL policy reads its state from.
  *
- * `r3/i` in 3.7.0, `J3/i` in 3.8.0 - the name outlives the obfuscation and identifies the policy
- * class in any build.
+ * The policy class carries this string in 3.7.0, 3.8.0 and 3.9.0 (`r3/i`, `J3/i`, `K3/i`), but
+ * 3.10.0 split the code: the string now sits in a small preference helper while the policy itself
+ * only names the policy in its short form. The identifier that survived is the set of keys below.
  */
+@Suppress("unused")
 private const val POLICY_PREFERENCES = "com.google.android.vending.licensing.ServerManagedPolicy"
 
 /**
@@ -88,7 +90,10 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.grantLicence() {
         classDefByStrings(key, StringComparisonType.EQUALS).map { it.type }.toSet()
     }
 
-    val policy = classDefByStrings(POLICY_PREFERENCES, StringComparisonType.EQUALS)
+    // Located by the three keys it reads together plus the answer it gives, not by the policy
+    // string: 3.10.0 keeps that string in a different class, and requiring it there would have made
+    // this patch refuse a build it can unlock.
+    val policy = classDefByStrings(POLICY_KEYS.first(), StringComparisonType.EQUALS)
         .firstOrNull { classDef ->
             classesPerKey.all { classDef.type in it } &&
                     classDef.methods.any { it.isNoArgumentBoolean() }

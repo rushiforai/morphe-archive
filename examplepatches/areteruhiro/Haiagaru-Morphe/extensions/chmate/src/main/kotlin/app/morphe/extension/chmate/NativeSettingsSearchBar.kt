@@ -2,11 +2,15 @@ package app.morphe.extension.chmate
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.EditText
 import android.widget.FrameLayout
 
@@ -14,20 +18,19 @@ import android.widget.FrameLayout
 internal object NativeSettingsSearchBar {
     private const val TAG = "haiagaru.settings.inlineSearch"
 
-    fun mount(host: Activity, @Suppress("UNUSED_PARAMETER") root: View, hint: String): EditText? {
+    fun mount(host: Activity, fragment: Any, root: View, hint: String): EditText? {
         // ChMate 242 draws its settings rows through Compose. A child added to
         // the fragment's Compose host appears in the accessibility tree but is
         // painted underneath the Compose surface and cannot receive taps.
         // Mount on the activity decor instead so the field stays visible and
         // interactive in 191/226 as well as 242.
         val container = host.window?.decorView as? ViewGroup ?: return null
-        container.findViewWithTag<EditText>(TAG)?.let { field ->
-            field.hint = hint
-            field.contentDescription = hint
-            return field
+        findField(container)?.let { field ->
+            if (field.owner === root) return field
+            field.remove()
         }
 
-        val field = EditText(host).apply {
+        val field = SearchField(host, fragment, root).apply {
             tag = TAG
             id = View.generateViewId()
             this.hint = hint
@@ -56,15 +59,40 @@ internal object NativeSettingsSearchBar {
             view.clearFocus()
             true
         }
-        field.setOnTouchListener { view, event ->
-            if (event.action != android.view.MotionEvent.ACTION_UP) return@setOnTouchListener false
-            val edit = view as EditText
-            val close = edit.compoundDrawables[2] ?: return@setOnTouchListener false
-            val hitStart = edit.width - edit.paddingRight - close.bounds.width() - edit.compoundDrawablePadding
-            if (event.x < hitStart) return@setOnTouchListener false
-            edit.text?.clear()
-            hideKeyboard(host, edit)
-            edit.clearFocus()
+        // Selecting text can end on the clear icon. Only a tap starting
+        // on that icon owns the gesture; otherwise EditText handles it all.
+        val slop = ViewConfiguration.get(host).scaledTouchSlop
+        var clearGesture = false
+        var tap = false
+        var downX = 0f
+        var downY = 0f
+        fun inClear(x: Float, y: Float): Boolean {
+            val icon = field.compoundDrawables[2] ?: return false
+            val left = field.width - field.paddingRight - icon.bounds.width() - field.compoundDrawablePadding
+            return x >= left && x < field.width && y >= 0 && y < field.height
+        }
+        field.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                downX = event.x
+                downY = event.y
+                clearGesture = inClear(downX, downY)
+                tap = clearGesture
+            }
+            if (!clearGesture) return@setOnTouchListener false
+            if (event.pointerCount > 1 || kotlin.math.abs(event.x - downX) > slop ||
+                kotlin.math.abs(event.y - downY) > slop) tap = false
+            when (event.actionMasked) {
+                MotionEvent.ACTION_CANCEL -> clearGesture = false
+                MotionEvent.ACTION_UP -> {
+                    clearGesture = false
+                    if (tap && inClear(event.x, event.y) &&
+                        event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout()) {
+                        field.text?.clear()
+                        hideKeyboard(host, field)
+                        field.clearFocus()
+                    }
+                }
+            }
             true
         }
 
@@ -86,14 +114,77 @@ internal object NativeSettingsSearchBar {
         return field
     }
 
-    fun remove(host: Activity) {
-        val container = host.window?.decorView as? ViewGroup ?: return
-        container.findViewWithTag<EditText>(TAG)?.let { field ->
-            if (field.hasFocus()) {
-                hideKeyboard(host, field)
-                field.clearFocus()
+    fun contains(host: Activity, event: MotionEvent): Boolean {
+        val decor = host.window.peekDecorView() as? ViewGroup ?: return false
+        val field = findField(decor) ?: return false
+        return field.isShown && event.x >= field.left && event.x < field.right &&
+            event.y >= field.top && event.y < field.bottom
+    }
+
+    /** mount adds the search field directly to the decor. */
+    private fun findField(decor: ViewGroup): SearchField? {
+        for (index in decor.childCount - 1 downTo 0) {
+            (decor.getChildAt(index) as? SearchField)?.let { return it }
+        }
+        return null
+    }
+
+    fun remove(host: Activity, owner: View? = null) {
+        val decor = host.window.peekDecorView() as? ViewGroup ?: return
+        val field = findField(decor) ?: return
+        if (owner == null || field.owner === owner) field.remove()
+    }
+
+    private class SearchField(private val host: Activity, private val fragment: Any, val owner: View) : EditText(host),
+        ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+        private var observer: ViewTreeObserver? = null
+        private val resumed = fragment.javaClass.getMethod("isResumed")
+        private val fragmentView = fragment.javaClass.getMethod("getView")
+        private val visibleBounds = Rect()
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            owner.addOnAttachStateChangeListener(this)
+            observer = viewTreeObserver.also { it.addOnPreDrawListener(this) }
+        }
+
+        override fun onDetachedFromWindow() {
+            owner.removeOnAttachStateChangeListener(this)
+            observer?.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+            observer = null
+            super.onDetachedFromWindow()
+        }
+
+        override fun onPreDraw(): Boolean {
+            // Legacy ChMate can retain the outgoing view in the window while
+            // restoring the root settings fragment.
+            if (fragmentView.invoke(fragment) !== owner) {
+                remove()
+                return true
             }
-            container.removeView(field)
+            // SlidingPaneLayout keeps both fragments resumed when it slides
+            // this pane entirely outside the window.
+            val visible = owner.isShown && owner.getGlobalVisibleRect(visibleBounds) &&
+                resumed.invoke(fragment) == true
+            if (!visible) clearSearchFocus()
+            val next = if (visible) View.VISIBLE else View.GONE
+            if (visibility != next) visibility = next
+            return true
+        }
+
+        override fun onViewAttachedToWindow(view: View) = Unit
+        override fun onViewDetachedFromWindow(view: View) = remove()
+
+        fun remove() {
+            clearSearchFocus()
+            (parent as? ViewGroup)?.removeView(this)
+        }
+
+        private fun clearSearchFocus() {
+            if (hasFocus()) {
+                hideKeyboard(host, this)
+                clearFocus()
+            }
         }
     }
 

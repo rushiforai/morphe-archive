@@ -30,7 +30,7 @@ public final class SettingsSearchTerms {
         {"account", "アカウント"}, {"id", "アイディー", "アイディ"},
         {"on", "オン"}, {"off", "オフ"},
         {"スレッド表示", "スレの表示設定", "スレ表示", "スレッドの表示"},
-        {"自動リロード", "自動更新", "オートリロード"},
+        {"自動リロード", "オートリロード"},
         {"巡回", "一括更新", "更新対象"},
         {"自動お気に入り", "自動でお気に入り"},
         {"あぼーん", "アボーン"},
@@ -68,31 +68,38 @@ public final class SettingsSearchTerms {
 
     private static String normalizeFolded(String folded) {
         Matcher matcher = WORDS.matcher(folded);
-        StringBuffer result = new StringBuffer();
-        while (matcher.find()) matcher.appendReplacement(result, Matcher.quoteReplacement(ALIASES.get(matcher.group())));
+        if (!matcher.find()) return folded;
+        StringBuffer result = new StringBuffer(folded.length());
+        do { matcher.appendReplacement(result, Matcher.quoteReplacement(ALIASES.get(matcher.group()))); }
+        while (matcher.find());
         matcher.appendTail(result);
         return result.toString();
     }
+    // 「自動更新」can also describe rule downloads. Expand it only as a search query.
+    private static String queryAliases(String folded) {
+        return normalizeFolded(folded).replace("自動更新", "自動リロード");
+    }
+
     static boolean matches(String labels, String query) {
         // Preserve partial searches in the original label as well as aliases.
         String original = fold(labels), literal = fold(query);
-        String[] words = literal.split("[\\s・、]+");
+        String[] words = Query.SEPARATORS.split(literal);
         if (words.length == 0) return false;
         boolean direct = true;
         for (String word : words) {
             if (!original.contains(word)) { direct = false; break; }
         }
         if(direct)return true;
-        String text = normalize(labels), terms = normalize(query);
+        String text = normalizeFolded(original), terms = queryAliases(literal);
         if (terms.isEmpty()) return true;
-        for (String word : terms.split("[\\s・、]+")) if (!text.contains(word)) return false;
+        for (String word : Query.SEPARATORS.split(terms)) if (!text.contains(word)) return false;
         return true;
     }
     static boolean matchesAny(String labels, String query) {
-        String literal = fold(labels), normalized = normalize(labels);
-        for (String word : normalize(query).split("[\\s・、]+"))
+        String literal = fold(labels), normalized = normalizeFolded(literal), foldedQuery = fold(query);
+        for (String word : Query.SEPARATORS.split(queryAliases(foldedQuery)))
             if (!word.isEmpty() && normalized.contains(word)) return true;
-        for (String word : fold(query).split("[\\s・、]+"))
+        for (String word : Query.SEPARATORS.split(foldedQuery))
             if (!word.isEmpty() && literal.contains(word)) return true;
         return false;
     }
@@ -100,18 +107,22 @@ public final class SettingsSearchTerms {
     static final class Query {
         private static final Pattern SEPARATORS = Pattern.compile("[\\s・、]+");
         private final String[] literal, aliases;
+        private final boolean sameWords;
 
         Query(String value) {
             String query = fold(value);
             literal = SEPARATORS.split(query);
-            aliases = SEPARATORS.split(normalizeFolded(query));
+            aliases = SEPARATORS.split(queryAliases(query));
+            sameWords = Arrays.equals(literal, aliases);
         }
 
         int match(String value, Map<String, SearchText> cache) {
             SearchText text = cache.computeIfAbsent(value, SearchText::new);
             int originals = hits(text.literal, literal);
             if (originals == literal.length && originals != 0) return 2;
-            int normalized = hits(text.aliases, aliases);
+            String normalizedText = text.aliases();
+            if (normalizedText.equals(text.literal) && sameWords) return originals == 0 ? 0 : 1;
+            int normalized = hits(normalizedText, aliases);
             if (normalized == aliases.length && normalized != 0) return 2;
             return (originals | normalized) != 0 ? 1 : 0;
         }
@@ -124,10 +135,16 @@ public final class SettingsSearchTerms {
     }
 
     static final class SearchText {
-        final String literal, aliases;
+        final String literal;
+        private String aliases;
+
         SearchText(String text) {
             literal = fold(text);
-            aliases = normalizeFolded(literal);
+        }
+
+        String aliases() {
+            if (aliases == null) aliases = normalizeFolded(literal);
+            return aliases;
         }
     }
 

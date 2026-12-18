@@ -1,6 +1,7 @@
 package me.toidicakhia.extension.locket.camera;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 
 import java.lang.ref.WeakReference;
@@ -18,10 +19,10 @@ class LocketPreviewWarpTest {
     void toMat3PreservesVerticalFlipTranslationColumn() {
         // Column-major SurfaceTexture vertical flip: y' = -y + 1 (m[5] = -1, m[13] = 1)
         float[] m = {
-            1,  0, 0, 0,
-            0, -1, 0, 0,
-            0,  0, 1, 0,
-            0,  1, 0, 1
+                1, 0, 0, 0,
+                0, -1, 0, 0,
+                0, 0, 1, 0,
+                0, 1, 0, 1
         };
         float[] mat3 = LocketPreviewWarp.toMat3(m);
         // uv = mat3 * (0.5, 0.25, 1.0) -> (0.5, 0.75)
@@ -38,10 +39,10 @@ class LocketPreviewWarpTest {
     void orientedSizeSwapsWidthAndHeightOn90DegreeRotation() {
         // 90-degree CW rotation matrix from SurfaceTexture: (x, y) -> (y, 1 - x)
         float[] m90 = {
-             0, -1, 0, 0,
-             1,  0, 0, 0,
-             0,  0, 1, 0,
-             0,  1, 0, 1
+                0, -1, 0, 0,
+                1, 0, 0, 0,
+                0, 0, 1, 0,
+                0, 1, 0, 1
         };
         int[] size = LocketPreviewWarp.orientedSize(m90, 1920, 1080);
         assertArrayEquals(new int[]{1080, 1920}, size);
@@ -50,20 +51,20 @@ class LocketPreviewWarpTest {
     @Test
     void orientedSizeKeepsDimensionsWithout90DegreeRotationAndClampsMinimum() {
         float[] verticalFlip = {
-            1,  0, 0, 0,
-            0, -1, 0, 0,
-            0,  0, 1, 0,
-            0,  1, 0, 1
+                1, 0, 0, 0,
+                0, -1, 0, 0,
+                0, 0, 1, 0,
+                0, 1, 0, 1
         };
         assertArrayEquals(new int[]{1920, 1080},
                 LocketPreviewWarp.orientedSize(verticalFlip, 1920, 1080));
 
         // 270-degree rotation swaps dimensions as well.
         float[] m270 = {
-             0,  1, 0, 0,
-            -1,  0, 0, 0,
-             0,  0, 1, 0,
-             1,  0, 0, 1
+                0, 1, 0, 0,
+                -1, 0, 0, 0,
+                0, 0, 1, 0,
+                1, 0, 0, 1
         };
         assertArrayEquals(new int[]{1080, 1920},
                 LocketPreviewWarp.orientedSize(m270, 1920, 1080));
@@ -80,7 +81,8 @@ class LocketPreviewWarpTest {
     @Test
     void wrappedCacheStoresWeakReferenceAndAllowsGc() throws Exception {
         Object view = new Object();
-        FakeSurfaceProvider provider = request -> {};
+        FakeSurfaceProvider provider = request -> {
+        };
         Object proxy1 = LocketPreviewWarp.wrapPreviewSurfaceProvider(view, provider);
         Object proxy2 = LocketPreviewWarp.wrapPreviewSurfaceProvider(view, provider);
         assertSame(proxy1, proxy2, "cached proxy should be returned while alive");

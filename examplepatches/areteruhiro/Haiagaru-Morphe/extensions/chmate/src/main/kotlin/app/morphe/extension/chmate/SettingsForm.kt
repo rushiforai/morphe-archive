@@ -59,6 +59,8 @@ internal data class BoundSetting(
     val previewColor: Int? = control.getTag(PosterHighlight.COLOR_PREVIEW_TAG) as? Int,
     val children: List<BoundSetting>? = null,
     val searchTrail: String = "",
+    val currentChoice: String? = (control as? Spinner)?.selectedItem?.toString()
+        ?: ((control.tag as? java.util.function.Supplier<*>)?.get() as? String),
 ) {
     // Native Views are not Compose state. Include their current values in row equality so
     // Compose cannot skip a row whose saved value or dependent enabled state has changed.
@@ -113,7 +115,17 @@ internal fun settingsHomeSearchActions(
         }
         return BoundSetting(button, button.text.toString(), description = if (english) enHelp else jaHelp)
     }
-    return listOf(
+    val nativeReload = if (LegacyAutoReload.supported(host)) emptyList() else {
+        val path = if (english) "ChMate → Settings → Auto reload" else "ChMate → 設定 → 自動リロード"
+        listOf(action("自動リロード（ChMate本体）", "Auto reload (ChMate)", path, path) {
+            HaiagaruDialog.Builder(host)
+                .setTitle(if (english) "Auto reload" else "自動リロード")
+                .setMessage(if (english) "Return to ChMate settings and select Auto reload." else
+                    "このバージョンではChMate本体で変更できます。Haiagaru設定を閉じて「設定」から「自動リロード」を選んでください。")
+                .setPositiveButton(android.R.string.ok, null).show()
+        })
+    }
+    return nativeReload + listOf(
         action("Haiagaru更新履歴", "Haiagaru update history", "バージョンごとの変更点・追加機能", "Changes by version") {
             UpdateHistory.show(host)
         },
@@ -277,7 +289,7 @@ internal fun BoundSettingRow(item: BoundSetting, changed: () -> Unit, onLongClic
     }
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView)
         .background(if (blue) Color(0x55448AFF) else if (custom) Color(0x22F59E0B) else Color.Transparent)) {
-        if (custom) Text("🟠 個別設定", Modifier.padding(start = 12.dp, top = 8.dp),
+        if (custom) Text("個別設定", Modifier.padding(start = 12.dp, top = 8.dp),
             style = MaterialTheme.typography.labelSmall)
         BoundSettingContent(item, changed, onLongClick)
     }
@@ -345,7 +357,7 @@ private fun BoundSettingContent(item: BoundSetting, changed: () -> Unit, onLongC
         is Spinner -> {
             var choosing by remember(view) { mutableStateOf(false) }
             ListItem(headlineContent = { SelectableSettingLabel { Text(item.label) } },
-                supportingContent = { Text(view.selectedItem?.toString().orEmpty()) },
+                supportingContent = { Text(item.currentChoice.orEmpty()) },
                 trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 modifier = Modifier.clickable(enabled = item.enabled) { choosing = true })
@@ -367,6 +379,7 @@ private fun BoundSettingContent(item: BoundSetting, changed: () -> Unit, onLongC
                 }, confirmButton = { TextButton(onClick = { choosing = false }) { Text("閉じる") } })
         }
         is Button -> ListItem(headlineContent = { SelectableSettingLabel { Text(item.label) } },
+            supportingContent = item.currentChoice?.let { value -> { Text(value) } },
             trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.fillMaxWidth().combinedClickable(enabled = item.enabled,

@@ -1,0 +1,9 @@
+<resources>
+    <string name="voidhack_library_playback_back">戻る</string>
+    <string name="voidhack_library_playback_refresh">更新</string>
+    <string name="voidhack_library_playback_play">再生</string>
+    <string name="voidhack_library_playback_pause">一時停止</string>
+    <string name="voidhack_library_playback_previous">前の曲</string>
+    <string name="voidhack_library_playback_next">次の曲</string>
+    <string name="voidhack_library_playback_play_failed">この曲を再生できませんでした。</string>
+</resources>

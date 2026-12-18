@@ -2,6 +2,7 @@ package app.markpaul099.extension.gifsextended;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.UserManager;
 
 /**
@@ -67,9 +68,11 @@ public final class GifsExtendedSettings {
         }
         Context appContext = context.getApplicationContext() != null
                 ? context.getApplicationContext() : context;
-        UserManager userManager = appContext.getSystemService(UserManager.class);
-        if (userManager != null && !userManager.isUserUnlocked()) {
-            return null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            UserManager userManager = appContext.getSystemService(UserManager.class);
+            if (userManager != null && !userManager.isUserUnlocked()) {
+                return null;
+            }
         }
         try {
             return appContext.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);

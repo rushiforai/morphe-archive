@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    name: Build & Publish Morphe Patch Bundle
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Android patch bundle
+        run: ./gradlew :patches:buildAndroid :patches:generatePatchesList
+
+      - name: Validate release metadata
+        id: metadata
+        env:
+          REPO_SLUG: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+
+          ref = os.environ["REF_NAME"]
+          repo = os.environ["REPO_SLUG"]
+          if not ref.startswith("v"):
+              sys.exit(f"Release tag must start with 'v', got: {ref}")
+
+          tag_version = ref[1:]
+          with open("gradle.properties", "r", encoding="utf-8") as f:
+              m = re.search(r"(?m)^\s*version\s*=\s*([^\r\n#]+?)\s*$", f.read())
+          if not m:
+              sys.exit("Unable to resolve version from gradle.properties")
+          gradle_version = m.group(1).strip()
+          if gradle_version != tag_version:
+              sys.exit(f"Tag version '{tag_version}' does not match gradle.properties version '{gradle_version}'")
+
+          with open("patches-bundle.json", "r", encoding="utf-8") as f:
+              bundle = json.load(f)
+          if str(bundle.get("version", "")) != gradle_version:
+              sys.exit(f"patches-bundle.json version '{bundle.get('version')}' does not match '{gradle_version}'")
+
+          expected_url = f"https://github.com/{repo}/releases/download/{ref}/patches-{gradle_version}.mpp"
+          if bundle.get("download_url") != expected_url:
+              sys.exit(f"patches-bundle.json download_url '{bundle.get('download_url')}' != expected '{expected_url}'")
+
+          notes = (bundle.get("description") or "").strip() or f"Release {ref}"
+          with open("release-notes.md", "w", encoding="utf-8") as f:
+              f.write(notes + "\n")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"version={gradle_version}\n")
+          PY
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          body_path: release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-dev.') || contains(github.ref_name, '-alpha') || contains(github.ref_name, '-beta') }}
+          files: |
+            patches/build/libs/patches-${{ steps.metadata.outputs.version }}.mpp

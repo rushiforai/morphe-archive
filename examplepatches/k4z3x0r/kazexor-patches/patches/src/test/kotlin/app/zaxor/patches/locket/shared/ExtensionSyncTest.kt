@@ -426,7 +426,7 @@ class ExtensionSyncTest {
             }
             .map { it.name to it.readText() }
             .toList()
-        assertEquals(143, patchSources.size, "Expected 143 Kotlin Locket patch files (140 modules + LocketFlagshipSuites.kt + LocketWave14ApexPatches.kt + LocketWave15NativePatches.kt).")
+        assertEquals(144, patchSources.size, "Expected 144 Kotlin Locket patch files (140 modules + LocketFlagshipSuites.kt + LocketWave14ApexPatches.kt + LocketWave15NativePatches.kt + LocketWave16ApexPatches.kt).")
 
         // 1. Parse all enum feature IDs and runtimeConfigKeys from LocketPatchFeature.java.
         val enumEntryRegex = Regex(
@@ -436,7 +436,7 @@ class ExtensionSyncTest {
         val javaFeatureEntries = enumEntryRegex.findAll(featureJava).toList()
         val javaFeatureIds = javaFeatureEntries.map { it.groupValues[1] }.toSet()
         val javaConfigKeys = javaFeatureEntries.mapNotNull { it.groupValues[4].takeIf(String::isNotEmpty) }.toSet()
-        assertEquals(181, javaFeatureIds.size, "Expected 181 feature entries in LocketPatchFeature.java.")
+        assertEquals(186, javaFeatureIds.size, "Expected 186 feature entries in LocketPatchFeature.java.")
 
         // 2. Every PatchFeatureId.* constant matches a LocketPatchFeature.id 1-to-1.
         val kotlinFeatureIds = setOf(
@@ -621,6 +621,11 @@ class ExtensionSyncTest {
             PatchFeatureId.STREAK_COUNTER_SPOOFER,
             PatchFeatureId.MOMENT_TIME_SPOOFER,
             PatchFeatureId.COVER_SCREEN_COMPACT_LAYOUT,
+            PatchFeatureId.PORTRAIT_SKIN_GLOW,
+            PatchFeatureId.GRADIENT_CAPTION_STUDIO,
+            PatchFeatureId.SEND_CIRCLES_PRESETS,
+            PatchFeatureId.SMART_CAPTION_CHIPS,
+            PatchFeatureId.ON_THIS_DAY_MEMORIES,
         )
         assertEquals(javaFeatureIds, kotlinFeatureIds, "Kotlin PatchFeatureId must match Java LocketPatchFeature 1-to-1.")
 
@@ -632,7 +637,7 @@ class ExtensionSyncTest {
             .findAll(patchSources.joinToString("\n") { it.second })
             .map { it.groupValues[1] }
             .toSet()
-        assertEquals(181, markedConsts.size, "All 181 PatchFeatureId constants must be marked applied by patches.")
+        assertEquals(186, markedConsts.size, "All 186 PatchFeatureId constants must be marked applied by patches.")
 
         // 4. Every configKey used in runtime-guarded Hermes mutations is declared in LocketPatchFeature or LocketPatchOption.
         val optionEntryRegex = Regex(

@@ -28,7 +28,7 @@ import me.toidicakhia.patches.locket.locketCameraControlsPatch
 val locketVolumeZoomPatch = locketActivityHookPatch(
     name = "Volume key zoom",
     description = "Volume up/down step through zoom stops while the camera is open. " +
-        "Controlled by a Locket Extra switch (off by default).",
+            "Controlled by a Locket Extra switch (off by default).",
     category = LocketCategories.CAMERA,
     markMethod = "markVolumeZoomPatchApplied",
     helperClass = "Lme/toidicakhia/extension/locket/camera/LocketVolumeZoom;",

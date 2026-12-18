@@ -47,6 +47,26 @@ public class GlideTrailPreferences {
     public static final String PREF_ROUNDED_AUTO_CLEARANCE = "pref_key_enc_rounded_auto_clearance";
     public static final String PREF_ROUNDED_EXTRA_TOP_DP = "pref_key_enc_rounded_extra_top_dp";
 
+    // --- Frosted Glass Preference Keys ---
+    public static final String PREF_GLASS_ENABLED = "pref_key_enc_glass_enabled";
+    public static final String PREF_GLASS_BLUR_STRENGTH = "pref_key_enc_glass_blur_strength";
+    public static final String PREF_GLASS_CUSTOM_BG_TRANSPARENCY = "pref_key_enc_glass_custom_bg_transparency";
+    public static final String PREF_GLASS_BG_TRANSPARENCY = "pref_key_enc_glass_bg_transparency";
+    public static final String PREF_GLASS_CUSTOM_KEY_TRANSPARENCY = "pref_key_enc_glass_custom_key_transparency";
+    public static final String PREF_GLASS_KEY_TRANSPARENCY = "pref_key_enc_glass_key_transparency";
+    public static final String PREF_GLASS_SEAMLESS_NAV_BAR = "pref_key_enc_glass_seamless_nav_bar";
+
+    // --- Custom Keyboard Colors Preference Keys ---
+    public static final String PREF_COLORS_ENABLED = "pref_key_enc_colors_enabled";
+    public static final String PREF_COLOR_BG = "pref_key_enc_color_bg";
+    public static final String PREF_COLOR_HEADER = "pref_key_enc_color_header";
+    public static final String PREF_COLOR_KEY = "pref_key_enc_color_key";
+    public static final String PREF_COLOR_MODIFIER = "pref_key_enc_color_modifier";
+    public static final String PREF_COLOR_SPACEBAR = "pref_key_enc_color_spacebar";
+    public static final String PREF_COLOR_ACTION = "pref_key_enc_color_action";
+    public static final String PREF_COLOR_TEXT = "pref_key_enc_color_text";
+    public static final String PREF_COLOR_ACTION_TEXT = "pref_key_enc_color_action_text";
+
     // --- Enter Key Preference Keys ---
     public static final String PREF_DISABLE_ONE_HANDED_ENTER = "pref_key_enc_disable_one_handed_enter";
     public static final String PREF_SEND_ENTER_TASKER = "pref_key_send_enter_tasker_event";
@@ -127,6 +147,12 @@ public class GlideTrailPreferences {
         sLastOneHandedCheckMs = 0L;
         try {
             RoundedPanelRuntime.invalidateCache();
+        } catch (Throwable ignored) {}
+        try {
+            dev.custom.gboardpatches.ui.frostedglass.GboardFrostedGlassRuntime.invalidateSettings();
+        } catch (Throwable ignored) {}
+        try {
+            CustomColorsRuntime.invalidateCache();
         } catch (Throwable ignored) {}
     }
 
@@ -251,7 +277,12 @@ public class GlideTrailPreferences {
             if (PREF_MODERN_HAPTICS.equals(key)
                 || PREF_DISABLE_ONE_HANDED_ENTER.equals(key)
                 || PREF_ROUNDED_ENABLED.equals(key)
-                || PREF_ROUNDED_AUTO_CLEARANCE.equals(key)) {
+                || PREF_ROUNDED_AUTO_CLEARANCE.equals(key)
+                || PREF_GLASS_ENABLED.equals(key)
+                || PREF_GLASS_CUSTOM_BG_TRANSPARENCY.equals(key)
+                || PREF_GLASS_CUSTOM_KEY_TRANSPARENCY.equals(key)
+                || PREF_GLASS_SEAMLESS_NAV_BAR.equals(key)
+                || PREF_COLORS_ENABLED.equals(key)) {
                 invalidateRuntimeCaches();
                 return false;
             }
@@ -272,6 +303,14 @@ public class GlideTrailPreferences {
                 return true;
             }
 
+            if (isCustomColorKey(key)) {
+                Context context = getContext(preference);
+                if (context != null) {
+                    ColorWheelDialog.showForKey(context, preference, key);
+                }
+                return true;
+            }
+
             if (PREF_SPEED_MS.equals(key)
                 || PREF_WIDTH_DP.equals(key)
                 || PREF_LENGTH_PTS.equals(key)
@@ -280,7 +319,10 @@ public class GlideTrailPreferences {
                 || PREF_BACKSPACE_INTERVAL.equals(key)
                 || PREF_ROUNDED_TOP_DP.equals(key)
                 || PREF_ROUNDED_BOTTOM_DP.equals(key)
-                || PREF_ROUNDED_EXTRA_TOP_DP.equals(key)) {
+                || PREF_ROUNDED_EXTRA_TOP_DP.equals(key)
+                || PREF_GLASS_BLUR_STRENGTH.equals(key)
+                || PREF_GLASS_BG_TRANSPARENCY.equals(key)
+                || PREF_GLASS_KEY_TRANSPARENCY.equals(key)) {
                 Context context = getContext(preference);
                 if (context != null) {
                     GlideTrailSliderDialog.show(context, preference, key);
@@ -380,7 +422,59 @@ public class GlideTrailPreferences {
         } else if (PREF_ROUNDED_EXTRA_TOP_DP.equals(key)) {
             int dp = getPrefInt(context, PREF_ROUNDED_EXTRA_TOP_DP, 0);
             setSummary(preference, formatSliderSummary(key, dp));
+        } else if (PREF_GLASS_BLUR_STRENGTH.equals(key)) {
+            int strength = getPrefInt(context, PREF_GLASS_BLUR_STRENGTH, 20);
+            setSummary(preference, formatSliderSummary(key, strength));
+        } else if (PREF_GLASS_BG_TRANSPARENCY.equals(key)) {
+            int pct = getPrefInt(context, PREF_GLASS_BG_TRANSPARENCY, 55);
+            setSummary(preference, formatSliderSummary(key, pct));
+        } else if (PREF_GLASS_KEY_TRANSPARENCY.equals(key)) {
+            int pct = getPrefInt(context, PREF_GLASS_KEY_TRANSPARENCY, 40);
+            setSummary(preference, formatSliderSummary(key, pct));
+        } else if (isCustomColorKey(key)) {
+            int color = getPrefInt(context, key, 0);
+            setSummary(preference, formatColorSlotSummary(key, color));
         }
+    }
+
+    public static boolean isCustomColorKey(String key) {
+        return PREF_COLOR_BG.equals(key)
+            || PREF_COLOR_HEADER.equals(key)
+            || PREF_COLOR_KEY.equals(key)
+            || PREF_COLOR_MODIFIER.equals(key)
+            || PREF_COLOR_SPACEBAR.equals(key)
+            || PREF_COLOR_ACTION.equals(key)
+            || PREF_COLOR_TEXT.equals(key)
+            || PREF_COLOR_ACTION_TEXT.equals(key);
+    }
+
+    public static String formatColorSlotSummary(String key, int color) {
+        if (color != 0) {
+            return "Active: " + String.format("#%06X", (0xFFFFFF & color)) + " (Tap to change)";
+        }
+        if (PREF_COLOR_HEADER.equals(key)) {
+            return "Auto — Matches keyboard background color";
+        }
+        if (PREF_COLOR_MODIFIER.equals(key)) {
+            return "Theme default (or matches Letter key color)";
+        }
+        if (PREF_COLOR_SPACEBAR.equals(key)) {
+            return "Theme default (or matches Letter key color)";
+        }
+        if (PREF_COLOR_ACTION_TEXT.equals(key)) {
+            return "Theme default (or matches Key text color)";
+        }
+        return "Using Gboard theme color (Tap to pick)";
+    }
+
+    public static void saveColorSlot(Context context, Object preference, String key, int color) {
+        if (context == null || key == null) return;
+        savePrefInt(context, key, color);
+        if (color != 0 && isCustomColorKey(key)) {
+            savePrefBoolean(context, PREF_COLORS_ENABLED, true);
+            setSiblingSwitchChecked(preference, PREF_COLORS_ENABLED, true);
+        }
+        setSummary(preference, formatColorSlotSummary(key, color));
     }
 
     public static String formatSliderSummary(String key, int value) {
@@ -408,6 +502,28 @@ public class GlideTrailPreferences {
                 return "+0 dp extra (Auto clearance only — Tap to adjust)";
             }
             return "+" + value + " dp extra top toolbar height (Tap to adjust)";
+        }
+        if (PREF_GLASS_BLUR_STRENGTH.equals(key)) {
+            int radiusPx = dev.custom.gboardpatches.ui.frostedglass.GboardFrostedGlassSettingsRuntime.blurStrengthToRadiusPx(value);
+            return "Blur strength: " + value + " (~" + radiusPx + " px radius — Tap to adjust)";
+        }
+        if (PREF_GLASS_BG_TRANSPARENCY.equals(key)) {
+            if (value <= 0) {
+                return "0% — Solid background (Tap to adjust)";
+            }
+            if (value >= 100) {
+                return "100% — Fully clear glass (Tap to adjust)";
+            }
+            return "Background transparency: " + value + "% (Tap to adjust)";
+        }
+        if (PREF_GLASS_KEY_TRANSPARENCY.equals(key)) {
+            if (value <= 0) {
+                return "0% — Solid keycaps (Tap to adjust)";
+            }
+            if (value >= 100) {
+                return "100% — Borderless transparent keycaps (Tap to adjust)";
+            }
+            return "Keycap transparency: " + value + "% (Tap to adjust)";
         }
         if (PREF_OPACITY.equals(key)) {
             return "Opacity: " + value + "% (Tap to adjust)";

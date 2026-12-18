@@ -216,9 +216,16 @@ public final class RamblerVoiceOrbRuntime {
      * {@code undoAction != null}). Marshals safely to the main thread.
      */
     public static void showCommandFeedbackPill(final String label, final Runnable undoAction) {
+        showCommandFeedbackPill(label, undoAction != null ? "Undo" : null, undoAction);
+    }
+
+    public static void showCommandFeedbackPill(
+            final String label, final String actionLabel, final Runnable action) {
         if (label == null || label.trim().isEmpty()) return;
         final String cleanLabel = label.trim();
-        runOnMain(() -> showCommandFeedbackPillOnMain(cleanLabel, undoAction));
+        final String cleanAction = (action != null && actionLabel != null && !actionLabel.trim().isEmpty())
+                ? actionLabel.trim() : null;
+        runOnMain(() -> showCommandFeedbackPillOnMain(cleanLabel, cleanAction, action));
     }
 
     /**
@@ -1299,10 +1306,22 @@ public final class RamblerVoiceOrbRuntime {
     private static void dismissHintPillOnMain() { dismissPillOnMain(SLOT_HINT_DISMISS, false); }
 
     private static void showCommandFeedbackPillOnMain(final String label, final Runnable undoAction) {
-        showCommandFeedbackPillOnMain(label, undoAction, undoAction != null ? FEEDBACK_PILL_UNDO_DURATION_MS : FEEDBACK_PILL_DURATION_MS);
+        showCommandFeedbackPillOnMain(label, undoAction != null ? "Undo" : null, undoAction,
+                undoAction != null ? FEEDBACK_PILL_UNDO_DURATION_MS : FEEDBACK_PILL_DURATION_MS);
+    }
+
+    private static void showCommandFeedbackPillOnMain(
+            final String label, final String actionLabel, final Runnable action) {
+        showCommandFeedbackPillOnMain(label, actionLabel, action,
+                action != null ? FEEDBACK_PILL_UNDO_DURATION_MS : FEEDBACK_PILL_DURATION_MS);
     }
 
     private static void showCommandFeedbackPillOnMain(final String label, final Runnable undoAction, long durationMs) {
+        showCommandFeedbackPillOnMain(label, undoAction != null ? "Undo" : null, undoAction, durationMs);
+    }
+
+    private static void showCommandFeedbackPillOnMain(
+            final String label, final String actionLabel, final Runnable action, long durationMs) {
         FrameLayout overlay = overlayContainerRef.get();
         RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
         if (!floatingModeActive || overlay == null || toolbar == null
@@ -1314,19 +1333,20 @@ public final class RamblerVoiceOrbRuntime {
         RectF safe = computeSafeBounds(uiCtx, resolveDecorView(activeService.get(), overlay));
         RamblerKeyboardThemeSampler.KeyboardPalette palette = resolveCurrentPalette(uiCtx);
         TextView pill = createStyledPill(uiCtx, palette, 12.5f, 13f, 7.5f, 18f, 4f);
-        if (undoAction != null) {
-            String fullText = label + " \u00b7 Undo";
+        if (action != null && actionLabel != null && !actionLabel.isEmpty()) {
+            String fullText = label + " \u00b7 " + actionLabel;
             SpannableString spannable = new SpannableString(fullText);
-            int undoColor = RamblerKeyboardThemeSampler.contrastRatio(palette.accent, palette.surface) >= 3.0 ? palette.accent : palette.foreground;
-            spannable.setSpan(new ForegroundColorSpan(undoColor), fullText.length() - 4, fullText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int actionColor = RamblerKeyboardThemeSampler.contrastRatio(palette.accent, palette.surface) >= 3.0 ? palette.accent : palette.foreground;
+            spannable.setSpan(new ForegroundColorSpan(actionColor),
+                    fullText.length() - actionLabel.length(), fullText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             pill.setText(spannable);
         } else {
             pill.setText(label);
         }
         final AtomicBoolean invoked = new AtomicBoolean(false);
         pill.setOnClickListener(v -> {
-            if (undoAction != null && invoked.compareAndSet(false, true)) {
-                try { undoAction.run(); } catch (Throwable err) { logWarningSafely("Feedback pill undo action failed", err); }
+            if (action != null && invoked.compareAndSet(false, true)) {
+                try { action.run(); } catch (Throwable err) { logWarningSafely("Feedback pill action failed", err); }
             }
             dismissFeedbackPillOnMain();
             requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
@@ -1965,6 +1985,15 @@ public final class RamblerVoiceOrbRuntime {
 
     static void triggerDictationToggle(Context ctx) {
         try {
+            if (ctx != null && RamblerEnhancementsSettings.isOfflineVoiceMode(ctx)) {
+                InputMethodService liveIms = activeService.get();
+                if (liveIms != null) {
+                    RamblerOfflineVoiceController.toggleOrStart(ctx, liveIms);
+                } else {
+                    RamblerOfflineVoiceController.toggleOrStartFromMic(ctx);
+                }
+                return;
+            }
             if (ctx != null && RamblerEnhancementsSettings.readDirectAsrEnabled(ctx)) {
                 InputMethodService liveIms = activeService.get();
                 if (liveIms != null) {
@@ -2021,9 +2050,11 @@ public final class RamblerVoiceOrbRuntime {
         cancelSlot(SLOT_AUTO_START);
         if (ctx == null || !RamblerEnhancementsSettings.readFloatingToolbarAutoStart(ctx)
                 || RamblerDirectAsrController.isActive()
+                || RamblerOfflineVoiceController.isSessionActive()
                 || RamblerSpacebarTrigger.isRamblerDictationActive(ctx)) return;
         scheduleSlot(SLOT_AUTO_START, AUTO_START_DELAY_MS, () -> {
             if (floatingModeActive && !RamblerDirectAsrController.isActive()
+                    && !RamblerOfflineVoiceController.isSessionActive()
                     && !RamblerSpacebarTrigger.isRamblerDictationActive(ctx)) {
                 triggerDictationToggle(ctx);
             }
@@ -2730,6 +2761,14 @@ public final class RamblerVoiceOrbRuntime {
             chevronPath.lineTo(chevCx - dir * chevHalfW, barCy + chevHalfH);
             canvas.drawPath(chevronPath, chevronPaint);
         }
+    }
+
+    public static void dismissHexInlineMenuIfOpen() {
+        HexInlineMenuView.dismiss();
+    }
+
+    public static void setExternalSpeechLevel(int level0to100) {
+        onVoiceSpeechLevel(level0to100);
     }
 
     @TargetApi(Build.VERSION_CODES.Q)

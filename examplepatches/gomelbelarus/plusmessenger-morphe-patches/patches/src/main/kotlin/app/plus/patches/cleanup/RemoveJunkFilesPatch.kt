@@ -36,6 +36,9 @@ private const val COMMONMARK_ENTITIES = "/org/commonmark/internal/util/entities.
 /** Конфигурация рекламных сервисов Google (gma_ad_services_config), удаляемая из res/. */
 private const val GMA_AD_SERVICES_CONFIG = "res/XrZ.xml"
 
+/** Папка с файлами оптимизации DEX в assets (baseline.prof, baseline.profm и т.д.). */
+private const val DEXOPT_DIRECTORY = "assets/dexopt"
+
 private const val NEW_SUPPORT_LINK = "https://t.me/DroidModded"
 
 /** Бинарные файлы локализаций из assets, которые удаляются (остаются ru и en). */
@@ -64,7 +67,6 @@ private val JUNK_DIRECTORIES = listOf(
     "META-INF/",
     "okhttp3/",
     "org/",
-    "assets/dexopt/",
 )
 
 /**
@@ -150,6 +152,18 @@ val removeJunkFilesPatch = patch(
                 deleteResource(directory)
                 deleted += entries.count { it.startsWith(directory) }
             }
+        }
+
+        // ─── Удаление папки assets/dexopt вместе с файлами ──────────────────
+        // В APK лежат entries: «assets/dexopt/» (пустая папка), baseline.prof,
+        // baseline.profm. Удаляем ентри по одному — иначе остались бы
+        // orphan-файлы после удаления только папки.
+        val dexoptEntries = entries.filter {
+            it == DEXOPT_DIRECTORY || it.startsWith(DEXOPT_DIRECTORY + "/")
+        }
+        if (dexoptEntries.isNotEmpty()) {
+            dexoptEntries.forEach { deleteResource(it) }
+            deleted += dexoptEntries.size
         }
 
         entries.filter { JUNK_ROOT_FILE.matches(it) }.forEach { file ->

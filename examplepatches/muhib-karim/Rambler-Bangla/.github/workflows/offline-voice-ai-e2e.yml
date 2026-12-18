@@ -1,0 +1,135 @@
+name: Offline Voice v2 & Bangla AI E2E
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag (draft or published, e.g. v42.0.0, or 'latest')"
+        required: false
+        type: string
+        default: "latest"
+
+# contents: write is required by the GitHub Releases API to read DRAFT release
+# assets via `gh release view/download` before publishing. This workflow only
+# runs on manual workflow_dispatch and never mutates releases.
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PACKAGE_NAME: com.aidev2024.ramblerbangla
+  APK_PATH: ${{ github.workspace }}/rambler-production.apk
+
+jobs:
+  offline-voice-ai-e2e:
+    name: Offline Voice v2 & Bangla AI (Android 15 KVM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Download signed APK from GitHub Release and verify SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RAW_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${RAW_TAG:-latest}"
+          if [[ "$tag" == "latest" ]]; then
+            tag="$(gh release view -R "$REPO" --json tagName --jq .tagName)"
+          fi
+          if [[ -z "$tag" || ! "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid release_tag: $tag" >&2
+            exit 1
+          fi
+          dl_dir="$RUNNER_TEMP/offline-ai-apk"
+          rm -rf "$dl_dir"
+          mkdir -p "$dl_dir"
+          is_draft="$(gh release view "$tag" -R "$REPO" --json isDraft --jq .isDraft)"
+          mapfile -t apk_assets < <(gh release view "$tag" -R "$REPO" --json assets --jq '.assets[].name | select(endswith(".apk"))')
+          matched=()
+          for cand in "${apk_assets[@]}"; do
+            if [[ "$cand" == RamblerBangla-*-gboard-*.apk ]]; then
+              matched+=("$cand")
+            fi
+          done
+          if [[ "${#matched[@]}" -eq 1 ]]; then
+            apk_asset="${matched[0]}"
+          elif [[ "${#apk_assets[@]}" -eq 1 ]]; then
+            apk_asset="${apk_assets[0]}"
+          else
+            echo "Could not uniquely resolve .apk asset on release $tag (found ${#apk_assets[@]})" >&2
+            exit 1
+          fi
+          has_sums="$(gh release view "$tag" -R "$REPO" --json assets --jq '[.assets[].name] | index("SHA256SUMS.txt") != null')"
+          if [[ "$has_sums" != "true" ]]; then
+            echo "Release $tag (draft=$is_draft) has no SHA256SUMS.txt; refusing unverified APK" >&2
+            exit 1
+          fi
+          echo "Downloading $apk_asset from release $tag (draft=$is_draft)"
+          gh release download "$tag" -R "$REPO" --pattern "$apk_asset" --pattern "SHA256SUMS.txt" --dir "$dl_dir" --clobber
+          (
+            cd "$dl_dir"
+            awk -v target="$apk_asset" '$2 == target || $2 == "*" target { print; found=1 } END { exit (found ? 0 : 1) }' SHA256SUMS.txt \
+              | sha256sum --check --strict
+          )
+          mv "$dl_dir/$apk_asset" "$APK_PATH"
+          ls -lh "$APK_PATH"
+
+      - name: Enable KVM
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Offline Voice v2 & Bangla AI E2E on Android 15 KVM emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          ram-size: 4096M
+          heap-size: 576M
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            mkdir -p offline-voice-ai-artifacts/screenshots
+            adb wait-for-device
+            adb install --no-streaming -r -t "$APK_PATH" | tee offline-voice-ai-artifacts/install.txt
+            grep -F -q "Success" offline-voice-ai-artifacts/install.txt
+            adb shell cmd package compile -m verify -f "$PACKAGE_NAME" | tee offline-voice-ai-artifacts/art-verify.txt
+            grep -F -q "Success" offline-voice-ai-artifacts/art-verify.txt
+            python3 scripts/offline_voice_ai_e2e.py --out-dir offline-voice-ai-artifacts
+
+      - name: Host diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          free -m || true
+          df -h || true
+          ls -la /tmp/android-runner || true
+
+      - name: Upload Offline Voice & Bangla AI E2E artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rambler-offline-voice-ai-e2e-${{ github.run_id }}
+          path: offline-voice-ai-artifacts/
+          if-no-files-found: warn
+          retention-days: 14

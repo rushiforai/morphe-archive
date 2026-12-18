@@ -17,10 +17,12 @@ body:
       options:
         # catalog:start
         - "1.1.1.1 WARP (com.cloudflare.onedotonedotonedotone)"
+        - "Amazon Music (com.amazon.mp3)"
         - "Booking (com.booking)"
         - "Duolingo (com.duolingo)"
         - "Facebook (com.facebook.katana)"
         - "Facebook Lite (com.facebook.lite)"
+        - "File Manager Plus (com.alphainventor.filemanager)"
         - "Google Maps (com.google.android.apps.maps)"
         - "Google Photos (com.google.android.apps.photos)"
         - "Instagram (com.instagram.android)"

@@ -7,7 +7,7 @@
 The newest release is the most recently published one, whether it's a dev prerelease or a stable release, so patching
 always tests against what Morphe ships next. The jar is checked against the SHA-256 digest GitHub publishes for the
 asset. Offline, the newest jar downloaded before is used. This is only the CLI that patches the APK: the patches still
-compile against the pinned morphe.jar in scripts/build.py, so a prerelease API change can't break the build.
+compile against the Morphe API pinned in gradle/libs.versions.toml, so a prerelease API change can't break the build.
 """
 import hashlib, json, os, pathlib, sys, urllib.request
 

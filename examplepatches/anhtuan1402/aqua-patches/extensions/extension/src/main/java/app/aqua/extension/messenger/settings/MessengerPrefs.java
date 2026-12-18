@@ -17,6 +17,8 @@ public final class MessengerPrefs {
     public static final String ANONYMOUS_STORY_VIEW = "anonymous_story_view";
     public static final String DISABLE_SCREENSHOT_DETECTION = "disable_screenshot_detection";
     public static final String ALLOW_SCREENSHOTS = "allow_screenshots";
+    public static final String KEEP_UNSENT = "keep_unsent";
+    public static final String APPEAR_OFFLINE = "appear_offline";
 
     // Ad Blocker & Clean UI
     public static final String HIDE_INBOX_ADS = "hide_inbox_ads";
@@ -35,6 +37,8 @@ public final class MessengerPrefs {
     public static final String CLEAN_TRACKING_LINKS = "clean_tracking_links";
     public static final String DISABLE_UPDATE_PROMPTS = "disable_update_prompts";
     public static final String CHECK_PATCH_UPDATES = "check_patch_updates";
+    public static final String HOLD_STORIES = "hold_stories";
+    public static final String ORIGINAL_VIDEO = "original_video";
 
     // Appearance (Bottom Tab Bar)
     public static final String LIQUID_GLASS_NAV_BAR = "liquid_glass_nav_bar";
@@ -51,6 +55,10 @@ public final class MessengerPrefs {
     public static final boolean DEFAULT_ANONYMOUS_STORY_VIEW = true;
     public static final boolean DEFAULT_DISABLE_SCREENSHOT_DETECTION = true;
     public static final boolean DEFAULT_ALLOW_SCREENSHOTS = true;
+    public static final boolean DEFAULT_KEEP_UNSENT = false;
+    public static final boolean DEFAULT_APPEAR_OFFLINE = false;
+    public static final boolean DEFAULT_HOLD_STORIES = false;
+    public static final boolean DEFAULT_ORIGINAL_VIDEO = true;
 
     public static final boolean DEFAULT_HIDE_INBOX_ADS = true;
     public static final boolean DEFAULT_HIDE_META_AI = true;

@@ -131,10 +131,26 @@ val mapsVietmapCompanionSuitePatch = patch(
                 .filter { it.tagName == "package" }
                 .map { it.getAttribute("android:name") }
                 .toSet()
-            for (pkg in listOf("vn.vietmap.live", "com.vietmap.live", "com.wyn.vietmap")) {
+            for (pkg in listOf("vn.vietmap.live", "com.vietmap.live", "vn.vietmap.vietmaplive", "com.wyn.vietmap")) {
                 if (pkg !in existing) {
                     queries.appendChild(manifest.mapsEl("package", "android:name" to pkg))
                 }
+            }
+            // Android 15–17 / MagicOS requires an explicit APPWIDGET_UPDATE <intent> query
+            // so AppWidgetManager.getInstalledProvidersForPackage() returns companion widgets.
+            val hasWidgetIntentQuery = (0 until queries.childNodes.length)
+                .mapNotNull { queries.childNodes.item(it) as? Element }
+                .filter { it.tagName == "intent" }
+                .any { intentEl ->
+                    val actions = intentEl.getElementsByTagName("action")
+                    (0 until actions.length).any { idx ->
+                        (actions.item(idx) as? Element)?.getAttribute("android:name") == "android.appwidget.action.APPWIDGET_UPDATE"
+                    }
+                }
+            if (!hasWidgetIntentQuery) {
+                val intentEl = manifest.createElement("intent")
+                intentEl.appendChild(manifest.mapsEl("action", "android:name" to "android.appwidget.action.APPWIDGET_UPDATE"))
+                queries.appendChild(intentEl)
             }
         }
         markMapsPatched("vietMapAlertsPatched")

@@ -29,6 +29,7 @@ public final class PosterHighlight {
     private static final int[] COLORS=PosterHighlightRules.COLORS;
     private static Context context;
     private static volatile boolean enabled;
+    private static volatile boolean starterRulePresent;
     private static volatile int color=COLORS[0], revision;
     private static volatile List<PosterHighlightRules.Rule> rules=Collections.emptyList();
     private static final android.os.Handler EXPIRY=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -42,8 +43,7 @@ public final class PosterHighlight {
             // Matching needs only the thread URL, not a snapshot/copy of the whole body.
             String method=response.getClass().getName().equals("o.processAdDisplayErrorPostbackForUserError")?"d":
                     response.getClass().getName().equals("o.BouncyCastleSocketAdapterCompanion")?"e":"c";
-            java.lang.reflect.Method urlMethod=board.getClass().getDeclaredMethod(method,int.class);
-            urlMethod.setAccessible(true);
+            java.lang.reflect.Method urlMethod=NativeFields.declaredIntMethod(board.getClass(),method);
             String url=(String)urlMethod.invoke(board,number(response));
             thread=PosterHighlightRules.thread(url); this.board=PosterHighlightRules.board(thread);
         }
@@ -72,10 +72,13 @@ public final class PosterHighlight {
                 if(rule.expired(now)){removed=true;continue;}
                 loaded.add(rule);kept.put(j);if(rule.expiresAt>0)nearest=Math.min(nearest,rule.expiresAt);
             }
+            boolean hasStarter=false;
+            for(PosterHighlightRules.Rule rule:loaded)if(rule.enabled && rule.kind==0){hasStarter=true;break;}
             rules=Collections.unmodifiableList(loaded);
+            starterRulePresent=hasStarter;
             if(removed)p.edit().putString("rules",kept.toString()).apply();
             EXPIRY.removeCallbacks(EXPIRE);if(nearest!=Long.MAX_VALUE)EXPIRY.postDelayed(EXPIRE,Math.max(1,Math.min(24*60*60*1000L,nearest-now)));
-        } catch(Exception error) { enabled=false; rules=Collections.emptyList(); report(error); }
+        } catch(Exception error) { enabled=false; starterRulePresent=false; rules=Collections.emptyList(); report(error); }
         ++revision;
     }
     static void save(List<PosterHighlightRules.Rule> values) {
@@ -143,8 +146,7 @@ public final class PosterHighlight {
         } catch(Exception error){report(error);}
     }
     private static boolean hasStarterRule() {
-        for(PosterHighlightRules.Rule rule:rules)if(rule.enabled && rule.kind==0)return true;
-        return false;
+        return starterRulePresent;
     }
     private static Object board(Object owner) throws Exception {
         switch(owner.getClass().getName()) {

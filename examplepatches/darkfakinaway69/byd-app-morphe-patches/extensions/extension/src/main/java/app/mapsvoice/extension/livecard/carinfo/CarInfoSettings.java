@@ -37,12 +37,12 @@ public final class CarInfoSettings {
                 Log.e(CarInfo.TAG, "could not load the settings", error);
             }
             final CardModule module = loaded;
-            final boolean destroyer05 = Destroyer05.is(CarInfo.model(host));
+            final Bundle info = CarInfo.info(host);
             host.runOnUiThread(() -> {
                 try {
                     if (module == null) throw new IllegalStateException("no module");
                     if (host.isFinishing() || host.isDestroyed()) open = false;
-                    else show(host, preferences, module, destroyer05, regular, medium);
+                    else show(host, preferences, module, info, regular, medium);
                 } catch (Throwable error) {
                     open = false;
                     Log.e(CarInfo.TAG, "could not show the settings", error);
@@ -52,7 +52,7 @@ public final class CarInfoSettings {
         });
     }
 
-    private static void show(Activity host, SharedPreferences preferences, CardModule module, boolean destroyer05,
+    private static void show(Activity host, SharedPreferences preferences, CardModule module, Bundle info,
                              Typeface regular, Typeface medium) throws Exception {
         final Dialog dialog = new Dialog(host, SettingsPage.dialogTheme(host));
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -61,7 +61,7 @@ public final class CarInfoSettings {
         final Runnable update = () -> {
             Bundle values = new Bundle();
             values.putBoolean("dark", dark);
-            if (destroyer05) values.putBundle("destroyer05", Destroyer05.page(preferences));
+            if (Destroyer05.is(info)) values.putBundle("destroyer05", Destroyer05.page(preferences, info));
             try {
                 module.update(page[0], values);
             } catch (Throwable error) {

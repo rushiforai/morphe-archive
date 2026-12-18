@@ -43,7 +43,7 @@ public final class LocketTimer {
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null
-                || !LocketSettings.isCameraTimerPatchApplied()) {
+                || !LocketSettings.CAMERA_TIMER_ENABLED.isApplied()) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -91,7 +91,9 @@ public final class LocketTimer {
         });
     }
 
-    /** Re-syncs button visibility/position; called from the Extra dialog. */
+    /**
+     * Re-syncs button visibility/position; called from the Extra dialog.
+     */
     public static void refresh(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null) {
@@ -117,7 +119,7 @@ public final class LocketTimer {
             return;
         }
         Rect preview = LocketCameraControls.findPreviewRect(decor, button);
-        boolean show = LocketSettings.isCameraTimerActive() && preview != null;
+        boolean show = LocketSettings.CAMERA_TIMER_ENABLED.isActive() && preview != null;
         button.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show && button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
             float density = button.getResources().getDisplayMetrics().density;
@@ -136,7 +138,7 @@ public final class LocketTimer {
             }
         }
         if (button instanceof TextView) {
-            ((TextView) button).setText(LocketSettings.getTimerSeconds() + "s");
+            ((TextView) button).setText(LocketSettings.TIMER_SECONDS.get() + "s");
         }
     }
 
@@ -147,7 +149,7 @@ public final class LocketTimer {
     private static TextView createTimerButton(Activity activity) {
         TextView button = new TextView(activity);
         button.setTag(BUTTON_TAG);
-        button.setText(LocketSettings.getTimerSeconds() + "s");
+        button.setText(LocketSettings.TIMER_SECONDS.get() + "s");
         button.setTextSize(13);
         button.setTextColor(0xFFFFFFFF);
         button.setGravity(Gravity.CENTER);
@@ -161,9 +163,9 @@ public final class LocketTimer {
         button.setClickable(true);
         button.setOnClickListener(view -> startCountdown(activity));
         button.setOnLongClickListener(view -> {
-            int current = LocketSettings.getTimerSeconds();
+            int current = LocketSettings.TIMER_SECONDS.get();
             int next = current == 3 ? 5 : current == 5 ? 10 : 3;
-            LocketSettings.setTimerSeconds(activity, next);
+            LocketSettings.TIMER_SECONDS.set(activity, next);
             ((TextView) view).setText(next + "s");
             LocketLogger.d(TAG, "Timer duration set to " + next + "s");
             return true;
@@ -181,7 +183,7 @@ public final class LocketTimer {
             return;
         }
         countdownRunning = true;
-        final int seconds = LocketSettings.getTimerSeconds();
+        final int seconds = LocketSettings.TIMER_SECONDS.get();
         FrameLayout decor = (FrameLayout) decorView;
         TextView display = new TextView(activity);
         display.setTag(COUNTDOWN_TAG);

@@ -74,6 +74,10 @@ public final class GboardSecondToolbarLifecycleRuntime {
                     DiscoveredAccessPoint ap = binding.findAccessPoint(controller, context, token);
                     if (ap != null) {
                         buttons.add(new ToolbarButton(ap.token, ap.label, ap.drawable, ap.disabled));
+                    } else if ("rambler_voice_translate".equals(token)) {
+                        buttons.add(new ToolbarButton(token, "Voice Translate", null, false));
+                    } else if ("rambler_bangla_ai".equals(token)) {
+                        buttons.add(new ToolbarButton(token, "Bangla AI", null, false));
                     }
                 }
                 boolean catalogReady = !buttons.isEmpty() || binding.hasCatalogEntries(controller);
@@ -96,6 +100,30 @@ public final class GboardSecondToolbarLifecycleRuntime {
         @Override
         public boolean triggerButton(InputMethodService service, String token) {
             try {
+                if ("rambler_voice_translate".equals(token) && service != null) {
+                    try {
+                        Class<?> sheetCls = Class.forName(
+                                "dev.abotmaker.ramblerenhancements.RamblerVoiceTranslateSheet");
+                        Object handled = sheetCls
+                                .getMethod("toggleFromSecondToolbar", InputMethodService.class)
+                                .invoke(null, service);
+                        if (Boolean.TRUE.equals(handled)) {
+                            return true;
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                if ("rambler_bangla_ai".equals(token) && service != null) {
+                    try {
+                        Class<?> sheetCls = Class.forName(
+                                "dev.abotmaker.ramblerenhancements.RamblerBanglaAiSheet");
+                        Object handled = sheetCls
+                                .getMethod("toggleFromSecondToolbar", InputMethodService.class)
+                                .invoke(null, service);
+                        if (Boolean.TRUE.equals(handled)) {
+                            return true;
+                        }
+                    } catch (Throwable ignored) {}
+                }
                 Object controller = GboardAccessPointContributionsRuntime.activeController();
                 GboardAccessPointCatalogBinding binding = resolveCatalogBinding(controller);
                 if (controller == null || binding == null || service == null) {

@@ -30,7 +30,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.7.0-dev.5](https://github.com/Parideboy/morphe-patch-bundle/releases/tag/v1.7.0-dev.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
+> **[v1.8.0](https://github.com/Parideboy/morphe-patch-bundle/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 Tractive&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -44,6 +44,21 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 |----------|----------------|-----------|
 | [Disable PairIP license check](#disable-pairip-license-check) | Stops PairIP's licensing wrap from checking the APK signature, so a patched (re-signed) build keeps running instead of shutting itself down. |  |
 | [Unlock Premium](#unlock-premium) | Unlocks the Tractive Premium surfaces computed on the device (Pro badge, paywall bypass, history, fence, radar and activity screens) by reporting the stored subscription as ACTIVE on the PREMIUM plan. Features Tractive serves only to subscribed accounts from its backend can still stay locked. |  |
+
+</details>
+
+<details open>
+<summary>📦 OBDeleven&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 0.108.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock PRO](#unlock-pro) | Reports the ULTIMATE plan to the app's own subscription mapper, unlocking the PRO surfaces it decides on-device (PRO badge, paywall bypass, ad-free layout, online one-click-app list, crash-data and mileage-check sheets). Credits and anything the OBDeleven backend executes for paying accounts still need a real subscription. |  |
 
 </details>
 
@@ -93,8 +108,8 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **🎯 Supported versions:**
 
-| 4.10.0 |
-| :---: |
+| 4.10.0 | 4.10.1 | 4.10.2 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -145,6 +160,36 @@ and `/data/local/tmp/radarbot-module.log` (launch-side output).
 Uninstall: remove the module in KernelSU/Magisk and reboot — `uninstall.sh` also drops the iptables
 rule and the log file. Nothing in the app is modified permanently, so a reinstall of Radarbot starts
 clean.
+
+### OBDeleven PRO (APK mount, KernelSU / Magisk)
+
+`modules/obdeleven-premium/` mounts the `Unlock PRO` build over `com.voltasit.obdeleven`'s Play-signed
+`base.apk` instead of installing it. The backend receives Play's signature hash and Play Integrity
+tokens unchanged — a plain re-signed APK works too, but it loses both and stops receiving Play
+updates.
+
+The two APKs it mounts are not in git (build outputs, ~116 MB). Add them to the module folder
+before flashing:
+
+- `com.voltasit.obdeleven.apk` — the patched base APK, 0.108.0
+  (`./gradlew :patches:test -Papk=<base.apk> -Pmpp=<bundle>.mpp -Pdump=<out.apk>`)
+- `com.voltasit.obdeleven-stock.apk` — the untouched Play base, same version (`pm path`)
+
+Install: push the folder to `/data/adb/modules/obdeleven-premium` (KernelSU picks it up), or drop the
+APKs into `obdeleven-premium.zip` and flash that from KernelSU → Modules. Then reboot.
+
+`service.sh` mounts `$module_dir/com.voltasit.obdeleven.apk` over the path it resolves from `pm path`,
+re-applies it per process on every boot (Treat Wheel hides it from other apps) and reports failures
+through the module description / `action.sh`.
+
+`com.voltasit.obdeleven.basic` (the legacy app) gets the same module under
+`modules/obdeleven-basic-premium/`, targeting that package: it mounts
+`com.voltasit.obdeleven.basic.apk` (2.18.0) over its `base.apk`. Be aware of what that buys: the build
+is PairIP-wrapped, and a re-signed APK dies with `SIGSEGV` in `libpairipcore.so` at the same
+instruction even when its dex is left untouched — the wrapper's decryptor is keyed to the original
+certificate, so the mount keeps the genuine signature visible to PackageManager (and therefore the
+backend) but does not by itself make a patched legacy build runnable. Install and troubleshooting are
+identical, module id `obdeleven-basic-premium`.
 
 ### 🛠️ Building locally
 

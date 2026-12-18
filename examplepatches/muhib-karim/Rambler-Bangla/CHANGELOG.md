@@ -2,6 +2,61 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [41.1.1] - 2026-12-18
+
+### Changed & Fixed
+- **Offline Voice Mode Temporarily Gated as "Coming soon" & Auto-Rescue to Rambler+:** Keeps `Offline` visibly listed in **Settings -> Voice typing**, **Rambler Enhancements** (**Offline Voice Studio**), and the **Voice Translate** sheet, but visibly grayed out and non-activatable with **Coming soon** labels (`RamblerEnhancementsSettings.OFFLINE_VOICE_MODE_PUBLIC = false`) while offline ASR, keyboard mic-icon switching, and unified Rambler+ Floating Voice Toolbar / Circular Orb UI parity are completed and verified end-to-end. Anyone upgrading from `v41.0.0`/`v41.1.0` with `Offline` selected is automatically migrated back to working **Rambler+** (`Rambler+` and `Standard` switching plus system Back navigation remain intact).
+- **Cleaned Up Offline Settings Surface (`HexOfflineStudioSection` & `HexInlineMenuView`):** Removed the redundant 3-way `Voice typing mode` selector from `Offline Voice Studio` and the inline Hex menu, and removed the raw JSON `Offline Native Runtime Status` developer dialog from user-facing controls.
+
+## [41.1.0] - 2026-12-18
+
+### Fixed
+- **Voice Typing Selector & Back Navigation (Android R8 Resilience):** Dynamically resolved obfuscated AndroidX/Gboard fields (`PreferenceFragmentCompat.d`, `Preference.n`/`Preference.t`, `SelectorWithWidgetPreference.c`/`an`, `TwoStatePreference.k`) at runtime, removed the broken `onDestroyView` sync hook, fixed `findSingleAbstractVoidField` zero-arg selection, preserved fresh-install `Standard` default state, cleared conflicting intent wiring on `Rambler`/`Standard`, and wrapped gear icon click listeners so selecting `Offline` and pressing system Back inside **Settings -> Voice typing** work reliably on obfuscated Gboard `18.5.4`.
+- **Accessibility, Touch Targets & RTL Layout Polish:** Added recycle-safe `AccessibilityDelegate` Switch labeling (`BASE_CONTENT_DESCS` / `WRAPPED_DELEGATES`) and `48dp` minimum touch targets across Voice Typing, `GboardPatchesSettingsActivity`, `RamblerEnhancementsActivity`, `RamblerUiFactory`, `RamblerPlaygroundSection`, and overlays; switched hardcoded left/right margins and padding to RTL-aware `setMarginStart`/`setMarginEnd`/`setPaddingRelative` and mirrored chevrons; localized `gboard_patches_search_clear`; and disabled focus/click on disabled master cards.
+- **Web Clipboard Portal & Product Website:** Fixed mobile WebKit header menu dismissal when toggling Light/Dark theme (`onSelect:()=>{h(null)}` + updated `PORTAL_ASSETS_SHA256`), resolved `200%` mobile zoom horizontal overflow (`456px` -> `<=390px`) in `docs/index.html`, and fixed the contradictory `"26 waveforms"` label to `"56 waveforms"`.
+
+### Added
+- **100% Cloud-Only Agentic E2E QA Layer (#206):** Added additive GitHub Actions workflows for multi-browser Playwright Docs & Web Clipboard persona suites (`web-agent-e2e.yml`), Morphe CLI consumer & cross-surface parity checks (`morphe-cli-consumer-e2e.yml`), and KVM Android 15 UX persona matrix & accessibility/RTL triage (`android-agent-ux-matrix.yml`).
+
+## [41.0.0] - 2026-12-17
+
+### Added — Unified Offline Voice Typing, Native ASR Runtime (`:offline_voice`) & On-Device INT8 ONNX NMT Translation
+- **Unified Offline Voice Mode, 3-Way Voice Typing Selector & Anomaly Hex UX ([#200](https://github.com/muhib-karim/Rambler-Bangla/pull/200)):**
+  - Added a 3-way voice mode selector (**`Rambler+` · `Standard` · `Offline`**) inside Gboard **Settings → Voice typing** (`VoiceSettingsFragment` dynamic bytecode wiring) plus custom `ic_voice_offline_hex.xml` drawable, Voice Mic keycode interception (`krc`/`fhv`), and **Offline Voice Studio** (`SECTION_OFFLINE_VOICE`) inside Rambler Enhancements.
+  - Added Anomaly Hex-inspired deterministic spoken cleanup and formatting (`HexSpokenCleanup`, `HexSpokenText`: 5 formatting styles, spoken lists, numbers, punctuation, casing, custom replacements, Bangla honorifics), `.hexwords` SAF v1/v2 import/export + undo (`HexVocabularyStore`), 2-strike learned fixes (`HexLearnedFixesStore`), zero-focus-loss `HexInlineMenuView`, and Humming-style Silero VAD pause chunking (`HexOfflineVoiceBarView`, `RamblerOfflineVoiceController`).
+  - Added **Universal Dictation Translation Mode** (`RamblerVoiceTranslateSettings`, `RamblerVoiceTranslateEngine`, `RamblerVoiceTranslateRuntime`, `RamblerVoiceTranslateSheet`, `RamblerVoiceTranslateStripOverlay`) working across **Offline**, **Rambler+**, and **Standard** voice modes (hooking `LatinIme.j(Laaru;Lsgm;String)` for Standard commits), featuring an in-IME zero-focus-loss language sheet, optional under-strip **Translate** pill, and off-by-default BYOK cloud fallback.
+- **Native Offline ASR Runtime & Isolated `:offline_voice` Service ([#201](https://github.com/muhib-karim/Rambler-Bangla/pull/201)):**
+  - Bundled 16 KiB-aligned `arm64-v8a` `.so.gz` native payloads extracted & SHA-256-verified on demand into Direct Boot CE storage (`sherpa-onnx v1.13.8`, `ONNX Runtime v1.28.2`, pure-C11 `librambler_shobdo_ort.so` JNI shim).
+  - Added isolated `RamblerOfflineInferenceService` (`android:process=":offline_voice"`) + `RamblerOfflineVoiceBackendClient` IPC hosting `RamblerShobdoEarEngine` (Log-Mel + CTC prefix beam decode) and `RamblerSherpaOnnxEngine` (Parakeet 110M / 0.6B EN / 0.6B Multi v3, SenseVoice Small, Whisper Tiny / Base INT8, Silero VAD).
+  - Added pure-Java `jbzip2` `.tar.bz2` decompression and 9 curated SHA-256-verified ASR, VAD, and repair model packs in `RamblerOfflineModelCatalog`.
+- **On-Device INT8 ONNX NMT Translation Engine ([#202](https://github.com/muhib-karim/Rambler-Bangla/pull/202)):**
+  - Added pure-Java `RamblerUnigramTokenizer` (SentencePiece Unigram Viterbi encoder/decoder with NFKC normalization and Bengali nukta canonicalization `ড়`/`ঢ়`/`য়`) and `RamblerOnnxNmtEngine` (greedy MarianMT encoder/decoder execution with step-by-step `<pad>` masking and trigram repeat blocking inside `:offline_voice`).
+  - Published 4 SHA-256-verified Apache-2.0 INT8 ONNX translation packs (`nmt-bn-en-int8`, `nmt-en-bn-int8`, `nmt-mul-en-int8`, `nmt-en-mul-int8`) on `offline-nmt-models-v1`, supporting direct & 2-hop English-pivot translation across 38 target languages in **Offline Voice Studio**.
+
+## [40.23.0] - 2026-12-17
+
+### Added — System Day/Night & Per-App Custom Themes + Separate Day-Mode Frosted Glass Transparency ([#193](https://github.com/muhib-karim/Rambler-Bangla/issues/193))
+- **Automatic System Day/Night & Per-App Custom Themes (`GboardCustomThemeDayNightPatch`, `GboardCustomThemeDayNightRuntime`, `GboardCustomThemeSettings`, `GboardCustomThemeSettingsFeature`, `GboardCustomThemeInstaller`, `GboardCustomThemeGalleryFeature`, `GboardCustomThemeGalleryView`, `GboardCustomThemeManifestPatch`):**
+  - Added opt-in **System Day / Night & Per-App Switching** under **Patches → Keyboard → Custom Theme**, letting Day (Light) and Night (Dark) slots independently use Rboard catalog themes, directly imported `.zip` theme packs, installed `user_theme_*.zip` archives, Material You Dynamic Light/Dark, System Light/Dark, or stock Gboard themes without overwriting each other or forcing restarts mid-configuration.
+  - Added per-slot **Key Border Override** choices (`Follow Gboard`, `Always on`, `Always off`) wired fail-closed at `Lvec.bX(Context)Z`.
+  - Added **Force Day / Force Night Per-App Overrides** (installed launcher app multi-picker backed by `<queries>` `MAIN+LAUNCHER` manifest visibility + manual reverse-DNS package input + Clear All, with automatic mutual exclusivity).
+  - Hooked `Lrmu.v(Context, EditorInfo)`, `Lrmu.a(Context)`, `Lrmq.e(Context)Z`, `Lpit.d(EditorInfo, Z, Z)` → `Lpjh.a()`, and `Lvec.bX(Context)Z` dynamically so theme switching reacts live to system `uiMode`, `EditorInfo.privateImeOptions` (`darkMode`/`lightMode` checked for both stock `com.google.android.inputmethod.latin` and renamed package IDs), and per-app rules without restart loops or Direct Boot CE leaks.
+- **Separate Day-Mode Transparency for Frosted Glass (`GboardFrostedGlassSettings`, `GboardFrostedGlassSettingsRuntime`, `GboardFrostedGlassSettingsFeature`, `GboardFrostedGlassRuntime`):**
+  - Added opt-in **Separate Day-mode transparency** toggles and independent Day background/key transparency controls (`Follow theme` / custom `%` defaulting to `15%`) under **Patches → Keyboard → Frosted Glass**, reacting live via lock-free `isEffectiveDarkModeForDraw` to eliminate washed-out grey Day-mode blur.
+- **Verification & Tests:** Added `GboardCustomThemeDayNightRuntimeTest`, `GboardFrostedGlassDayNightOpacityTest`, `GboardCustomThemeDayNightPatchTest`, and live `cmd uimode night no`/`yes` switching verification in `.github/workflows/android-smoke.yml`.
+
+## [40.22.1] - 2026-12-17
+
+### Fixed — SwiftKey Suggestion-Strip Shift-Tap Rendering & Touch-Down Hold Recovery
+- **Restored Suggestion-Strip Shift-Tap Cycling on Gboard 18.5.4 (`RamblerAtMentionStripRuntime`):**
+  - Previously in `v40.22.0`, `refreshForStripCaseChange()` pushed candidates directly through `applySnapshotForCaseMode()` (`Lpkr.c` → `Leyo.b`/`Lplt.b`/`Lfag.b`) without calling `triggerNativeStripUpdateWithPendingFlag(service, true)` (`pbh.K(true)` → `Lpkr.l(true)` → `Leyo.a(true)`). Without arming Gboard's internal `pendingClear` flag (`Leyo.o`), the 3-slot `LatinFixedCountCandidatesHolderView` stayed full and silently dropped re-cased suggestions whenever Shift was tapped.
+  - Restored `triggerNativeStripUpdateWithPendingFlag(service, true)` as the primary path in `refreshForStripCaseChange()`, signaling completion via `stripCaseRenderApplied` inside `trySupplyNativeCandidatesFromDelegate()` (with `applySnapshotForCaseMode()` retained only as a fallback if Gboard does not re-enter the request).
+- **Fixed Stale Shift-Hold Lockout & Shift-Chord Backspace Leakage (`GboardSwiftKeyRuntime`):**
+  - Reset `shiftDownDepth`, `chordUsedDuringShift`, and `sawShiftActionInHold` on both `MotionEvent.ACTION_DOWN` and `MotionEvent.ACTION_CANCEL` so a missed `SHIFT_UP` cannot wedge subsequent Shift taps, Spacebar commits, or Backspace undos.
+  - Evaluated `KEYCODE_SHIFT_*` depth/action tracking and chord marking ahead of the `stripCaseEnabled` gate so holding Shift while pressing Backspace or typing never accidentally fires Backspace suggestion undo.
+- **Hardened Mid-Word Spacebar Shortcut Guard (`RamblerAtMentionStripRuntime`) & Added Regression Tests (`RamblerSwiftKeyStripRecaseTest`, `GboardSwiftKeyRuntimeTest`):**
+  - Added an after-cursor word-character check in `tryExpandShortcutOnSpacebar()` so Spacebar shortcut expansion skips when the cursor sits inside a longer word (`brb|other`), updated `FakeController`/`FakeBundle` to enforce Gboard's `Leyo.o` 3-slot clear gate, and added Robolectric regression tests.
+
 ## [40.22.0] - 2026-12-17
 
 ### Fixed & Improved — Strict 1:1 SwiftKey Shift/Caps Lock Parity & Complete Opt-In SwiftKey Mode

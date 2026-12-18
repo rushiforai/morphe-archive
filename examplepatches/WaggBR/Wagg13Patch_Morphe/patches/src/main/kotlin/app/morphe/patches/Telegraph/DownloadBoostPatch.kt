@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 Doom (Doom-morphe-patches)
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de Doom-morphe-patches (patches/src/main/kotlin/app/template/patches/
  * telegram/content/TelegramDownloadBoostPatch.kt):
- * https://github.com/Doom-morphe-patches
  *
  * FileLoadOperation.updateParams()V distribui os parâmetros iniciais de
  * download. Reescrevemos o corpo com valores maiores:
@@ -20,6 +17,7 @@ package app.morphe.patches.telegraph
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 
 @Suppress("unused")
 val downloadBoostPatch = bytecodePatch(
@@ -28,6 +26,7 @@ val downloadBoostPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
 
     val updateParamsFingerprint = Fingerprint(
         definingClass = "Lorg/telegram/messenger/FileLoadOperation;",

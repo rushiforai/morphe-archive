@@ -90,6 +90,8 @@ internal const val LOCKET_COMPOSE_THEME_ENGINE_CLASS =
     "Lapp/zaxor/extension/locket/LocketComposeThemeEngine;"
 internal const val LOCKET_NATIVE_223_CONFIG_BRIDGE_CLASS =
     "Lapp/zaxor/extension/locket/LocketNative223ConfigBridge;"
+internal const val LOCKET_NATIVE_CAMERAX_BRIDGE_CLASS =
+    "Lapp/zaxor/extension/locket/LocketNativeCameraXBridge;"
 internal const val LOCKET_APP_ICON_MANAGER_CLASS =
     "Lapp/zaxor/extension/locket/LocketAppIconManager;"
 internal const val LOCKET_CAMERA_PRO_CONTROLLER_CLASS =
@@ -300,6 +302,11 @@ internal object PatchFeatureId {
     const val STREAK_COUNTER_SPOOFER = "streak_counter_spoofer"
     const val MOMENT_TIME_SPOOFER = "moment_time_spoofer"
     const val COVER_SCREEN_COMPACT_LAYOUT = "cover_screen_compact_layout"
+    const val PORTRAIT_SKIN_GLOW = "portrait_skin_glow"
+    const val GRADIENT_CAPTION_STUDIO = "gradient_caption_studio"
+    const val SEND_CIRCLES_PRESETS = "send_circles_presets"
+    const val SMART_CAPTION_CHIPS = "smart_caption_chips"
+    const val ON_THIS_DAY_MEMORIES = "on_this_day_memories"
 }
 
 /** Option IDs matching `LocketPatchOption.id` in the Java extension (verified 1:1 by `ExtensionSyncTest`). */
@@ -1931,4 +1938,152 @@ internal fun ensureWave15StreakSpoofHookInstalled(): Int {
         }
     }
     return patched
+}
+
+/**
+ * Structural Native 2.5.1+ CameraX bridge installer (zero hardcoded obfuscated names):
+ * 1. Anchors CameraX's {@code CameraControl.setZoomRatio(F)} via strings
+ *    {@code "Requested zoomRatio "} and {@code " is not within valid range ["}, hooks its
+ *    constructor via {@code insertSafeReturnVoidHook} (0 extra registers) to register live
+ *    CameraControl instances in {@link LocketNativeCameraXBridge}, and passes dynamically
+ *    discovered method/field names in {@code MainApplication.onCreate}.
+ * 2. Anchors CameraX {@code PreviewView.setImplementationMode(<enum>)V} where the enum's
+ *    {@code <clinit>} defines {@code "COMPATIBLE"}, overriding {@code p1} to {@code COMPATIBLE}
+ *    (0 extra registers) so {@code TextureView.setLayerPaint(Paint)} renders live 120fps GPU
+ *    color filters without Adreno Vulkan {@code RenderEffect} black-screen bugs.
+ */
+internal fun ensureNative251CameraXHooked() {
+    // Hook A: CameraX CameraControl (setZoomRatio(F))
+    var zoomControlClassType: String? = null
+    var setZoomMethodName: String? = null
+    var zoomFieldName = ""
+    var minFieldName = ""
+    var maxFieldName = ""
+
+    classDefForEach { cls ->
+        if (zoomControlClassType != null || cls.type.startsWith("Lapp/zaxor/")) return@classDefForEach
+        for (method in cls.methods) {
+            if (method.parameterTypes != listOf("F")) continue
+            val insns = method.implementation?.instructions?.toList() ?: continue
+            var hasReq = false
+            var hasRange = false
+            for (insn in insns) {
+                val ref = (insn as? ReferenceInstruction)?.reference as? StringReference ?: continue
+                if (ref.string == "Requested zoomRatio ") hasReq = true
+                if (ref.string == " is not within valid range [") hasRange = true
+            }
+            if (!hasReq || !hasRange) continue
+
+            zoomControlClassType = cls.type
+            setZoomMethodName = method.name
+            var firstIgetObj: FieldReference? = null
+            val floatIgets = mutableListOf<FieldReference>()
+            for (insn in insns) {
+                if (insn.opcode == Opcode.IGET_OBJECT && firstIgetObj == null) {
+                    firstIgetObj = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                } else if (insn.opcode == Opcode.IGET && floatIgets.size < 2) {
+                    val fref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                    if (fref != null && fref.type == "F") {
+                        floatIgets.add(fref)
+                    }
+                }
+            }
+            if (firstIgetObj != null) {
+                zoomFieldName = firstIgetObj.name
+            }
+            if (floatIgets.size >= 2) {
+                // CameraX checks `if (zoomRatio > maxZoom || zoomRatio < minZoom)` -> first IGET is max, second is min.
+                maxFieldName = floatIgets[0].name
+                minFieldName = floatIgets[1].name
+            }
+            return@classDefForEach
+        }
+    }
+
+    val ctrlType = zoomControlClassType
+    val zoomMethod = setZoomMethodName
+    if (ctrlType != null && zoomMethod != null) {
+        val mutCtrl = mutableClassDefBy(ctrlType)
+        for (ctor in mutCtrl.methods) {
+            if (ctor.name != "<init>" || ctor.implementation == null) continue
+            val alreadyHooked = ctor.instructions.any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                ref != null && ref.definingClass == LOCKET_NATIVE_CAMERAX_BRIDGE_CLASS && ref.name == "onCameraControlCreated"
+            }
+            if (!alreadyHooked && ctor.isParamIntact(0)) {
+                app.zaxor.patches.shared.insertSafeReturnVoidHook(
+                    ctor,
+                    "invoke-static/range { p0 .. p0 }, $LOCKET_NATIVE_CAMERAX_BRIDGE_CLASS->onCameraControlCreated(Ljava/lang/Object;)V",
+                    "Locket/NativeCameraXControlCtor",
+                    0,
+                )
+            }
+        }
+        val appOnCreate = resolveMainApplicationOnCreateMethod()
+        val alreadyConfigured = appOnCreate.instructions.any { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref != null && ref.definingClass == LOCKET_NATIVE_CAMERAX_BRIDGE_CLASS && ref.name == "configure"
+        }
+        if (!alreadyConfigured && appOnCreate.localRegisterCount() >= 1) {
+            val spec = escapeSmaliString("$zoomMethod|$zoomFieldName|$minFieldName|$maxFieldName")
+            appOnCreate.addInstructions(
+                appOnCreate.indexAfterSuperCall("onCreate"),
+                """
+                    const-string v0, "$spec"
+                    invoke-static {v0}, $LOCKET_NATIVE_CAMERAX_BRIDGE_CLASS->configure(Ljava/lang/String;)V
+                """.trimIndent(),
+            )
+        }
+    }
+
+    // Hook B: Native CameraX PreviewView.setImplementationMode -> COMPATIBLE (TextureView)
+    var previewViewType: String? = null
+    var modeEnumType: String? = null
+    classDefForEach { cls ->
+        if (previewViewType != null || cls.type.startsWith("Lapp/zaxor/")) return@classDefForEach
+        val m = cls.methods.firstOrNull {
+            it.name == "setImplementationMode" &&
+                it.parameterTypes.size == 1 &&
+                it.returnType == "V" &&
+                it.implementation != null
+        } ?: return@classDefForEach
+        val paramType = m.parameterTypes[0].toString()
+        if (paramType.startsWith("L") && paramType.endsWith(";")) {
+            previewViewType = cls.type
+            modeEnumType = paramType
+        }
+    }
+
+    val pvType = previewViewType ?: return
+    val enumType = modeEnumType ?: return
+    val enumClass = runCatching { mutableClassDefBy(enumType) }.getOrNull() ?: return
+    val clinit = enumClass.methods.firstOrNull { it.name == "<clinit>" } ?: return
+    val clinitInsns = clinit.instructions.toList()
+    val compatStrIdx = clinitInsns.indexOfFirst { insn ->
+        ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "COMPATIBLE"
+    }
+    if (compatStrIdx < 0) return
+    val compatFieldRef = clinitInsns.drop(compatStrIdx + 1)
+        .firstOrNull { it.opcode == Opcode.SPUT_OBJECT }
+        ?.let { (it as? ReferenceInstruction)?.reference as? FieldReference }
+        ?: return
+
+    val pvClass = mutableClassDefBy(pvType)
+    val setImplMethod = pvClass.methods.firstOrNull {
+        it.name == "setImplementationMode" &&
+            it.parameterTypes.size == 1 &&
+            it.returnType == "V" &&
+            it.implementation != null
+    } ?: return
+    val firstInsn = setImplMethod.instructions.firstOrNull()
+    val alreadySwitched = firstInsn?.opcode == Opcode.SGET_OBJECT &&
+        ((firstInsn as? ReferenceInstruction)?.reference as? FieldReference)?.let {
+            it.definingClass == compatFieldRef.definingClass && it.name == compatFieldRef.name
+        } == true
+    if (!alreadySwitched) {
+        setImplMethod.addInstructions(
+            0,
+            "sget-object p1, ${compatFieldRef.definingClass}->${compatFieldRef.name}:${compatFieldRef.type}",
+        )
+    }
 }

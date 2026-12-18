@@ -1,5 +1,5 @@
 {
-  "version": "4.24.0",
+  "version": "4.25.1",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -62,6 +62,18 @@
       "options": []
     },
     {
+      "name": "Circle to Search Enter Key",
+      "description": "Replace the newline key with a familiar Search button when typing follow-up queries in Google Circle to Search so you can submit with one tap.\nЗаменяет кнопку переноса строки на кнопку поиска при вводе уточняющего запроса в Circle to Search, чтобы отправлять запрос одним нажатием.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Clipboard Custom Character Limit",
       "description": "Customize the maximum character count for each text clipboard item.\nПозволяет задать максимальное количество символов для каждой текстовой записи буфера обмена.",
       "use": true,
@@ -88,6 +100,18 @@
     {
       "name": "Close Proactive Suggestions",
       "description": "Show a dismiss button in the proactive suggestions bar.\nПоказывает кнопку закрытия на панели проактивных подсказок.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Cursor Magnifier",
+      "description": "Show an adaptive floating cursor magnifier during spacebar cursor control across external apps and built-in Gboard editors, matching Liquid Glass, Frosted Glass, or Stock themes.\nПоказывает адаптивную всплывающую лупу курсора при перемещении курсора пробелом во внешних приложениях и встроенных редакторах (Переводчик, поиск), подстраиваясь под Liquid Glass, Frosted Glass и обычную тему.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -290,6 +314,30 @@
       "options": []
     },
     {
+      "name": "Hide Long-Press Accents",
+      "description": "Hide diacritic and accent letter variants from long-press popups while keeping digits, punctuation, and Cyrillic yo/short-i.\nСкрывает дополнительные буквы с диакритическими знаками и акцентами при долгом нажатии на клавиши. Цифры, знаки препинания и русские буквы «ё» и «й» остаются на месте.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Hide Top Row Number Hints",
+      "description": "Hide 0-9 digit hints on the top letter row while keeping all other symbol hints on the keyboard unchanged.\nСкрывает мелкие подсказки цифр 0-9 в верхнем ряду букв, оставляя все остальные символы на клавиатуре без изменений.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Incognito Mode Toggle",
       "description": "Add an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active.\nДобавляет переключатель режима инкогнито на панель инструментов и позволяет настроить работу буфера обмена и голосового ввода в этом режиме.",
       "use": true,
@@ -340,6 +388,18 @@
     {
       "name": "Keypress Vibration Intensity Control",
       "description": "Control keypress vibration intensity instead of duration.\nУправление силой вибрации при нажатии клавиш вместо её длительности.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Liquid Glass Keys",
+      "description": "Render keyboard keys with a real-time AGSL liquid glass shader (Fresnel rim, angled glare, chromatic dispersion, pressed-key lens, and spring squish) that pairs cleanly with Frosted Glass.\nОтрисовывает клавиши в стиле жидкого стекла с помощью AGSL-шейдера (Френелевский обод, блики, хроматическая дисперсия, эффект линзы при нажатии и пружинный отклик).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -415,7 +475,7 @@
     },
     {
       "name": "Samsung Spacebar Gestures",
-      "description": "Enable Samsung-style spacebar gestures: swipe left/right to switch languages, long-press to move the cursor, and optionally hide the language switch key.\nЖесты на пробеле в стиле Samsung: свайп влево/вправо переключает язык, удержание перемещает курсор, а также доступна настройка скрытия клавиши переключения языка.",
+      "description": "Enable Samsung-style spacebar gestures: swipe left/right to switch languages, long-press to move the cursor in 2D with smooth swipe acceleration and edge auto-repeat when holding near the left or right edge, and optionally hide the language switch key.\nЖесты на пробеле в стиле Samsung: свайп влево/вправо переключает язык, удержание открывает 2D-перемещение курсора с плавным ускорением на быстрых свайпах и авто-доездом при удержании у левого или правого края экрана, а также доступна настройка скрытия клавиши переключения языка.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -440,6 +500,18 @@
     {
       "name": "Settings Homepage Override",
       "description": "Allow switching between the new and legacy Gboard settings pages.\nПозволяет переключаться между новой и классической главной страницей настроек Gboard.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Shift Case Cycling",
+      "description": "Port from Microsoft SwiftKey: cycle the case of selected text by tapping Shift repeatedly (lowercase, capitalized, ALL CAPS).\nПеренос фичи из Microsoft SwiftKey: позволяет переключать регистр выделенного слова повторным нажатием Shift (строчные, с заглавной буквы, все заглавные).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

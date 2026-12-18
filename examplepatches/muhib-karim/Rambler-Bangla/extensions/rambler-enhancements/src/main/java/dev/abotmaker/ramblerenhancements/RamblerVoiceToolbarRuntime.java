@@ -39,6 +39,11 @@ public final class RamblerVoiceToolbarRuntime {
             return stockKeyCode;
         }
         try {
+            Context appCtx = RamblerFlagRuntime.resolveContext();
+            if (RamblerEnhancementsSettings.isOfflineVoiceMode(appCtx)
+                    || RamblerEnhancementsSettings.isStandardVoiceMode(appCtx)) {
+                return stockKeyCode;
+            }
             if (isRamblerSelectedForVoiceToolbar()) {
                 PENDING_RAMBLER_LAUNCH_EVENT.set(Boolean.TRUE);
                 return KEYCODE_LAUNCH_RAMBLER;

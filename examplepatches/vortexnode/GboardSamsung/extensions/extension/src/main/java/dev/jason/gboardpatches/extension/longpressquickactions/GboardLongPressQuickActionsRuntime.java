@@ -82,7 +82,8 @@ public final class GboardLongPressQuickActionsRuntime {
                         GboardLongPressQuickActionsPolicy.plan(
                                 handles.extractKeyId(metadata),
                                 handles.extractPressText(metadata),
-                                handles.extractLongPressCodes(metadata));
+                                handles.extractLongPressCodes(metadata),
+                                GboardLongPressQuickActionsRuntimeSettings.isAllLayoutsEnabled());
                 if (action == null) {
                     UNPATCHED_METADATA_MARKERS.put(metadata, Boolean.TRUE);
                     return metadata;
@@ -135,8 +136,9 @@ public final class GboardLongPressQuickActionsRuntime {
                 return true;
             }
             boolean enabled = GboardLongPressQuickActionsRuntimeSettings.isEnabled();
+            boolean allLayouts = GboardLongPressQuickActionsRuntimeSettings.isAllLayoutsEnabled();
             boolean quickActionEvent = GboardLongPressQuickActionsPolicy
-                    .isQuickActionEvent(keyId, pressText, actionTypeName, selectedCode);
+                    .isQuickActionEvent(keyId, pressText, actionTypeName, selectedCode, allLayouts);
             if (shouldConsumeDisabledInjectedEvent(enabled, metadata, quickActionEvent)) {
                 logInfo(ACTION_LOG_COUNT, 30, "suppressed disabled injected action");
                 return true;
@@ -146,7 +148,7 @@ public final class GboardLongPressQuickActionsRuntime {
             }
             Integer contextMenuAction =
                     GboardLongPressQuickActionsPolicy.contextMenuActionFor(
-                            keyId, pressText, actionTypeName, selectedCode);
+                            keyId, pressText, actionTypeName, selectedCode, allLayouts);
             if (contextMenuAction == null) {
                 return false;
             }
@@ -178,7 +180,8 @@ public final class GboardLongPressQuickActionsRuntime {
             String pressText = handles.extractPressText(metadata);
             int[] longPressCodes = handles.extractLongPressCodes(metadata);
             if (!GboardLongPressQuickActionsPolicy.containsAssignedAction(
-                    keyId, pressText, longPressCodes)) {
+                    keyId, pressText, longPressCodes,
+                    GboardLongPressQuickActionsRuntimeSettings.isAllLayoutsEnabled())) {
                 return;
             }
             handles.scheduleLongPress(pointerTracker);

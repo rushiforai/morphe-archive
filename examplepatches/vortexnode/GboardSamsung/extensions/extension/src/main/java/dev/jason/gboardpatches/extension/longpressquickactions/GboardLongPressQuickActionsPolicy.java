@@ -18,7 +18,12 @@ public final class GboardLongPressQuickActionsPolicy {
     }
 
     public static QuickAction plan(int keyId, String pressText, int[] existingCodes) {
-        QuickAction action = resolve(keyId, pressText);
+        return plan(keyId, pressText, existingCodes, false);
+    }
+
+    public static QuickAction plan(int keyId, String pressText, int[] existingCodes,
+            boolean allLayouts) {
+        QuickAction action = resolve(keyId, pressText, allLayouts);
         if (action == null || contains(existingCodes, action.actionCode)) {
             return null;
         }
@@ -27,10 +32,15 @@ public final class GboardLongPressQuickActionsPolicy {
 
     public static Integer contextMenuActionFor(int keyId, String pressText,
             String actionTypeName, int selectedCode) {
-        if (!isQuickActionEvent(keyId, pressText, actionTypeName, selectedCode)) {
+        return contextMenuActionFor(keyId, pressText, actionTypeName, selectedCode, false);
+    }
+
+    public static Integer contextMenuActionFor(int keyId, String pressText,
+            String actionTypeName, int selectedCode, boolean allLayouts) {
+        if (!isQuickActionEvent(keyId, pressText, actionTypeName, selectedCode, allLayouts)) {
             return null;
         }
-        QuickAction action = resolve(keyId, pressText);
+        QuickAction action = resolve(keyId, pressText, allLayouts);
         if (action == null || action.contextMenuActionId == 0) {
             return null;
         }
@@ -39,16 +49,26 @@ public final class GboardLongPressQuickActionsPolicy {
 
     public static boolean isQuickActionEvent(int keyId, String pressText,
             String actionTypeName, int selectedCode) {
+        return isQuickActionEvent(keyId, pressText, actionTypeName, selectedCode, false);
+    }
+
+    public static boolean isQuickActionEvent(int keyId, String pressText,
+            String actionTypeName, int selectedCode, boolean allLayouts) {
         if (!"LONG_PRESS".equals(actionTypeName)) {
             return false;
         }
-        QuickAction action = resolve(keyId, pressText);
+        QuickAction action = resolve(keyId, pressText, allLayouts);
         return action != null && action.actionCode == selectedCode;
     }
 
     public static boolean containsAssignedAction(int keyId, String pressText,
             int[] existingCodes) {
-        QuickAction action = resolve(keyId, pressText);
+        return containsAssignedAction(keyId, pressText, existingCodes, false);
+    }
+
+    public static boolean containsAssignedAction(int keyId, String pressText,
+            int[] existingCodes, boolean allLayouts) {
+        QuickAction action = resolve(keyId, pressText, allLayouts);
         return action != null && contains(existingCodes, action.actionCode);
     }
 
@@ -82,6 +102,23 @@ public final class GboardLongPressQuickActionsPolicy {
 
     public static boolean isZhuyinKeyId(int keyId) {
         return keyId >= 0x7f0b289f && keyId <= 0x7f0b28cb;
+    }
+
+    private static QuickAction resolve(int keyId, String pressText, boolean allLayouts) {
+        QuickAction exact = resolve(keyId, pressText);
+        if (exact != null || !allLayouts || pressText == null || pressText.length() != 1) {
+            return exact;
+        }
+        char ch = Character.toLowerCase(pressText.charAt(0));
+        return switch (ch) {
+            case 'a', '\u0444' -> SELECT_ALL;
+            case 'z', '\u044f' -> UNDO;
+            case 'c', '\u0441' -> COPY;
+            case 'x', '\u0447' -> CUT;
+            case 'v', '\u043c' -> PASTE;
+            case 'y', '\u043d' -> REDO;
+            default -> null;
+        };
     }
 
     private static QuickAction resolve(int keyId, String pressText) {

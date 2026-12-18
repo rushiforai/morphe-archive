@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Print the Discord .apkm the developer tools should use, from ~/uploaded_files (or the folder given).
+"""Print the Discord .apkm the developer tools should use, from apks/ or ~/uploaded_files (or the folder given).
 
     python3 scripts/hbc/find_apkm.py [folder]       # path of the best APKM
     python3 scripts/hbc/find_apkm.py --list [folder] # every APKM found, and why it was or wasn't picked
 
 Only complete files count: one that opens as a ZIP and has base.apk, so a half-uploaded file is skipped instead of
-failing later inside unzip. Among those, an APKM whose info.json is the Discord build Venus supports (versionCode from
-AppTarget in DiscordPatches.kt) wins over any other version; ties go to the newest upload. Uploading the same file
+failing later inside unzip. Among those, an APKM whose info.json is the Discord build Neptune supports (VERSION_CODE
+in DiscordBuild.kt) wins over any other version; ties go to the newest upload. Uploading the same file
 twice (Discord.apkm, "Discord (2).apkm") is harmless: either copy is fine.
 """
 import json, pathlib, re, sys, zipfile
@@ -15,8 +15,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def supported_code():
-    source = (ROOT / "patches/src/main/kotlin/app/venus/patches/DiscordPatches.kt").read_text()
-    match = re.search(r"versionCode\s*=\s*(\d+)", source)
+    source = (ROOT / "patches/src/main/kotlin/app/neptune/patches/DiscordBuild.kt").read_text()
+    match = re.search(r"VERSION_CODE\s*=\s*(\d+)", source)
     return match.group(1) if match else None
 
 
@@ -37,10 +37,10 @@ def describe(path):
 
 def main():
     args = [a for a in sys.argv[1:] if a != "--list"]
-    folder = pathlib.Path(args[0] if args else pathlib.Path.home() / "uploaded_files")
+    folders = [pathlib.Path(args[0])] if args else [ROOT / "apks", pathlib.Path.home() / "uploaded_files"]
     want = supported_code()
     found = []
-    for path in folder.glob("*.apkm"):
+    for path in (p for folder in folders for p in folder.glob("*.apkm")):
         complete, code, release, note = describe(path)
         found.append((path, complete, code, release, note))
     usable = [f for f in found if f[1]]
@@ -56,9 +56,9 @@ def main():
         if not complete:
             print(f"Skipping {path.name}: {note}", file=sys.stderr)
     if best is None:
-        sys.exit(f"No complete Discord .apkm in {folder}; pass its path")
+        sys.exit(f"No complete Discord .apkm in {' or '.join(map(str, folders))}; pass its path")
     if usable[0][2] != want:
-        print(f"Warning: {best.name} is Discord {usable[0][3] or usable[0][2]}, Venus supports versionCode {want}", file=sys.stderr)
+        print(f"Warning: {best.name} is Discord {usable[0][3] or usable[0][2]}, Neptune supports versionCode {want}", file=sys.stderr)
     print(best)
 
 

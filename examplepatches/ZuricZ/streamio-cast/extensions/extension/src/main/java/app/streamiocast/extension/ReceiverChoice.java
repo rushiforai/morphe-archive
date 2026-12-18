@@ -3,6 +3,8 @@ package app.streamiocast.extension;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.google.android.gms.cast.framework.CastContext;
+
 /**
  * Which receiver app to cast to: the patch option ({@link CastConfig#receiverId()}), or Google's
  * Default Media Receiver once Stremio's receiver has failed on this phone. Stremio's receiver is a
@@ -42,10 +44,10 @@ public final class ReceiverChoice {
     }
 
     /**
-     * Gives CastContext the current receiver id if it has another one. Only without a session:
-     * changing it ends the current session.
+     * Gives CastContext the current receiver id if it has another one. Changing it ends the current
+     * session: call it without one, or to end it on purpose (the switch to Google's receiver).
      */
-    public static void apply(Context context, com.google.android.gms.cast.framework.CastContext castContext) {
+    public static void apply(Context context, CastContext castContext) {
         String id = current(context);
         if (!id.equals(applied)) {
             castContext.setReceiverApplicationId(id);
@@ -55,7 +57,7 @@ public final class ReceiverChoice {
 
     public static String current(Context context) {
         String configured = CastConfig.receiverId();
-        if (CastConfig.STREMIO_RECEIVER.equals(configured) 
+        if (CastConfig.STREMIO_RECEIVER.equals(configured)
                 && (temporaryFallback || prefs(context).getBoolean(KEY_FALLBACK, false))) {
             return CastConfig.DEFAULT_MEDIA_RECEIVER;
         }
@@ -77,7 +79,8 @@ public final class ReceiverChoice {
         if (remember) prefs(context).edit().putBoolean(KEY_FALLBACK, true).apply();
     }
 
-    private static SharedPreferences prefs(Context context) {
+    /** The patch's settings (receiver choice, subtitle size). */
+    static SharedPreferences prefs(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 }

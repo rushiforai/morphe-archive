@@ -11,7 +11,7 @@ import java.util.Collection;
 import java.util.List;
 
 import dev.jason.gboardpatches.extension.R;
-import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
+import dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime;
 
 /**
  * Draggable Access Point in Gboard's primary toolbar that instantly toggles the
@@ -65,10 +65,9 @@ public final class GboardSecondToolbarToggleAccessPointContribution {
         if (icon == null) {
             return;
         }
-        String label = GboardSettingsText.packagedOrDefault(
+        String label = GboardAccessPointContributionsRuntime.resolveKeyboardTileLabel(
                 context,
-                R.string.gboard_patches_second_toolbar_toggle_ap_label,
-                ENGLISH_LABEL);
+                R.string.gboard_patches_second_toolbar_toggle_ap_label);
         activeHandles.register(
                 controller,
                 TOKEN,

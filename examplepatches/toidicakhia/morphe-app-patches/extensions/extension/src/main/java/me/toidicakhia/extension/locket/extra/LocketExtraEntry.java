@@ -32,6 +32,7 @@ import java.util.Collections;
 import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketExtraEntry {
@@ -54,7 +55,7 @@ public final class LocketExtraEntry {
             return;
         }
         activityRef = new WeakReference<>(activity);
-        LocketSettings.init(activity);
+        LocketPreferences.init(activity);
         removeLegacyShortcut(activity);
 
         try {
@@ -86,7 +87,7 @@ public final class LocketExtraEntry {
                 && "com.locket.locket".equals(data.getScheme())
                 && "x".equals(data.getHost())
                 && "/extras".equals(data.getPath());
-                // 🐉 extra-entry-4a6dfd
+        // 🐉 extra-entry-4a6dfd
         if (!requested) {
             return;
         }
@@ -101,7 +102,7 @@ public final class LocketExtraEntry {
             return;
         }
         activityRef = new WeakReference<>(activity);
-        LocketSettings.init(activity);
+        LocketPreferences.init(activity);
 
         LocketExtraDialog current = dialogRef.get();
         if (current != null && current.isShowing()) {

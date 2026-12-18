@@ -35,6 +35,10 @@ public final class RamblerToolbarAccessPoint {
     public static final String LABEL = "Rambler";
     public static final String VOICE_ORB_TOKEN = "rambler_voice_orb";
     public static final String VOICE_ORB_LABEL = "Voice Toolbar";
+    public static final String VOICE_TRANSLATE_TOKEN = "rambler_voice_translate";
+    public static final String VOICE_TRANSLATE_LABEL = "Voice Translate";
+    public static final String BANGLA_AI_TOKEN = "rambler_bangla_ai";
+    public static final String BANGLA_AI_LABEL = "Bangla AI";
 
     private static final Map<Object, WeakReference<Context>> CONTROLLERS =
             Collections.synchronizedMap(new WeakHashMap<>());
@@ -61,13 +65,27 @@ public final class RamblerToolbarAccessPoint {
                 && RamblerEnhancementsSettings.readFloatingVoiceToolbarEnabled(context);
     }
 
+    static boolean shouldIncludeVoiceTranslate(Context context) {
+        return context != null
+                && RamblerVoiceTranslateSettings.snapshot(context).showButtonUnderStrip;
+    }
+
+    static boolean shouldIncludeBanglaAi(Context context) {
+        if (context == null) return false;
+        RamblerBanglaAiSettings.Snapshot snap = RamblerBanglaAiSettings.snapshot(context);
+        return snap.showToolbarButton && (snap.rewriteEnabled || snap.smartRepliesEnabled);
+    }
+
     public static Object includeOrderCatalog(Context context, Object original) {
         try {
             if (context == null || !(original instanceof Collection<?> collection)) return original;
             boolean includeRambler = shouldIncludeRambler(context);
             boolean includeVoiceOrb = shouldIncludeVoiceOrb(context);
-            if (!includeRambler && !includeVoiceOrb) return original;
-            List<String> values = updateCatalogTokens(collection, includeRambler, includeVoiceOrb, false);
+            boolean includeTranslate = shouldIncludeVoiceTranslate(context);
+            boolean includeBanglaAi = shouldIncludeBanglaAi(context);
+            if (!includeRambler && !includeVoiceOrb && !includeTranslate && !includeBanglaAi) return original;
+            List<String> values = updateCatalogTokens(
+                    collection, includeRambler, includeVoiceOrb, includeTranslate, includeBanglaAi, false);
             if (values.size() == collection.size()) return original;
             ClassLoader loader = original.getClass().getClassLoader();
             if (loader == null) loader = context.getClassLoader();
@@ -113,9 +131,12 @@ public final class RamblerToolbarAccessPoint {
 
         boolean includeRambler = shouldIncludeRambler(context);
         boolean includeVoiceOrb = shouldIncludeVoiceOrb(context);
+        boolean includeTranslate = shouldIncludeVoiceTranslate(context);
+        boolean includeBanglaAi = shouldIncludeBanglaAi(context);
         Object orderHelper = handles.controllerOrderHelperField.get(controller);
         if (orderHelper != null) {
-            syncOrderHelperCatalog(handles, orderHelper, includeRambler, includeVoiceOrb);
+            syncOrderHelperCatalog(
+                    handles, orderHelper, includeRambler, includeVoiceOrb, includeTranslate, includeBanglaAi);
         }
         if (includeRambler) {
             registerAccessPoint(handles, controller, TOKEN, createRamblerToolbarIcon(context), LABEL,
@@ -128,6 +149,33 @@ public final class RamblerToolbarAccessPoint {
                     VOICE_ORB_LABEL, safeAction(context,
                             "Failed to toggle Floating Voice Toolbar from access point",
                             RamblerVoiceOrbRuntime::toggleVoiceToolbarMode));
+        }
+        if (includeTranslate) {
+            registerAccessPoint(handles, controller, VOICE_TRANSLATE_TOKEN, createVoiceTranslateIcon(context),
+                    VOICE_TRANSLATE_LABEL, safeAction(context,
+                            "Failed to toggle Voice Translate sheet from access point",
+                            c -> {
+                                android.inputmethodservice.InputMethodService ims =
+                                        RamblerVoiceOrbRuntime.getActiveInputMethodService();
+                                if (ims != null) {
+                                    RamblerVoiceTranslateSheet.toggleFromSecondToolbar(ims);
+                                }
+                            }));
+        }
+        if (includeBanglaAi) {
+            registerAccessPoint(handles, controller, BANGLA_AI_TOKEN, createBanglaAiIcon(context),
+                    BANGLA_AI_LABEL, safeAction(context,
+                            "Failed to toggle Bangla AI sheet from access point",
+                            c -> {
+                                android.inputmethodservice.InputMethodService ims =
+                                        RamblerVoiceOrbRuntime.getActiveInputMethodService();
+                                if (ims == null) {
+                                    ims = RamblerAtMentionStripRuntime.getActiveService();
+                                }
+                                if (ims != null) {
+                                    RamblerBanglaAiSheet.toggleFromSecondToolbar(ims);
+                                }
+                            }));
         }
     }
 
@@ -143,30 +191,51 @@ public final class RamblerToolbarAccessPoint {
     }
 
     private static void syncOrderHelperCatalog(Handles handles, Object orderHelper,
-            boolean includeRambler, boolean includeVoiceOrb) throws Throwable {
+            boolean includeRambler, boolean includeVoiceOrb, boolean includeVoiceTranslate,
+            boolean includeBanglaAi) throws Throwable {
         if (!(handles.orderHelperCatalogField.get(orderHelper) instanceof Collection<?> collection)) return;
         if (collection.contains(TOKEN) == includeRambler
-                && collection.contains(VOICE_ORB_TOKEN) == includeVoiceOrb) {
+                && collection.contains(VOICE_ORB_TOKEN) == includeVoiceOrb
+                && collection.contains(VOICE_TRANSLATE_TOKEN) == includeVoiceTranslate
+                && collection.contains(BANGLA_AI_TOKEN) == includeBanglaAi) {
             return;
         }
-        List<String> updated = updateCatalogTokens(collection, includeRambler, includeVoiceOrb, true);
+        List<String> updated = updateCatalogTokens(
+                collection, includeRambler, includeVoiceOrb, includeVoiceTranslate,
+                includeBanglaAi, true);
         Object replacement = handles.immutableSetCopyMethod.invoke(null, updated);
         if (replacement instanceof Set<?>) handles.orderHelperCatalogField.set(orderHelper, replacement);
     }
 
     static List<String> updateCatalogTokens(Collection<?> original, boolean includeRambler,
             boolean includeVoiceOrb, boolean removeDisabled) {
+        return updateCatalogTokens(original, includeRambler, includeVoiceOrb, false, false, removeDisabled);
+    }
+
+    static List<String> updateCatalogTokens(Collection<?> original, boolean includeRambler,
+            boolean includeVoiceOrb, boolean includeVoiceTranslate, boolean removeDisabled) {
+        return updateCatalogTokens(
+                original, includeRambler, includeVoiceOrb, includeVoiceTranslate, false, removeDisabled);
+    }
+
+    static List<String> updateCatalogTokens(Collection<?> original, boolean includeRambler,
+            boolean includeVoiceOrb, boolean includeVoiceTranslate, boolean includeBanglaAi,
+            boolean removeDisabled) {
         List<String> result = new ArrayList<>();
         if (original != null) {
             for (Object value : original) {
                 if (!(value instanceof String str) || result.contains(str)) continue;
                 if (removeDisabled && !includeRambler && TOKEN.equals(str)) continue;
                 if (removeDisabled && !includeVoiceOrb && VOICE_ORB_TOKEN.equals(str)) continue;
+                if (removeDisabled && !includeVoiceTranslate && VOICE_TRANSLATE_TOKEN.equals(str)) continue;
+                if (removeDisabled && !includeBanglaAi && BANGLA_AI_TOKEN.equals(str)) continue;
                 result.add(str);
             }
         }
         if (includeRambler && !result.contains(TOKEN)) result.add(TOKEN);
         if (includeVoiceOrb && !result.contains(VOICE_ORB_TOKEN)) result.add(VOICE_ORB_TOKEN);
+        if (includeVoiceTranslate && !result.contains(VOICE_TRANSLATE_TOKEN)) result.add(VOICE_TRANSLATE_TOKEN);
+        if (includeBanglaAi && !result.contains(BANGLA_AI_TOKEN)) result.add(BANGLA_AI_TOKEN);
         return result;
     }
 
@@ -240,14 +309,19 @@ public final class RamblerToolbarAccessPoint {
         });
     }
 
+    private static Paint createStrokePaint() {
+        Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        stroke.setColor(Color.WHITE);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeJoin(Paint.Join.ROUND);
+        return stroke;
+    }
+
     /** Draws a 24dp monochrome floating-toolbar pill + Rambler+ mic-sparkle icon. */
     static Icon createVoiceToolbarIcon(Context context) {
         return renderIcon(context, "Failed to render Voice Toolbar icon", (canvas, scale, fill) -> {
-            Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-            stroke.setColor(Color.WHITE);
-            stroke.setStyle(Paint.Style.STROKE);
-            stroke.setStrokeCap(Paint.Cap.ROUND);
-            stroke.setStrokeJoin(Paint.Join.ROUND);
+            Paint stroke = createStrokePaint();
 
             stroke.setStrokeWidth(1.75f * scale);
             canvas.drawRoundRect(
@@ -268,6 +342,42 @@ public final class RamblerToolbarAccessPoint {
 
             drawSparkle(canvas, 16.5f * scale, 10.6f * scale, 3.1f * scale, 0.95f * scale, fill);
             canvas.drawCircle(16.5f * scale, 15.6f * scale, 0.95f * scale, fill);
+        });
+    }
+
+    /** Draws a 24dp monochrome globe + speech-translation arrow icon tinted by the toolbar. */
+    public static Icon createVoiceTranslateIcon(Context context) {
+        return renderIcon(context, "Failed to render Voice Translate icon", (canvas, scale, fill) -> {
+            Paint stroke = createStrokePaint();
+            stroke.setStrokeWidth(1.6f * scale);
+            canvas.drawCircle(9.0f * scale, 9.2f * scale, 5.2f * scale, stroke);
+            canvas.drawOval(new RectF(6.8f * scale, 4.0f * scale, 11.2f * scale, 14.4f * scale), stroke);
+            canvas.drawLine(3.8f * scale, 9.2f * scale, 14.2f * scale, 9.2f * scale, stroke);
+
+            // Bidirectional speech-translate arrows bottom right
+            canvas.drawLine(12.2f * scale, 15.6f * scale, 20.0f * scale, 15.6f * scale, stroke);
+            canvas.drawLine(17.8f * scale, 13.4f * scale, 20.0f * scale, 15.6f * scale, stroke);
+            canvas.drawLine(17.8f * scale, 17.8f * scale, 20.0f * scale, 15.6f * scale, stroke);
+            canvas.drawLine(12.2f * scale, 19.2f * scale, 17.8f * scale, 19.2f * scale, stroke);
+            canvas.drawLine(14.4f * scale, 17.0f * scale, 12.2f * scale, 19.2f * scale, stroke);
+            canvas.drawLine(14.4f * scale, 21.4f * scale, 12.2f * scale, 19.2f * scale, stroke);
+        });
+    }
+
+    /** Draws a 24dp monochrome AI sparkle + rewrite badge icon tinted by the toolbar. */
+    public static Icon createBanglaAiIcon(Context context) {
+        return renderIcon(context, "Failed to render Bangla AI icon", (canvas, scale, fill) -> {
+            Paint stroke = createStrokePaint();
+            stroke.setStrokeWidth(1.65f * scale);
+            canvas.drawRoundRect(
+                    new RectF(2.8f * scale, 4.0f * scale, 21.2f * scale, 20.0f * scale),
+                    5.2f * scale, 5.2f * scale, stroke);
+            // Primary AI sparkle + secondary micro-sparkle + rewrite line accents
+            drawSparkle(canvas, 9.5f * scale, 11.4f * scale, 4.1f * scale, 1.3f * scale, fill);
+            drawSparkle(canvas, 16.6f * scale, 7.8f * scale, 2.1f * scale, 0.7f * scale, fill);
+            stroke.setStrokeWidth(1.5f * scale);
+            canvas.drawLine(13.6f * scale, 15.6f * scale, 18.2f * scale, 15.6f * scale, stroke);
+            canvas.drawLine(14.8f * scale, 12.8f * scale, 18.2f * scale, 12.8f * scale, stroke);
         });
     }
 

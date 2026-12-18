@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/ghostknow/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-17)
+
+### ✨ New Features
+
+* remove appcloner patches ([c313281](https://github.com/ghostknow/morphe-patches/commit/c31328127a83bdf7fd924cae991efb58e1343365))
+
 ## [1.5.0](https://github.com/ghostknow/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-14)
 
 ### ✨ New Features

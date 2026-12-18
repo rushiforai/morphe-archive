@@ -303,6 +303,74 @@ public class AdBlockerTest {
     }
 
     @Test
+    public void aPreviewThatGoesOnAsTheStreamWatchedHasItsAdsBlocked() {
+        String previewMaster = "https://usher.ttvnw.net/api/v2/channel/hls/other.m3u8?allow_source=true"
+                + "&token=%7B%22player_type%22%3A%22mobile-feed%22%7D&sig=s";
+        String variant = "https://euc1.playlist.ttvnw.net/v1/playlist/preview.m3u8";
+        String list = Playlists.master(variant);
+        backupHasAds("site", false);
+        blocker.process(previewMaster, list);
+        assertFalse(blocker.shouldInspect(variant));
+
+        blocker.previewWatched(previewMaster, list);
+        assertTrue(blocker.shouldInspect(variant));
+        blocker.process(variant, Playlists.media("p", 100, "llll", false));
+        assertTrue(blocker.isWatching());
+        String out = blocker.process(variant, Playlists.media("p", 102, "llaa", true));
+        assertTrue(out.contains(Playlists.segment("site", 104)));
+        assertNoAdPlays(out);
+        assertEquals(Collections.singletonList("blocking 1080p"), notices);
+
+        // Muted again: still blocked, with no label; watched again, the same stream goes on.
+        blocker.previewLeft(previewMaster);
+        assertFalse(blocker.isWatching());
+        assertNoAdPlays(blocker.process(variant, Playlists.media("p", 103, "laaa", true)));
+        assertEquals(1, notices.size());
+        blocker.previewWatched(previewMaster, list);
+        assertTrue(blocker.isWatching());
+        blocker.process(variant, Playlists.media("p", 104, "aaaa", true));
+        assertEquals(2, notices.size());
+    }
+
+    @Test
+    public void aPreviewLoadedAgainFromTheSameAddressHasItsAdsBlocked() {
+        String previewMaster = "https://usher.ttvnw.net/api/v2/channel/hls/other.m3u8?allow_source=true"
+                + "&token=%7B%22player_type%22%3A%22mobile-feed%22%7D&sig=s";
+        String first = "https://euc1.playlist.ttvnw.net/v1/playlist/first.m3u8";
+        String second = "https://euc1.playlist.ttvnw.net/v1/playlist/second.m3u8";
+        for (String variant : new String[]{first, first, second}) { // (the same playlists again, then others)
+            String list = Playlists.master(variant);
+            blocker.process(previewMaster, list);
+            assertFalse(blocker.shouldInspect(variant));
+            blocker.previewWatched(previewMaster, list);
+            assertTrue(blocker.shouldInspect(variant));
+            assertFalse(blocker.isUnrecognizedLivePlaylist(variant));
+        }
+    }
+
+    @Test
+    public void aBreakThatEndsWhileMutedIsToldOver() {
+        String previewMaster = "https://usher.ttvnw.net/api/v2/channel/hls/other.m3u8?allow_source=true"
+                + "&token=%7B%22player_type%22%3A%22mobile-feed%22%7D&sig=s";
+        String variant = "https://euc1.playlist.ttvnw.net/v1/playlist/preview.m3u8";
+        String list = Playlists.master(variant);
+        backupHasAds("site", false);
+        blocker.process(previewMaster, list);
+        blocker.previewWatched(previewMaster, list);
+        blocker.process(variant, Playlists.media("p", 100, "llaa", true));
+        blocker.previewLeft(previewMaster);
+        blocker.process(variant, Playlists.media("p", 104, "llll", false));
+        blocker.process(variant, Playlists.media("p", 105, "llll", false));
+        assertEquals(1, refreshes);
+
+        // A break that starts and ends while muted was never shown: nothing to end.
+        blocker.process(variant, Playlists.media("p", 106, "llaa", true));
+        blocker.process(variant, Playlists.media("p", 110, "llll", false));
+        blocker.process(variant, Playlists.media("p", 111, "llll", false));
+        assertEquals(1, refreshes);
+    }
+
+    @Test
     public void otherPreviewPlayerTypesAreLeftAlone() {
         assertTrue(AdBlocker.isPreview("https://usher.ttvnw.net/x.m3u8?token=%7B%22player_type%22%3A%22autoplay%22%7D"));
         assertTrue(AdBlocker.isPreview("https://usher.ttvnw.net/x.m3u8?token=%7B%22player_type%22%3A%22creator_mode_preview%22%7D"));

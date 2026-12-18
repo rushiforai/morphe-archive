@@ -1,4 +1,4 @@
-package app.template.patches.carscanner
+package app.morphe.patches.carscanner
 
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions

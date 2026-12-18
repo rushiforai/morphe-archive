@@ -73,11 +73,72 @@ target APK. Do not run `generatePatchesList` merely to validate loading:
 that task replaces the release-managed `patches-list.json`.
 
 The Apple Music patches target `com.apple.android.music` 7.0.0 (1614),
-7.0.1 (1622), 7.0.2 (1624), 7.0.3 (1626), and 7.1.0-beta (1629). Their tested
+7.0.1 (1622), 7.0.2 (1624), 7.0.3 (1626), 7.1.0-beta (1629), and 7.1.0 (1635). Their tested
 input is an APK merged from an arm64 split set. Merge APKM or XAPK splits before
 applying the patches. Each patch can be selected independently.
 Android 13+ provides live refraction. Older versions retain the native blur;
 that fallback has not been verified on a device.
+
+### Apple Music clone support
+
+Select `Apple Music clone support` together with Morphe's `Clone app`. Morphe
+orders patches by name and finalizes them in reverse: `Clone app` renames the
+package, the support patch reads the actual manifest provider authorities, and its
+bytecode dependency then rebinds the library artwork URI, the provider's static
+URI matcher and the diagnostic attachment FileProvider. This avoids a runtime
+context lookup during class initialization and honors `updateProviders=false`.
+Without a rename the patch leaves the original authorities, shared UID and
+layout behaviors intact.
+
+### Mini-player previous button
+
+`Mini-player previous button` keeps the phone layout and uses Apple Music's
+675dp data binding for previous, play/pause and next. The binding also expects
+an overflow button, which stays hidden on phones. Wider layouts are unchanged.
+Apple Music controls the button's availability and restart/skip behavior.
+
+### Minimize bottom bar on scroll
+
+Select the optional `Minimize bottom bar on scroll` patch to combine the phone
+tab bar and mini-player into one row as you scroll down. Scroll back up or tap
+the left button to expand the bar. With no active mini-player, Apple Music
+keeps its usual navigation.
+
+In **Settings → Nich87 Patches → Appearance and controls**, choose **Left button
+when minimized**. The default follows the current tab. Choose a specific tab
+to keep a shortcut to it on the left. Tapping that shortcut opens the tab
+unless it is already selected. If the chosen tab becomes unavailable, the
+button follows the current tab again. Search appears on the right unless it
+is selected, hidden or already on the left.
+
+The compact row keeps the native artwork, title, artist and play/pause control.
+Tap or swipe up on the mini-player to open Now Playing directly from the
+compact row. Dismissing it or reversing the drag returns to the same row.
+Long-press still opens Apple Music's song menu. Expanding the navigation bar
+restores the track buttons, including the optional previous button.
+The transition works with or without `Liquid Glass bottom bar`. A fast
+dismissal lets the mini-player dip briefly before settling. A slow drag,
+a cancelled expansion or disabled system animations skip the rebound.
+The compact player opens at a similar pace to the regular mini-player.
+The native sheet handles the drag, chooses its destination and dispatches
+slide callbacks. Check both bar sizes with a tap, a short reversed drag,
+a fast dismissal and a slow dismissal. On a fast return, the artwork should
+reach its lowest point just before the title, with no pause at the resting
+position.
+
+During a fade, HWUI composites the partially transparent navigation bar into
+a separate layer. Damage from the smaller mip atlas does not cover the full
+glass output in that layer. Invalidate the live navigation view on each fade
+step, not just when it becomes visible. The capture and mip chain stay cached.
+
+While the phone player is collapsed, the minimizer hides only its fully
+transparent artwork layer. The native resume path checks ownership so a
+window-focus change cannot restart that layer's rotations. The latest deferred
+lyrics tick is posted when the sheet opens or minimization is disabled, not on
+a transient change to mini-player visibility. Native word-emphasis timers are
+not independent playback clocks: a per-word `AnimatorSet` cancels its paired
+`TimeAnimator` on completion. The timer has no stable reference to the player
+view, and pausing it alone would leave the owning animation advancing.
 
 ### Audio quality signal path & USB DAC bit-perfect output
 
@@ -192,6 +253,18 @@ Either patch can be installed standalone or together. When both are installed,
 sub-menus for **Local lyrics** and **LRCLIB**. Turning LRCLIB off stops its
 lookups and prefetches. Local lyrics work offline.
 
+### Lyrics frame rate limit
+
+Select the standalone `Lyrics frame rate limit` patch and choose **60 fps** or
+**90 fps** in **Lyrics settings**. The default is **Off**. When enabled, the
+expanded player uses the selected limit for syllable-synced lyrics and a
+60 fps limit for line-synced lyrics, including the landscape preview.
+Static lyrics, the collapsed player and browsing retain their usual frame rates.
+
+The patch asks Android for a compatible refresh rate and paces drawing when
+the display runs faster. Audio playback and lyric timestamps are unchanged.
+The physical display rate and power savings depend on the device.
+
 ### On-device pronunciation guides
 
 `On-device pronunciation guides` is an opt-in patch (`default = false`) that
@@ -234,7 +307,7 @@ and bundle internal scroll-sync recovery after manual scrolling.
 ### On-device vocal separation
 
 Enable `On-device vocal separation` for a merged arm64 Apple Music 7.0.0
-(1614), 7.0.1 (1622), 7.0.2 (1624), 7.0.3 (1626), or 7.1.0-beta (1629) APK.
+(1614), 7.0.1 (1622), 7.0.2 (1624), 7.0.3 (1626), 7.1.0-beta (1629), or 7.1.0 (1635) APK.
 Tap the microphone above the lyrics screen's playback controls.
 Select `Prepare model` to download the approximately 30 MB UVR-MDX-NET 3 model.
 After preparation, tap the microphone to turn Sing on. The button grows into
@@ -282,6 +355,23 @@ top overflow/option buttons, tablet top navigation bar and tablet sidebar drawer
 use AGSL ports of the QuartzCore Liquid Glass shaders on Android 13+.
 `GlassPyramid` crops the live Apple Music backdrop to a half-resolution base and
 builds up to 6 mip levels using the clamped 13-tap QuartzCore filter.
+Each surface records the source once. A chain of image filters appends smaller
+tiles beside the base tile, preserving earlier levels without adding more
+display-list paths to the source. HWUI propagates the source's dirty rectangle
+through node transforms, not through the coordinates sampled by AGSL. The
+downsample pass therefore offsets its output tile inside the capture and moves
+the capture back by the same amount. This keeps the atlas coordinates fixed
+while refreshing the first affected half-resolution column and the top row of
+the adjacent mip stack when a child scrolls inside a stationary source.
+In compact mode only solid off-target gutters
+are cropped; the sampling grid and edge padding stay fixed. During a row
+animation eight alpha texels below the tiles carry four little-endian 16-bit
+values: left and right insets, vertical offset biased by 32768, and normalized
+button fade. This lets the shader read changing geometry without rebuilding its
+`RenderEffect`. Settled surfaces use ordinary uniforms. The two phone blur views
+keep their layout slots but unregister native pre-draw updates while live glass
+owns them; fallback rendering keeps the native controllers.
+
 `GlassShaders.REGULAR` evaluates the QuartzCore continuous-corner supercircle
 SDF in dp and applies the full background pipeline: contact ring shadow,
 backdrop-tinted Gaussian drop shadow, inner refraction with distance-ramped
@@ -289,6 +379,22 @@ blur and 7-tap oblique (`-15°`) rim chromatic dispersion, blur-fill contrast
 blending, outer refraction lip, luma-compressed YCC face treatment, ambient edge
 bleed, inline key/fill highlight, hue-preserving highlight clamping and a
 dual-lobe specular/diffuse SDF rim.
+
+On Android 13 and later, **Settings → Nich87 Patches → Liquid Glass** provides
+separate blur and opacity sliders. Both default to 50%, preserving the original
+rendering. Opacity tints the glass face toward white in light mode and charcoal
+in dark mode. Small circular buttons use a midtone sampled from the artwork
+at high opacity so both light and dark icons remain visible. The controls,
+selection pill and transition alpha stay independent.
+Dragging previews each change immediately. Releasing a slider saves both values
+and invalidates attached surfaces, including cached Compose Haze effects.
+
+The interactive preview inflates Apple Music’s current `mini_player` layout,
+including its width variants and the optional previous button. The resource
+patch copies the phone navigation and tablet drawer widgets without their host
+fragments. The tablet preview supplies local tab bounds to `GlassTopNav`. These
+controls use a sample queue and the same gesture and glass rendering code as the
+app. They do not navigate away from settings or send playback commands.
 
 On the phone bottom navigation bar, the resting selected tab is rendered inside
 the bar shader as a supercircle capsule vibrancy pill that crossfades into a
@@ -305,6 +411,32 @@ disabling the `NavigationView` inset scrim so cutouts do not draw a shaded
 stripe), top navigation (`top_nav_blur`) and mini-player (`mini_player_blur`),
 while `floating_search_bar_blur` and `option_button_blur` bind across both
 phones and tablets.
+
+On Compose pages without a local `BlurTarget`, floating actions and the
+7.1.0 and 7.1.0-beta search fields use Haze instead. `GlassHaze` filters Haze's own
+cropped layer with a small pre-blur and the same surface optics, without
+sampling an ancestor that also draws the control. Its effect cache uses the
+theme, scaled pixel density, surface dimensions, crop offset and glass settings.
+Masked and progressive blur,
+larger panels and Android versions below 13 retain the native effect.
+
+In XML playlist and album headers, `GlassCollectionButton` sits behind the
+native icon in `button_c`, leaving Play, click handling and
+accessibility on the original controls. It uses the page color and, for
+full-bleed headers, draws the still artwork, `motion_view` texture and gradient
+in their native order. The buttons reuse the hardware texture on frame updates
+without copying bitmaps or replacing Apple Music's surface listener. Off-screen
+buttons defer redraws until visible. The glass layer follows `minimum_button_height`
+so it cannot stretch the action row. Compose album pages use their own Haze
+source instead of `button_c`.
+
+### Playlist header metadata
+
+`Fix playlist header metadata` is an independent, opt-in patch for Apple Music
+7.1.0-beta (1629) and 7.1.0 (1635). At the playlist track-count merge, it fills missing audio
+traits and last-modified dates from the matching library response. Existing
+catalog values take priority. It does not cache metadata between playlists,
+derive badges from individual songs or override the app's display rules.
 
 ### Material You accent and launcher icon
 
@@ -332,6 +464,90 @@ of 600 dp show the same unified 5-button row on the song view and in the left
 column of both lyrics and Up Next, giving the right-hand lyrics and Up Next
 panels full top-to-bottom height with a compact 12 dp edge fade and a centered
 source pill footer when LRCLIB is active.
+
+### Playback history
+
+Select **Playback history** and open **Library → Playback History**. The
+patch works on its own or alongside **Music recommendations**.
+
+- **This Device** reads the history in the Apple Music queue, newest first.
+  Repeat plays stay separate. Clearing the native history also clears this
+  view on refresh.
+- **Apple Music** shows recent songs for the signed-in account.
+- **Albums & More** opens recently played albums, playlists and stations
+  in Apple Music.
+
+Use **Refresh** to reload the selected list. **Show More** appears when
+Apple returns another page. Apple controls how far the history goes back.
+The patch does not keep a separate listening log or send history to third
+parties.
+
+Tap a song to play it in place while keeping the existing queue. Tap the
+current song to pause or resume. Songs without a usable Apple Music
+catalog ID remain visible with playback disabled.
+
+### Music recommendations
+
+Select the optional **Music recommendations** patch and open **Library →
+Recommendations**. The page opens on the mix after the last one you viewed.
+Choose **Genres**, **Artists** or **Discover** to switch directly, or tap
+**Next mix** to cycle through them. **Refresh** also reloads listening history.
+Each mix favors songs outside the last two lists, including reissues with
+the same artist and title. Songs may repeat if the catalog has few matches.
+
+Tap a song to play it without closing the page. The selected song and the
+remaining visible suggestions, excluding tracks you have disliked, are
+inserted before the previous current song. The existing queue is preserved.
+Tap the current song to pause or resume. The controls at the bottom follow
+the Apple Music session and remain available when you switch mixes.
+
+Use **Like** or **Dislike** beside a song to personalize future mixes.
+Tap the selected rating again to undo it or select the other rating to
+change it. Ratings influence the artists and genres queried and the ranking
+of new songs. Disliked songs and matching reissues are excluded from future
+mixes. Rating a song leaves the active queue and Apple Music favorites
+unchanged. **Reset recommendation ratings** clears these preferences.
+
+To test queue retention, start an album and manually queue another song
+while tracks remain. Select a recommendation in the middle of the list.
+Check that no queue replacement prompt appears, the selected title becomes
+current, and the original queue follows the recommendations in order.
+Verify audible playback separately with an active subscription.
+
+The patch reads the device’s history playlist, including repeat plays and
+tracks outside the library. It checks album genres and can request recent
+tracks from Apple to fill gaps. If neither source returns tracks, it uses
+library tracks with a play count or last-played date. Genre percentages
+use plays with a known genre. Recent plays get extra weight when selecting
+artists and genres for recommendations.
+
+Apple catalog matches are cached in the app's cache directory by storefront
+and search. Artist and album matches expire after seven days and genre charts
+after one day. The cache holds up to 96 successful searches. A failed or
+empty search can be retried. Each mix filters the cached songs against the
+listening profile. Private preferences store the mix counter, song IDs and
+artist/title hashes from the last two lists, and the latest 256 ratings
+per storefront. Ratings include the song ID, artist, title and genre.
+No audio, history playlist or Discogs credentials are cached.
+
+The patch sends up to two artist names to MusicBrainz and looks up band
+members, collaborators and shared tags. It queries Apple for genre charts,
+artists and releases in the Apple storefront region, falling back to the
+device region. Only streamable catalog matches are shown. The patch skips
+known plays and duplicate artist/title pairs and limits each artist to two
+songs. Search terms can include artists from liked songs. The patch does
+not send the history playlist, play counts or ratings to these services.
+
+For release credits, choose **Connect Discogs** and enter a personal access
+token from [Discogs developer settings](https://www.discogs.com/settings/developers).
+The token stays in memory until you disconnect or close the page. Only
+requests to the Discogs API carry it. When MusicBrainz links the artist to
+Discogs, the patch checks up to 100 recent releases for credits on other
+artists’ records. Tap the attribution below a match to open its source.
+
+This application uses Discogs’ API but is not affiliated with, sponsored or
+endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.
+See the [Discogs API Terms of Use](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use).
 
 ### Library metadata repair
 

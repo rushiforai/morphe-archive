@@ -9,9 +9,9 @@ import app.morphe.patcher.patch.Compatibility
  * .github/workflows/compat-check.yml appends new versions through a pull request.
  */
 internal val ANYTYPE_VERSIONS = listOf(
-    "0.49.0",
     "0.50.4",
     "0.50.6",
+    "0.50.7",
 )
 
 internal val ANYTYPE_COMPATIBILITY = Compatibility(

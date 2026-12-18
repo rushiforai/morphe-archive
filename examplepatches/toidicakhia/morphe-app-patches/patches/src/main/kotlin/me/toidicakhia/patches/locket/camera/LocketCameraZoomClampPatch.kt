@@ -21,12 +21,11 @@
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCameraSetZoomRatioFingerprint
-import me.toidicakhia.patches.locket.LocketZoomControllerInitFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketZoomControllerInitFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val CAMERA_ZOOM =
@@ -36,7 +35,7 @@ private const val CAMERA_ZOOM =
 val locketCameraZoomClampPatch = bytecodePatch(
     name = "Clamp camera zoom to hardware range",
     description = "Clamps every camera zoom request to the active lens's reported " +
-        "minimum and maximum so an out-of-range level cannot freeze the preview.",
+            "minimum and maximum so an out-of-range level cannot freeze the preview.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -46,14 +45,14 @@ val locketCameraZoomClampPatch = bytecodePatch(
     execute {
 
         LocketCameraSetZoomRatioFingerprint.matchSingle().method.apply {
-        // 🐉 camera-zoom-clamp-0455f9
+            // 🐉 camera-zoom-clamp-0455f9
             addInstructions(
                 0,
                 """
-                    iget-object v0, p0, Ls02;->i:Lw1h;
-                    iget v0, v0, Lw1h;->d:F
-                    iget-object v1, p0, Ls02;->i:Lw1h;
-                    iget v1, v1, Lw1h;->e:F
+                    iget-object v0, p0, Ls02;->i:Ll2h;
+                    iget v0, v0, Ll2h;->d:F
+                    iget-object v1, p0, Ls02;->i:Ll2h;
+                    iget v1, v1, Ll2h;->e:F
                     invoke-static {p0, v0, v1}, $CAMERA_ZOOM->captureActive(Ljava/lang/Object;FF)V
                     invoke-static {p1, v0, v1}, $CAMERA_ZOOM->clampRatio(FFF)F
                     move-result p1
@@ -65,8 +64,8 @@ val locketCameraZoomClampPatch = bytecodePatch(
             addInstructions(
                 implementation!!.instructions.size - 1,
                 """
-                    iget v11, p8, Lw1h;->d:F
-                    iget v12, p8, Lw1h;->e:F
+                    iget v11, p8, Ll2h;->d:F
+                    iget v12, p8, Ll2h;->e:F
                     invoke-static {p0, v11, v12}, $CAMERA_ZOOM->capture(Ljava/lang/Object;FF)V
                 """.trimIndent()
             )

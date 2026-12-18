@@ -2,6 +2,7 @@ package me.toidicakhia.extension.locket.camera;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
 class LocketMotionPhotoTest {
@@ -24,22 +25,26 @@ class LocketMotionPhotoTest {
                     + "</rdf:Seq></Container:Directory>"
                     + "GCamera:MotionPhoto=\"1\"";
 
-    @Test void parsesMicroVideoOffsetAsLengthFromEnd() {
+    @Test
+    void parsesMicroVideoOffsetAsLengthFromEnd() {
         assertEquals(4022143L, LocketMotionPhoto.parseMicroVideoLength(MICRO_VIDEO_XMP));
         assertTrue(LocketMotionPhoto.hasMotionMarker(MICRO_VIDEO_XMP));
     }
 
-    @Test void parsesContainerVideoItemLength() {
+    @Test
+    void parsesContainerVideoItemLength() {
         assertEquals(654321L, LocketMotionPhoto.parseMicroVideoLength(MOTION_PHOTO_XMP));
     }
 
-    @Test void plainJpegHasNoMotionMarker() {
+    @Test
+    void plainJpegHasNoMotionMarker() {
         String plain = "<x:xmpmeta>CreatorTool=\"test\"</x:xmpmeta>";
         assertEquals(-1L, LocketMotionPhoto.parseMicroVideoLength(plain));
         assertTrue(!LocketMotionPhoto.hasMotionMarker(plain));
     }
 
-    @Test void extractsEmbeddedVideoByDeclaredLength() throws Exception {
+    @Test
+    void extractsEmbeddedVideoByDeclaredLength() throws Exception {
         byte[] jpeg = ("JPEG-HEADER" + MICRO_VIDEO_XMP).getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
         byte[] mp4 = mp4Segment();
         java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("motion");
@@ -56,7 +61,8 @@ class LocketMotionPhotoTest {
         assertEquals(4022143L, declared);
     }
 
-    @Test void scansForVideoStartWhenNoLengthDeclared() throws Exception {
+    @Test
+    void scansForVideoStartWhenNoLengthDeclared() throws Exception {
         byte[] jpeg = "JPEG-HEADER-no-length-declared".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
         byte[] mp4 = mp4Segment();
         byte[] all = new byte[jpeg.length + mp4.length];
@@ -77,19 +83,22 @@ class LocketMotionPhotoTest {
         return mp4;
     }
 
-    @Test void recognisesMp4BoxTypes() {
+    @Test
+    void recognisesMp4BoxTypes() {
         assertTrue(LocketMotionPhoto.isMp4BoxType("ftyp".getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
         assertTrue(LocketMotionPhoto.isMp4BoxType("free".getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
         assertTrue(!LocketMotionPhoto.isMp4BoxType("Exif".getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
     }
 
-    @Test void scanForVideoStartHandlesTinyStreamUnder7Bytes() throws Exception {
+    @Test
+    void scanForVideoStartHandlesTinyStreamUnder7Bytes() throws Exception {
         long start = LocketMotionPhoto.scanForVideoStart(
                 new java.io.ByteArrayInputStream(new byte[]{1, 2, 3}));
         assertEquals(-1L, start);
     }
 
-    @Test void scanForVideoStartIgnoresFreeBoxInsideJpegMetadataAndFindsRealFtypAfterEoi() throws Exception {
+    @Test
+    void scanForVideoStartIgnoresFreeBoxInsideJpegMetadataAndFindsRealFtypAfterEoi() throws Exception {
         byte[] prefix = new byte[]{
                 (byte) 0xFF, (byte) 0xD8,
                 0x00, 0x00, 0x00, 0x10, 'f', 'r', 'e', 'e',
@@ -107,7 +116,8 @@ class LocketMotionPhotoTest {
         assertEquals(prefix.length, start);
     }
 
-    @Test void scanForVideoStartFindsEoiFtypSplitAcross1MbBoundary() throws Exception {
+    @Test
+    void scanForVideoStartFindsEoiFtypSplitAcross1MbBoundary() throws Exception {
         int oneMb = 1024 * 1024;
         byte[] ftypHeader = new byte[]{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'};
         byte[] all = new byte[oneMb + 1 + ftypHeader.length];
@@ -121,7 +131,8 @@ class LocketMotionPhotoTest {
         assertEquals(oneMb + 1L, start);
     }
 
-    @Test void scanForVideoStartPrefersEoiFtypSplitWith9ByteTailOverEarlierBareFtyp() throws Exception {
+    @Test
+    void scanForVideoStartPrefersEoiFtypSplitWith9ByteTailOverEarlierBareFtyp() throws Exception {
         int oneMb = 1024 * 1024;
         byte[] bareFtyp = new byte[]{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'};
         byte[] realFtyp = new byte[]{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'};

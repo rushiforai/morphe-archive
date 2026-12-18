@@ -35,9 +35,9 @@ class LocketMomentDraftsPatchTest {
     }
 
     @Test
-    fun `capture view-model init fingerprint matches Locket 2_5_1 pm2 ctor`() {
+    fun `capture view-model init fingerprint matches Locket 2_5_2 qm2 ctor`() {
         assertEquals(
-            "Lpm2;",
+            "Lqm2;",
             readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getDefiningClass")
         )
         assertEquals(
@@ -45,7 +45,7 @@ class LocketMomentDraftsPatchTest {
             readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getName")
         )
         assertEquals(
-            listOf("Lwn4;", "Lvo0;", "Lf32;", "Lmc4;", "Ls62;"),
+            listOf("Lzn4;", "Lxo0;", "Lf32;", "Lpc4;", "Ls62;"),
             readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getParameters")
         )
         assertEquals(
@@ -81,7 +81,7 @@ class LocketMomentDraftsPatchTest {
     }
 
     @Test
-    fun `camera control visibility fingerprint targets Locket 2_5_1 x02 visibility hook`() {
+    fun `camera control visibility fingerprint targets Locket 2_5_2 x02 visibility hook`() {
         assertEquals(
             "Lx02;",
             readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getDefiningClass")
@@ -91,7 +91,7 @@ class LocketMomentDraftsPatchTest {
             readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getName")
         )
         assertEquals(
-            listOf("Z", "Lm3a;", "Z", "Lmb3;", "Lyn6;", "I", "I"),
+            listOf("Z", "Lu3a;", "Z", "Lnb3;", "Lgo6;", "I", "I"),
             readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getParameters")
         )
         assertEquals(

@@ -31,12 +31,18 @@ public class AuroraFlagLabStoreTest {
         assertTrue(AuroraFlagLabStore.isSensitiveKey("user_password_hash"));
         assertTrue(AuroraFlagLabStore.isSensitiveKey("fb_dtsg"));
         assertTrue(AuroraFlagLabStore.isSensitiveKey("fcm_registration"));
+        assertTrue(AuroraFlagLabStore.isSensitiveKey("user_uid"));
+        assertTrue(AuroraFlagLabStore.isSensitiveKey("uid"));
+        assertTrue(AuroraFlagLabStore.isSensitiveKey("client_sid"));
+        assertTrue(AuroraFlagLabStore.isSensitiveKey("auth_header"));
         assertTrue(AuroraFlagLabStore.isSensitiveKey(""));
         assertTrue(AuroraFlagLabStore.isSensitiveKey(null));
 
         assertFalse(AuroraFlagLabStore.isSensitiveKey("ig_reels_ultra_hd_enabled"));
         assertFalse(AuroraFlagLabStore.isSensitiveKey("phenotype_3d_buildings_v2"));
         assertFalse(AuroraFlagLabStore.isSensitiveKey("spotify_enhanced_lyrics_car"));
+        assertFalse(AuroraFlagLabStore.isSensitiveKey("maps_phenotype_enhanced_lane_guidance"));
+        assertFalse(AuroraFlagLabStore.isSensitiveKey("sidebar_compact_mode"));
     }
 
     @Test

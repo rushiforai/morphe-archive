@@ -1,6 +1,6 @@
 # Attribution and licensing
 
-Rambler Bangla v40.22.0 is a unified **GNU GPL v3.0** Morphe 2.6 patch suite for Gboard 18.5.4+.
+Rambler Bangla v41.1.1 is a unified **GNU GPL v3.0** Morphe 2.6 patch suite for Gboard 18.5.4+.
 It builds on, integrates, modifies, and explicitly credits the following open-source projects
 in full compliance with their respective source licenses (GNU GPL v3.0 Sections 5a/5b/7c, Apache-2.0,
 MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
@@ -9,14 +9,14 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
 
 - **Gboard Patches / GboardWu** by Jason Wu (`@jasonwu1994`) —
   https://github.com/jasonwu1994/Gboard-patches — **GNU GPL v3.0**
-  (upgraded from v4.6.0 `ac288df` through v4.7.0 + v5.0 Emoji Kitchen Browse, 2026-12-07; modified 2026-11-27 to 2026-12-17 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v40.22.0`: Second Toolbar Row + Material 3 sliders, Snippets & Scripts QuickJS-NG v0.18.0 floating panel, Hide Long-Press Accents, Custom Clipboard Columns 1–10, `GboardUnlockRestart`, Emoji Kitchen Browse (`*`), upgraded `Patches` settings with live status badges, named subsections & 1-tap App Updates, flagship Pixel/S25 Language Model defaults enabled out-of-the-box, Rambler battery/rotation fixes, full 1:1 SwiftKey Mode suite with Spacebar commit, Backspace undo & auto-cap I, SBG availability caching, and Calculator 2.0).
+  (upgraded from v4.6.0 `ac288df` through v4.7.0 + v5.0 Emoji Kitchen Browse, 2026-12-07; modified 2026-11-27 to 2026-12-17 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v41.1.1`: Second Toolbar Row + Material 3 sliders, Snippets & Scripts QuickJS-NG v0.18.0 floating panel, Hide Long-Press Accents, Custom Clipboard Columns 1–10, `GboardUnlockRestart`, Emoji Kitchen Browse (`*`), upgraded `Patches` settings with live status badges, named subsections & 1-tap App Updates, flagship Pixel/S25 Language Model defaults enabled out-of-the-box, Rambler battery/rotation fixes, Day/Night & Per-App Custom Themes + Separate Day-mode Frosted Glass transparency, full 1:1 SwiftKey Mode suite with Spacebar commit, Backspace undo & auto-cap I, SBG availability caching, Calculator 2.0, and 3-way Voice Typing selector + Offline Voice Studio wiring).
   All 49 Gboard keyboard, clipboard, theme, Frosted Glass, Web Clipboard, LAN FTP,
   Calculator, Advanced Voice Typing, OCR, Backup & Restore, Toolbar Editing, Second Toolbar Row,
   Snippets & Scripts, Hide Long-Press Accents, Package Rename, and Signature Bypass patches, along
   with the target-binding compiler and extension framework.
 - **Gboard Rambler Enhancements** by `@abotmaker` —
   https://github.com/abotmaker/gboard-rambler-enhancements — **GNU GPL v3.0**
-  (upgraded from v1.3.8 `e1e7406` through v1.3.9–v2.0.0-dev.2, 2026-12-07; modified 2026-11-27 to 2026-12-17 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v40.22.0`: Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb with live keyboard theme sync, mini backspace chip, live EN/Bangla voice commands, GTA 5 radial wheel & animated perimeter waveform border, 5 procedural 44.1 kHz Dictation Sounds + Cancel/Error haptics, Strict Name & Word Guard, Dual-Stream Phonetic Arbitration, Per-Language Custom Instructions with Bangla presets, bidirectional Remember Corrected Words + `MUSE_STATS` `USER_ADDED` sync, unified lazy `RamblerWaveformEngine` with 9 new zero-alloc waveform styles + 280 ms Commit Sweep & pinned preview, lossless DEX table compression, `RBLM v5` + `RBLR v2` + true Viterbi `RBPN v2` + leak-free `RBCS v2` in 14.43 MB flat primitive arrays, Live Hub Settings Search, Live Dictation Playground, Personalized Strip 2.0, strict 1:1 SwiftKey Shift/Caps Lock cycling + Spacebar center commit, Backspace suggestion undo & Keyboard `hasState` bridge, Fix & Learn 2.0, Insights 2.0, Direct-Boot CE-only & ReDoS hardening, atomic two-phase clipboard reorder, and single-flight SHA-256 OTA).
+  (upgraded from v1.3.8 `e1e7406` through v1.3.9–v2.0.0-dev.2, 2026-12-07; modified 2026-11-27 to 2026-12-17 by `muhib-karim` for Rambler Bangla `v30.0.0`–`v41.1.1`: Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb with live keyboard theme sync, mini backspace chip, live EN/Bangla voice commands, GTA 5 radial wheel & animated perimeter waveform border, 5 procedural 44.1 kHz Dictation Sounds + Cancel/Error haptics, Strict Name & Word Guard, Dual-Stream Phonetic Arbitration, Per-Language Custom Instructions with Bangla presets, bidirectional Remember Corrected Words + `MUSE_STATS` `USER_ADDED` sync, unified lazy `RamblerWaveformEngine` with 9 new zero-alloc waveform styles + 280 ms Commit Sweep & pinned preview, lossless DEX table compression, `RBLM v5` + `RBLR v2` + true Viterbi `RBPN v2` + leak-free `RBCS v2` in 14.43 MB flat primitive arrays, Live Hub Settings Search, Live Dictation Playground, Personalized Strip 2.0, strict 1:1 SwiftKey Shift/Caps Lock cycling + Spacebar center commit, Backspace suggestion undo & Keyboard `hasState` bridge, Fix & Learn 2.0, Insights 2.0, Direct-Boot CE-only & ReDoS hardening, atomic two-phase clipboard reorder, single-flight SHA-256 OTA, and Unified Offline Voice Mode + Universal Dictation Translation Mode powered by isolated `:offline_voice` `sherpa-onnx` + ONNX Runtime INT8 NMT).
   All 7 Rambler power-user patches (Hex Waveform Animation, Custom Instructions & Per-App
   Rules, Personal Dictionary `MUSE_STATS`, Contact Names Sync, Cursor-Aware & Append-Only
   Editing, App Context, and Rambler Productivity Tools including Smart Search Bars, Spacebar
@@ -44,8 +44,30 @@ MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):
 
 - **Hex by Anomaly** by Christopher Langton —
   https://github.com/anomalyco/hex — **MIT License**.
-  Hex Dot Scope, Hex Android Wave, and Processing (`Flow`, `Pulse`, `Sweep`) waveform
-  animations ported to Android Canvas. Full MIT notice in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+  Hex Dot Scope, Hex Android Wave, Processing (`Flow`, `Pulse`, `Sweep`) waveform animations,
+  in-IME Offline Voice Bar & Inline Menu UX, deterministic spoken cleanup (`HexSpokenCleanup`,
+  `HexSpokenText` 5 styles/lists/numbers/punctuation/case), `.hexwords` vocabulary/replacements
+  import/export, and 2-strike learned fixes ported/extended in Java. Full MIT notice in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+- **Humming Keyboard** by `muhib-karim` —
+  https://github.com/muhib-karim/humming-keyboard — **Apache License 2.0**.
+  Streaming Silero-VAD pause chunking architecture, voice edit commands, and low-latency local
+  dictation design integrated into Rambler Offline Voice Mode.
+- **Shobdo** by `muhib-karim` —
+  https://github.com/muhib-karim/shobdo — **Apache License 2.0**.
+  Bangladeshi Bengali ASR & punctuation post-processing integration architecture.
+- **sherpa-onnx & Silero VAD** (`k2-fsa/sherpa-onnx` **Apache License 2.0**; `snakers4/silero-vad` **MIT License**) —
+  pinned `v1.13.8` native on-device speech & Silero VAD runtime integrated into Offline Voice Mode.
+- **ONNX Runtime** (`microsoft/onnxruntime` **MIT License**) —
+  C-API runtime (`libonnxruntime.so` v1.28.2 / `ORT_API_VERSION = 26`) powering `sherpa-onnx`, Shobdo Ear,
+  Shobdo Sense, and offline INT8 NMT models via our custom C11 JNI shim (`librambler_shobdo_ort.so`).
+- **Itadaki `jbzip2`** (`org.itadaki:bzip2:0.9.1` **MIT License**) —
+  pure-Java BZip2 decompressor for streaming `.tar.bz2` sherpa-onnx model pack installation.
+- **NVIDIA Parakeet, Alibaba SenseVoice & OpenAI Whisper** (`CC-BY-4.0` / `Apache-2.0` / `MIT`) —
+  user-initiated downloadable on-device speech model weights verified by SHA-256 checksum.
+- **Helsinki-NLP OPUS-MT & `shhossain/opus-mt-en-to-bn`** (`Helsinki-NLP/opus-mt-bn-en`,
+  `Helsinki-NLP/opus-mt-mul-en`, `Helsinki-NLP/opus-mt-en-mul`, `shhossain/opus-mt-en-to-bn` —
+  **Apache License 2.0**) — user-initiated downloadable INT8 ONNX offline translation packs verified
+  by SHA-256 checksum in `Offline Voice Studio`.
 - **QuickJS / QuickJS-NG** (Fabrice Bellard, Charlie Gordon, QuickJS-NG contributors) —
   https://github.com/quickjs-ng/quickjs — **MIT License**.
   Native JavaScript engine (`libgboardpatches_quickjs.so`, QuickJS-NG v0.18.0) used by `Snippets & Scripts`

@@ -139,8 +139,9 @@ private val carAppManifestPatch = resourcePatch(
                 queries.appendChild(intent)
             }
             // Waze Mod itself, so Maps can tell "not installed" from "installed without the Data API".
+            // DuoAuto too: its Direct mode is told each turn as Maps knows it (DuoAutoGuidance).
             for (name in listOf("com.waze", "com.chisadin.wazemod", "com.chisadin.linhtinh",
-                "vn.vietmap.live", "com.wynauto.wyn")) {
+                "vn.vietmap.live", "com.wynauto.wyn", "com.inspiresw.duoauto")) {
                 val wazePackage = manifest.createElement("package")
                 wazePackage.setAttribute("android:name", name)
                 queries.appendChild(wazePackage)

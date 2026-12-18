@@ -316,7 +316,6 @@ val keepMediaPlaying = bytecodePatch(
             parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", PROMISE)).method)
         val onCreate = named(definingClass = "Lcom/discord/MainApplication;", name = "onCreate", returnType = "V",
             parameters = listOf()).method
-        if (afterSuper(onCreate) != 1) throw PatchException("MainApplication.onCreate no longer starts with super.onCreate()")
-        onCreate.addInstructions(1, "invoke-static {p0}, $BACKGROUND_MEDIA->init(Landroid/content/Context;)V")
+        initAfterSuperOnCreate(onCreate, BACKGROUND_MEDIA)
     }
 }

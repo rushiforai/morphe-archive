@@ -8,11 +8,7 @@ import me.toidicakhia.patches.locket.fixes.mergeMultiWindowConfigChanges
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class LocketMultiWindowPatchTest {
 
@@ -139,7 +135,7 @@ class LocketMultiWindowPatchTest {
         )
         @Suppress("UNCHECKED_CAST")
         val option = locketMultiWindowPatch.options["orientationMode"]
-            as app.morphe.patcher.patch.Option<String>
+                as app.morphe.patcher.patch.Option<String>
         assertEquals("unspecified", option.default)
         assertTrue(isValidMultiWindowOrientation("sensorPortrait"))
         assertTrue(isValidMultiWindowOrientation(" unspecified "))

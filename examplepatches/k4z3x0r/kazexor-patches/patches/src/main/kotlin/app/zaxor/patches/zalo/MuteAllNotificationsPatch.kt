@@ -42,7 +42,6 @@ private const val CHAT_INFO_VIEW = "Lcom/zing/zalo/ui/chat/rightmenu/ChatInfoVie
 private object MuteAllNotificationEntryFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    parameters = listOf(CONTACT_PROFILE, "L", "Z", "Z"),
     filters = listOf(
         string("checkShowNotificationInternal ignore noti: "),
         string("Skip noti for msg ("),
@@ -68,11 +67,10 @@ private object NotificationInputHolderToStringFingerprint : Fingerprint(
 private object CanEnterNotificationFlowFingerprint : Fingerprint(
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    parameters = listOf("L", "L"),
     filters = listOf(
         string("canEnterNotificationFlow skip by empty uid: "),
         fieldAccess(definingClass = "Lcom/zing/zalo/ui/maintab/msg/MessagesView;", type = "Z"),
-        methodCall(returnType = "Z", parameters = emptyList(), location = InstructionLocation.MatchAfterWithin(3)),
+        methodCall(returnType = "Z", parameters = emptyList(), location = InstructionLocation.MatchAfterWithin(10)),
     ),
 )
 
@@ -206,22 +204,23 @@ internal val muteAllNotificationsPatch = patch {
         val holderClass = NotificationInputHolderToStringFingerprint.originalClassDef
         val holderFields = NotificationInputHolderToStringFingerprint.originalMethod.implementation!!.instructions
             .filter { it.opcode == Opcode.IGET_BOOLEAN }.map { it.fieldReference!! }
-        check(holderFields.size == 7 && holderFields.all { it.definingClass == holderClass.type && it.type == "Z" })
+        check(holderFields.size in 7..8 && holderFields.all { it.definingClass == holderClass.type && it.type == "Z" })
         val holderInit = holderClass.methods.single {
-            it.name == "<init>" && it.parameterTypes.size == 7 && it.parameterTypes.all { type -> type == "Z" }
+            it.name == "<init>" && it.parameterTypes.size == holderFields.size && it.parameterTypes.all { type -> type == "Z" }
         }
         val initFields = holderInit.implementation!!.instructions
             .filter { it.opcode == Opcode.IPUT_BOOLEAN }.map { it.fieldReference!!.toString() }
         check(initFields == holderFields.map { it.toString() }) { "p44 toString and constructor field order differ" }
-        val mentionMe = holderFields[1]
-        val mentionAll = holderFields[2]
-        val mutedChat = holderFields[3]
-        val allowedByException = holderFields[4]
+        val offset = holderFields.size - 7
+        val mentionMe = holderFields[1 + offset]
+        val mentionAll = holderFields[2 + offset]
+        val mutedChat = holderFields[3 + offset]
+        val allowedByException = holderFields[4 + offset]
 
         check(MuteAllNotificationEntryFingerprint.matchAll(1..1).size == 1)
         val notification = MuteAllNotificationEntryFingerprint.method
         val messageType = notification.parameterTypes[1].toString()
-        check(notification.implementation!!.registerCount == 14)
+        check(notification.implementation!!.registerCount >= 14)
 
         check(CanEnterNotificationFlowFingerprint.matchAll(1..1).size == 1)
         val forceNotify = CanEnterNotificationFlowFingerprint.instructionMatches[2].instruction.methodReference!!
@@ -263,19 +262,24 @@ internal val muteAllNotificationsPatch = patch {
                 it.fieldReference?.type == "Ljava/lang/String;" && (it as TwoRegisterInstruction).registerB == profileRegister
         }
         val uidRegister = (uidRead as OneRegisterInstruction).registerA
-        check(instructions.indexOf(uidRead) < builderIndex)
-        check(instructions.count { instruction ->
-            val register = (instruction as? OneRegisterInstruction)?.registerA ?: return@count false
+        val uidIndex = instructions.indexOf(uidRead)
+        check(uidIndex < builderIndex)
+        check((uidIndex + 1..insertIndex).none { idx ->
+            val instruction = instructions[idx]
+            val register = (instruction as? OneRegisterInstruction)?.registerA ?: return@none false
             (instruction.opcode.setsRegister() && register == uidRegister) ||
                 (instruction.opcode.setsWideRegister() && register + 1 == uidRegister)
-        } == 1) { "Thread uid register is rewritten in the notification entry" }
+        }) { "Thread uid register is rewritten before notification gate" }
 
         // Skip target: the instruction the canEnterNotificationFlow result branches to when it is false.
+        val canEnterMethod = CanEnterNotificationFlowFingerprint.method
         val gateIndices = instructions.indices.filter { index ->
             val call = instructions[index].methodReference
             index > insertIndex && instructions[index].opcode == Opcode.INVOKE_VIRTUAL && call != null &&
+                call.definingClass == canEnterMethod.definingClass &&
+                call.name == canEnterMethod.name &&
                 call.returnType == "Z" &&
-                call.parameterTypes.map { it.toString() } == listOf(messageType, holderClass.type)
+                call.parameterTypes == canEnterMethod.parameterTypes
         }
         check(gateIndices.size == 1) { "Expected one canEnterNotificationFlow call" }
         val gateIndex = gateIndices.single()
@@ -447,33 +451,38 @@ internal val muteAllNotificationsPatch = patch {
 
         // Scratch registers: v5 (uid), v6 (ints), v9/v10 (objects) and the row range v26..v39 are written
         // before any read on every path from the insertion point. v4 is the outer list, p0 is this.
-        val v2Scratch = setOf(5, 6, 9, 10) + (26..39)
-        check(v2ListRegister < 16 && v2ListRegister !in v2Scratch)
+        check(v2ListRegister < 16)
+        val deadLow = (listOf(5, 6, 9, 10) + (0..15)).distinct().filter {
+            it != v2ListRegister && v2Items.registersLiveAt(v2InsertIndex, setOf(it)) == null
+        }
+        check(deadLow.size >= 4) { "Insufficient dead low registers at v2 row insertion (v2ListRegister=v$v2ListRegister)" }
+        val (sUid, sInt, sObj1, sObj2) = deadLow.take(4)
+        val v2Scratch = setOf(sUid, sInt, sObj1, sObj2) + (26..39)
         v2Items.registersLiveAt(v2InsertIndex, v2Scratch)?.let { error("v2 scratch registers are live at the row insertion: $it") }
         v2Items.addInstructionsWithLabels(v2InsertIndex, """
             invoke-virtual/range {p0 .. p0}, $conversationUid
-            move-result-object v5
+            move-result-object v$sUid
             invoke-static {}, $MUTE_MENTION_ALL->v2TitleRes()I
-            move-result v6
-            if-eqz v6, :zaxor_v2_row_done
+            move-result v$sInt
+            if-eqz v$sInt, :zaxor_v2_row_done
             invoke-static {}, $MUTE_MENTION_ALL->v2TitleArgs()Ljava/util/List;
-            move-result-object v9
-            new-instance v10, $resType
-            invoke-direct {v10, v6, v9}, $resCtor
-            move-object/from16 v28, v10
+            move-result-object v$sObj1
+            new-instance v$sObj2, $resType
+            invoke-direct {v$sObj2, v$sInt, v$sObj1}, $resCtor
+            move-object/from16 v28, v$sObj2
             invoke-static {}, $MUTE_MENTION_ALL->v2SubtitleArgs()Ljava/util/List;
-            move-result-object v9
-            new-instance v10, $resType
-            invoke-direct {v10, v6, v9}, $resCtor
-            move-object/from16 v29, v10
-            invoke-static {v5}, $MUTE_MENTION_ALL->shouldBlock(Ljava/lang/String;)Z
-            move-result v6
-            invoke-static {v6}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
-            move-result-object v9
-            move-object/from16 v35, v9
+            move-result-object v$sObj1
+            new-instance v$sObj2, $resType
+            invoke-direct {v$sObj2, v$sInt, v$sObj1}, $resCtor
+            move-object/from16 v29, v$sObj2
+            invoke-static {v$sUid}, $MUTE_MENTION_ALL->shouldBlock(Ljava/lang/String;)Z
+            move-result v$sInt
+            invoke-static {v$sInt}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+            move-result-object v$sObj1
+            move-object/from16 v35, v$sObj1
             invoke-static {}, $MUTE_MENTION_ALL->v2RowIcon()I
-            move-result v6
-            move/from16 v31, v6
+            move-result v$sInt
+            move/from16 v31, v$sInt
             new-instance v26, $v2RowType
             const/16 v27, $MUTE_ALL_ROW_ID
             const/16 v30, 0x0
@@ -485,8 +494,8 @@ internal val muteAllNotificationsPatch = patch {
             const/16 v38, 0x0
             const v39, $V2_ROW_MASK
             invoke-direct/range {v26 .. v39}, $rowCtor
-            move-object/from16 v9, v26
-            invoke-virtual {v$v2ListRegister, v9}, $listAdd
+            move-object/from16 v$sObj1, v26
+            invoke-virtual {v$v2ListRegister, v$sObj1}, $listAdd
         """.trimIndent(), ExternalLabel("zaxor_v2_row_done", v2Resume))
 
         // v2 click: hc1.M(a04) reads the option id and calls b0(I)V, which a14 overrides. Our id toggles the
@@ -504,7 +513,7 @@ internal val muteAllNotificationsPatch = patch {
         val v2ClickImpl = v2Click.implementation!!
         val v2ClickFirst = v2ClickImpl.instructions.first()
         // Frame (v0 local, p0 this, p1 id); v0 is written by the first instruction, so it is free at entry.
-        check(v2ClickImpl.registerCount == 3 && v2ClickFirst.opcode == Opcode.CONST_16 &&
+        check(v2ClickImpl.registerCount >= 3 && v2ClickFirst.opcode == Opcode.CONST_16 &&
             (v2ClickFirst as OneRegisterInstruction).registerA == 0) { "v2 click handler frame changed" }
         check(v2Base.methods.none { it.name == refresh.name && it.parameterTypes.isEmpty() } &&
             v2Base.superclass == baseType && baseClass.methods.any { it.name == refresh.name && isChatInfoRefresh(it) }) {

@@ -37,6 +37,7 @@ import java.util.function.Consumer;
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
 import androidx.annotation.RequiresApi;
 
+import dev.jason.gboardpatches.extension.customtheme.GboardCustomThemeDayNightRuntime;
 import dev.jason.gboardpatches.extension.flagsettings.GboardFlagRuntimeContext;
 
 /**
@@ -661,15 +662,27 @@ public final class GboardFrostedGlassRuntime {
             // A draw callback never reloads CE/remote preferences. Show/configure and a
             // throttled layout refresh invalidate this snapshot; an unavailable setting
             // disables only this session.
-            if (!state.settingsLoaded) {
+            boolean isDark = state.settingsLoaded
+                    ? GboardCustomThemeDayNightRuntime.isEffectiveDarkModeForDraw(context)
+                    : GboardCustomThemeDayNightRuntime.isEffectiveDarkMode(context);
+            boolean darkModeChanged = state.lastDarkMode != null
+                    && state.lastDarkMode.booleanValue() != isDark;
+            if (!state.settingsLoaded || darkModeChanged) {
                 if (!GboardFrostedGlassSettingsRuntime.isEnabled()) {
                     disable(window);
                     return;
                 }
+                if (darkModeChanged && state.settingsLoaded) {
+                    isDark = GboardCustomThemeDayNightRuntime.isEffectiveDarkMode(context);
+                }
                 state.radiusPx = GboardFrostedGlassSettingsRuntime.blurRadiusPx();
-                state.customOpacity = GboardFrostedGlassSettingsRuntime.customOpacityPercent();
-                state.customKeyOpacity = GboardFrostedGlassSettingsRuntime.customKeyOpacity();
+                state.customOpacity = GboardFrostedGlassSettingsRuntime.customOpacityPercent(isDark);
+                state.customKeyOpacity = GboardFrostedGlassSettingsRuntime.customKeyOpacity(isDark);
                 state.navigationEnabled = GboardFrostedGlassSettingsRuntime.isSeamlessNavBarEnabled();
+                state.lastDarkMode = Boolean.valueOf(isDark);
+                if (darkModeChanged) {
+                    state.structureDirty = true;
+                }
                 state.settingsLoaded = true;
                 state.settingsLoadedAt = SystemClock.uptimeMillis();
             }
@@ -1936,6 +1949,7 @@ public final class GboardFrostedGlassRuntime {
         final NavigationSurface navigation = new NavigationSurface();
         boolean applied;
         boolean settingsLoaded;
+        Boolean lastDarkMode;
         boolean navigationEnabled = true;
         boolean navigationJoined;
         int radiusPx;

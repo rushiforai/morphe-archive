@@ -1,0 +1,20 @@
+[versions]
+morphe-patcher = "2.9.0"
+# Pairs with morphe-patcher 2.9.0 (hermesPatch). Do not use 2.5.0-dev.*.
+morphe-library = "2.4.1"
+#noinspection GradleDependency
+smali = "a68ae1212f"
+gson = "2.15.0"
+animalsniffer = "2.0.1"
+gummy-bears = "0.16.0"
+
+[libraries]
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+morphe-patches-library = { module = "io.github.morpheapp:morphe-patches-library", version.ref = "morphe-library" }
+android-api-signature ={ module = "com.toasttab.android:gummy-bears-api-26", version.ref = "gummy-bears" }
+# Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
+#noinspection UnusedVersionCatalogEntry
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
+
+[plugins]
+animalsniffer = { id = "ru.vyarus.animalsniffer", version.ref = "animalsniffer" }

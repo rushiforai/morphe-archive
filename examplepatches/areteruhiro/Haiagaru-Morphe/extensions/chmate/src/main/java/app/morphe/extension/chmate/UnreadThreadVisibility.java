@@ -63,17 +63,19 @@ final class UnreadThreadVisibility {
         }
     }
 
-    private static String postedKey(Object row, Context context) {
+    private static String postedKey(Object row, Context context, Map<String, String> keys) {
         try {
             Object post = HiddenDroppedThreads.postData(row);
-            String id = postedIdentity(post == null ? DroppedThreadStatus.rowUrl(row, context) : HiddenDroppedThreads.postUrl(post));
-            return id == null ? null : "posted:" + id;
+            String url = post == null ? DroppedThreadStatus.rowUrl(row, context) : HiddenDroppedThreads.postUrl(post);
+            if (url == null) return null;
+            String key = keys.get(url);
+            if (key != null) return key;
+            String id = postedIdentity(url);
+            if (id == null) return null;
+            key = "posted:" + id;
+            if (keys.size() < 256) keys.put(url, key);
+            return key;
         } catch (Exception unavailable) { return null; }
-    }
-
-    static boolean active(int mode) {
-        Context context = Haiagaru.applicationContextForExtension();
-        return scope(mode) != null && context != null && !preferences(context).getAll().isEmpty();
     }
 
     static List<?> filter(List<?> rows, int mode) {
@@ -84,11 +86,24 @@ final class UnreadThreadVisibility {
         if (context == null) return rows;
         Map<String, ?> hidden = preferences(context).getAll();
         if (hidden.isEmpty()) return rows;
+        // Unread uses unprefixed legacy keys. Only skip a scan for explicit namespaces.
+        if (!scope.isEmpty()) {
+            boolean applicable = false;
+            for (String stored : hidden.keySet()) {
+                if (stored != null && stored.startsWith(scope)) {
+                    applicable = true;
+                    break;
+                }
+            }
+            if (!applicable) return rows;
+        }
+        // Discard URL identities with this projection. Never retain ChMate rows or hidden states.
+        Map<String, String> keys = posted ? new java.util.HashMap<>() : null;
         List<Object> visible = null;
         for (int i = 0; i < rows.size(); i++) {
             Object row = rows.get(i);
-            String rowKey = isThreadRow(row) ? HomeThreadOrder.key(row) : null;
-            String key = posted ? postedKey(row, context) : rowKey == null ? null : scope + rowKey;
+            String rowKey = !posted && isThreadRow(row) ? HomeThreadOrder.key(row) : null;
+            String key = posted ? postedKey(row, context, keys) : rowKey == null ? null : scope + rowKey;
             if (key != null && hidden.containsKey(key)) {
                 if (visible == null) visible = new ArrayList<>(rows.subList(0, i));
             } else if (visible != null) visible.add(row);

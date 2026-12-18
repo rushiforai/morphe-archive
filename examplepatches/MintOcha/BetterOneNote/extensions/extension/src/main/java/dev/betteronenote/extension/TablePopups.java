@@ -67,10 +67,10 @@ public final class TablePopups {
         int border = dark ? 0x33FFFFFF : 0x22000000;
         int fg = dark ? 0xFFF3F3F7 : 0xFF1B1B1F;
         int sub = dark ? 0xFFA8A8B3 : 0xFF5F5F6B;
-        int accent = 0xFF7719AA;
+        int accent = BetterTheme.accent(dark);
         int cellIdle = dark ? 0xFF34343B : 0xFFF0F0F5;
         int cellBorder = dark ? 0xFF4A4A54 : 0xFFD0D0DA;
-        int cellActive = dark ? 0xFF9B4DCA : 0xFF7719AA;
+        int cellActive = accent;
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -263,7 +263,7 @@ public final class TablePopups {
         for (int color : SHADING_COLORS) {
             View swatch = new View(activity);
             boolean selected = currentArgb != 0 && (currentArgb & 0x00FFFFFF) == (color & 0x00FFFFFF);
-            int strokeColor = selected ? 0xFF7719AA : (dark ? 0x55FFFFFF : 0x33000000);
+            int strokeColor = selected ? BetterTheme.accent(dark) : (dark ? 0x55FFFFFF : 0x33000000);
             int strokeWidth = dp(activity, selected ? 3 : 1);
             GradientDrawable gd = new GradientDrawable();
             gd.setShape(GradientDrawable.OVAL);
@@ -344,6 +344,8 @@ public final class TablePopups {
         Button b = new Button(ctx);
         b.setText(text);
         b.setAllCaps(false);
+        b.setSingleLine(true);
+        b.setMaxLines(1);
         b.setTextColor(textColor);
         b.setTextSize(12.5f);
         b.setMinWidth(0);
@@ -371,25 +373,8 @@ public final class TablePopups {
         return p;
     }
 
-    private static volatile Method cachedOnmDarkModeMethod;
-    private static volatile boolean onmDarkModeLookupDone = false;
-
     static boolean isDark(Context ctx) {
-        try {
-            if (!onmDarkModeLookupDone) {
-                onmDarkModeLookupDone = true;
-                ClassLoader cl = ctx != null ? ctx.getClassLoader() : TablePopups.class.getClassLoader();
-                Class<?> cls = Class.forName("com.microsoft.office.onenote.ui.utils.ONMCommonUtils", false, cl);
-                cachedOnmDarkModeMethod = cls.getMethod("isDarkModeEnabled");
-            }
-            if (cachedOnmDarkModeMethod != null) {
-                Object res = cachedOnmDarkModeMethod.invoke(null);
-                if (res instanceof Boolean) {
-                    return (Boolean) res;
-                }
-            }
-        } catch (Throwable ignored) {}
-        return (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        return BetterTheme.isDark(ctx);
     }
 
     static int dp(Context ctx, int value) {

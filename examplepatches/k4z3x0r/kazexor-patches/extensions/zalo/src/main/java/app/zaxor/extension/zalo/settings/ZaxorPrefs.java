@@ -189,6 +189,8 @@ public final class ZaxorPrefs {
     public static final String INBOX_FILTER_SWIPE_TABS = "inbox_filter_swipe_tabs";
     /** Comma-separated visible built-in Inbox filter modes (or "NONE"); default "PRIORITY,OTHER". */
     public static final String INBOX_FILTER_VISIBLE_MODES = "inbox_filter_visible_modes";
+    /** Hide Zalo's native "Ưu tiên | Khác" ZdsTabBar row when the glass filter bar is active; default off. */
+    public static final String HIDE_NATIVE_INBOX_TABS = "hide_native_inbox_tabs";
     /** Enable local custom Chat Tags ("Tem chat") in filter tabs, long-press menu, and chat list; default on. */
     public static final String CHAT_TAGS_ENABLED = "chat_tags_enabled";
     /** Show colored Tem chat pill badges directly on conversation rows in Messages list; default on. */
@@ -635,6 +637,30 @@ public final class ZaxorPrefs {
     public static final String ANTI_EDIT_HISTORY_JSON = "anti_edit_history_json";
     /** Device-local JSON queue of scheduled local messages. */
     public static final String SCHEDULED_MESSAGES_JSON = "scheduled_messages_json";
+    /** Wave 65: Scheduled message queue master toggle; opt-in default off. */
+    public static final String SCHEDULED_MESSAGES_ENABLED = "scheduled_messages_enabled";
+    /** Wave 65: Per-contact call automation master toggle; opt-in default off. */
+    public static final String CALL_AUTOMATION_ENABLED = "call_automation_enabled";
+    /** Wave 65: Auto-record only whitelisted contact UIDs. */
+    public static final String CALL_AUTO_RECORD_WHITELIST_ONLY = "call_auto_record_whitelist_only";
+    /** Wave 65: Comma-separated contact UIDs for call auto-record whitelist. */
+    public static final String CALL_AUTO_RECORD_WHITELIST_CSV = "call_auto_record_whitelist_csv";
+    /** Wave 65: Auto-mute microphone on call join. */
+    public static final String CALL_AUTO_MUTE_MIC = "call_auto_mute_mic";
+    /** Wave 65: Voice note mic gain & noise gate DSP toggle; opt-in default off. */
+    public static final String VOICE_DSP_ENABLED = "voice_dsp_enabled";
+    /** Wave 65: Voice note mic gain percentage (100-300). */
+    public static final String VOICE_DSP_GAIN_PCT = "voice_dsp_gain_pct";
+    /** Wave 65: Voice note noise gate threshold in dBFS (-60 to -20). */
+    public static final String VOICE_DSP_GATE_DBFS = "voice_dsp_gate_dbfs";
+    /** Wave 65: Smart media & cache auto-purge toggle; opt-in default off. */
+    public static final String MEDIA_AUTO_PURGE_ENABLED = "media_auto_purge_enabled";
+    /** Wave 65: Smart media & cache auto-purge retention days. */
+    public static final String MEDIA_AUTO_PURGE_DAYS = "media_auto_purge_days";
+    /** Wave 65: Stealth hidden chat search & biometric shield toggle; opt-in default off. */
+    public static final String HIDDEN_CHAT_SHIELD_ENABLED = "hidden_chat_shield_enabled";
+    /** Wave 65: Comma-separated stealth-hidden conversation UIDs. */
+    public static final String HIDDEN_CHAT_SHIELD_UIDS_CSV = "hidden_chat_shield_uids_csv";
     /** Elite Wave: Off-Duty Work Stealth mode hiding/muting work groups; opt-in default off. */
     public static final String OFF_DUTY_WORK_STEALTH = "off_duty_work_stealth";
     /** Portable CSV of folded keywords identifying work groups for Off-Duty Work Stealth. */

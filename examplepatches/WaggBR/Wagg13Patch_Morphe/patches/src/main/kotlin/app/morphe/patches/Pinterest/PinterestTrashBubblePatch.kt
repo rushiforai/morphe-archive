@@ -1,4 +1,4 @@
-package app.wagg.patches.pinterest.trash
+package app.morphe.patches.pinterest.trash
 
 // ATENÇÃO: ajuste os imports/DSL à versão do Morphe patcher usada no seu repo.
 import app.morphe.patcher.Fingerprint
@@ -154,6 +154,7 @@ private val SITE_SWITCH = MenuSite(list = 2, presenter = 1, menu = 3, t1 = 4, t2
 
 /** Layouts de registradores do 14.46 (app re-ofuscado; mesma estrutura, registradores diferentes). */
 private val SITE_WITH_FIELD_V2 = MenuSite(list = 0, presenter = 2, menu = 8, t1 = 1, t2 = 5, t3 = 6, nullReg = 7, initNull = true)
+private val SITE_WITH_FIELD_V3 = MenuSite(list = 0, presenter = 2, menu = 9, t1 = 1, t2 = 5, t3 = 6, nullReg = 7, initNull = true) // 14.47
 private val SITE_SWITCH_V2 = MenuSite(list = 0, presenter = 5, menu = 3, t1 = 4, t2 = 6, t3 = 7, nullReg = 8, initNull = true)
 
 /**
@@ -178,7 +179,7 @@ val pinterestTrashBubblePatch = bytecodePatch(
     description = "Adds a delete button to the menu that opens when you press and hold your saved pin. " +
         "On older app versions it takes the place of the WhatsApp button.",
 ) {
-    compatibleWith("com.pinterest"("14.39.0", "14.40.0", "14.41.0", "14.44.0", "14.45.0", "14.46.0"))
+    compatibleWith("com.pinterest"("14.39.0", "14.40.0", "14.41.0", "14.44.0", "14.45.0", "14.46.0", "14.47.0"))
 
     // OBRIGATÓRIO: leva a classe TrashBubble para o APK (use o mesmo caminho dos seus outros patches).
     extendWith("extensions/extension.mpe")
@@ -247,7 +248,7 @@ val pinterestTrashBubblePatch = bytecodePatch(
 
             val sites = listOfNotNull(
                 runCatching { MenuShowWithFieldFingerprint.method }.getOrNull()
-                    ?.to(listOf(SITE_WITH_FIELD, SITE_WITH_FIELD_V2)),
+                    ?.to(listOf(SITE_WITH_FIELD, SITE_WITH_FIELD_V2, SITE_WITH_FIELD_V3)),
                 runCatching { MenuShowSwitchFingerprint.method }.getOrNull()
                     ?.to(listOf(SITE_SWITCH, SITE_SWITCH_V2)),
             )

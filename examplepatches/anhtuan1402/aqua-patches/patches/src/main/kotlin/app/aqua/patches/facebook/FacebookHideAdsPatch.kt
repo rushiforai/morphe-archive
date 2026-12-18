@@ -41,8 +41,8 @@ internal fun ensureFacebookFeedEdgeFilterHook() {
 
 @Suppress("unused")
 val facebookHideAdsPatch = patch(
-    name = "Hide Facebook ads & suggestions",
-    description = "Filters Sponsored posts, Multi-Ads, People You May Know, Suggested Pages, and Quick Promotions from News Feed. Configurable in Aqua Settings.",
+    name = "Hide Facebook ads, suggestions & Reels",
+    description = "Filters Sponsored posts, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_FACEBOOK)

@@ -7,9 +7,12 @@ const stableTag = /^\d+\.\d+\.\d+$/;
 const releaseBase = 'https://github.com/areteruhiro/Haiagaru-Morphe/releases/tag/';
 
 function renderWiki(tag, notes) {
-    const changes = notes.replace(/\r\n/g, '\n')
+    const body = notes.replace(/\r\n/g, '\n')
         .replace(/^# Haiagaru [^\n]+\n+/, '')
-        .split(/^## 謝辞\s*$/m)[0].trim();
+        .trim();
+    const sections = body.split(/^## 更新内容\s*$/m);
+    const changes = (sections.length > 1 ? sections.slice(1).join('\n') :
+        body.split(/^## 謝辞\s*$/m)[0]).trim();
     return `# Haiagaru 日本語Wiki
 
 - [導入と使い方](../使い方.md)

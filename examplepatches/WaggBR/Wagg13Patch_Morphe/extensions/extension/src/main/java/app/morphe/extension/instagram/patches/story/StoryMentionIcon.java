@@ -1,8 +1,5 @@
 /*
  * Story mention indicator for Instagram (Morphe).
- *
- * Approach derived from the "View story mentions" feature of Piko
- * <https://github.com/crimera/piko> (GPLv3; see NOTICE.piko).
  */
 
 package app.morphe.extension.instagram.patches.story;
@@ -163,7 +160,6 @@ public final class StoryMentionIcon {
 
     private static List<StoryMentionPopup.Mention> readMentions(Object reelItem, Names names) throws Exception {
         // ReelItem has more than one Media field (the final one is the story's own media, which is
-        // what Piko reads). Try the final one first, then any other, and take the first with mentions.
         for (Object media : mediaCandidates(reelItem)) {
             Object dict = firstFieldOfType(media, MEDIA_DICT);
             if (dict == null) continue;
@@ -619,7 +615,6 @@ public final class StoryMentionIcon {
     /**
      * Opens the profile with the same intent Instagram's own UrlHandlerLauncherActivity builds for
      * itself (class UrlHandlerActivity, CLEAR_TOP, data = deep link). Going through the launcher
-     * activity (what Piko's openUrl does) starts it but nothing opens on 439, and no UrlHandlerActivity
      * start follows in the activity manager log. Logged at WARN while this is being diagnosed.
      */
     static void openProfile(Context context, String username) {

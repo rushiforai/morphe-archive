@@ -38,6 +38,7 @@ val pvzFreeRemoveAdsPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(PVZ_FREE_COMPATIBILITY)
+    dependsOn(pvzFreeFixNotificationPatch)
 
     extendWith("extensions/extension.mpe")
 

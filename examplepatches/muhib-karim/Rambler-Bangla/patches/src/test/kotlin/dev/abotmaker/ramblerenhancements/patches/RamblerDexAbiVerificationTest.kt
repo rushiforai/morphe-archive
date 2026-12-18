@@ -64,6 +64,22 @@ class RamblerDexAbiVerificationTest {
                 "found ${referencedMethods.size}",
             referencedMethods.size >= 35,
         )
+        assertTrue(
+            "Expected captureVoiceIconModule in compiled patch references",
+            MethodSignature(
+                OFFLINE_VOICE_SELECTOR_RUNTIME_TYPE,
+                "captureVoiceIconModule",
+                "(Ljava/lang/Object;)V",
+            ) in referencedMethods,
+        )
+        assertTrue(
+            "Expected maybeRewriteVoiceAccessPoint in compiled patch references",
+            MethodSignature(
+                OFFLINE_VOICE_SELECTOR_RUNTIME_TYPE,
+                "maybeRewriteVoiceAccessPoint",
+                "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+            ) in referencedMethods,
+        )
 
         val mismatches = mutableListOf<String>()
         for (ref in referencedMethods.sortedBy(MethodSignature::toString)) {
@@ -149,10 +165,23 @@ class RamblerDexAbiVerificationTest {
         }
 
         assertTrue(
-            "Expected >= 90 static fields written by rewriteDynamicConfigClinitOnClass, " +
+            "Expected >= 150 static fields written by rewriteDynamicConfigClinitOnClass, " +
                 "found ${writtenFields.size}",
-            writtenFields.size >= 90,
+            writtenFields.size >= 150,
         )
+        for (requiredName in listOf(
+            "VOICE_ICON_REFRESH_METHOD",
+            "VOICE_ICON_CONTEXT_FIELD",
+            "VOICE_ICON_STATE_FIELD",
+            "AP_TO_BUILDER_METHOD",
+            "AP_BUILDER_ICON_RES_METHOD",
+            "AP_BUILDER_PRESS_KEY_METHOD",
+        )) {
+            assertTrue(
+                "Missing $requiredName in writtenFields",
+                FieldSignature(DYNAMIC_CONFIG_TYPE, requiredName, "Ljava/lang/String;") in writtenFields,
+            )
+        }
 
         val mismatches = mutableListOf<String>()
         for (field in writtenFields.sortedBy(FieldSignature::toString)) {

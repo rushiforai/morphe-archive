@@ -1,4 +1,4 @@
-package app.template.patches.picsart
+package app.morphe.patches.picsart
 
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
@@ -44,6 +44,12 @@ private val THEME_ITEMS_TO_FIX = setOf("android:windowBackground", "android:colo
 private val THEME_BACKGROUND_ITEMS = setOf("android:windowBackground", "android:colorBackground")
 private const val NIGHT_AWARE_BACKGROUND = "@color/background"
 
+// Search text styles keep day-only text colors with no night variant (theme2 A.4.3).
+private val SEARCH_TEXT_COLOR_FIXES = mapOf(
+    "SearchEditTextStyle" to ("@color/black_22" to "@color/light_title"),
+    "searchViewEditTextStyle" to ("@color/gray_5e" to "@color/light_typography"),
+)
+
 // Sem `name`: dependência interna de "Enable dark mode". Esconde da seleção mas mantém o
 // comportamento (AGENTS.md, "Patch selection").
 @Suppress("unused")
@@ -71,7 +77,22 @@ val picsartDayNightThemesPatch = resourcePatch {
                             style.setAttribute("parent", parent.replace(bareParent, daynight))
                         }
 
-                        // 2) Hard-coded white -> night-aware background, and make the
+                        // 2) Search text styles: day-only textColor -> AMOLED-forced light token.
+                        SEARCH_TEXT_COLOR_FIXES[name]?.let { (oldValue, newValue) ->
+                            val item = style.childNodes.let { nodes ->
+                                (0 until nodes.length)
+                                    .mapNotNull { nodes.item(it) as? Element }
+                                    .firstOrNull {
+                                        it.tagName == "item" && it.getAttribute("name") == "android:textColor"
+                                    }
+                            }
+                            check(item != null && item.textContent.trim() == oldValue) {
+                                "PicsArt: $name android:textColor $oldValue not found"
+                            }
+                            item.textContent = newValue
+                        }
+
+                        // 3) Hard-coded white -> night-aware background, and make the
                         // app theme family declare its window background explicitly.
                         if (!name.startsWith("PicsartAppTheme")) continue
                         THEME_ITEMS_TO_FIX.forEach { itemName ->

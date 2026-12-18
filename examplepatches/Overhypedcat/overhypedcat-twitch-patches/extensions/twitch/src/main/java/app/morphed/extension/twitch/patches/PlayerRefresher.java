@@ -21,13 +21,38 @@ public final class PlayerRefresher {
     /** Players (weakly held, they come and go with every preview) and the surface they draw on. */
     private static final Map<Player, WeakReference<Surface>> PLAYERS = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** What each player has loaded. */
+    private static final Map<Player, LoadedStream> LOADED = Collections.synchronizedMap(new WeakHashMap<>());
+    /** The HTTP client made last on this thread: a player makes its own inside its constructor. */
+    private static final ThreadLocal<LoadedStream> CLIENT = new ThreadLocal<>();
+
     private PlayerRefresher() {
+    }
+
+    /** A player's HTTP client was made: the player registered next on this thread is its player. */
+    public static void clientCreated(LoadedStream loaded) {
+        CLIENT.set(loaded);
+    }
+
+    /**
+     * The address {@code player} last loaded, or null when unknown. A stream's player can have started as a preview:
+     * a stream tapped on Home goes on in its preview's player, without being opened anew.
+     */
+    public static String loadedUrl(Player player) {
+        LoadedStream loaded = player == null ? null : LOADED.get(player);
+        return loaded == null ? null : loaded.url();
     }
 
     /** Injected at the end of the CorePlayerImpl constructor. */
     public static void register(Player player) {
         if (player == null) return;
         PLAYERS.put(player, new WeakReference<>(null));
+        LoadedStream loaded = CLIENT.get();
+        CLIENT.remove();
+        if (loaded != null) {
+            loaded.playedBy(player);
+            LOADED.put(player, loaded);
+        }
         DebugLog.log("Player " + System.identityHashCode(player) + " created, " + PLAYERS.size() + " alive");
     }
 

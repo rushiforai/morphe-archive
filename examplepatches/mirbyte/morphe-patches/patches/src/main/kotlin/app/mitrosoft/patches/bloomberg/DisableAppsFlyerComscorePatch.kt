@@ -41,19 +41,28 @@ val disableAppsFlyerComscorePatch = bytecodePatch(
         fun method(descriptor: String, name: String) =
             mutableClassDefBy(descriptor).methods.first { it.name == name }
 
-        if (packageMetadata.versionName in listOf("6.71.0.5706597.b05d0421", "6.72.0.5723694.bb6a1b0d0")) {
-            method(COMSCORE_INITIALIZER_OBFUSCATED, "a").returnEarly()
-            method(COMSCORE_INITIALIZER_OBFUSCATED, "b").returnEarly()
-            method(COMSCORE_INITIALIZER_OBFUSCATED, "c").returnEarly()
-        } else {
-            method(COMSCORE_INITIALIZER, "initialize").let { initialize ->
-                val index = initialize.indexOfInstruction {
-                    it.opcode == Opcode.SGET_BOOLEAN && it.isSgetOf("isInitialized")
-                }
-                initialize.replaceInstruction(index, "const/4 v0, 0x1")
+        val version = packageMetadata.versionName
+        when (version) {
+            "6.73.0.5755393.393419c64" -> {
+                method(COMSCORE_MODULE, "startWithConsent").returnEarly()
+                method("Lcom/comscore/Analytics;", "notifyEnterForeground").returnEarly()
+                method("Lcom/comscore/Analytics;", "notifyExitForeground").returnEarly()
             }
-            method(COMSCORE_INITIALIZER, "notifyEnterForeground").returnEarly()
-            method(COMSCORE_INITIALIZER, "notifyExitForeground").returnEarly()
+            "6.71.0.5706597.b05d0421", "6.72.0.5723694.bb6a1b0d0" -> {
+                method(COMSCORE_INITIALIZER_OBFUSCATED, "a").returnEarly()
+                method(COMSCORE_INITIALIZER_OBFUSCATED, "b").returnEarly()
+                method(COMSCORE_INITIALIZER_OBFUSCATED, "c").returnEarly()
+            }
+            else -> {
+                method(COMSCORE_INITIALIZER, "initialize").let { initialize ->
+                    val index = initialize.indexOfInstruction {
+                        it.opcode == Opcode.SGET_BOOLEAN && it.isSgetOf("isInitialized")
+                    }
+                    initialize.replaceInstruction(index, "const/4 v0, 0x1")
+                }
+                method(COMSCORE_INITIALIZER, "notifyEnterForeground").returnEarly()
+                method(COMSCORE_INITIALIZER, "notifyExitForeground").returnEarly()
+            }
         }
 
         method(COMSCORE_MODULE, "logComScoreViewEvent").let { logView ->
@@ -62,7 +71,11 @@ val disableAppsFlyerComscorePatch = bytecodePatch(
         }
 
         method(STREAMSENSE_MODULE, "notify").let { notify ->
-            notify.addInstructions(notify.indexOfInstruction { it.opcode == Opcode.DOUBLE_TO_LONG }, "return-void")
+            if (version == "6.73.0.5755393.393419c64") {
+                notify.returnEarly()
+            } else {
+                notify.addInstructions(notify.indexOfInstruction { it.opcode == Opcode.DOUBLE_TO_LONG }, "return-void")
+            }
         }
 
         method(APPSFLYER_MODULE, "callSdkInternal").addInstructions(

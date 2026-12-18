@@ -108,4 +108,35 @@ public class InstagramSuiteTest {
         assertFalse(InstagramSettings.exportProfileJson().contains(pending.id));
         assertEquals(0, InstagramSettings.importProfileJson("{\"features\":{\"" + pending.id + "\":true}}"));
     }
+
+    @Test
+    public void customFontValidationWeightAndResetWorkSafely() {
+        assertTrue(InstagramFontManager.isValidFontHeader(new byte[]{0x00, 0x01, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0}));
+        assertTrue(InstagramFontManager.isValidFontHeader(new byte[]{'O', 'T', 'T', 'O', 0, 0, 0, 0, 0, 0, 0, 0}));
+        assertTrue(InstagramFontManager.isValidFontHeader(new byte[]{'t', 't', 'c', 'f', 0, 0, 0, 0, 0, 0, 0, 0}));
+        assertFalse(InstagramFontManager.isValidFontHeader(new byte[]{'P', 'K', 0x03, 0x04, 0, 0, 0, 0, 0, 0, 0, 0}));
+        assertFalse(InstagramFontManager.isValidFontHeader(new byte[]{1, 2, 3}));
+        assertFalse(InstagramFontManager.isValidFontHeader(null));
+
+        assertEquals(InstagramFontManager.WEIGHT_DEFAULT, InstagramFontManager.clampWeight(0));
+        assertEquals(InstagramFontManager.WEIGHT_REGULAR, InstagramFontManager.clampWeight(400));
+        assertEquals(InstagramFontManager.WEIGHT_MEDIUM, InstagramFontManager.clampWeight(500));
+        assertEquals(InstagramFontManager.WEIGHT_SEMIBOLD, InstagramFontManager.clampWeight(600));
+        assertEquals(InstagramFontManager.WEIGHT_BOLD, InstagramFontManager.clampWeight(800));
+
+        InstagramSettings.markApplied(InstagramPatchFeature.CUSTOM_FONT_SCALE.id);
+        InstagramSettings.markApplied(InstagramPatchFeature.CUSTOM_FONT_APPLE_EMOJI.id);
+        assertTrue(InstagramSettings.isApplied(InstagramPatchFeature.CUSTOM_FONT_SCALE));
+        assertTrue(InstagramSettings.isApplied(InstagramPatchFeature.CUSTOM_FONT_APPLE_EMOJI));
+
+        InstagramFontManager.setBuiltInPreset("SERIF");
+        InstagramFontManager.setFontWeight(InstagramFontManager.WEIGHT_MEDIUM);
+        assertEquals("System Serif", InstagramFontManager.getActiveFontLabel());
+        assertEquals(500, InstagramFontManager.getFontWeight());
+
+        InstagramFontManager.resetToDefault(null);
+        assertEquals("Default", InstagramFontManager.getActiveFontLabel());
+        assertEquals(0, InstagramFontManager.getFontWeight());
+        assertEquals(100, InstagramSettings.getFontScalePercent());
+    }
 }

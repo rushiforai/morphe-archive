@@ -51,6 +51,7 @@ import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.joancomasfdz.extension.baconreader.blockedusers.KeepRepliesToBlockedUsersPatch;
 import io.github.joancomasfdz.extension.baconreader.errors.ErrorDialog;
 import io.github.joancomasfdz.extension.baconreader.DownloadProgress;
 import io.github.joancomasfdz.extension.baconreader.GlideUtils;
@@ -143,6 +144,11 @@ public final class EmbedCommentImagesPatch {
      * placeholder image for every emote, so the real ones are found from the markdown.
      */
     public static void setCommentSource(Object comment) {
+        // "Keep replies to blocked users" shows a blocked user's comment as a placeholder: nothing of it is embedded.
+        if (KeepRepliesToBlockedUsersPatch.isCensored(comment)) {
+            pendingMarkdown = null;
+            return;
+        }
         try {
             pendingMarkdown = (String) comment.getClass().getField("body").get(comment);
         } catch (Throwable t) {

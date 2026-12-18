@@ -28,7 +28,9 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction12x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCaptionInputFilterFingerprint
+import me.toidicakhia.patches.locket.LocketCaptionLimitValidatorFingerprint
+import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val STOCK_CHAR_LIMIT = 200
@@ -40,7 +42,7 @@ private const val RAISED_LINE_LIMIT = 100
 val locketUnlimitedCaptionsPatch = bytecodePatch(
     name = "Unlimited captions",
     description = "Raises the Moment caption character limit from 200 to 1000 and the " +
-        "multi-line limit from 4 to 100 lines.",
+            "multi-line limit from 4 to 100 lines.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -54,7 +56,7 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
 
         val charLimitSites = validatorBody.indices.filter { index ->
             (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                STOCK_CHAR_LIMIT
+                    STOCK_CHAR_LIMIT
         }
         if (charLimitSites.size != 1) {
             throw PatchException(
@@ -71,8 +73,8 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
 
         val lineLimitSites = validatorBody.indices.filter { index ->
             validatorBody[index].opcode == Opcode.CONST_4 &&
-                (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                STOCK_LINE_LIMIT
+                    (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
+                    STOCK_LINE_LIMIT
         }
         // 🐉 unlimited-captions-patch-679360
         if (lineLimitSites.size != 1) {
@@ -85,8 +87,8 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
         val moveSites = validatorBody.indices.filter { index ->
             val instruction = validatorBody[index] as? BuilderInstruction12x
             instruction != null &&
-                instruction.opcode == Opcode.MOVE &&
-                instruction.registerB == lineLimitRegister
+                    instruction.opcode == Opcode.MOVE &&
+                    instruction.registerB == lineLimitRegister
         }
         if (moveSites.size != 2) {
             throw PatchException(
@@ -108,7 +110,7 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
 
         val filterSites = filterBody.indices.filter { index ->
             (filterBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                STOCK_CHAR_LIMIT
+                    STOCK_CHAR_LIMIT
         }
         if (filterSites.size != 1) {
             throw PatchException(

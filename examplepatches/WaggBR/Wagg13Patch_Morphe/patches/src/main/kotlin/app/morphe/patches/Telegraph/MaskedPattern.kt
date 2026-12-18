@@ -1,10 +1,7 @@
 /*
- * Copyright (C) 2026 hxreborn
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Portado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/patches/
  * readera/shared/NativeSignatureChecks.kt — apenas a classe MaskedPattern):
- * https://github.com/hxreborn/morphe-patches
  *
  * Busca um padrão de bytes de código de máquina dentro de uma lib nativa,
  * onde "??" marca um byte qualquer (usado para ignorar imediatos/registradores

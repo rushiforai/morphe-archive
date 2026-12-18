@@ -16,7 +16,7 @@
 | Accounted External/Research Feature Candidates (`FEATURE_GAP_MATRIX.json`) | `388` (`0` unresolved gaps) |
 | Original Clean-Room Innovations Engineered | `14` cross-app & per-app clean-room engines (`modified_by = 0`) |
 | Total Public Modular KazeXor Patches (`patches-list.json`) | `911` (`0` naming collisions, `0` `X0R` prefixes) |
-| Features Classified `EXCLUDED` (Section 22 Security/Entitlement/Non-Root) | `55` |
+| Features Classified `EXCLUDED` (Security/Entitlement/Non-Root) | `55` |
 | Offline Full-Sentence Localization Coverage | `63` languages (`AuroraAppL10nGenerated.java` across all 19 extensions) + `222`-language Hub chrome |
 | Observed Patch-Induced Crashes / ANRs During Executed Device QA | `0 crashes` · `0 ANRs` |
 | Git Working Tree Diff Summary | `186 files changed, 15423 insertions(+), 3508 deletions(-)` |

@@ -45,6 +45,12 @@ public final class MapsVietmapWidget extends AppWidgetHost {
     public static final ComponentName PROVIDER = new ComponentName(
             MapsVietnamAlerts.PKG_VIETMAP,
             "vn.vietmap.live.homewidget.VMAlertWidgetProvider");
+    private static final String[] SUPPORTED_WIDGET_PACKAGES = new String[] {
+            MapsVietnamAlerts.PKG_VIETMAP,
+            "com.vietmap.live",
+            "vn.vietmap.vietmaplive",
+            "com.wyn.vietmap"
+    };
     public static final int REQ_BIND_WIDGET = 0x564D;
 
     private static final int HOST_ID = 0x4B58564D; // "KXVM"
@@ -91,26 +97,61 @@ public final class MapsVietmapWidget extends AppWidgetHost {
         }
     }
 
-    /** Returns true when VIETMAP LIVE is installed and publishes its public alert widget provider. */
-    public static boolean isWidgetAvailable(Context ctx) {
-        if (ctx == null) return false;
+    private static boolean isSupportedWidgetPackage(String pkg) {
+        if (pkg == null) return false;
+        for (String p : SUPPORTED_WIDGET_PACKAGES) {
+            if (p.equals(pkg)) return true;
+        }
+        return false;
+    }
+
+    /** Resolves the best installed VIETMAP LIVE / WYN AppWidget provider (Android 15–17 safe). */
+    public static ComponentName resolveInstalledProvider(Context ctx) {
+        if (ctx == null) return null;
         try {
             AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
-            if (mgr == null) return false;
-            List<AppWidgetProviderInfo> list = mgr.getInstalledProvidersForPackage(MapsVietnamAlerts.PKG_VIETMAP, null);
-            if (list == null) return false;
-            for (AppWidgetProviderInfo info : list) {
-                if (info != null && PROVIDER.equals(info.provider)) {
-                    return true;
+            if (mgr == null) return null;
+            ComponentName fallback = null;
+            for (String pkg : SUPPORTED_WIDGET_PACKAGES) {
+                List<AppWidgetProviderInfo> list = null;
+                try {
+                    list = mgr.getInstalledProvidersForPackage(pkg, null);
+                } catch (Throwable ignored) {}
+                if (list == null) continue;
+                for (AppWidgetProviderInfo info : list) {
+                    if (info == null || info.provider == null) continue;
+                    if (PROVIDER.equals(info.provider)) return info.provider;
+                    String cls = info.provider.getClassName().toLowerCase(java.util.Locale.ROOT);
+                    if (cls.contains("alert") || cls.contains("speed") || cls.contains("hud")) {
+                        return info.provider;
+                    }
+                    if (fallback == null) fallback = info.provider;
                 }
             }
-            return false;
+            if (fallback != null) return fallback;
+            // Fallback scan across getInstalledProviders() for OEM ROMs (e.g. HONOR MagicOS / Android 17)
+            // where getInstalledProvidersForPackage() filters out companion widgets.
+            List<AppWidgetProviderInfo> all = mgr.getInstalledProviders();
+            if (all != null) {
+                for (AppWidgetProviderInfo info : all) {
+                    if (info == null || info.provider == null) continue;
+                    if (!isSupportedWidgetPackage(info.provider.getPackageName())) continue;
+                    if (PROVIDER.equals(info.provider)) return info.provider;
+                    if (fallback == null) fallback = info.provider;
+                }
+            }
+            return fallback;
         } catch (Throwable ignored) {
-            return false;
+            return null;
         }
     }
 
-    /** Returns true when Android holds an active widget binding to VIETMAP LIVE for this process. */
+    /** Returns true when VIETMAP LIVE / WYN is installed and publishes a companion alert widget. */
+    public static boolean isWidgetAvailable(Context ctx) {
+        return resolveInstalledProvider(ctx) != null;
+    }
+
+    /** Returns true when Android holds an active widget binding to VIETMAP LIVE / WYN for this process. */
     public static boolean isWidgetBound(Context ctx) {
         return resolveBinding(ctx, savedWidgetId(ctx)) != null;
     }
@@ -121,7 +162,9 @@ public final class MapsVietmapWidget extends AppWidgetHost {
             AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
             if (mgr == null) return null;
             AppWidgetProviderInfo info = mgr.getAppWidgetInfo(widgetId);
-            return (info != null && PROVIDER.equals(info.provider)) ? info : null;
+            return (info != null && info.provider != null
+                    && (PROVIDER.equals(info.provider) || isSupportedWidgetPackage(info.provider.getPackageName())))
+                    ? info : null;
         } catch (Throwable ignored) {
             return null;
         }
@@ -139,7 +182,9 @@ public final class MapsVietmapWidget extends AppWidgetHost {
 
     /** Initiates Android's standard user-consent widget bind flow. */
     public static boolean requestWidgetBind(Activity activity) {
-        if (activity == null || activity.isFinishing() || !isWidgetAvailable(activity)) return false;
+        if (activity == null || activity.isFinishing()) return false;
+        ComponentName targetProvider = resolveInstalledProvider(activity);
+        if (targetProvider == null) return false;
         if (!ZaxorMapsPrefs.vietMapAlertsPatched() || ZaxorMapsPrefs.isMasterPaused()) return false;
         try {
             MapsVietmapWidget host = get(activity);
@@ -151,13 +196,13 @@ public final class MapsVietmapWidget extends AppWidgetHost {
             int allocated = host.allocateAppWidgetId();
             AppWidgetManager mgr = AppWidgetManager.getInstance(activity);
             Bundle opts = defaultWidgetOptions();
-            if (mgr != null && mgr.bindAppWidgetIdIfAllowed(allocated, PROVIDER, opts)) {
+            if (mgr != null && mgr.bindAppWidgetIdIfAllowed(allocated, targetProvider, opts)) {
                 return host.persistBinding(allocated);
             }
             PENDING_ID.set(allocated);
             Intent bindIntent = new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, allocated)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, PROVIDER)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, targetProvider)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_OPTIONS, opts);
             activity.startActivityForResult(bindIntent, REQ_BIND_WIDGET);
             return true;

@@ -61,8 +61,8 @@ val instagramRefresh120HzPatch = bytecodePatch(
 @Suppress("unused")
 val instagramCustomFontScalePatch = bytecodePatch(
     name = "Instagram Custom Font Scale & Typography Studio",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
+    description = "Enables application-wide custom font scale (75%–140%), font weight control, built-in typeface presets, and local .ttf/.otf font picker inside Aurora Hub. [Off by default, toggle live in Aurora Hub]",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     category(CATEGORY_APPEARANCE)

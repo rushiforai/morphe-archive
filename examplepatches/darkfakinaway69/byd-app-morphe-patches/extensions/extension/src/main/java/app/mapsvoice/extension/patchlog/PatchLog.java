@@ -220,6 +220,7 @@ public final class PatchLog {
         long size = current(host).length() + previous(host).length();
         String[] items = {
                 on ? "Recording: ON  (tap to turn off)" : "Recording: OFF  (tap to turn on)",
+                "Last crash",
                 "View log",
                 "Save to Download folder",
                 "Share",
@@ -234,12 +235,15 @@ public final class PatchLog {
                             showMenu(host, done);
                             break;
                         case 1:
-                            showLog(host, done);
+                            showCrash(host, done);
                             break;
                         case 2:
-                            saveToDownloads(host, done);
+                            showLog(host, done);
                             break;
                         case 3:
+                            saveToDownloads(host, done);
+                            break;
+                        case 4:
                             share(host, done);
                             break;
                         default:
@@ -249,6 +253,14 @@ public final class PatchLog {
                 .setNegativeButton("Close", (dialog, which) -> done.run())
                 .setOnCancelListener(dialog -> done.run())
                 .show();
+    }
+
+    /** Only the last crash, short enough for one photo: in the whole log it is far above the lines of the start after it. */
+    private static void showCrash(Activity host, Runnable done) {
+        String crash = LastCrash.find(read(host, Integer.MAX_VALUE));
+        message(host, done, "Last crash", crash != null ? crash : isOn(host)
+                ? "No crash in the log. If the app closed by itself, Android may have closed it."
+                : "Recording is off. Turn it on, make the problem happen again, then open this.");
     }
 
     private static void showLog(Activity host, Runnable done) {

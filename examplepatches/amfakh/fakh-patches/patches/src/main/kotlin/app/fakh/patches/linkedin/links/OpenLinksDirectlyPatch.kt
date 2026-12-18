@@ -23,11 +23,17 @@ import app.morphe.patcher.util.smali.ExternalLabel
 
 private const val EXTENSION_CLASS = "$EXTENSION_PACKAGE/OpenLinksDirectlyPatch;"
 
-/** NavigateToUrlActionViewData(Uri, UrlNavigationType, LegacyFeedUrlTrackingData, boolean, IntStack). */
+/**
+ * NavigateToUrlActionViewData(Uri, UrlNavigationType, LegacyFeedUrlTrackingData, boolean, [Presentation.BottomSheet,]
+ * IntStack). 4.1.1287 added the BottomSheet parameter and a synthetic default constructor that ends in an int.
+ */
 private object NavigateToUrlActionFingerprint : Fingerprint(
     definingClass = "Lcom/linkedin/sdui/viewdata/action/NavigateToUrlActionViewData;",
     name = "<init>",
-    parameters = listOf("Landroid/net/Uri;", "L", "L", "Z", "L"),
+    custom = { method, _ ->
+        val types = method.parameterTypes.map { it.toString() }
+        types.size in 5..6 && types[0] == "Landroid/net/Uri;" && types.last() == "Landroidx/compose/ui/node/IntStack;"
+    },
 )
 
 /** RichTextUtils.getLinkShimmingLink(String): wraps chat links in linkedin.com/safety/go. */

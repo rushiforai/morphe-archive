@@ -20,6 +20,7 @@ import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
 import app.zaxor.patches.locket.shared.Constants.CATEGORY_SYSTEM_TOOLS
 import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.PatchFeatureId
+import app.zaxor.patches.locket.shared.ensureNative251CameraXHooked
 import app.zaxor.patches.locket.shared.ensureWave15ClockSpoofHookInstalled
 import app.zaxor.patches.locket.shared.ensureWave15StreakSpoofHookInstalled
 import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
@@ -107,6 +108,7 @@ val locketCameraFilmStylesPatch = patch(
     dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.CAMERA_FILM_STYLES)
+        ensureNative251CameraXHooked()
     }
 }
 

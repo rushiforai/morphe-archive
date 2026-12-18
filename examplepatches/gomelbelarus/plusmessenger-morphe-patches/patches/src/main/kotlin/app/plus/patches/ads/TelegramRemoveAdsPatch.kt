@@ -7,32 +7,44 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.plus.patches.shared.Constants.COMPATIBILITY_PLUS
+import app.plus.patches.shared.GetFeedSponsoredMessagesFingerprint
 import app.plus.patches.shared.GetPromoDataFingerprint
 import app.plus.patches.shared.SponsoredMessagesResponseFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
  * Remove ads.
  *
- * Две части:
- * 1. Отключает загрузку «промо»-данных: метод W(Z)V (getPromoData) в MessagesController
- *    (Luo8) переписывается в return-void — приложение не запрашивает
- *    спонсорские/промо-сообщения.
- * 2. Обработка ответа: в методе run(TLObject, TL_error) (dk8) — обработчике
+ * Три части:
+ * 1. Отключает загрузку «промо»-данных: метод W(Z)V (getPromoData) в
+ *    MessagesController (wo8) переписывается в return-void — приложение не
+ *    запрашивает спонсорские/промо-сообщения.
+ * 2. Обработка ответа: в методе run(TLObject, TL_error) (gk8) — обработчике
  *    TL_messages_sponsoredMessages — проверка messages.isEmpty() заменяется на
  *    const/4 0x1. Список спонсорованных сообщений всегда считается пустым,
- *    рекламные посты игнорируются (ручная правка, проверена пользователем).
+ *    рекламные посты игнорируются.
+ * 3. Реклама в ленте/каналах (снизу появляется): метод H1(I)V (s09) строит
+ *    TL_feed_getSponsoredMessages и отправляет запрос через
+ *    ConnectionsManager.sendRequestTyped. Нопится sendRequestTyped, идущий
+ *    сразу за ним move-result и bindRequestToGuid — запрос на рекламу в ленте
+ *    никогда не уходит. Обработчик ответа (cm8.a) не трогаем.
  *
  * Адаптировано из инструкции MT Manager: поиск .method public final W(Z)V,
  * замена тела метода на return-void.
+ *
+ * Якоря перепроверены непосредственно в stock-смали Plus Messenger 13.4.6.0
+ * (v2.8.0): wo8.W(Z)V @23206, gk8.run isEmpty-проверка @1702,
+ * s09.H1(I)V @3398.
  *
  * Автор: Айфона нет (4PDA).
  */
 @Suppress("unused")
 val telegramRemoveAdsPatch = bytecodePatch(
     name = "09 Remove ads",
-    description = "Отключает загрузку спонсорских сообщений: getPromoData (to8.W) переписывается в return-void, спонсорские сообщения не запрашиваются; ответ TL_messages_sponsoredMessages всегда игнорируется (проверка isEmpty → const 0x1).",
+    description = "Удаляет спонсорскую рекламу и рекламу в каналах: getPromoData (wo8.W) переписывается в return-void, ответ TL_messages_sponsoredMessages всегда игнорируется (проверка isEmpty → const 0x1), запрос TL_feed_getSponsoredMessages (s09.H1) не отправляется.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
@@ -44,7 +56,7 @@ val telegramRemoveAdsPatch = bytecodePatch(
         }
 
         // ─── Обработка ответа sponsored messages ─────────────────────────
-        // В run(TLObject, TL_error) dk8: iget-object messages → invoke isEmpty
+        // В run(TLObject, TL_error) gk8: iget-object messages → invoke isEmpty
         // → move-result заменяется на const/4 0x1. Список всегда «пуст»,
         // рекламные посты игнорируются. Защищён try/catch: если фингерпринт
         // не совпал, часть 1 (getPromoData) всё равно применяется.
@@ -79,6 +91,47 @@ val telegramRemoveAdsPatch = bytecodePatch(
             responseMethod.replaceInstruction(igetIndex, "const/4 v$register, 0x1")
             responseMethod.replaceInstruction(igetIndex + 1, "nop")
             responseMethod.replaceInstruction(igetIndex + 2, "nop")
+        }
+
+        // ─── Реклама в ленте/каналах (TL_feed_getSponsoredMessages) ───────
+        // В H1(I)V s09: ConnectionsManager.sendRequestTyped → move-result →
+        // bindRequestToGuid. Нопим все три — запрос рекламы в ленте не
+        // уходит, ответный обработчик (cm8.a) не трогаем. Защищён try/catch.
+        runCatching {
+            val feedMethod = GetFeedSponsoredMessagesFingerprint.methodOrNull
+                ?: return@runCatching
+            val instructions = feedMethod.implementation?.instructions?.toList()
+                ?: return@runCatching
+
+            val connectionCalls = instructions.indices.filter { index ->
+                val instr = instructions[index]
+                if (instr.opcode != Opcode.INVOKE_VIRTUAL) return@filter false
+                val ref = (instr as? ReferenceInstruction)?.reference as? MethodReference
+                ref != null &&
+                    ref.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
+                    (ref.name == "sendRequestTyped" || ref.name == "bindRequestToGuid")
+            }
+            if (connectionCalls.isEmpty()) return@runCatching
+
+            connectionCalls.sortedDescending().forEach { index ->
+                feedMethod.replaceInstruction(index, "nop")
+            }
+
+            // move-result сразу после sendRequestTyped — иначе остаётся
+            // мусорный результат после nop'а.
+            val sendIndex = instructions.indexOfFirst { instruction ->
+                instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                    (instruction as? ReferenceInstruction)?.reference is MethodReference &&
+                    (instruction.reference as MethodReference).let {
+                        it.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
+                            it.name == "sendRequestTyped"
+                    }
+            }
+            if (sendIndex >= 0 && sendIndex + 1 < instructions.size &&
+                instructions[sendIndex + 1].opcode == Opcode.MOVE_RESULT
+            ) {
+                feedMethod.replaceInstruction(sendIndex + 1, "nop")
+            }
         }
     }
 }

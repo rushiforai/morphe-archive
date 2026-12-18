@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "patches": [
     {
       "name": "Ad-Free & Privacy Suite",
@@ -18,11 +18,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.4.1",
+              "version": "2.5.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 30,
-              "description": "Android 10+ (arm64-v8a)"
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
             }
           ]
         }
@@ -170,8 +170,8 @@
       "options": []
     },
     {
-      "name": "Bigger chat preview",
-      "description": "Gives the long-press chat preview 65% of the preview height without shrinking for long menus, and lets you scroll messages directly inside the preview. Supports live toggling in Settings.",
+      "name": "Appear offline",
+      "description": "Stops Messenger from reporting your active status while keeping others' active dots visible (starts off; toggleable in Aqua Settings).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -253,11 +253,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.4.1",
+              "version": "2.5.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 30,
-              "description": "Android 10+ (arm64-v8a)"
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
             }
           ]
         }
@@ -369,42 +369,6 @@
       "options": []
     },
     {
-      "name": "Confirm before Like & Add Friend",
-      "description": "Shows a confirmation dialog before triggering Like, Add Friend, Follow, Poke, or Call actions to prevent accidental taps while browsing profiles. Supports live toggling in Aqua Settings.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.facebook.katana",
-          "name": "Facebook",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0866FF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "590.1.0.55.111",
-              "versionCodes": {
-                "ARM64_V8A": 708024899
-              },
-              "isExperimental": false,
-              "minSdk": 30,
-              "description": "Android 11+ (480dpi, arm64-v8a)"
-            },
-            {
-              "version": "590.0.0.3.111",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 30,
-              "description": "Android 11+"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Confirm before calling",
       "description": "Shows a confirmation dialog before placing a voice or video call in Messenger to prevent accidental taps.",
       "default": true,
@@ -466,42 +430,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Copy post & comment text freely",
-      "description": "Allows long-pressing any post caption, comment, or profile bio to select and copy specific text freely. Supports live toggling in Aqua Settings.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.facebook.katana",
-          "name": "Facebook",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0866FF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "590.1.0.55.111",
-              "versionCodes": {
-                "ARM64_V8A": 708024899
-              },
-              "isExperimental": false,
-              "minSdk": 30,
-              "description": "Android 11+ (480dpi, arm64-v8a)"
-            },
-            {
-              "version": "590.0.0.3.111",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 30,
-              "description": "Android 11+"
             }
           ]
         }
@@ -795,44 +723,8 @@
       "options": []
     },
     {
-      "name": "Friends-only Focus mode",
-      "description": "Adds a Focus Mode toggle in Aqua Settings that hides Reels, discovery units, and suggested page posts so your feed stays focused on friends and groups.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.facebook.katana",
-          "name": "Facebook",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0866FF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "590.1.0.55.111",
-              "versionCodes": {
-                "ARM64_V8A": 708024899
-              },
-              "isExperimental": false,
-              "minSdk": 30,
-              "description": "Android 11+ (480dpi, arm64-v8a)"
-            },
-            {
-              "version": "590.0.0.3.111",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 30,
-              "description": "Android 11+"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide Facebook ads & suggestions",
-      "description": "Filters Sponsored posts, Multi-Ads, People You May Know, Suggested Pages, and Quick Promotions from News Feed. Configurable in Aqua Settings.",
+      "name": "Hide Facebook ads, suggestions & Reels",
+      "description": "Filters Sponsored posts, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1313,6 +1205,76 @@
       "options": []
     },
     {
+      "name": "Hold Stories at the end",
+      "description": "Prevents Facebook Stories from auto-advancing when a photo timer or video ends; tap or swipe still advances normally. Configurable in Aqua Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.katana",
+          "name": "Facebook",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0866FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "590.1.0.55.111",
+              "versionCodes": {
+                "ARM64_V8A": 708024899
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Android 11+ (480dpi, arm64-v8a)"
+            },
+            {
+              "version": "590.0.0.3.111",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Android 11+"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hold stories at the end",
+      "description": "Keeps a Messenger story on screen when it finishes instead of auto-advancing to the next one (starts off; toggleable in Aqua Settings).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "590.0.0.61.199",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "589.0.0.118.98",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Keep recalled messages",
       "description": "Keep and restore received messages (including live and offline/deferred recalls) with a clear recalled badge beside the sent time when enabled in Aqua Settings.",
       "default": true,
@@ -1339,6 +1301,40 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep unsent messages",
+      "description": "Keeps messages on screen after someone unsends them, marked [unsent]. In E2EE chats it preserves text already shown in the chat or a notification (starts off; toggleable in Aqua Settings).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "590.0.0.61.199",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "589.0.0.118.98",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -1659,6 +1655,40 @@
       "options": []
     },
     {
+      "name": "Send original quality videos",
+      "description": "Skips Messenger video re-encoding and sends original video files up to 25 MB (toggleable in Aqua Settings).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.orca",
+          "name": "Messenger",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0084FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "590.0.0.61.199",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "589.0.0.118.98",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Locket Gold & Pro Features",
       "description": "Unlocks Locket Gold, Gold badge, 60s video config, all overlays, catch-up, all share destinations, and Year of the Horse icon (configurable in Aqua Settings).",
       "default": true,
@@ -1674,11 +1704,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.4.1",
+              "version": "2.5.2",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 30,
-              "description": "Android 10+ (arm64-v8a)"
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
             }
           ]
         }

@@ -70,6 +70,7 @@ import java.util.Random;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
 
 /**
@@ -277,7 +278,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             existing.dismiss();
         }
         try {
-            LocketSettings.init(activity);
+            LocketPreferences.init(activity);
             LocketCustomCaptionsDialog dialog = new LocketCustomCaptionsDialog(activity, onChanged);
             activeDialogRef = new WeakReference<>(dialog);
             dialog.setOnDismissListener(ignored -> dialog.clearActiveRefIfSelf());
@@ -296,7 +297,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         this.fontBold = resolveBoldFont(activity);
         this.fontMedium = resolveMediumFont(activity);
         this.cards = new ArrayList<>(LocketCaptionPresets.parseCustomCards(
-                LocketSettings.getCustomCaptionsSpec()));
+                LocketSettings.CUSTOM_CAPTIONS_SPEC.get()));
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setCancelable(true);
         setCanceledOnTouchOutside(true);
@@ -652,8 +653,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         btnBg.setCornerRadius(dp(12));
         enableBtn.setBackground(btnBg);
         enableBtn.setOnClickListener(v -> {
-            LocketSettings.setCustomCaptionsStudioEnabled(hostActivity, true);
-            LocketSettings.flush(hostActivity);
+            LocketSettings.CUSTOM_CAPTIONS_STUDIO.set(hostActivity, true);
+            LocketPreferences.flush(hostActivity);
             refreshWarningBarVisibility();
             if (onChanged != null) {
                 onChanged.run();
@@ -1519,14 +1520,14 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             GradientPreset p = PRESETS[i];
             int[] cols = p.midHex.isEmpty()
                     ? new int[]{
-                            LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
-                            LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
-                    }
+                    LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
+                    LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
+            }
                     : new int[]{
-                            LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
-                            LocketCaptionPresets.parseCssColorInt(p.midHex, 0xFF7B2FF7),
-                            LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
-                    };
+                    LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
+                    LocketCaptionPresets.parseCssColorInt(p.midHex, 0xFF7B2FF7),
+                    LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
+            };
             GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, cols);
             bg.setCornerRadius(dp(14));
             if (i == selectedPresetIndex) {
@@ -1618,7 +1619,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         if (disabledWarningBar == null) {
             return;
         }
-        boolean enabled = LocketSettings.isCustomCaptionsStudioEnabled();
+        boolean enabled = LocketSettings.CUSTOM_CAPTIONS_STUDIO.get();
         disabledWarningBar.setVisibility(enabled ? View.GONE : View.VISIBLE);
     }
 
@@ -1902,8 +1903,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
     private void persistChanges(boolean showConfirmation) {
         String encoded = LocketCaptionPresets.serializeCustomCards(cards);
-        LocketSettings.setCustomCaptionsSpec(hostActivity, encoded);
-        LocketSettings.flush(hostActivity);
+        LocketSettings.CUSTOM_CAPTIONS_SPEC.set(hostActivity, encoded);
+        LocketPreferences.flush(hostActivity);
         if (onChanged != null) {
             onChanged.run();
         }
@@ -2113,7 +2114,9 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         return raw.replace("|", "").replace(";", "").trim();
     }
 
-    /** Subtle ambient radial glow behind the preview caption pill derived from the active stops. */
+    /**
+     * Subtle ambient radial glow behind the preview caption pill derived from the active stops.
+     */
     private static final class AmbientGlowView extends View {
         private final Paint topGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint bottomGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -2171,7 +2174,9 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
     }
 
-    /** Self-contained 2D HSV Color Pad, 360-degree Hue Slider, Hex Input & Quick Anchor Palette. */
+    /**
+     * Self-contained 2D HSV Color Pad, 360-degree Hue Slider, Hex Input & Quick Anchor Palette.
+     */
     private static final class HsvColorPickerView extends LinearLayout {
 
         interface OnColorChangedListener {

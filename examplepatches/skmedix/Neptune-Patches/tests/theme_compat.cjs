@@ -14,10 +14,15 @@ const src = fs.readFileSync(process.env.VENUS_RUNTIME_PATH || path.join(ROOT, 'p
 const TABLES = JSON.parse(fs.readFileSync(path.join(ROOT, 'work/discord_colors.json'), 'utf8'));
 const index = JSON.parse(fs.readFileSync(path.join(ROOT, 'work/themes/index.json'), 'utf8'));
 const SLOTS = Object.values(TABLES.themes);
-// Module IDs as bootstrap.js uses them, so this harness follows every Discord port by itself.
+// Module IDs from bootstrap.js's Metro module table, so this harness follows every Discord update by itself. A
+// bootstrap.js from before the table (VENUS_RUNTIME_PATH) is read by the hooks that use each module instead.
+const M = Object.fromEntries([...((/^ *const M = \{\n([\s\S]*?)\n *\};$/m.exec(src) || [])[1] || '').matchAll(/([\w$]+): (\d+),/g)].map(m => [m[1], +m[2]]));
 const caseId = hook => +(new RegExp('case (\\d+): return features\\.customThemes(?: \\|\\| features\\.materialYou)? \\? ' + hook).exec(src) || [])[1];
 const partId = name => +(new RegExp('\\b' + name + ':(?:\\w+ \\|\\| )?x\\((\\d+),').exec(src) || [])[1];
-const ID = {RawColors:caseId('hookRawColorsModule'), SemanticColors:caseId('hookSemanticColorsModule'),
+const ID = M.RawColors ? {RawColors:M.RawColors, SemanticColors:M.SemanticColors, SemanticColorExperiments:M.SemanticColorExperiments,
+    ThemeStore:M.ThemeStore, ThemeContext:M.ThemeContext, SettingsRegistry:M.SettingRendererConfig, toasts:M.ToastActionCreators,
+    TableRow:M.TableRow, TableRowGroup:M.TableRowGroup, TextInput:M.TextInput} :
+    {RawColors:caseId('hookRawColorsModule'), SemanticColors:caseId('hookSemanticColorsModule'),
     SemanticColorExperiments:caseId('hookExperimentColorsModule'),
     ThemeStore:+(/case (\d+): if \(\(features\.customThemes[^\n]*themeStore =/.exec(src) || [])[1],
     ThemeContext:+(/case (\d+): return \(features\.customThemes (?:\|\| features\.materialYou )?\|\| features\.iconPacks\) \? hookCreateThemedContext/.exec(src) || [])[1],

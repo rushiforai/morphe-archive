@@ -4,7 +4,6 @@
  *
  * Mesma mecânica do VideoDownloader/VideoDownloaderSpoofSignaturePatch.kt e do Telegraph
  * (troca PackageInfo.CREATOR por um proxy que devolve o certificado original; origem:
- * L-JINBIN/ApkSignatureKillerEx), reaproveitando a extensão genérica
  * Lapp/morphe/extension/telegraph/SpoofSignature; (só tem os placeholders <package-name> e
  * <certificate> no <clinit>). O certificado original vem do próprio APK de entrada.
  *

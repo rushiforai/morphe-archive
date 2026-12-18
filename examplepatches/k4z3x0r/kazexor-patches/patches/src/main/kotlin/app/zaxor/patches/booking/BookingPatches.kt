@@ -29,6 +29,7 @@ import app.zaxor.patches.booking.shared.ensureBookingAllInclusiveAndPerNightHook
 import app.zaxor.patches.booking.shared.ensureBookingAppCreateHook
 import app.zaxor.patches.booking.shared.ensureBookingBrowserAndThemeHook
 import app.zaxor.patches.booking.shared.ensureBookingDeepModelFilterHook
+import app.zaxor.patches.booking.shared.ensureBookingGeoPricingShieldHook
 import app.zaxor.patches.booking.shared.ensureBookingPropertyIntelHook
 import app.zaxor.patches.booking.shared.ensureBookingScreenshotShieldHook
 import app.zaxor.patches.booking.shared.ensureBookingSdkTelemetryAndAdShieldHook
@@ -611,5 +612,23 @@ val bkMicrogGmsCoreBridgePatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         markBookingFeatureApplied(BookingFeatureId.MICROG_GMSCORE_BRIDGE)
+    }
+}
+
+// ── 20 / 20 · Geo-Pricing & Country Privacy Shield ──────────────────────────
+
+@Suppress("unused")
+val bkGeoPricingShieldPatch = bytecodePatch(
+    name = "Booking Geo-Pricing & Country Privacy Shield",
+    description = "Hooks UserLocation.getUsersCountryCode and PriceModeUserLocationUtility.isUserFromUS so you can spoof your internal country code live inside the Aurora Control Hub to mitigate regional price markups.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_PRIVACY)
+    dependsOn(bkCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureBookingGeoPricingShieldHook()
+        markBookingFeatureApplied(BookingFeatureId.GEO_PRICING_SHIELD)
     }
 }

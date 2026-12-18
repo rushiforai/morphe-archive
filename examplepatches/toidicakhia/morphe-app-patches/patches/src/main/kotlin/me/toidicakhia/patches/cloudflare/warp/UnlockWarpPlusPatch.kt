@@ -1,8 +1,8 @@
 package me.toidicakhia.patches.cloudflare.warp
 
-import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 @Suppress("unused")
 val unlockWarpPlusPatch = bytecodePatch(

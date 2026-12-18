@@ -994,7 +994,7 @@ final class UnavailableRepairPage {
         view.setImageBitmap(bitmap);
     }
 
-    private static Bitmap decodeContentArtwork(Context context, String uriString, int targetPx) {
+    static Bitmap decodeContentArtwork(Context context, String uriString, int targetPx) {
         try (InputStream input = context.getContentResolver().openInputStream(Uri.parse(uriString))) {
             if (input == null) return null;
             ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -1035,7 +1035,7 @@ final class UnavailableRepairPage {
         }
     }
 
-    private static Bitmap downloadBitmap(String urlString) {
+    static Bitmap downloadBitmap(String urlString) {
         HttpsURLConnection connection = null;
         try {
             connection = (HttpsURLConnection) new URL(urlString).openConnection();

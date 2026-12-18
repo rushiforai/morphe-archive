@@ -621,4 +621,24 @@ public final class Hits {
     public static void deleteAllChatMedia() {
         ZaxorLog.hit(Patch.DELETE_ALL_CHAT_MEDIA);
     }
+
+    public static void scheduledMessages() {
+        ZaxorLog.hit(Patch.SCHEDULED_MESSAGES);
+    }
+
+    public static void callAutomation() {
+        ZaxorLog.hit(Patch.CALL_AUTOMATION);
+    }
+
+    public static void voiceNoteDsp() {
+        ZaxorLog.hit(Patch.VOICE_NOTE_DSP);
+    }
+
+    public static void mediaAutoPurge() {
+        ZaxorLog.hit(Patch.MEDIA_AUTO_PURGE);
+    }
+
+    public static void hiddenChatShield() {
+        ZaxorLog.hit(Patch.HIDDEN_CHAT_SHIELD);
+    }
 }

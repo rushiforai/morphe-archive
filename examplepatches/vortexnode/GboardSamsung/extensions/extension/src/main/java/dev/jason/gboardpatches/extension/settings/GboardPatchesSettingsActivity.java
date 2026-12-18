@@ -158,8 +158,8 @@ public final class GboardPatchesSettingsActivity extends Activity
     private static final long SEARCH_HIGHLIGHT_DELAY_MS = 350L;
     private static final long SEARCH_HIGHLIGHT_FADE_MS = 1400L;
     private static final int SEGMENT_OUTER_RADIUS_DP = 24;
-    private static final int SEGMENT_INNER_RADIUS_DP = 6;
-    private static final int SEGMENT_GAP_DP = 2;
+    private static final int SEGMENT_INNER_RADIUS_DP = 18;
+    private static final int SEGMENT_GAP_DP = 8;
     private static final long SEGMENT_PRESS_ANIMATION_MS = 200L;
     private static final float DISABLED_CONTENT_ALPHA = 0.38f;
     private static final float PRESSED_ACCENT_FRACTION = 0.09f;
@@ -4646,7 +4646,8 @@ public final class GboardPatchesSettingsActivity extends Activity
     private View createNavigationRow(GboardPatchesSettingsContract.NavigationRow rowModel) {
         GboardPatchesSettingsContract.RowDecoration decoration = rowModel.getDecoration();
         if (decoration != null && decoration.getEntryToggle() != null) {
-            return createSplitNavigationRow(rowModel, decoration.getEntryToggle());
+            return createSplitNavigationRow(rowModel, decoration.getEntryToggle(),
+                    decoration.hasEntrySubSettings());
         }
         LinearLayout row = buildBaseRow();
         addLeadingIcon(row, rowModel);
@@ -4680,14 +4681,47 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private View createSplitNavigationRow(GboardPatchesSettingsContract.NavigationRow rowModel,
-            GboardPatchesSettingsContract.ToggleRow entryToggle) {
+            GboardPatchesSettingsContract.ToggleRow entryToggle,
+            boolean hasSubSettings) {
+        if (!hasSubSettings) {
+            // Pure toggle row: no vertical divider, no chevron, tap anywhere toggles in place.
+            LinearLayout row = buildBaseRow();
+            addLeadingIcon(row, rowModel);
+            LinearLayout textColumn = buildRowTextColumn(true);
+            TextView titleView = buildRowTitle(rowModel.getTitle(), rowModel.getDecoration());
+            TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
+            textColumn.addView(titleView);
+            textColumn.addView(summaryView);
+            row.addView(textColumn);
+
+            Switch switchView = new Switch(this);
+            applyMaterialSwitchStyle(switchView);
+            switchView.setChecked(entryToggle.isChecked());
+            switchView.setEnabled(entryToggle.isEnabled());
+            switchView.setAlpha(entryToggle.isEnabled() ? 1f : DISABLED_CONTENT_ALPHA);
+            switchView.setFocusable(false);
+            switchView.setClickable(false);
+            row.addView(switchView, trailingLayoutParams(dp(8)));
+
+            row.setContentDescription(entryToggle.getTitle());
+            row.setOnClickListener(view -> {
+                if (entryToggle.isEnabled()) {
+                    switchView.toggle();
+                    runToggleInBackground(entryToggle, switchView.isChecked(),
+                            "toggle pure feature entry switch");
+                }
+            });
+            return row;
+        }
+
+        // Split row (has sub-settings inside): subtle chevron before vertical divider.
         LinearLayout row = buildBaseRow();
         row.setPadding(0, 0, 0, 0);
 
         LinearLayout navigationPart = new LinearLayout(this);
         navigationPart.setOrientation(LinearLayout.HORIZONTAL);
         navigationPart.setGravity(Gravity.CENTER_VERTICAL);
-        navigationPart.setPadding(dp(16), dp(16), 0, dp(16));
+        navigationPart.setPadding(dp(16), dp(16), dp(8), dp(16));
         navigationPart.setMinimumHeight(dp(72));
         navigationPart.setClickable(true);
         navigationPart.setFocusable(true);
@@ -4702,6 +4736,15 @@ public final class GboardPatchesSettingsActivity extends Activity
         textColumn.addView(titleView);
         textColumn.addView(summaryView);
         navigationPart.addView(textColumn);
+
+        ImageView subChevron = buildChevronView();
+        subChevron.setAlpha(rowModel.isEnabled() ? 0.65f : DISABLED_CONTENT_ALPHA);
+        LinearLayout.LayoutParams chevParams = new LinearLayout.LayoutParams(
+                dp(18), dp(18));
+        chevParams.leftMargin = dp(6);
+        chevParams.gravity = Gravity.CENTER_VERTICAL;
+        navigationPart.addView(subChevron, chevParams);
+
         navigationPart.setOnClickListener(view -> {
             if (rowModel.isEnabled()) {
                 runSafely("navigate to feature", rowModel.getAction());
@@ -4710,8 +4753,8 @@ public final class GboardPatchesSettingsActivity extends Activity
         row.addView(navigationPart);
 
         View divider = new View(this);
-        divider.setBackgroundColor(blendAlpha(palette.textSecondary, 0.3f));
-        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(dp(1), dp(36));
+        divider.setBackgroundColor(blendAlpha(palette.textSecondary, 0.25f));
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(dp(1), dp(34));
         dividerParams.gravity = Gravity.CENTER_VERTICAL;
         row.addView(divider, dividerParams);
 
@@ -4913,11 +4956,31 @@ public final class GboardPatchesSettingsActivity extends Activity
             } else {
                 applySegmentPosition(rowView, index, count, advanced);
             }
-            if (item instanceof GboardPatchesSettingsContract.SearchRow) applySearchFieldStyle(rowView);
+            if (item instanceof GboardPatchesSettingsContract.SearchRow) {
+                applySearchFieldStyle(rowView);
+            } else {
+                applyCascadeEntrance(rowView, index);
+            }
             list.addView(rowView);
         }
         container.addView(list);
         return container;
+    }
+
+
+    private void applyCascadeEntrance(View rowView, int index) {
+        if (rowView == null || index < 0 || index >= 10) {
+            return;
+        }
+        rowView.setAlpha(0f);
+        rowView.setTranslationY(dp(14));
+        rowView.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(index * 24L)
+                .setDuration(220L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start();
     }
 
     private void runToggleInBackground(GboardPatchesSettingsContract.Row rowModel,
@@ -5623,36 +5686,36 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         private Palette(boolean nightMode) {
             this.nightMode = nightMode;
-            windowBackground = pick("#FFEEF1F7", "#FF0F1318");
-            surface = pick("#FFFFFFFF", "#FF1D2126");
-            surfaceAlt = pick("#FFE3E7EE", "#FF2A2E34");
-            surfaceStroke = pick("#1F44474E", "#1FE2E2E6");
-            textPrimary = pick("#FF191C20", "#FFE2E2E6");
-            textSecondary = pick("#FF44474E", "#FFC4C6D0");
-            textTertiary = pick("#FF74777F", "#FF8E9099");
+            windowBackground = pick("#FFF2F4F8", "#FF0B0E14");
+            surface = pick("#FFFFFFFF", "#FF161B24");
+            surfaceAlt = pick("#FFE7ECF4", "#FF202734");
+            surfaceStroke = pick("#18243348", "#22FFFFFF");
+            textPrimary = pick("#FF141820", "#FFEDF1F7");
+            textSecondary = pick("#FF4B5565", "#FFB8C2D1");
+            textTertiary = pick("#FF7B8798", "#FF8592A6");
             textDisabled = textTertiary;
-            accent = pick("#FF0B57D0", "#FFA8C7FA");
-            onAccent = pick("#FFFFFFFF", "#FF062E6F");
-            accentContainer = pick("#FFB6CCFE", "#FF435174");
-            onAccentContainer = pick("#FF132A56", "#FFD6E2FF");
+            accent = pick("#FF0A66FF", "#FF7AB2FF");
+            onAccent = pick("#FFFFFFFF", "#FF052459");
+            accentContainer = pick("#FFDCE8FF", "#FF1F3354");
+            onAccentContainer = pick("#FF0E3373", "#FFDCE8FF");
             infoContainer = accentContainer;
-            pressedOverlay = pick("#170B57D0", "#17A8C7FA");
-            warning = pick("#FF8C5000", "#FFFFB95C");
-            warningContainer = pick("#FFFFDDB3", "#FF4A2800");
-            danger = pick("#FFB3261E", "#FFF2B8B5");
-            mediaBackground = pick("#FF101114", "#FF050506");
-            advancedContainer = pick("#FFF7F8FB", "#FF191D22");
-            masterSwitchContainer = pick("#FFB6CCFE", "#FF435174");
-            onMasterSwitchContainer = pick("#FF132A56", "#FFD6E2FF");
-            masterSwitchTrackOn = pick("#FF475D92", "#FFB7C6EF");
-            masterSwitchThumbOn = pick("#FFFFFFFF", "#FF304061");
-            masterSwitchTrackOff = pick("#FFE0E2EE", "#FF2E3A57");
-            masterSwitchOutlineOff = pick("#FF787B84", "#FF8E93A6");
-            previewCard = pick("#FFEEF1F7", "#FF2A2E35");
-            previewMediaStroke = pick("#24000000", "#33FFFFFF");
-            restartPending = pick("#FFC55300", "#FFFFB874");
-            onRestartPending = pick("#FFFFFFFF", "#FF4A2800");
-            highlightDot = pick("#FF00ACC1", "#FF26C6DA");
+            pressedOverlay = pick("#140A66FF", "#1A7AB2FF");
+            warning = pick("#FF9A5500", "#FFFFBE66");
+            warningContainer = pick("#FFFFE4BF", "#FF422706");
+            danger = pick("#FFC02626", "#FFFFB4AB");
+            mediaBackground = pick("#FF0F131A", "#FF04060A");
+            advancedContainer = pick("#FFF6F8FC", "#FF11161F");
+            masterSwitchContainer = pick("#FFDCE8FF", "#FF1F3354");
+            onMasterSwitchContainer = pick("#FF0E3373", "#FFDCE8FF");
+            masterSwitchTrackOn = pick("#FF2F6FE4", "#FF8AB8FF");
+            masterSwitchThumbOn = pick("#FFFFFFFF", "#FF122B56");
+            masterSwitchTrackOff = pick("#FFE2E7F0", "#FF252E3F");
+            masterSwitchOutlineOff = pick("#FF7B8798", "#FF7E8BA3");
+            previewCard = pick("#FFF2F4F8", "#FF1E2430");
+            previewMediaStroke = pick("#1F000000", "#2EFFFFFF");
+            restartPending = pick("#FFC75A00", "#FFFFB870");
+            onRestartPending = pick("#FFFFFFFF", "#FF472400");
+            highlightDot = pick("#FF00A8BE", "#FF2DD4E8");
         }
 
         static Palette forConfiguration(Configuration configuration) {
@@ -5680,21 +5743,21 @@ public final class GboardPatchesSettingsActivity extends Activity
             String key = tone == null ? "" : tone.toLowerCase(Locale.ROOT);
             switch (key) {
                 case "blue":
-                    return new String[] { "#FFD3E3FD", "#FF0842A0", "#FF0842A0", "#FFD3E3FD" };
+                    return new String[] { "#FFDCEBFF", "#FF0A47A6", "#FF18345E", "#FFBBD6FF" };
                 case "violet":
-                    return new String[] { "#FFE9DDFF", "#FF4F378B", "#FF4F378B", "#FFE9DDFF" };
+                    return new String[] { "#FFEDE4FF", "#FF5230A0", "#FF33235C", "#FFD6C2FF" };
                 case "green":
-                    return new String[] { "#FFC4EED0", "#FF0F5223", "#FF0F5223", "#FFC4EED0" };
+                    return new String[] { "#FFD4F5DF", "#FF0D5B2B", "#FF163D26", "#FFB2EBC4" };
                 case "amber":
-                    return new String[] { "#FFFFDF99", "#FF5C4200", "#FF5C4200", "#FFFFDF99" };
+                    return new String[] { "#FFFFE9BA", "#FF6E4700", "#FF47310B", "#FFFFD480" };
                 case "teal":
-                    return new String[] { "#FFB3EBF2", "#FF004F58", "#FF004F58", "#FFB3EBF2" };
+                    return new String[] { "#FFC7F4F9", "#FF005B66", "#FF123F47", "#FF9FE8F2" };
                 case "pink":
-                    return new String[] { "#FFFFD8E4", "#FF7D1D3F", "#FF7D1D3F", "#FFFFD8E4" };
+                    return new String[] { "#FFFFDEEB", "#FF8B1D4A", "#FF4B1E32", "#FFFFBDD6" };
                 case "red":
-                    return new String[] { "#FFFFDAD6", "#FF8C1D18", "#FF8C1D18", "#FFFFDAD6" };
+                    return new String[] { "#FFFFE0DC", "#FF961E19", "#FF4C1F1C", "#FFFFB8B0" };
                 default:
-                    return new String[] { "#FFDEE3EB", "#FF2F3A44", "#FF333B44", "#FFDEE3EB" };
+                    return new String[] { "#FFE6EBF2", "#FF334155", "#FF252E3D", "#FFD6DEEB" };
             }
         }
     }

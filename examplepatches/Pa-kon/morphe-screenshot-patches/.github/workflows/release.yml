@@ -72,7 +72,7 @@ jobs:
           cat > patches-bundle.json <<EOF
           {
             "created_at": "$CREATED_AT",
-            "description": "Pakon Patches $TAG. Personal experimental patches — use at your own risk. Universal: removes screenshot restrictions from any app.",
+            "description": "Pakon Patches $TAG. Personal experimental patches — use at your own risk. Screenshot restriction removal for any app; Instagram shared posts in chats (swipe between, remember position).",
             "download_url": "$DOWNLOAD_URL",
             "signature_download_url": "",
             "version": "$VERSION"

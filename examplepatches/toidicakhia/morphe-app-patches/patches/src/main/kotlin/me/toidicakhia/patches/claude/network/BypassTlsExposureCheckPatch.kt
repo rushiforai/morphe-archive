@@ -50,7 +50,7 @@ private object TlsDivertDecisionFingerprint : Fingerprint(
 val claudeBypassTlsExposureCheckPatch = bytecodePatch(
     name = "Bypass TLS exposure check",
     description = "Stops withholding sandbox WebViews and diverting traffic to " +
-        "OkHttp when the leaked-CA probe considers this device exposed.",
+            "OkHttp when the leaked-CA probe considers this device exposed.",
     default = false
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)

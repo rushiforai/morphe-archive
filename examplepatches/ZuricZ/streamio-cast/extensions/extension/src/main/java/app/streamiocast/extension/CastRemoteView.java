@@ -1,13 +1,17 @@
 package app.streamiocast.extension;
 
+import static app.streamiocast.extension.CastUi.ACCENT;
+import static app.streamiocast.extension.CastUi.BACKGROUND;
+import static app.streamiocast.extension.CastUi.TEXT;
+import static app.streamiocast.extension.CastUi.TEXT_DIM;
+
 import android.content.Context;
-import android.content.res.Configuration;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.SystemClock;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,20 +23,15 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import java.util.Locale;
+
 /**
  * The cast screen, laid out like Stremio's player: black, a top bar with back, title and the cast
  * icon (device list), "Casting to …" in the middle, skip back / play-pause / skip forward, and a
  * seek bar with times at the bottom. It uses Stremio's own icons (play, pause, skip_back,
- * skip_forward, chevron_back) and font when the app has them, and plain text otherwise.
- * Framework views only: the patched app has none of the libraries' layouts.
+ * skip_forward, chevron_back) when the app has them, and plain text otherwise.
  */
 final class CastRemoteView extends LinearLayout {
-    /** Stremio's accent purple. */
-    static final int ACCENT = 0xFF7B5BF5;
-    static final int BACKGROUND = 0xFF0C0B11;
-    private static final int TEXT = 0xFFFFFFFF;
-    private static final int TEXT_DIM = 0x99FFFFFF;
-
     interface Listener {
         void onBack();
 
@@ -49,12 +48,16 @@ final class CastRemoteView extends LinearLayout {
         void onPlayOnPhone();
 
         void onUseStremioReceiver();
+
+        /** @param level 0 to 1, from the volume slider. */
+        void onVolume(double level);
+
+        void onToggleMute();
+
+        void onSubtitles();
     }
 
     private final Listener listener;
-    private final long skipMs;
-    private final Typeface regular;
-    private final Typeface bold;
 
     private final TextView title;
     private final ImageView castIcon;
@@ -67,20 +70,19 @@ final class CastRemoteView extends LinearLayout {
     private final TextView position;
     private final TextView duration;
     private final TextView receiverButton;
-
-    private boolean playing;
+    private final View subtitlesButton;
+    private final LinearLayout volumeRow;
+    private final ImageView volumeIcon;
+    private final SeekBar volumeBar;
+    private boolean draggingVolume;
     private boolean dragging;
     /** Where the last drag seeked to, until the receiver reports a position near it; -1 for none. */
     private long pendingSeekMs = -1;
     private long pendingSeekSince;
-    private long durationMs;
 
     CastRemoteView(Context context, long skipMs, Listener listener) {
         super(context);
         this.listener = listener;
-        this.skipMs = skipMs;
-        regular = font(context, "plusjakartasans_medium", Typeface.DEFAULT);
-        bold = font(context, "plusjakartasans_bold", Typeface.DEFAULT_BOLD);
         setBackgroundColor(BACKGROUND);
         setFitsSystemWindows(true);
         setOrientation(VERTICAL);
@@ -91,11 +93,14 @@ final class CastRemoteView extends LinearLayout {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(8), dp(8), dp(8), dp(8));
         top.addView(iconButton("chevron_back", "‹", "Back", 48, v -> listener.onBack()));
-        title = text(18, TEXT, bold);
+        title = text(18, TEXT, true);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         title.setPadding(dp(8), 0, dp(8), 0);
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        subtitlesButton = iconButton("subtitles", "CC", "Subtitles", 48, v -> listener.onSubtitles());
+        subtitlesButton.setVisibility(GONE);
+        top.addView(subtitlesButton);
         top.addView(iconButton("streamiocast_cast", "Cast", "Cast devices", 48, v -> listener.onDevices()));
         addView(top, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -105,11 +110,11 @@ final class CastRemoteView extends LinearLayout {
         middle.setGravity(Gravity.CENTER_HORIZONTAL);
         castIcon = image("streamiocast_cast", ACCENT);
         middle.addView(castIcon, new LinearLayout.LayoutParams(dp(56), dp(56)));
-        castingTo = text(16, TEXT, bold);
+        castingTo = text(16, TEXT, true);
         castingTo.setGravity(Gravity.CENTER);
         castingTo.setPadding(dp(24), dp(12), dp(24), 0);
         middle.addView(castingTo);
-        status = text(13, TEXT_DIM, regular);
+        status = text(13, TEXT_DIM, false);
         status.setGravity(Gravity.CENTER);
         status.setPadding(dp(24), dp(4), dp(24), dp(20));
         middle.addView(status);
@@ -122,15 +127,12 @@ final class CastRemoteView extends LinearLayout {
         playPause = image("pause", TEXT);
         int pad = dp(18);
         playPause.setPadding(pad, pad, pad, pad);
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(ACCENT);
-        playPause.setBackground(circle);
+        playPause.setBackground(CastUi.circle(ACCENT));
         playPause.setContentDescription("Play or pause");
         playPause.setOnClickListener(v -> listener.onPlayPause());
         center.addView(playPause, new FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER));
         // Shown when Stremio has no play/pause icons.
-        playPauseText = text(26, TEXT, bold);
+        playPauseText = text(26, TEXT, true);
         playPauseText.setGravity(Gravity.CENTER);
         playPauseText.setClickable(false);
         playPauseText.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -145,6 +147,43 @@ final class CastRemoteView extends LinearLayout {
         transport.addView(center, centerParams);
         transport.addView(skipButton("skip_forward", skipMs));
         middle.addView(transport);
+
+        // Volume of the Cast device: mute button and slider.
+        volumeRow = new LinearLayout(context);
+        volumeRow.setOrientation(LinearLayout.HORIZONTAL);
+        volumeRow.setGravity(Gravity.CENTER);
+        volumeRow.setPadding(0, dp(12), 0, 0);
+        volumeIcon = image("streamiocast_volume", TEXT);
+        int volumePad = dp(12);
+        volumeIcon.setPadding(volumePad, volumePad, volumePad, volumePad);
+        volumeIcon.setContentDescription("Mute");
+        volumeIcon.setOnClickListener(v -> listener.onToggleMute());
+        volumeRow.addView(volumeIcon, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        volumeBar = seekBar(TEXT);
+        volumeBar.setMax(100);
+        volumeBar.setContentDescription("TV volume");
+        volumeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                if (fromUser) listener.onVolume(progress / 100.0);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar bar) {
+                draggingVolume = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar bar) {
+                draggingVolume = false;
+                listener.onVolume(bar.getProgress() / 100.0);
+            }
+        });
+        volumeRow.addView(volumeBar, new LinearLayout.LayoutParams(dp(220), ViewGroup.LayoutParams.WRAP_CONTENT));
+        // As wide as the mute button, so the slider is centred.
+        volumeRow.addView(new View(context), new LinearLayout.LayoutParams(dp(48), 1));
+        volumeRow.setVisibility(GONE);
+        middle.addView(volumeRow);
         // Between the top and bottom bars, centred; scrolls instead of overlapping when short.
         ScrollView middleScroll = new ScrollView(context);
         middleScroll.setFillViewport(true);
@@ -160,12 +199,9 @@ final class CastRemoteView extends LinearLayout {
         LinearLayout seekRow = new LinearLayout(context);
         seekRow.setOrientation(LinearLayout.HORIZONTAL);
         seekRow.setGravity(Gravity.CENTER_VERTICAL);
-        position = text(13, TEXT, regular);
+        position = text(13, TEXT, false);
         seekRow.addView(position);
-        seekBar = new SeekBar(context);
-        seekBar.setProgressTintList(ColorStateList.valueOf(ACCENT));
-        seekBar.setThumbTintList(ColorStateList.valueOf(ACCENT));
-        seekBar.setProgressBackgroundTintList(ColorStateList.valueOf(0x40FFFFFF));
+        seekBar = seekBar(ACCENT);
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
@@ -181,12 +217,12 @@ final class CastRemoteView extends LinearLayout {
             public void onStopTrackingTouch(SeekBar bar) {
                 dragging = false;
                 pendingSeekMs = bar.getProgress() * 1000L;
-                pendingSeekSince = android.os.SystemClock.uptimeMillis();
+                pendingSeekSince = SystemClock.uptimeMillis();
                 listener.onSeekTo(pendingSeekMs);
             }
         });
         seekRow.addView(seekBar, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        duration = text(13, TEXT, regular);
+        duration = text(13, TEXT, false);
         seekRow.addView(duration);
         bottom.addView(seekRow);
 
@@ -195,11 +231,10 @@ final class CastRemoteView extends LinearLayout {
         actions.setGravity(Gravity.CENTER);
         actions.setPadding(0, dp(8), 0, 0);
         actions.addView(pill("Play on this phone", false, v -> listener.onPlayOnPhone()));
-        View gap = new View(context);
-        actions.addView(gap, new LinearLayout.LayoutParams(dp(12), 1));
+        actions.addView(new View(context), new LinearLayout.LayoutParams(dp(12), 1));
         actions.addView(pill("Stop casting", true, v -> listener.onStopCasting()));
         bottom.addView(actions);
-        receiverButton = text(13, ACCENT, regular);
+        receiverButton = text(13, ACCENT, false);
         receiverButton.setText("Use Stremio's receiver again");
         receiverButton.setGravity(Gravity.CENTER);
         receiverButton.setMinHeight(dp(48));
@@ -239,8 +274,7 @@ final class CastRemoteView extends LinearLayout {
     }
 
     void setPlaying(boolean playing) {
-        this.playing = playing;
-        setIcon(playPause, playing ? "pause" : "play", null);
+        CastUi.setIcon(playPause, playing ? "pause" : "play");
         playPause.setContentDescription(playing ? "Pause" : "Play");
         playPauseText.setText(playPause.getDrawable() == null ? (playing ? "II" : "▶") : "");
     }
@@ -250,11 +284,10 @@ final class CastRemoteView extends LinearLayout {
     }
 
     void setProgress(long positionMs, long durationMs) {
-        this.durationMs = durationMs;
         if (pendingSeekMs >= 0) {
             // Until the receiver has seeked (or 5 s passed), older positions would move the thumb back.
             boolean arrived = Math.abs(positionMs - pendingSeekMs) < 3000;
-            if (arrived || android.os.SystemClock.uptimeMillis() - pendingSeekSince > 5000) pendingSeekMs = -1;
+            if (arrived || SystemClock.uptimeMillis() - pendingSeekSince > 5000) pendingSeekMs = -1;
             else positionMs = pendingSeekMs;
         }
         if (!dragging) {
@@ -264,6 +297,23 @@ final class CastRemoteView extends LinearLayout {
         }
         seekBar.setEnabled(durationMs > 0);
         duration.setText(durationMs > 0 ? format(durationMs) : "--:--");
+    }
+
+    /**
+     * @param level 0 to 1, or a negative number to hide the volume (no device, or it has fixed volume)
+     */
+    void setVolume(double level, boolean muted) {
+        volumeRow.setVisibility(level < 0 ? GONE : VISIBLE);
+        if (level < 0) return;
+        if (!draggingVolume) volumeBar.setProgress((int) Math.round(level * 100));
+        CastUi.setIcon(volumeIcon, muted || level == 0 ? "streamiocast_volume_off" : "streamiocast_volume");
+        volumeIcon.setContentDescription(muted ? "Unmute" : "Mute");
+        volumeBar.setAlpha(muted ? 0.4f : 1f);
+    }
+
+    /** The subtitles button, shown when a subtitle is cast. */
+    void setSubtitlesVisible(boolean visible) {
+        subtitlesButton.setVisibility(visible ? VISIBLE : GONE);
     }
 
     void setReceiverButtonVisible(boolean visible) {
@@ -279,7 +329,7 @@ final class CastRemoteView extends LinearLayout {
         column.setGravity(Gravity.CENTER_HORIZONTAL);
         column.addView(iconButton(icon, deltaMs < 0 ? "«" : "»", deltaMs < 0 ? "Back" : "Forward", 56,
                 v -> listener.onSkip(deltaMs)));
-        TextView seconds = text(12, TEXT_DIM, bold);
+        TextView seconds = text(12, TEXT_DIM, true);
         seconds.setText(Math.abs(deltaMs) / 1000 + "s");
         column.addView(seconds);
         return column;
@@ -292,7 +342,7 @@ final class CastRemoteView extends LinearLayout {
         view.setContentDescription(description);
         view.setOnClickListener(click);
         if (view.getDrawable() == null) {
-            TextView text = text(sizeDp / 2, TEXT, bold);
+            TextView text = text(sizeDp / 2, TEXT, true);
             text.setText(fallback);
             text.setGravity(Gravity.CENTER);
             text.setContentDescription(description);
@@ -305,29 +355,19 @@ final class CastRemoteView extends LinearLayout {
     }
 
     private ImageView image(String icon, int tint) {
-        ImageView view = new ImageView(getContext());
-        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        view.setImageTintList(ColorStateList.valueOf(tint));
-        setIcon(view, icon, null);
-        return view;
+        return CastUi.icon(getContext(), icon, tint);
     }
 
-    private void setIcon(ImageView view, String icon, String fallback) {
-        int id = getResources().getIdentifier(icon, "drawable", getContext().getPackageName());
-        if (id != 0) {
-            try {
-                view.setImageResource(id);
-                return;
-            } catch (RuntimeException e) {
-                Log.w(CastHook.TAG, "Icon " + icon + " failed", e);
-            }
-        }
-        view.setImageDrawable(null);
-        if (fallback != null) view.setContentDescription(fallback);
+    private SeekBar seekBar(int color) {
+        SeekBar bar = new SeekBar(getContext());
+        bar.setProgressTintList(ColorStateList.valueOf(color));
+        bar.setThumbTintList(ColorStateList.valueOf(color));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(0x40FFFFFF));
+        return bar;
     }
 
     private TextView pill(String label, boolean filled, OnClickListener click) {
-        TextView view = text(14, TEXT, bold);
+        TextView view = text(14, TEXT, true);
         view.setText(label);
         view.setGravity(Gravity.CENTER);
         view.setPadding(dp(18), dp(10), dp(18), dp(10));
@@ -345,33 +385,19 @@ final class CastRemoteView extends LinearLayout {
         return view;
     }
 
-    private TextView text(int sp, int color, Typeface typeface) {
-        TextView view = new TextView(getContext());
-        view.setTextSize(sp);
-        view.setTextColor(color);
-        view.setTypeface(typeface);
-        return view;
-    }
-
-    private static Typeface font(Context context, String name, Typeface fallback) {
-        try {
-            int id = context.getResources().getIdentifier(name, "font", context.getPackageName());
-            if (id != 0) return context.getResources().getFont(id);
-        } catch (RuntimeException e) {
-            Log.w(CastHook.TAG, "Font " + name + " failed", e);
-        }
-        return fallback;
+    private TextView text(int sp, int color, boolean bold) {
+        return CastUi.text(getContext(), sp, color, bold);
     }
 
     private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+        return CastUi.dp(getContext(), value);
     }
 
-    static String format(long ms) {
+    private static String format(long ms) {
         long s = Math.max(0, ms / 1000);
         return s >= 3600
-                ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60)
-                : String.format(java.util.Locale.ROOT, "%d:%02d", s / 60, s % 60);
+                ? String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60)
+                : String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
     }
 
     // endregion

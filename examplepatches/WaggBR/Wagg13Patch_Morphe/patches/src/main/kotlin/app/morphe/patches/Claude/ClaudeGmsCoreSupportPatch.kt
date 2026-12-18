@@ -2,6 +2,7 @@ package app.morphe.patches.claude
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -9,8 +10,13 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
 import app.morphe.util.returnEarly
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.w3c.dom.Element
 
 // ============================================================================
@@ -37,7 +43,6 @@ private const val GMS_CORE_PACKAGE = "app.revanced.android.gms"
 private const val GMS_CORE_VENDOR_GROUP = "app.revanced"
 private const val CLAUDE_STOCK_CERT_SHA1 = "a2fc9db5a6a9fe2e3694a33cf32aaa9941fd5a1d"
 
-// Conjunto portado de Proteus-Patches (shared/gms/GmsCoreSupportPatch.kt), acrescido das ações
 // usadas por esta versão do Claude: identitycredentials (Credential Manager) e SmsRetrieverApiService.
 private val GMS_PERMISSIONS = setOf(
     "com.google.android.c2dm.permission.RECEIVE",
@@ -101,6 +106,7 @@ private val GMS_ACTIONS = setOf(
     "com.google.android.gms.common.account.CHOOSE_ACCOUNT",
     "com.google.android.gms.common.download.START",
     "com.google.android.gms.common.service.START",
+    "com.google.android.gms.common.telemetry.service.START",
     "com.google.android.gms.config.START",
     "com.google.android.gms.drive.ApiService.START",
     "com.google.android.gms.droidguard.service.START",
@@ -246,19 +252,40 @@ private val claudeGmsCoreManifestPatch = resourcePatch(
     }
 }
 
+// isGooglePlayServicesAvailable(Context, int): até 1.261120.19 lia o metadata do manifest
+// ("com.google.android.gms.version", "com.google.app.id") no próprio método.
 private object GooglePlayServicesAvailabilityFingerprint : Fingerprint(
     returnType = "I",
     parameters = listOf("Landroid/content/Context;", "I"),
     strings = listOf("com.google.android.gms.version", "com.google.app.id"),
 )
 
+// 1.261209.19: a leitura do metadata foi para outra classe (leitor de metadata do GMS), então o
+// método não tem mais essas duas strings. Ancora nos logs da própria checagem, que não mudam.
+private object GooglePlayServicesAvailabilityModernFingerprint : Fingerprint(
+    returnType = "I",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    strings = listOf(
+        "GooglePlayServicesUtil",
+        " requires Google Play services, but they are missing.",
+    ),
+)
+
 private const val GMS_NOT_AVAILABLE_NOTICE = "Google Play Services not available"
 private const val SERVICE_CHECK_CONTEXT = "Landroid/content/Context;"
+
+// Log emitido pelo provedor de Play Integrity do Claude quando o mint falha. Reproduzido no
+// Moto G6 Play (1.261211.19): tocar em "Continuar com o Google" dispara requestIntegrityToken,
+// o PlayCore ligado à Play Store real rejeita o app reassinado (IntegrityServiceException) e o
+// fluxo de login aborta em silêncio, antes do Credential Manager. O stub devolve sucesso com
+// token dummy no início do método, sem depender de nomes ofuscados (ver execute abaixo).
+private const val PLAY_INTEGRITY_FAIL_LOG = "Play Integrity request failed: "
 
 @Suppress("unused")
 val claudeGmsCoreSupportPatch = bytecodePatch(
     name = "GmsCore support (microG)",
-    description = "Lets you sign in with a Google account without Google's own apps, using the free replacement app GmsCore. You must install GmsCore first.",
+    description = "Routes Google Play Services calls to GmsCore/microG so Google account sign-in works " +
+        "after the app is re-signed. Requires GmsCore (app.revanced.android.gms) installed.",
     default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
@@ -269,6 +296,15 @@ val claudeGmsCoreSupportPatch = bytecodePatch(
         val renames = buildMap {
             put("com.google", GMS_CORE_VENDOR_GROUP)
             put("com.google.android.gms", GMS_CORE_PACKAGE)
+            // Tipo do Credential Manager (Google ID token): no GmsCore o TYPE_* é namespaced
+            // pelo vendor ("app.revanced.android.libraries.identity.googleid.…") e a rota do
+            // chooser só aceita esse valor — com "com.google.…" ela responde
+            // TYPE_NO_CREDENTIAL "Unsupported type" (reproduzido no Moto G6 Play via Frida).
+            // As chaves BUNDLE_KEY_* continuam "com.google.…" dos dois lados: não renomear.
+            put(
+                "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+                "$GMS_CORE_VENDOR_GROUP.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+            )
             // O provider subscribedfeeds do GmsCore vive em <vendor>.android.gsf.subscribedfeeds.
             put("subscribedfeeds", "$GMS_CORE_VENDOR_GROUP.android.gsf.subscribedfeeds")
             (GMS_PERMISSIONS + GMS_ACTIONS + GMS_AUTHORITIES).forEach { name ->
@@ -302,7 +338,7 @@ val claudeGmsCoreSupportPatch = bytecodePatch(
         }
         if (replaced.isEmpty()) {
             throw PatchException(
-                "Nenhuma string do GMS foi encontrada (versão do app diferente de 1.261119.19/1.261120.19?)",
+                "Nenhuma string do GMS foi encontrada (versão do app diferente de 1.261119.19/1.261120.19/1.261209.19/1.261211.19?)",
             )
         }
 
@@ -315,9 +351,12 @@ val claudeGmsCoreSupportPatch = bytecodePatch(
             val mutableClass by lazy { mutableClassDefBy(classDef) }
             classDef.methods.forEach methodLoop@{ method ->
                 if (method.returnType != "V") return@methodLoop
-                if (method.parameterTypes.map { it.toString() } != listOf(SERVICE_CHECK_CONTEXT)) {
+                // (Context)V até 1.261120.19; (Context, int)V em 1.261209.19.
+                val parameters = method.parameterTypes.map { it.toString() }
+                if (parameters.isEmpty() || parameters.size > 2 || parameters[0] != SERVICE_CHECK_CONTEXT) {
                     return@methodLoop
                 }
+                if (parameters.size == 2 && parameters[1] != "I") return@methodLoop
                 val hasNotice = method.implementation?.instructions?.any { instruction ->
                     instruction.getReference<StringReference>()?.string == GMS_NOT_AVAILABLE_NOTICE
                 } ?: false
@@ -332,6 +371,7 @@ val claudeGmsCoreSupportPatch = bytecodePatch(
         }
 
         val availabilityMethod = GooglePlayServicesAvailabilityFingerprint.methodOrNull
+            ?: GooglePlayServicesAvailabilityModernFingerprint.methodOrNull
         if (availabilityMethod != null) {
             availabilityMethod.returnEarly(0)
         } else {
@@ -340,5 +380,172 @@ val claudeGmsCoreSupportPatch = bytecodePatch(
                     "(renamed package strings may be enough).",
             )
         }
+
+        // Gate de Play Integrity: sem ele o login com Google nunca chega ao Credential Manager
+        // (ver PLAY_INTEGRITY_FAIL_LOG acima). O método é localizado pelo log de falha e o tipo
+        // de resultado de sucesso é descoberto pelo único new-instance com construtor (String)
+        // seguido de invoke-direct no <init> logo adiante — nenhum nome ofuscado é fixado.
+        var integrityStubbed = false
+        getAllClassesWithStrings().forEach { classDef ->
+            val mutableClass by lazy { mutableClassDefBy(classDef) }
+            classDef.methods.forEach methodLoop@{ method ->
+                val instructions = method.implementation?.instructions?.toList() ?: return@methodLoop
+                val hasFailLog = instructions.any { instruction ->
+                    instruction.getReference<StringReference>()?.string == PLAY_INTEGRITY_FAIL_LOG
+                }
+                if (!hasFailLog) return@methodLoop
+
+                val successType = instructions.withIndex().firstNotNullOfOrNull { (index, instruction) ->
+                    if (instruction.opcode != Opcode.NEW_INSTANCE) return@firstNotNullOfOrNull null
+                    val type = ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type
+                        ?: return@firstNotNullOfOrNull null
+                    val register = (instruction as? OneRegisterInstruction)?.registerA
+                        ?: return@firstNotNullOfOrNull null
+                    val ctor = instructions.getOrNull(index + 1) as? FiveRegisterInstruction
+                        ?: return@firstNotNullOfOrNull null
+                    if (ctor.opcode != Opcode.INVOKE_DIRECT || ctor.registerC != register) {
+                        return@firstNotNullOfOrNull null
+                    }
+                    val ref = (ctor as ReferenceInstruction).reference as? MethodReference
+                        ?: return@firstNotNullOfOrNull null
+                    if (ref.name != "<init>" || ref.definingClass != type ||
+                        ref.parameterTypes.map { it.toString() } != listOf("Ljava/lang/String;")
+                    ) {
+                        return@firstNotNullOfOrNull null
+                    }
+                    type
+                } ?: return@methodLoop
+
+                mutableClass.findMutableMethodOf(method).addInstructions(
+                    0,
+                    """
+                        const-string v0, "morphe"
+                        new-instance v1, $successType
+                        invoke-direct {v1, v0}, $successType-><init>(Ljava/lang/String;)V
+                        return-object v1
+                    """,
+                )
+                integrityStubbed = true
+            }
+        }
+        if (!integrityStubbed) {
+            println("GmsCore support: Play Integrity gate not found — Google sign-in may still abort on re-signed builds.")
+        }
+
+        // Android 14+: o AndroidX Credentials escolhe o provider do framework
+        // (android.credentials.CredentialManager) antes do PlayServices, e o provider framework
+        // do GmsCore só trata passkeys/senhas — o Google ID token volta como
+        // NoCredentialException ("No credentials available on this device", reproduzido no
+        // Poco Android 16). Forçar isAvailableOnDevice() do provider framework para false faz
+        // a factory cair para o CredentialProviderPlayServicesImpl, que usa o binder
+        // identitycredentials do GmsCore (o caminho que funciona no Android 13).
+        // Âncora estrutural: classe com campo Landroid/credentials/CredentialManager; cujo
+        // construtor lê getSystemService("credential").
+        var frameworkProviderDisabled = false
+        classDefForEach { classDef ->
+            if (classDef.fields.none { it.type.toString() == SERVICE_CHECK_CONTEXT_CREDENTIAL_MANAGER }) {
+                return@classDefForEach
+            }
+            val ctorReadsCredentialService = classDef.methods.any { method ->
+                method.name == "<init>" && method.implementation?.instructions?.any { instruction ->
+                    instruction.getReference<StringReference>()?.string == "credential"
+                } == true
+            }
+            if (!ctorReadsCredentialService) return@classDefForEach
+
+            classDef.methods.forEach { method ->
+                if (method.name == "isAvailableOnDevice" && method.returnType == "Z" &&
+                    method.parameterTypes.isEmpty()
+                ) {
+                    mutableClassDefBy(classDef).findMutableMethodOf(method).returnEarly(false)
+                    frameworkProviderDisabled = true
+                }
+            }
+        }
+        if (!frameworkProviderDisabled) {
+            println("GmsCore support: framework credential provider not found — Android 14+ Google sign-in may use the framework path.")
+        }
+
+        // Android 14+: mesmo caindo para o provider PlayServices, o controller novo
+        // (identityauth) parseia a resposta esperando um GetCredentialResponse parcelable do
+        // framework. O chooser do GmsCore devolve Bundle no mesmo extra (formato antigo,
+        // aceito no Android 13) — o cast falha e o login vira "No provider data returned"
+        // (reproduzido no Poco Android 16). Fallback no parser: se o extra for Bundle, montar
+        // o mesmo wrapper a partir de EXTRA_CREDENTIAL_TYPE/DATA, igual ao branch antigo.
+        // Refs (factory (String,Bundle) e construtor do wrapper) são descobertas no método.
+        var credentialResponseFallback = false
+        classDefForEach { classDef ->
+            classDef.methods.forEach methodLoop@{ method ->
+                if (method.parameterTypes.map { it.toString() } != listOf("Landroid/content/Intent;")) {
+                    return@methodLoop
+                }
+                val implementation = method.implementation ?: return@methodLoop
+                if (implementation.registerCount < 4) return@methodLoop
+                val instructions = implementation.instructions.toList()
+                val hasResponseKey = instructions.any { instruction ->
+                    instruction.getReference<StringReference>()?.string == GET_CREDENTIAL_RESPONSE_KEY
+                }
+                if (!hasResponseKey) return@methodLoop
+
+                val factory = instructions.firstNotNullOfOrNull { instruction ->
+                    if (instruction.opcode != Opcode.INVOKE_STATIC) return@firstNotNullOfOrNull null
+                    val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                        ?: return@firstNotNullOfOrNull null
+                    if (ref.parameterTypes.map { it.toString() } !=
+                        listOf("Ljava/lang/String;", "Landroid/os/Bundle;") ||
+                        ref.returnType == "V" || ref.returnType == method.returnType
+                    ) {
+                        return@firstNotNullOfOrNull null
+                    }
+                    ref
+                } ?: return@methodLoop
+
+                val hasWrapperNewInstance = instructions.any { instruction ->
+                    instruction.opcode == Opcode.NEW_INSTANCE &&
+                        ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type ==
+                        method.returnType
+                }
+                val hasWrapperCtor = instructions.any { instruction ->
+                    if (instruction.opcode != Opcode.INVOKE_DIRECT) return@any false
+                    val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                        ?: return@any false
+                    ref.name == "<init>" && ref.definingClass == method.returnType &&
+                        ref.parameterTypes.map { it.toString() } == listOf(factory.returnType.toString())
+                }
+                if (!hasWrapperNewInstance || !hasWrapperCtor) return@methodLoop
+
+                mutableClassDefBy(classDef).findMutableMethodOf(method).addInstructions(
+                    0,
+                    """
+                        const-string v0, "$GET_CREDENTIAL_RESPONSE_KEY"
+                        invoke-virtual {p0, v0}, Landroid/content/Intent;->getBundleExtra(Ljava/lang/String;)Landroid/os/Bundle;
+                        move-result-object v0
+                        if-eqz v0, :orig
+                        const-string v1, "androidx.credentials.provider.extra.EXTRA_CREDENTIAL_TYPE"
+                        invoke-virtual {v0, v1}, Landroid/os/Bundle;->getString(Ljava/lang/String;)Ljava/lang/String;
+                        move-result-object v1
+                        if-eqz v1, :orig
+                        const-string v2, "androidx.credentials.provider.extra.EXTRA_CREDENTIAL_DATA"
+                        invoke-virtual {v0, v2}, Landroid/os/Bundle;->getBundle(Ljava/lang/String;)Landroid/os/Bundle;
+                        move-result-object v2
+                        if-eqz v2, :orig
+                        invoke-static {v1, v2}, ${factory.definingClass}->${factory.name}(Ljava/lang/String;Landroid/os/Bundle;)${factory.returnType}
+                        move-result-object v1
+                        new-instance v2, ${method.returnType}
+                        invoke-direct {v2, v1}, ${method.returnType}-><init>(${factory.returnType})V
+                        return-object v2
+                        :orig
+                    """,
+                )
+                credentialResponseFallback = true
+            }
+        }
+        if (!credentialResponseFallback) {
+            println("GmsCore support: credential response parser not found — Android 14+ Google sign-in may fail after account choice.")
+        }
     }
 }
+
+private const val GET_CREDENTIAL_RESPONSE_KEY = "android.service.credentials.extra.GET_CREDENTIAL_RESPONSE"
+
+private const val SERVICE_CHECK_CONTEXT_CREDENTIAL_MANAGER = "Landroid/credentials/CredentialManager;"

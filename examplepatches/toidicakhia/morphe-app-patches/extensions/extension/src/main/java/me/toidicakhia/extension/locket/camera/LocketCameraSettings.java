@@ -27,6 +27,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketCameraSettings {
@@ -60,7 +61,7 @@ public final class LocketCameraSettings {
             boolean changed = false;
             boolean paused = LocketSettings.isPaused();
 
-            if (!paused && LocketSettings.isSilentShutterPatchApplied() && values[10] != null) {
+            if (!paused && LocketSettings.SILENT_SHUTTER.isApplied() && values[10] != null) {
                 Object off = enumConstant(values[10], 2);
                 if (off != null && off != values[10]) {
                     values[10] = off;
@@ -69,16 +70,17 @@ public final class LocketCameraSettings {
             }
 
             if (!paused
-                    && LocketSettings.isFastCameraPatchApplied()
-                    && LocketSettings.isFastCamera()
+                    && LocketSettings.FAST_CAMERA.isApplied()
+                    && LocketSettings.FAST_CAMERA.get()
                     && Boolean.TRUE.equals(values[8])) {
                 values[8] = Boolean.FALSE;
                 changed = true;
             }
 
             if (!paused
-                    && LocketSettings.isPhotoQualityPatchApplied()
-                    && LocketSettings.isPhotoQualityOverridden()
+                    && LocketSettings.PHOTO_QUALITY.isApplied()
+                    && LocketPreferences.get() != null
+                    && LocketPreferences.get().contains(LocketSettings.PHOTO_QUALITY.key())
                     && values[7] != null) {
                 Object speed = enumConstant(values[7], 0);
                 if (speed != null && speed != values[7]) {
@@ -87,7 +89,7 @@ public final class LocketCameraSettings {
                 }
             }
 
-            if (!paused && LocketSettings.isPhotoResolutionPatchApplied() && values[6] != null) {
+            if (!paused && LocketSettings.PHOTO_RESOLUTION.isApplied() && values[6] != null) {
                 Object capped = capResolution(values[6]);
                 if (capped != null && capped != values[6]) {
                     values[6] = capped;
@@ -97,10 +99,10 @@ public final class LocketCameraSettings {
             }
 
             if (!paused
-                    && LocketSettings.isRecordVideoPatchApplied()
-                    && LocketSettings.isRecordVideoActive()
+                    && LocketSettings.RECORD_VIDEO.isApplied()
+                    && LocketSettings.RECORD_VIDEO.get()
                     && values[5] instanceof Integer) {
-                int bitrate = LocketSettings.getVideoBitrateKbps() * 1000;
+                int bitrate = LocketSettings.VIDEO_BITRATE.get() * 1000;
                 if (((Integer) values[5]).intValue() != bitrate) {
                     values[5] = Integer.valueOf(bitrate);
                     changed = true;

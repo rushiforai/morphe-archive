@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 hxreborn
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/patches/
  * shared/misc/signature/SpoofSignature.kt):
- * https://github.com/hxreborn/morphe-patches
  *
  * Reescrito para não depender de utilitários privados do repositório deles
  * (app.morphe.util.*, app.morphe.patches.all.misc.fix.spoofsignature.*), que

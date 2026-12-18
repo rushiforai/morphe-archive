@@ -51,6 +51,8 @@ final class PodcastSponsors {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static volatile ScheduledExecutorService worker;
+    private static volatile String lastCheckedEpisodeId;
+    private static volatile int lastLoadedSegmentCount = -1;
     private static volatile String lastUndoEpisodeId;
     private static volatile long lastUndoFromMs = -1L;
     private static volatile long lastUndoSegmentEndMs = -1L;
@@ -177,6 +179,8 @@ final class PodcastSponsors {
                             loadedCategoriesKey = catsKey;
                             segments = PodcastSegments.parseSegments(
                                     PodcastSegments.lookup(id, activeCats), id, length, activeCats);
+                            lastCheckedEpisodeId = id;
+                            lastLoadedSegmentCount = segments.size();
                             refreshAt = now + 1800000;
                             delay = 100;
                         } else if (!segments.isEmpty()) {
@@ -329,8 +333,14 @@ final class PodcastSponsors {
                 : "Show debounced skip notice & 1-tap Undo pill";
         checked[allCats.size()] = SpotifySettings.isSponsorBlockToastEnabled();
 
+        String statusSuffix = "";
+        if (lastCheckedEpisodeId != null && lastLoadedSegmentCount >= 0) {
+            statusSuffix = vi
+                    ? ("\n(Tập gần nhất: " + lastLoadedSegmentCount + " đoạn từ SponsorBlock)")
+                    : ("\n(Last episode: " + lastLoadedSegmentCount + " SponsorBlock segments)");
+        }
         AlertDialog.Builder builder = new AlertDialog.Builder(host)
-                .setTitle(vi ? "Danh mục bỏ qua Podcast SponsorBlock" : "Podcast SponsorBlock Categories")
+                .setTitle((vi ? "Danh mục bỏ qua Podcast SponsorBlock" : "Podcast SponsorBlock Categories") + statusSuffix)
                 .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     Set<String> next = new LinkedHashSet<>();

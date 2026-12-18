@@ -16,10 +16,10 @@ import static app.voidhack.extension.applemusic.library.MusicReflection.invoke;
 
 final class LibraryDownloads {
     private static final String CONTROLLER = "com.apple.android.music.download.controller.a";
-    private static final String SUBSCRIPTION = MusicReflection.binding("Pb.a", "Qb.a", "cmk");
-    private static final String CONNECTIVITY = MusicReflection.binding("fc.d", "gc.d", "ir0");
-    private static final String EXPLICIT_CONTENT = MusicReflection.binding("ja.U", "dm7");
-    private static final String PREFERENCES = MusicReflection.binding("ja.u0", "fsf");
+    private static final String SUBSCRIPTION = MusicReflection.binding("Pb.a", "Qb.a", "cmk", "rnk");
+    private static final String CONNECTIVITY = MusicReflection.binding("fc.d", "gc.d", "ir0", "lr0");
+    private static final String EXPLICIT_CONTENT = MusicReflection.binding("ja.U", "ja.U", "dm7", "vm7");
+    private static final String PREFERENCES = MusicReflection.binding("ja.u0", "ja.u0", "fsf", "tsf");
 
     static List<Object> pending(AtomicBoolean cancelled) throws ReflectiveOperationException, IOException {
         if (!(Boolean) invoke(SUBSCRIPTION, "j")) throw new LibraryFailure("subscription_required");

@@ -17,7 +17,6 @@ import app.morphe.patcher.patch.bytecodePatch
 //    método retorna antes de ler "this".
 //  - conversor (.registers 10, estático): v0..v4 estão livres.
 //
-// Base: patch "Unlock Plus" do repo do dom (rushiranpise/morphe-patches), conferido na
 // 3.40.1 contra o DEX. Mudança: return antecipado em vez de apagar o corpo (clearBody).
 // Data de validade: 0x3bb2cc3d800 ms = ano 2100.
 private fun premiumModelSmali(scratch: String) = """

@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/V4n1X/morphe-patches/compare/v1.6.0...v1.7.0) (2026-12-18)
+
+### ✨ New Features
+
+* **abrp:** add ABRP 8.0.3 patches ([821f707](https://github.com/V4n1X/morphe-patches/commit/821f707e9009a5ad669514b01b7adcd7a35966af))
+
 ## [1.6.0](https://github.com/V4n1X/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-10)
 
 ### 🐛 Bug Fixes

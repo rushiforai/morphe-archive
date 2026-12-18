@@ -1,0 +1,141 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Fix Amazon sign in",
+      "description": "Fixes the sign in of Amazon accounts, which Amazon changed to a two step sign in.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.orrs.deliveries",
+          "name": "Deliveries",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B48C5C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Amazon tracking",
+      "description": "Fixes the tracking of the packages of Amazon orders, whose tracking links no longer have an itemId.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.orrs.deliveries",
+          "name": "Deliveries",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B48C5C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Colis Privé tracking",
+      "description": "Fixes the tracking of Colis Privé parcels, whose history the app no longer reads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.orrs.deliveries",
+          "name": "Deliveries",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B48C5C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix DPD France tracking",
+      "description": "Fixes the tracking of DPD France parcels, whose site is now behind a Cloudflare challenge. The tracking page opens in a dialog, so these parcels only update on a manual refresh.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.orrs.deliveries",
+          "name": "Deliveries",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B48C5C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix settings lost on restart",
+      "description": "Saves settings to disk before the app restarts itself. Without this, a setting that restarts the app (such as developer logging) is lost when the restart confirmation dialog was dismissed with \"Do not show again\".",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.orrs.deliveries",
+          "name": "Deliveries",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B48C5C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

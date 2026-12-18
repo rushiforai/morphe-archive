@@ -317,7 +317,7 @@ def main() -> int:
                     extra_candidates_by_slug[slug].append({
                         "id": f"C3-EXCL-{slug}-{len(extra_candidates_by_slug[slug])+1:02d}",
                         "title": concept,
-                        "spec": ex.get("reason", "Excluded under Section 22 security/entitlement boundary."),
+                        "spec": ex.get("reason", "Excluded under security/entitlement boundary."),
                         "feasibility": "EXCLUDED_SECTION_22",
                         "excluded": True,
                         "provider": "External Community Audit",
@@ -345,7 +345,7 @@ def main() -> int:
             continue
         for ex in adata.get("excludedFeaturesSection22", []):
             title = ex.get("feature", ex.get("name", str(ex))) if isinstance(ex, dict) else str(ex)
-            reason = ex.get("reason", "Excluded under Section 22 boundary.") if isinstance(ex, dict) else "Excluded under Section 22 boundary."
+            reason = ex.get("reason", "Excluded under repository boundary.") if isinstance(ex, dict) else "Excluded under repository boundary."
             extra_candidates_by_slug[slug].append({
                 "id": f"C4-EXCL-{slug}-{len(extra_candidates_by_slug[slug])+1:02d}",
                 "title": title,
@@ -432,7 +432,7 @@ def main() -> int:
             if ec["excluded"]:
                 status = "EXCLUDED"
                 mapped_patches: List[str] = []
-                rationale = f"Excluded under Section 22 security/entitlement/non-root boundary: {ec['spec']}"
+                rationale = f"Excluded under security/entitlement/non-root boundary: {ec['spec']}"
             else:
                 status = "ALREADY_IMPLEMENTED"
                 mapped_patches = match_live_patches(ec["title"], ec["spec"], live_names)

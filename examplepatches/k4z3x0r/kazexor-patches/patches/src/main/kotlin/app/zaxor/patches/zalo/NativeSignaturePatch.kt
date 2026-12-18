@@ -26,7 +26,7 @@ internal val nativeSignaturePatch = patch {
         check(NATIVE_UTILS_SO in listApkEntries("lib/arm64-v8a/")) { "Missing $NATIVE_UTILS_SO" }
         val targetPath = resourceFile(NATIVE_UTILS_SO).toPath()
         val elfBytes = Files.readAllBytes(targetPath)
-        AArch64ElfScanner.patchSignerFailureReturnInPlace(elfBytes)
+        AArch64ElfScanner.patchSignerFailureReturnsAdaptiveInPlace(elfBytes)
         Files.write(targetPath, elfBytes)
     }
 }

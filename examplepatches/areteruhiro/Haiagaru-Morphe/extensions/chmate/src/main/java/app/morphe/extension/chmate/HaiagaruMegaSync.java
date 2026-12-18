@@ -27,7 +27,9 @@ import org.json.JSONObject;
 import org.json.JSONArray;
 
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** MEGA backup controls. Login passwords are not persisted by this component. */
@@ -431,14 +433,14 @@ final class HaiagaruMegaSync {
             }
             if (!approveChanges(context, snapshot, categories, false)) return "復元を保留しました";
             requireForeground();
-            HaiagaruBackupArchive.restore(context, backup, categories, false);
+            restoreMega(context, backup, categories, false);
             options.edit().putLong(LAST_REMOTE, createdAt).apply();
             return "MEGAの最新バックアップを復元しました。ChMateを再起動してください";
         }
 
         if (!approveChanges(context, snapshot, categories, true)) return "同期を保留しました";
         requireForeground();
-        HaiagaruBackupArchive.restore(context, backup, categories, true);
+        restoreMega(context, backup, categories, true);
         String name = uploadSnapshot(context, categories);
         options.edit().putLong(LAST_REMOTE, createdAt).apply();
         return "双方向同期が完了しました。不足分を統合してMEGAへ保存しました: " + name;
@@ -718,12 +720,48 @@ final class HaiagaruMegaSync {
                         try (HaiagaruBackupArchive.Backup owned = backup) {
                         if (!approveChanges(activity, snapshot, restoreFlags, false)) return "復元を保留しました";
                         requireForeground();
-                        HaiagaruBackupArchive.restore(activity.getApplicationContext(),
+                        restoreMega(activity.getApplicationContext(),
                                 backup, restoreFlags, false);
                         return "復元しました。ChMateを再起動してください";
                         }
                     }), backup::close);
                 }).show();
+    }
+
+    private static void restoreMega(Context context, HaiagaruBackupArchive.Backup backup,
+                                    int categories, boolean merge) throws Exception {
+        JSONObject metadata = backup.snapshot;
+        if ((categories & HaiagaruSyncSnapshot.BOOKMARKS) != 0) {
+            metadata = metadataForMegaRestore(metadata);
+        }
+        HaiagaruBackupArchive.restore(context, backup, categories, merge, metadata);
+    }
+
+    static JSONObject metadataForMegaRestore(JSONObject source) throws org.json.JSONException {
+        JSONArray boards = source.optJSONArray("boards");
+        if (boards == null) return source;
+        Set<String> referencedBoards = new HashSet<>();
+        JSONArray threads = source.optJSONArray("bookmarks");
+        if (threads != null) {
+            for (int i = 0; i < threads.length(); i++) {
+                referencedBoards.add(threads.getJSONObject(i).optString("name"));
+            }
+        }
+        JSONArray relevant = new JSONArray();
+        for (int i = 0; i < boards.length(); i++) {
+            JSONObject board = boards.getJSONObject(i);
+            String name = board.optString("name");
+            if (!name.isEmpty() && (referencedBoards.contains(name)
+                    || board.optInt("flag") != 0 || board.optInt("is_external") != 0)) {
+                relevant.put(board);
+            }
+        }
+        JSONObject filtered = new JSONObject();
+        for (Iterator<String> keys = source.keys(); keys.hasNext();) {
+            String key = keys.next();
+            filtered.put(key, "boards".equals(key) ? relevant : source.get(key));
+        }
+        return filtered;
     }
 
     static String buildChangeSummary(Context context, JSONObject snapshot, int available) {

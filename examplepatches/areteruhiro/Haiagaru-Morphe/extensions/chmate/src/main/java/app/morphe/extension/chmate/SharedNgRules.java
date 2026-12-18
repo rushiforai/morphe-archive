@@ -16,6 +16,11 @@ final class SharedNgRules {
     }
     static final Pattern DATE=Pattern.compile("(20\\d{2})/(\\d{2})/(\\d{2})");
     static final Pattern WACCHOI=Pattern.compile("[A-Za-z0-9+/]{4}-[A-Za-z0-9+/]{4}");
+    private static final Pattern BOARD_PATH = Pattern.compile("/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*/?");
+    private static final Pattern HASH_ID = Pattern.compile("[a-f0-9]{64}");
+    private static final Pattern POSTER_ID = Pattern.compile("[A-Za-z0-9+/!_.-]{1,100}");
+    private static final Pattern WACCHOI_HALF = Pattern.compile("[A-Za-z0-9+/]{4}");
+    private static final Pattern BOARD_SCOPE = Pattern.compile("[a-z0-9.-]+(?::[0-9]+)?(?:/[A-Za-z0-9_.-]+)+");
     private static final Pattern WHITESPACE=Pattern.compile("\\s+");
     /** Submission policy only: local ChMate NG registrations remain unchanged. */
     static boolean shareableKeyword(String value){
@@ -36,7 +41,7 @@ final class SharedNgRules {
             if(host==null||u.getUserInfo()!=null||!("http".equals(u.getScheme())||"https".equals(u.getScheme())))return "";
             host=host.toLowerCase(Locale.ROOT);
             if(host.endsWith(".5ch.io")||host.endsWith(".5ch.net")||host.endsWith(".2ch.net"))host="5ch";
-            if(path==null||!path.matches("/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*/?"))return "";
+            if(path==null||!BOARD_PATH.matcher(path).matches())return "";
             return family(host+(u.getPort()>0&&u.getPort()!=80&&u.getPort()!=443?":"+u.getPort():"")+"/all");
         }catch(Exception invalid){return "";}
     }
@@ -115,13 +120,13 @@ final class SharedNgRules {
             this(id,board,kind,value,period,votes,revoked,minLevel,minVotes,regex,contributors,false);
         }
         private Rule(String id,String board,String kind,String value,String period,int votes,boolean revoked,int minLevel,int minVotes,boolean regex,List<String> contributors,boolean locallyEdited){
-            if(id==null||!id.matches("[a-f0-9]{64}")||board==null||!(board.equals("*")||board.matches("[a-z0-9.-]+(?::[0-9]+)?(?:/[A-Za-z0-9_.-]+)+"))||board.equals("unknown.invalid/unresolved")||board.length()>300||votes<0)throw new IllegalArgumentException("共有NG形式が不正です");
+            if(id==null||!HASH_ID.matcher(id).matches()||board==null||!(board.equals("*")||BOARD_SCOPE.matcher(board).matches())||board.equals("unknown.invalid/unresolved")||board.length()>300||votes<0)throw new IllegalArgumentException("共有NG形式が不正です");
             if(!Arrays.asList("id","wacchoi","prefix","suffix","keyword","name","trip","reporter").contains(kind)||value==null||value.isEmpty()||value.length()>2000||period==null)throw new IllegalArgumentException("共有NG条件が不正です");
             if(kind.equals("keyword")&&(text(value).isEmpty()||!period.isEmpty()))throw new IllegalArgumentException("キーワードまたは有効期間が不正です");
-            if(!regex&&kind.equals("id")&&!value.matches("[A-Za-z0-9+/!_.-]{1,100}"))throw new IllegalArgumentException("IDが不正です");
-            if(kind.equals("reporter")&&(!"edge/all".equals(family(board))||!value.matches("[A-Za-z0-9+/!_.-]{1,100}")))throw new IllegalArgumentException("記者IDが不正です");
+            if(!regex&&kind.equals("id")&&!POSTER_ID.matcher(value).matches())throw new IllegalArgumentException("IDが不正です");
+            if(kind.equals("reporter")&&(!"edge/all".equals(family(board))||!POSTER_ID.matcher(value).matches()))throw new IllegalArgumentException("記者IDが不正です");
             if(!regex&&kind.equals("wacchoi")&&!WACCHOI.matcher(value).matches())throw new IllegalArgumentException("ワッチョイは全体を指定してください");
-            if(!regex&&Arrays.asList("prefix","suffix").contains(kind)&&!value.matches("[A-Za-z0-9+/]{4}"))throw new IllegalArgumentException("4桁が不正です");
+            if(!regex&&Arrays.asList("prefix","suffix").contains(kind)&&!WACCHOI_HALF.matcher(value).matches())throw new IllegalArgumentException("4桁が不正です");
             if(minLevel<1||minLevel>5||minVotes<0)throw new IllegalArgumentException("禁止レベルが不正です");
             if(regex&&kind.equals("reporter"))throw new IllegalArgumentException("記者IDは完全一致で指定してください");
             this.regex=regex;this.expression=regex?Pattern.compile(value):null;
@@ -131,7 +136,7 @@ final class SharedNgRules {
             this.requiredLiteral=regex?NgRegexLiteralGuard.required(value):"";
             Set<String> unique=new LinkedHashSet<>(contributors);
             if(unique.size()!=contributors.size()||unique.size()>10000||(!unique.isEmpty()&&unique.size()!=votes))throw new IllegalArgumentException("報告者情報が不正です");
-            for(String contributor:unique)if(contributor==null||!contributor.matches("[a-f0-9]{64}"))throw new IllegalArgumentException("報告者情報が不正です");
+            for(String contributor:unique)if(contributor==null||!HASH_ID.matcher(contributor).matches())throw new IllegalArgumentException("報告者情報が不正です");
             this.contributors=Collections.unmodifiableList(new ArrayList<>(unique));
             this.minLevel=minLevel;this.minVotes=minVotes;this.id=id;this.board=family(board);this.kind=kind;this.value=!regex&&kind.equals("keyword")?text(value):value;this.period="";this.votes=votes;this.revoked=revoked;
         }

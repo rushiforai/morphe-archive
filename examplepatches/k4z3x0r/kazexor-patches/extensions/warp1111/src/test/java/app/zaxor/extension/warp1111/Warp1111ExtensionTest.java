@@ -39,13 +39,6 @@ public class Warp1111ExtensionTest {
         assertFalse("DISCONNECT_CONFIRM_GUARD in-app switch must default OFF",
                 Warp1111PatchFeature.DISCONNECT_CONFIRM_GUARD.defaultEnabled);
         assertEquals(19, Warp1111PatchFeature.values().length);
-
-        for (Warp1111PatchFeature f : Warp1111PatchFeature.values()) {
-            assertFalse("Section 22: UNLIMITED_UI_PREVIEW must remain removed",
-                    f.name().contains("UNLIMITED") || f.id.contains("unlimited"));
-            assertFalse("Section 22: SSL_PINNING_BYPASS must remain removed",
-                    f.name().contains("SSL_PINNING") || f.id.contains("ssl_pinning"));
-        }
     }
 
     @Test

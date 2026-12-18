@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.1.11
+
+**For psi or kPa, also update BYD Destroyer Services to 1.3.2.**
+
+### New
+
+- **Tyre pressure in psi or kPa:** follows the choice in BYD Destroyer Services.
+
+### Fixed
+
+- With the hazards on, both sides of the car blink together.
+
+### Improved
+
+- Car info asks BYD Destroyer Services less often, so it does less work.
+
+## 1.1.10
+
+### Improved
+
+- **Doors and windows** in Car info are named by seat, for left-hand drive cars, and open and closed are worded the same way: "Driver window closed", "Driver window 14% open".
+
+## 1.1.9
+
+**For Car info, also update BYD Destroyer Services to 1.3.0.**
+
+### New
+
+- **Turn signals and hazards** on the drawing: an arrow that moves and blinks with the car's lights.
+- **Low and high beam symbols** beside the title. High beam also shines further on the drawing.
+- **Doors** are listed together with the windows.
+- **BYD Destroyer 05 Premium:** the sunroof shows by itself. You can still change it in the settings.
+- **Last crash** in Maps log shows why Maps closed, short enough for one photo.
+
+### Improved
+
+- The tyre section is smaller, so more of Car info fits on the card.
+
 ## 1.1.8
 
 Everything new since 1.0.0.

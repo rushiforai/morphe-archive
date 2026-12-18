@@ -48,6 +48,7 @@ import java.lang.reflect.Method;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
  * iOS-style camera film looks for Android captures.
@@ -62,7 +63,9 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
  */
 public final class LocketFilmStyle {
 
-    /** One film preset: color grade + grain + vignette parameters. */
+    /**
+     * One film preset: color grade + grain + vignette parameters.
+     */
     public static final class Preset {
         public final String id;
         public final String label;
@@ -379,7 +382,9 @@ public final class LocketFilmStyle {
         return android.graphics.Color.rgb(rgb[0], rgb[1], rgb[2]);
     }
 
-    /** Toggles the bottom carousel strip of film styles. */
+    /**
+     * Toggles the bottom carousel strip of film styles.
+     */
     public static void toggleCarousel(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null) {
@@ -492,7 +497,7 @@ public final class LocketFilmStyle {
             return;
         }
         LocketSettings.setCameraFilmStyle(activity, presetId);
-        LocketSettings.flush(activity);
+        LocketPreferences.flush(activity);
         LocketLogger.d("LocketFilmStyle", "Selected film style: " + presetId);
         if (activity.isFinishing() || activity.isDestroyed() || activity.getWindow() == null) {
             return;
@@ -516,7 +521,9 @@ public final class LocketFilmStyle {
         }
     }
 
-    /** Full grouped sheet (Digital / Film / Instant / Special + Original). */
+    /**
+     * Full grouped sheet (Digital / Film / Instant / Special + Original).
+     */
     public static void showGroupedSheet(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
@@ -587,7 +594,7 @@ public final class LocketFilmStyle {
         // The tint itself only draws while a style is active.
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null
-                || !LocketSettings.isCameraFilmStylePatchApplied()) {
+                || !LocketSettings.CAMERA_FILM_STYLE.isApplied()) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -608,8 +615,8 @@ public final class LocketFilmStyle {
             }
             if (decor.findViewWithTag(BUTTON_TAG) == null) {
                 decor.addView(createFilmButton(activity), filmButtonParams(activity));
-                if (!LocketSettings.isFilmTooltipShown()) {
-                    LocketSettings.setFilmTooltipShown(activity);
+                if (!LocketSettings.FILM_TOOLTIP_SHOWN.get()) {
+                    LocketSettings.FILM_TOOLTIP_SHOWN.set(activity, true);
                     Toast.makeText(activity, "Pick a camera style",
                             Toast.LENGTH_LONG).show();
                 }
@@ -617,7 +624,9 @@ public final class LocketFilmStyle {
         });
     }
 
-    /** Real Button (not a drawn hit-area) so taps use standard dispatch. */
+    /**
+     * Real Button (not a drawn hit-area) so taps use standard dispatch.
+     */
     private static Button createFilmButton(Activity activity) {
         Button button = new Button(activity);
         button.setTag(BUTTON_TAG);
@@ -747,8 +756,8 @@ public final class LocketFilmStyle {
                 int edgeAlpha = (int) (preset.vignette * 190);
                 cachedVignetteShader = radius > 0f
                         ? new RadialGradient(
-                                preview.centerX(), preview.centerY(), radius,
-                                0x00000000, (edgeAlpha << 24), Shader.TileMode.CLAMP)
+                        preview.centerX(), preview.centerY(), radius,
+                        0x00000000, (edgeAlpha << 24), Shader.TileMode.CLAMP)
                         : null;
             } else {
                 cachedVignetteShader = null;
@@ -814,7 +823,7 @@ public final class LocketFilmStyle {
             if (button == null) {
                 return;
             }
-            int desired = preview != null && LocketSettings.isFilmButtonEnabled()
+            int desired = preview != null && LocketSettings.FILM_BUTTON_ENABLED.get()
                     ? View.VISIBLE : View.GONE;
             if (button.getVisibility() != desired) {
                 button.setVisibility(desired);

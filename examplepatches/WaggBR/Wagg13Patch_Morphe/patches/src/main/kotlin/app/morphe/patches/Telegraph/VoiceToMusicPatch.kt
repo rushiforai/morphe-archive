@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 Doom (Doom-morphe-patches)
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de Doom-morphe-patches (patches/src/main/kotlin/app/template/patches/
  * telegram/content/TelegramVoiceToMusicPatch.kt):
- * https://github.com/Doom-morphe-patches
  *
  * A classe MessageObject é ofuscada (pn na 13.2.2.2), mas os métodos públicos
  * isVoice(), isMusic() e isVoiceMessage(Message) mantêm o nome e são únicos no
@@ -21,6 +18,7 @@ package app.morphe.patches.telegraph
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 
 private const val MESSAGE_CLASS = "Lorg/telegram/tgnet/TLRPC\$Message;"
 
@@ -31,6 +29,7 @@ val voiceToMusicPatch = bytecodePatch(
     default = false
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
 
     val isVoiceFingerprint = Fingerprint(
         name = "isVoice",

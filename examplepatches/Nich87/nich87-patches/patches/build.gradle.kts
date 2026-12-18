@@ -160,20 +160,26 @@ sourceSets["main"].resources.srcDir(compileUsbAudioNative)
 sourceSets["test"].java.srcDir(project(":extensions:extension").file("src/test/java"))
 tasks.named<JavaCompile>("compileTestJava") {
     options.release.set(11)
+    source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/recommendations") {
+        include("RecommendationEngine.java", "RecommendationHttp.java", "AppleMusicSearch.java",
+            "ListeningProfile.java", "SongFeed.java", "SongCache.java", "RecommendationFeedback.java")
+    })
+    source(project(":extensions:extension").file("src/main/java/app/voidhack/extension/applemusic/menus/BottomBarMinimizePolicy.java"))
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/glass") {
-        include("GlassSpring.java", "GlassPlayerGesture.java", "GlassPlayerMorph.java", "GlassTabletPolicy.java")
+        include("GlassSpring.java", "GlassPlayerGesture.java", "GlassPlayerMorph.java", "GlassTabletPolicy.java",
+            "GlassAppearance.java", "CompactBarLayout.java", "GlassPyramidLayout.java")
     })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/library") {
         include("LibraryBackup.java", "LibraryImportPlan.java", "LibraryFailure.java", "DaapCodec.java",
             "LibraryDaap.java", "MusicReflection.java", "MusicLibrary.java", "MetadataField.java", "MetadataCatalog.java", "LibraryMetadata.java",
-            "UnavailableModels.java", "UnavailableMatcher.java", "UnavailableCatalog.java")
+            "UnavailableModels.java", "UnavailableMatcher.java", "UnavailableCatalog.java", "RecentPlayback.java")
     })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/lyrics") {
         include("LrclibModels.java", "LrclibMatcher.java", "TrackPickerModel.java", "PlaybackTrackReader.java", "LrclibParser.java", "LrclibApiClient.java",
             "LocalLrcParser.java", "LocalLrcMatcher.java", "LocalTtmlLyrics.java", "LyricsLrcExporter.java",
             "OfficialLyricsTtml.java", "LyricsEditTtml.java", "LyricsEditorModel.java", "LyricsInterludes.java",
             "LyricsFeatures.java", "ExternalLyricsPolicy.java", "LyricsBlurPolicy.java", "TimedPronunciation.java", "LyricsScrollHost.java",
-            "LyricsScrollSyncPolicy.java", "LyricsPillVisibilityPolicy.java")
+            "LyricsScrollSyncPolicy.java", "LyricsPillVisibilityPolicy.java", "LyricsFrameRatePolicy.java")
     })
     source(project(":extensions:extension").file("src/main/java/app/voidhack/extension/applemusic/immersive/ImmersivePolicy.java"))
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/tablet") {
@@ -189,7 +195,7 @@ tasks.named<JavaCompile>("compileTestJava") {
         include("ReplayBundleRewriter.java")
     })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/quality") {
-        include("AudioQualityModels.java", "UsbAudioDescriptorParser.java", "Uac2Clock.java", "UsbDirectLifecyclePolicy.java")
+        include("AudioQualityModels.java", "PlaybackBadge.java", "UsbAudioDescriptorParser.java", "Uac2Clock.java", "UsbDirectLifecyclePolicy.java")
     })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/twitter/spaces/mute") {
         include("SpaceLocalMuteLogic.java")

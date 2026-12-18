@@ -26,7 +26,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
@@ -68,7 +67,6 @@ public final class LrclibController {
     });
 
     private static volatile Context appContext;
-    private static volatile WeakReference<Activity> settingsOwner = new WeakReference<>(null);
     private static volatile WeakReference<Object> activeLyricsViewModel = new WeakReference<>(null);
     private static volatile WeakReference<Object> lastMediaBrowser = new WeakReference<>(null);
     private static volatile Object lastPlaybackItem;
@@ -704,63 +702,27 @@ public final class LrclibController {
     // Hook 8: Settings integration
     // -------------------------------------------------------------------------
 
-    public static void attachSettings(Object fragment) {
-        Activity act = LrclibReflection.getActivity(fragment);
-        if (act != null) {
-            captureContext(act);
-            settingsOwner = new WeakReference<>(act);
-        }
-    }
-
-    public static List<?> withSettings(List<?> items) {
-        Activity act = settingsOwner.get();
-        if (act == null || act.isFinishing()) return items;
+    public static String settingsTitle(Context context) {
+        captureContext(context);
         boolean hasLrclib = LyricsFeatures.lrclib();
         boolean hasLocal = LyricsFeatures.localLyrics();
         boolean hasPron = LyricsFeatures.pronunciation();
         boolean hasEditor = LyricsFeatures.editor();
         boolean hasBlur = LyricsFeatures.blur() && LyricsBlur.isSupported();
         boolean hasSizeSlider = LyricsFeatures.landscapeLyricSize();
-        if (!hasLrclib && !hasLocal && !hasPron && !hasEditor && !hasBlur && !hasSizeSlider) return items;
-        captureContext(act);
-        try {
-            int enabledCount = (hasLrclib ? 1 : 0) + (hasLocal ? 1 : 0) + (hasPron ? 1 : 0) + (hasEditor ? 1 : 0);
-            String categoryKey;
-            String entryKey;
-            if (hasBlur || hasSizeSlider || enabledCount > 1) {
-                categoryKey = "settings_category_lyrics";
-                entryKey = "settings_entry_lyrics";
-            } else if (hasLrclib) {
-                categoryKey = "settings_category";
-                entryKey = "settings_entry";
-            } else if (hasLocal) {
-                categoryKey = "settings_category_local";
-                entryKey = "settings_entry_local";
-            } else if (hasPron) {
-                categoryKey = "settings_category_pronunciation";
-                entryKey = "settings_entry_pronunciation";
-            } else {
-                categoryKey = "settings_category_editor";
-                entryKey = "settings_entry_editor";
-            }
-            final WeakReference<Activity> ref = settingsOwner;
-            Object category = LrclibReflection.createSettingsCategory(
-                    LrclibStrings.text(act, categoryKey),
-                    LrclibStrings.text(act, entryKey),
-                    () -> {
-                        Activity current = ref.get();
-                        if (current != null && !current.isFinishing()) {
-                            LrclibUi.openSettings(current);
-                        }
-                    }
-            );
-            List<Object> result = new ArrayList<>(items);
-            result.add(Math.min(1, result.size()), category);
-            return result;
-        } catch (Throwable t) {
-            Log.w(TAG, "Could not add lyrics settings category", t);
-            return items;
+        int enabledCount = (hasLrclib ? 1 : 0) + (hasLocal ? 1 : 0) + (hasPron ? 1 : 0) + (hasEditor ? 1 : 0);
+        if (hasBlur || LyricsFeatures.frameRateLimit() || hasSizeSlider || enabledCount > 1) {
+            return LrclibStrings.text(context, "settings_entry_lyrics");
         }
+        if (hasLrclib) return LrclibStrings.text(context, "settings_entry");
+        if (hasLocal) return LrclibStrings.text(context, "settings_entry_local");
+        if (hasPron) return LrclibStrings.text(context, "settings_entry_pronunciation");
+        if (hasEditor) return LrclibStrings.text(context, "settings_entry_editor");
+        return null;
+    }
+
+    public static void openSettings(Activity activity) {
+        LrclibUi.openSettings(activity);
     }
 
     // -------------------------------------------------------------------------

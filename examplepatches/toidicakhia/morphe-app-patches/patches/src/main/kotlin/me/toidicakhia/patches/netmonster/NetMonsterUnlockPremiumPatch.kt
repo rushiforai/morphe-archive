@@ -4,9 +4,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import me.toidicakhia.patches.shared.Constants.NETMONSTER_COMPATIBILITY
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
+import me.toidicakhia.patches.shared.Constants.NETMONSTER_COMPATIBILITY
 
 @Suppress("unused")
 val netMonsterUnlockPremiumPatch = bytecodePatch(

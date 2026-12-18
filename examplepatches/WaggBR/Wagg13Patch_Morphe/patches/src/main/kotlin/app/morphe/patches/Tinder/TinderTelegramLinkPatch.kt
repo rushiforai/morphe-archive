@@ -1,37 +1,31 @@
 package app.morphe.patches.tinder
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resource.resourceId
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private object LegalSettingsFragmentFingerprint : Fingerprint(
-    definingClass = "Lcom/tinder/feature/settings/internal/fragment/LegalSettingsFragment;",
-    name = "onViewCreated",
-    returnType = "V",
-    parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
-)
-
 private const val TELEGRAM_ROW_HELPER =
     "Lapp/morphe/extension/tinder/patches/TinderTelegramRow;"
 
-/** `com.tinder:id/legal_settings_terms` - the Terms of Service row. */
-private const val TERMS_ROW_ID = 0x7f0b027A
-
-/** `com.tinder:id/legal_settings_rows` - the LinearLayout holding the rows. */
-private const val ROWS_CONTAINER_ID = 0x7f0b09D6
-
 @Suppress("unused")
 val tinderTelegramLinkPatch = bytecodePatch {
-    compatibleWith(TinderCompatibility.TINDER)
+    compatibleWith(TinderCompatibility.TINDER_17_46_1)
     extendWith("extensions/extension.mpe")
 
     execute {
-        LegalSettingsFragmentFingerprint.method.apply {
+        // 17.46.1: `LegalSettingsFragment` foi renomeado (`Lsxo;`). Achado pelos resource ids das linhas
+        // (ViewBinding: buttonTerms + linearLayoutLegal), nunca por ids fixos de uma build anterior.
+        val termsRowId = resourceId(ResourceType.ID, "buttonTerms").toInt()
+        val rowsContainerId = resourceId(ResourceType.ID, "linearLayoutLegal").toInt()
+        requireMethodWithLiterals("Tinder Legal settings", termsRowId, rowsContainerId) { _, m ->
+            m.name == "onViewCreated"
+        }.apply {
             val instructions = implementation!!.instructions
 
             // The fragment resolves every Legal row with `fq10.d(id, root)`, so the
@@ -40,11 +34,14 @@ val tinderTelegramLinkPatch = bytecodePatch {
                 instructions.withIndex().forEach { (index, instruction) ->
                     val reference =
                         (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    if (reference?.definingClass != "Lfq10;" || reference.name != "d") {
+                    // ViewBinding.findChildViewById(View, int): helper estático (View, I) -> View.
+                    if (reference == null || reference.parameterTypes.map { it.toString() } !=
+                        listOf("Landroid/view/View;", "I") || reference.returnType != "Landroid/view/View;"
+                    ) {
                         return@forEach
                     }
                     val idRegister =
-                        (instruction as? FiveRegisterInstruction)?.registerC ?: return@forEach
+                        (instruction as? FiveRegisterInstruction)?.registerD ?: return@forEach
 
                     for (previous in index - 1 downTo 0) {
                         val candidate = instructions[previous]
@@ -65,8 +62,8 @@ val tinderTelegramLinkPatch = bytecodePatch {
                 error("Tinder Legal resource 0x${resourceId.toString(16)} was not found")
             }
 
-            val termsRowRegister = resolveView(TERMS_ROW_ID)
-            val containerRegister = resolveView(ROWS_CONTAINER_ID)
+            val termsRowRegister = resolveView(termsRowId)
+            val containerRegister = resolveView(rowsContainerId)
 
             // Insert after the rows are wired up, so Tinder's own click listeners are
             // already attached and the Telegram row is added last.

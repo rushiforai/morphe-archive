@@ -63,14 +63,25 @@ import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecon
 import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecondToolbarLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassLifecyclePatch
+import dev.jason.gboardpatches.patches.gboard.features.liquidglass.gboardLiquidGlassFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.liquidglass.gboardLiquidGlassSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.liquidglass.gboardLiquidGlassPopupPatch
 import dev.jason.gboardpatches.patches.gboard.features.settingshomepage.gboardSettingsHomepageBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.settingshomepage.gboardSettingsHomepageFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardAccessPointPatch
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardModePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.cursormagnifier.gboardCursorMagnifierFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.shiftcase.gboardShiftCaseFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureResourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardCircleToSearchEnterFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprownumberhints.gboardTopRowNumberHintsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprownumberhints.gboardTopRowNumberHintsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardWhatsAppEnterFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextShortcutsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardCustomSoundsFeatureMarkerPatch
@@ -266,8 +277,8 @@ val gboardSpacebarLogoPatch = gboardPublicResourcePatch(
 val gboardSamsungSpacebarGesturesPatch = gboardPublicResourcePatch(
     featureId = "samsung_spacebar_gestures",
     name = "Samsung Spacebar Gestures",
-    description = "Enable Samsung-style spacebar gestures: swipe left/right to switch languages, long-press to move the cursor, and optionally hide the language switch key.\n" +
-        "Жесты на пробеле в стиле Samsung: свайп влево/вправо переключает язык, удержание перемещает курсор, а также доступна настройка скрытия клавиши переключения языка.",
+    description = "Enable Samsung-style spacebar gestures: swipe left/right to switch languages, long-press to move the cursor in 2D with smooth swipe acceleration and edge auto-repeat when holding near the left or right edge, and optionally hide the language switch key.\n" +
+        "Жесты на пробеле в стиле Samsung: свайп влево/вправо переключает язык, удержание открывает 2D-перемещение курсора с плавным ускорением на быстрых свайпах и авто-доездом при удержании у левого или правого края экрана, а также доступна настройка скрытия клавиши переключения языка.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -291,6 +302,24 @@ val gboardCustomAppIconPatch = gboardPublicResourcePatch(
 
     dependsOn(
         gboardCustomAppIconResourcePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardLiquidGlassPatch = gboardPublicResourcePatch(
+    featureId = "liquid_glass",
+    name = "Liquid Glass Keys",
+    description = "Render keyboard keys with a real-time AGSL liquid glass shader (Fresnel rim, angled glare, chromatic dispersion, pressed-key lens, and spring squish) that pairs cleanly with Frosted Glass.\n" +
+        "Отрисовывает клавиши в стиле жидкого стекла с помощью AGSL-шейдера (Френелевский обод, блики, хроматическая дисперсия, эффект линзы при нажатии и пружинный отклик).",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardLiquidGlassFeatureMarkerPatch,
+        gboardLiquidGlassSoftKeyPatch,
+        gboardLiquidGlassPopupPatch,
     )
 }
 
@@ -424,6 +453,90 @@ val gboardWhatsAppEnterKeyPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardWhatsAppEnterFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardCircleToSearchEnterKeyPatch = gboardPublicResourcePatch(
+    featureId = "circle_to_search_enter_key",
+    name = "Circle to Search Enter Key",
+    description = "Replace the newline key with a familiar Search button when typing follow-up queries in Google Circle to Search so you can submit with one tap.\n" +
+        "Заменяет кнопку переноса строки на кнопку поиска при вводе уточняющего запроса в Circle to Search, чтобы отправлять запрос одним нажатием.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardCircleToSearchEnterFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardHideLongPressAccentsPatch = gboardPublicResourcePatch(
+    featureId = "hide_long_press_accents",
+    name = "Hide Long-Press Accents",
+    description = "Hide diacritic and accent letter variants from long-press popups while keeping digits, punctuation, and Cyrillic yo/short-i.\n" +
+        "Скрывает дополнительные буквы с диакритическими знаками и акцентами при долгом нажатии на клавиши. Цифры, знаки препинания и русские буквы «ё» и «й» остаются на месте.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardHideLongPressAccentsFeatureMarkerPatch,
+        gboardHideLongPressAccentsSoftKeyPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardTopRowNumberHintsPatch = gboardPublicResourcePatch(
+    featureId = "top_row_number_hints",
+    name = "Hide Top Row Number Hints",
+    description = "Hide 0-9 digit hints on the top letter row while keeping all other symbol hints on the keyboard unchanged.\n" +
+        "Скрывает мелкие подсказки цифр 0-9 в верхнем ряду букв, оставляя все остальные символы на клавиатуре без изменений.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardTopRowNumberHintsFeatureMarkerPatch,
+        gboardTopRowNumberHintsSoftKeyPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardCursorMagnifierPatch = gboardPublicResourcePatch(
+    featureId = "cursor_magnifier",
+    name = "Cursor Magnifier",
+    description = "Show an adaptive floating cursor magnifier during spacebar cursor control across external apps and built-in Gboard editors, matching Liquid Glass, Frosted Glass, or Stock themes.\n" +
+        "Показывает адаптивную всплывающую лупу курсора при перемещении курсора пробелом во внешних приложениях и встроенных редакторах (Переводчик, поиск), подстраиваясь под Liquid Glass, Frosted Glass и обычную тему.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardCursorMagnifierFeatureMarkerPatch,
+        gboardSpacebarGestureBytecodePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardShiftCaseCyclingPatch = gboardPublicResourcePatch(
+    featureId = "shift_case_cycling",
+    name = "Shift Case Cycling",
+    description = "Port from Microsoft SwiftKey: cycle the case of selected text by tapping Shift repeatedly (lowercase, capitalized, ALL CAPS).\n" +
+        "Перенос фичи из Microsoft SwiftKey: позволяет переключать регистр выделенного слова повторным нажатием Shift (строчные, с заглавной буквы, все заглавные).",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardShiftCaseFeatureMarkerPatch,
+        gboardSpacebarGestureBytecodePatch,
     )
 }
 
@@ -925,6 +1038,8 @@ object GboardPublishedPatchCatalog {
         gboardSwipeDismissPatch,
         gboardSpacebarLogoPatch,
         gboardSamsungSpacebarGesturesPatch,
+        gboardCursorMagnifierPatch,
+        gboardShiftCaseCyclingPatch,
         gboardToolbarRoundChipsPatch,
         gboardTextShortcutsPatch,
         gboardSmoothSuggestionsPatch,
@@ -933,12 +1048,16 @@ object GboardPublishedPatchCatalog {
         gboardTypingStatsPatch,
         gboardAutofillToolbarButtonPatch,
         gboardWhatsAppEnterKeyPatch,
+        gboardCircleToSearchEnterKeyPatch,
+        gboardHideLongPressAccentsPatch,
+        gboardTopRowNumberHintsPatch,
         gboardCustomAppIconPatch,
         gboardAdvancedVoiceTypingPatch,
         gboardBluetoothMicrophonePatch,
         gboardSplitKeyboardPatch,
         gboardRoundedKeyboardPanelPatch,
         gboardFrostedGlassPatch,
+        gboardLiquidGlassPatch,
         gboardSecondToolbarRowPatch,
         gboardAccessPointCountPatch,
         gboardCloseProactiveSuggestionsPatch,

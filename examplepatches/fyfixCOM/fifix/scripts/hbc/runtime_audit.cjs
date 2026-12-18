@@ -396,7 +396,7 @@ const envInit = ctx.__r(MOCK_ENV_ID).default;
 if (typeof envInit === 'function') envInit();
 
 // Runtime contract check 5: every setting in defaultSettings() maps via featureFor() to a valid feature or core setting
-const CORE_SETTINGS = new Set(['debugLog', 'crashScreen', 'language', 'hiddenFeatures', 'pinnedFeatures']);
+const CORE_SETTINGS = new Set(['debugLog', 'crashScreen', 'language', 'hiddenFeatures', 'pinnedFeatures', 'hubBackgroundMode', 'hubBackgroundColor']);
 if (ctx.__bcAudit) {
     const defs = ctx.__bcAudit.defaultSettings();
     const icons = ctx.__bcAudit.FEATURE_ICONS;

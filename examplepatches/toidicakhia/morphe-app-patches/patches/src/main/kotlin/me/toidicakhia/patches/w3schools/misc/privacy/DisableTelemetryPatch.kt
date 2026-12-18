@@ -7,16 +7,10 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.util.addMetaData
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_PRIVACY
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
-import me.toidicakhia.patches.w3schools.shared.requireMinMatches
-import me.toidicakhia.patches.w3schools.shared.stubReturnBoolean
-import me.toidicakhia.patches.w3schools.shared.stubReturnNull
-import me.toidicakhia.patches.w3schools.shared.stubVoid
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 

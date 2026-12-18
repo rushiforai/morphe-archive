@@ -1,0 +1,109 @@
+name: Morphe CLI Consumer & Cross-Surface Parity
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  morphe-cli-and-parity:
+    name: Morphe CLI .mpp consumer & cross-surface parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: 'gradle'
+
+      - name: Build patches .mpp from checked-out HEAD
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p parity-artifacts
+          chmod +x gradlew
+          ./gradlew --no-daemon :extensions:extension:syncExtension :extensions:calculator:syncExtension :extensions:rambler-enhancements:syncExtension :patches:buildAndroid
+          cp "$(ls -1 patches/build/libs/*.mpp | grep -v -E -e '-(sources|javadoc)\.mpp$' | head -n 1)" /tmp/target.mpp
+          ls -lh /tmp/target.mpp
+
+      - name: Fetch pinned morphe-cli v2.6.3 and verify SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSL --fail --retry 3 \
+            -o /tmp/morphe-cli.jar \
+            "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar"
+          echo "21f8c7a3f92a809d1d0f1927e6cd132eb3c0b5cc044341f55a3892ae90254628  /tmp/morphe-cli.jar" | sha256sum --check --strict
+
+      - name: Exercise morphe-cli list-patches and negative corrupt-APK guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -jar /tmp/morphe-cli.jar list-patches \
+            --patches /tmp/target.mpp \
+            --with-packages \
+            --with-versions \
+            --index > /tmp/morphe-patches.txt
+          head -n 40 /tmp/morphe-patches.txt
+
+          printf 'not a valid apk' > /tmp/corrupt.apk
+          set +e
+          java -jar /tmp/morphe-cli.jar patch -p /tmp/target.mpp -o /tmp/bad-out.apk /tmp/corrupt.apk > /tmp/morphe-neg.log 2>&1
+          neg_rc=$?
+          set -e
+          echo "Negative corrupt APK exit code: $neg_rc"
+          if [[ "$neg_rc" -eq 0 || -f /tmp/bad-out.apk ]]; then
+            echo "Expected morphe-cli to fail closed on corrupt input APK" >&2
+            cat /tmp/morphe-neg.log || true
+            exit 1
+          fi
+
+      - name: Check cross-surface parity across .mpp, manifest JSON, docs, and Web Clipboard SPA
+        id: parity
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/cross_surface_parity.py \
+            --morphe-list-output /tmp/morphe-patches.txt \
+            --out-md parity-artifacts/parity-report.md \
+            --out-json parity-artifacts/parity-report.json
+          rc=$?
+          set -e
+          cat parity-artifacts/parity-report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Morphe CLI consumer & parity evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: morphe-cli-consumer-report-${{ github.run_id }}
+          path: parity-artifacts/
+          retention-days: 14
+
+      - name: Enforce parity check result
+        if: steps.parity.outputs.rc != '0'
+        run: exit 1

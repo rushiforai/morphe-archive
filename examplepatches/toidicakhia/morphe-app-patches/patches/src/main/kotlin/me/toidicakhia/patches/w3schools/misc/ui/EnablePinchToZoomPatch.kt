@@ -3,16 +3,11 @@ package me.toidicakhia.patches.w3schools.misc.ui
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val CAPACITOR_CONFIG_PATH = "assets/capacitor.config.json"
 internal val VALID_MAX_ZOOM_SCALES = setOf("3", "5", "8", "10")
@@ -26,7 +21,11 @@ internal fun isValidMaxZoomScale(value: String?): Boolean =
 
 internal fun pinchZoomBootstrapSnippet(defaultMaxScale: String = "5"): String {
     val safeScale = if (defaultMaxScale in VALID_MAX_ZOOM_SCALES) defaultMaxScale else "5"
-    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},s="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",mo=null,u=()=>{let sc=String(a?.v("${AkiraRuntime.SUBKEY_PINCH_ZOOM_MAX_SCALE}","$safeScale")||"$safeScale"),ms=/^(3|5|8|10)$/.test(sc)?sc:"$safeScale",z="width=device-width, initial-scale=1, maximum-scale="+ms+", user-scalable=yes, viewport-fit=cover",v=a?.g("${AkiraRuntime.KEY_ENABLE_PINCH_ZOOM}",!0)?z:s;try{document.querySelectorAll('meta[name="viewport"]').forEach(m=>{m.content!==v&&(m.content=v)})}finally{mo?.takeRecords?.()}},iv=n=>!!n&&("META"===n.nodeName&&"viewport"===n.name||n.childElementCount>0&&!!n.querySelector?.('meta[name="viewport"]')),hs=l=>{if(l)for(let i=0;i<l.length;i++)if(iv(l[i]))return!0;return!1},o=()=>{u(),!mo&&document.head&&globalThis.MutationObserver&&(mo=new MutationObserver(rs=>{rs.some(r=>"attributes"===r.type?"META"===r.target?.nodeName&&"viewport"===r.target.name:hs(r.addedNodes)||hs(r.removedNodes))&&u()}),mo.observe(document.head,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["content"]}))};${AkiraRuntime.domReadyCall("o")},a?.sub(u)"""
+    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},s="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",mo=null,u=()=>{let sc=String(a?.v("${AkiraRuntime.SUBKEY_PINCH_ZOOM_MAX_SCALE}","$safeScale")||"$safeScale"),ms=/^(3|5|8|10)$/.test(sc)?sc:"$safeScale",z="width=device-width, initial-scale=1, maximum-scale="+ms+", user-scalable=yes, viewport-fit=cover",v=a?.g("${AkiraRuntime.KEY_ENABLE_PINCH_ZOOM}",!0)?z:s;try{document.querySelectorAll('meta[name="viewport"]').forEach(m=>{m.content!==v&&(m.content=v)})}finally{mo?.takeRecords?.()}},iv=n=>!!n&&("META"===n.nodeName&&"viewport"===n.name||n.childElementCount>0&&!!n.querySelector?.('meta[name="viewport"]')),hs=l=>{if(l)for(let i=0;i<l.length;i++)if(iv(l[i]))return!0;return!1},o=()=>{u(),!mo&&document.head&&globalThis.MutationObserver&&(mo=new MutationObserver(rs=>{rs.some(r=>"attributes"===r.type?"META"===r.target?.nodeName&&"viewport"===r.target.name:hs(r.addedNodes)||hs(r.removedNodes))&&u()}),mo.observe(document.head,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["content"]}))};${
+        AkiraRuntime.domReadyCall(
+            "o"
+        )
+    },a?.sub(u)"""
 }
 
 internal val PINCH_ZOOM_BOOTSTRAP_SNIPPET: String = pinchZoomBootstrapSnippet("5")
@@ -85,7 +84,7 @@ val enablePinchToZoomPatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val maxZoomScale by stringOption(
+    val maxZoomScale by choiceOption(
         key = "maxZoomScale",
         default = "5",
         values = mapOf(
@@ -109,7 +108,7 @@ val enablePinchToZoomPatch = rawResourcePatch(
         val updatedConfig = enableCapacitorZoomJson(configFile.readText())
         configFile.writeText(updatedConfig)
 
-        val resolvedScale = maxZoomScale?.trim()?.takeIf { it in VALID_MAX_ZOOM_SCALES } ?: "5"
+        val resolvedScale = maxZoomScale
         JsChunkWorkspace.registerToggle(enablePinchZoomToggle(resolvedScale))
         JsChunkWorkspace.registerBootstrapSnippet("enablePinchZoom", pinchZoomBootstrapSnippet(resolvedScale))
     }

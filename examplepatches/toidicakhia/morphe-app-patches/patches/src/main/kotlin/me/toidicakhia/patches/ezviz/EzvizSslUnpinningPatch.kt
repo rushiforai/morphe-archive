@@ -1,6 +1,5 @@
 package me.toidicakhia.patches.ezviz
 
-import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -16,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 import me.toidicakhia.patches.util.addUserTrustAnchors
 
 private const val PATCH = "Bypass SSL pinning"

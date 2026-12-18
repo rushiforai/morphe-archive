@@ -4,7 +4,7 @@
     python3 scripts/release_notes.py --check     # every entry, fails on anything Morphe can't split up
     python3 scripts/release_notes.py 1.6.1       # the GitHub release body for 1.6.1
 
-Morphe Manager reads CHANGELOG.md from main (see AGENTS.md). Each "### " heading becomes a card
+Morphe Manager reads CHANGELOG.md from main. Each "### " heading becomes a card
 (App support, New, Fixes, Improvements, Performance) and each "* **Scope:** text" bullet a row.
 """
 import re
@@ -23,7 +23,7 @@ SECTIONS = ["### 🚀 Updated App Support", "### ✨ New Features", "### 🐛 Bu
             "### ⚡ Performance Improvements"]
 HEADING = re.compile(r"^## (?:\[(?P<linked>[^\]]+)\]\((?P<url>[^)]+)\)|(?P<bare>\S+)) \((?P<date>\d{4}-\d{2}-\d{2})\)$")
 BULLET = re.compile(r"^\* \*\*Discord(?: - [^*:]+)?:\*\* (?P<desc>\S.*[^.])$")
-# Release-page leftovers that don't belong in notes (see AGENTS.md).
+# Release-page leftovers that don't belong in notes.
 BANNED = re.compile(r"good to know|sha-?256|^#+ install|wasn't published separately|checked by patching", re.I | re.M)
 
 
@@ -47,7 +47,7 @@ def entries(text):
 def check():
     text = CHANGELOG.read_text()
     if BANNED.search(text):
-        raise SystemExit(f"CHANGELOG.md: remove '{BANNED.search(text).group(0)}' (see AGENTS.md)")
+        raise SystemExit(f"CHANGELOG.md: remove '{BANNED.search(text).group(0)}'")
     seen = set()
     for version, heading, body in entries(text):
         if version in seen:

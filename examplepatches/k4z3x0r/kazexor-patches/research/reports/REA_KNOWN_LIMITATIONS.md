@@ -1,6 +1,6 @@
 # KazeXor REA Known Limitations & Honest Boundaries
 
-Generated: 2026-12-15 20:07 UTC
+Generated: 2026-12-17 15:44 UTC
 
 ## 1. Selective Full-Source Decompilation vs Complete Bytecode Indexing
 - All 19 apps have **100% complete DEX class, method, field, package dependency, and string pool indexing** stored in `rea/apps/<slug>/indexes/rea_index.sqlite`.
@@ -17,7 +17,6 @@ Generated: 2026-12-15 20:07 UTC
 |---|---:|---:|---:|---:|
 | 1.1.1.1 WARP | 120 | 0 | 60 | 0 |
 | Booking | 120 | 0 | 60 | 0 |
-| CapCut | 120 | 0 | 60 | 0 |
 | Duolingo | 120 | 0 | 60 | 0 |
 | Facebook | 120 | 0 | 60 | 0 |
 | Facebook Lite | 57 | 0 | 57 | 0 |
@@ -33,7 +32,7 @@ Generated: 2026-12-15 20:07 UTC
 | Threads | 120 | 0 | 60 | 0 |
 | Tinder | 120 | 0 | 60 | 0 |
 | Waze | 120 | 0 | 60 | 0 |
-| Zalo | 120 | 0 | 60 | 0 |
+| Zalo | 119 | 1 | 60 | 0 |
 
 ## 4. Runtime vs Static Verification
 - Static REA confirms symbol/resource presence in stock APKs. It does **not** replace physical non-root Android device testing.

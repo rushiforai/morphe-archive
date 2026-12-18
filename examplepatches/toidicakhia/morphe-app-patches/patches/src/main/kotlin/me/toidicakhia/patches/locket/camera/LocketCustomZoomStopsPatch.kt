@@ -23,8 +23,10 @@ package me.toidicakhia.patches.locket.camera
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -33,7 +35,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketCustomZoomStopsPatch = bytecodePatch(
     name = "Custom zoom tap stops",
     description = "Lets the zoom button cycle through your own zoom ratios, " +
-        "chosen in Locket Extra.",
+            "chosen in Locket Extra.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -42,7 +44,7 @@ val locketCustomZoomStopsPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 custom-zoom-stops-4f8220
+        // 🐉 custom-zoom-stops-4f8220
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(1, "invoke-static {}, $SETTINGS->markZoomTapStopsPatchApplied()V")
         }

@@ -393,6 +393,18 @@ public final class LocketCameraHardwarePro {
     public static double setZoomLiveClamped(double requestedZoom, boolean smoothAnimation) {
         Object controller = LocketCameraProController.getActiveController();
         if (controller == null) {
+            if (LocketNativeCameraXBridge.hasLiveControl()) {
+                float minZ = LocketNativeCameraXBridge.getLiveMinZoom();
+                float maxZ = LocketNativeCameraXBridge.getLiveMaxZoom();
+                cachedMinZoom = minZ;
+                cachedMaxZoom = maxZ;
+                double clampedNative = clampZoom(requestedZoom, minZ, maxZ);
+                if (LocketNativeCameraXBridge.setZoomRatio((float) clampedNative)) {
+                    cachedCurrentZoom = clampedNative;
+                    lastZoomCommandUptimeMs = System.currentTimeMillis();
+                    return clampedNative;
+                }
+            }
             double clampedOffline = clampZoom(requestedZoom, cachedMinZoom, cachedMaxZoom);
             cachedCurrentZoom = clampedOffline;
             lastZoomCommandUptimeMs = System.currentTimeMillis();

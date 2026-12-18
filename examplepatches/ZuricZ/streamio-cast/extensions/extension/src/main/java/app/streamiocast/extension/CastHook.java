@@ -63,10 +63,6 @@ public final class CastHook {
         }
     }
 
-    static boolean isOwnActivity(android.app.Activity activity) {
-        return activity instanceof CastActivity;
-    }
-
     /**
      * Stremio builds it as ACTION_VIEW with type video/* and the return_result extra. Other intents of
      * the same contract (such as YouTube links) have no video type and are left alone.

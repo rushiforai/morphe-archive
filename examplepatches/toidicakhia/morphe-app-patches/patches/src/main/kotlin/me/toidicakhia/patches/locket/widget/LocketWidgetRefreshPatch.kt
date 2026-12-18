@@ -45,7 +45,7 @@ private const val STOCK_INTERVAL_MS = 0x75300
 val locketWidgetRefreshPatch = bytecodePatch(
     name = "Widget refresh interval",
     description = "Changes how often the home-screen widget polls for new Lockets. " +
-        "Choose the interval in Locket Extra. Applies after restart.",
+            "Choose the interval in Locket Extra. Applies after restart.",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -66,8 +66,8 @@ val locketWidgetRefreshPatch = bytecodePatch(
         val sites = body.indices.filter { index ->
             val instruction = body[index]
             instruction is BuilderInstruction31i &&
-                instruction.opcode == Opcode.CONST_WIDE_32 &&
-                instruction.wideLiteral == STOCK_INTERVAL_MS.toLong()
+                    instruction.opcode == Opcode.CONST_WIDE_32 &&
+                    instruction.wideLiteral == STOCK_INTERVAL_MS.toLong()
         }
         // 🐉 widget-refresh-patch-66b1e9
         if (sites.size != 3) {

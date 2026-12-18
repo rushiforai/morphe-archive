@@ -286,8 +286,6 @@ public enum InstagramPatchFeature {
             case COPY_LINKS_FROM_CHAT_BUTTONS:
             case COPY_REELS_CLOSED_CAPTIONS:
             case COPY_TRANSLATE_STUDIO:
-            case CUSTOM_FONT_APPLE_EMOJI:
-            case CUSTOM_FONT_SCALE:
             case DISABLE_FEED_VIDEO_AUTOPLAY:
             case DISABLE_TAB_SWIPING:
             case DISABLE_VIDEO_LOOPING:

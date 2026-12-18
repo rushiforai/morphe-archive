@@ -144,6 +144,7 @@ internal object JsChunkEngine {
                         hitsByRule.getValue(rule.id).add(shortName)
                         changed = true
                     }
+
                     MatchMode.ALL -> {
                         val matches = rule.regex.findAll(content).toList()
                         if (matches.isEmpty()) continue
@@ -179,7 +180,7 @@ internal object JsChunkEngine {
                 }
                 throw PatchException(
                     "${ownerPrefix(rule.ownerPatch)}JS rule '${rule.id}' matched $count time(s) in $CHUNKS_PREFIX " +
-                        "(expected ${rule.minHits}..${rule.maxHits}; $hint).",
+                            "(expected ${rule.minHits}..${rule.maxHits}; $hint).",
                 )
             }
         }

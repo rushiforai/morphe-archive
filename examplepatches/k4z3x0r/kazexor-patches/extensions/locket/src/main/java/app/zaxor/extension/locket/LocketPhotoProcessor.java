@@ -892,7 +892,7 @@ public final class LocketPhotoProcessor {
     private static volatile String lastGradedDraftKey;
     private static volatile long lastPreviewGradedMs;
     private static volatile long lastCaptureCompressGradedMs;
-    public static final long MAX_SAFE_DRAFT_BYTES = 1_350 * 1024L;
+    public static final long MAX_SAFE_DRAFT_BYTES = 900 * 1024L;
 
     /**
     /**
@@ -1081,6 +1081,15 @@ public final class LocketPhotoProcessor {
                 boundsOpts.inJustDecodeBounds = true;
                 BitmapFactory.decodeFile(newestImg.getAbsolutePath(), boundsOpts);
                 boolean recentlyCompressed = (System.currentTimeMillis() - lastCaptureCompressGradedMs) < 5_000L;
+                // Issue #274: Staged Gallery / Text Status photos are already graded & sized by
+                // prepareGalleryUploadBitmap(); never re-grade/atomically overwrite image.jpg while
+                // Locket 2.5.1's upload worker is reading it (also avoids accidental HalfFrame buffering).
+                if ((System.currentTimeMillis() - lastStagedGalleryDeliveredMs) < 120_000L) {
+                    lastGradedDraftKey = key;
+                    LocketPatchesLogger.debug("PhotoProcessor",
+                            "Skipped draft re-grade for recently staged gallery photo (preserving upload integrity)");
+                    return;
+                }
                 if (shouldSkipDraftRegrade(boundsOpts.outWidth, boundsOpts.outHeight, newestImg.length(), maxDim, recentlyCompressed)) {
                     lastGradedDraftKey = key;
                     return;
@@ -1115,7 +1124,7 @@ public final class LocketPhotoProcessor {
                                 lastGradedDraftKey = newestImg.getAbsolutePath() + ":" + newestImg.lastModified() + ":" + jpegBytes.length;
                                 lastCaptureCompressGradedMs = System.currentTimeMillis();
                                 LocketPatchesLogger.info("PhotoProcessor",
-                                        "Native 2.4.1 atomically graded draft image.jpg " + toEncode.getWidth() + "x"
+                                        "Native atomically graded draft image.jpg " + toEncode.getWidth() + "x"
                                                 + toEncode.getHeight() + " (" + (jpegBytes.length / 1024L) + " KB, q=" + quality + ")");
                             }
                         }
@@ -1134,11 +1143,12 @@ public final class LocketPhotoProcessor {
                     }
                 }
             } catch (Throwable t) {
-                LocketPatchesLogger.warn("PhotoProcessor", "Native 2.4.1 draft grade skipped: " + t.getMessage());
+                LocketPatchesLogger.warn("PhotoProcessor", "Native draft grade skipped: " + t.getMessage());
             }
         }
     }
 
+    private static volatile long lastStagedGalleryDeliveredMs = 0L;
     private static final ThreadLocal<Boolean> NATIVE241_COMPRESS_IN_FLIGHT = new ThreadLocal<>();
     private static final java.util.Set<Bitmap> NATIVE241_GRADED_BITMAPS =
             java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
@@ -1240,13 +1250,62 @@ public final class LocketPhotoProcessor {
                 }
                 effectiveQuality = Math.min(quality, resolveSafeDraftJpegQuality(meteredGuard));
             }
-            if (target != bitmap) {
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream(256 * 1024);
+            if (!target.compress(format, effectiveQuality, baos)) {
+                return bitmap.compress(format, quality, out);
+            }
+            // Enforce strict < 900 KB ceiling so Firebase Storage (1 MB security rule) never returns 403 Permission denied.
+            if (baos.size() > MAX_SAFE_DRAFT_BYTES) {
+                int[] fallbackQualities = {82, 74, 64};
+                for (int fq : fallbackQualities) {
+                    if (fq >= effectiveQuality && baos.size() > MAX_SAFE_DRAFT_BYTES) {
+                        continue;
+                    }
+                    baos.reset();
+                    if (target.compress(format, fq, baos)) {
+                        effectiveQuality = fq;
+                        if (baos.size() <= MAX_SAFE_DRAFT_BYTES) {
+                            break;
+                        }
+                    }
+                }
+            }
+            // Issue #278: High-detail screenshots/photos can still exceed 900 KB even at q=64;
+            // progressively downscale (1440px -> 1080px) so Firebase Storage never silently rejects upload.
+            if (baos.size() > MAX_SAFE_DRAFT_BYTES) {
+                int[] fallbackDims = {1440, 1080};
+                int[] dimQualities = {76, 68};
+                for (int i = 0; i < fallbackDims.length && baos.size() > MAX_SAFE_DRAFT_BYTES; i++) {
+                    int cap = fallbackDims[i];
+                    int curMax = Math.max(target.getWidth(), target.getHeight());
+                    if (curMax <= cap || curMax <= 0) {
+                        continue;
+                    }
+                    float ratio = cap / (float) curMax;
+                    int tw = Math.max(1, Math.round(target.getWidth() * ratio));
+                    int th = Math.max(1, Math.round(target.getHeight() * ratio));
+                    Bitmap downscaled = Bitmap.createScaledBitmap(target, tw, th, true);
+                    if (downscaled != null && !downscaled.isRecycled()) {
+                        if (scaled != null && scaled != processed && scaled != bitmap && !scaled.isRecycled()) {
+                            scaled.recycle();
+                        }
+                        scaled = downscaled;
+                        target = scaled;
+                        baos.reset();
+                        if (target.compress(format, dimQualities[i], baos)) {
+                            effectiveQuality = dimQualities[i];
+                        }
+                    }
+                }
+            }
+            baos.writeTo(out);
+            if (target != bitmap || baos.size() <= MAX_SAFE_DRAFT_BYTES) {
                 lastCaptureCompressGradedMs = System.currentTimeMillis();
                 LocketPatchesLogger.info("PhotoProcessor",
                         "Native 2.4.1 graded captured photo " + target.getWidth() + "x" + target.getHeight()
-                                + " (q=" + effectiveQuality + ")");
+                                + " (q=" + effectiveQuality + ", " + (baos.size() / 1024) + " KB)");
             }
-            return target.compress(format, effectiveQuality, out);
+            return true;
         } catch (Throwable t) {
             LocketPatchesLogger.warn("PhotoProcessor", "Native 2.4.1 compress hook fallback: " + t.getMessage());
             return bitmap.compress(format, quality, out);
@@ -1286,6 +1345,7 @@ public final class LocketPhotoProcessor {
                     stagedOverride = flipped;
                 }
             }
+            lastStagedGalleryDeliveredMs = System.currentTimeMillis();
             LocketPatchesLogger.info("PhotoProcessor", "Delivered staged Gallery / Text Status bitmap directly to review");
             return stagedOverride;
         }
@@ -1505,6 +1565,7 @@ public final class LocketPhotoProcessor {
                     stagedOverride = flipped;
                 }
             }
+            lastStagedGalleryDeliveredMs = System.currentTimeMillis();
             LocketPatchesLogger.info("PhotoProcessor", "Delivered staged Gallery / Text Status bitmap via CropTransformer");
             return stagedOverride;
         }
@@ -1882,13 +1943,21 @@ public final class LocketPhotoProcessor {
                         LocketPatchesSettings.getOptionString(LocketPatchOption.PHOTO_SIGNATURE_STYLE));
         boolean badgesActive = allowDynamicBadges && LocketDynamicBadgeEngine.isAnyBadgeEnabled();
 
-        if (!hasArchivalFrame && !stampActive && !signatureActive && !badgesActive) {
+        boolean filmStyleActive = LocketWave15NativeEngine.isCameraStylesActive();
+        boolean portraitGlowActive = LocketWave16ApexEngine.isPortraitSkinGlowActive();
+        if (!hasArchivalFrame && !stampActive && !signatureActive && !badgesActive
+                && !filmStyleActive && !portraitGlowActive) {
             return src;
         }
         Bitmap styled = LocketWave15NativeEngine.applyCameraStyle(src);
-        Bitmap readable = ensureSoftwareReadable(styled != null ? styled : src);
-        if (styled != null && styled != src && styled != readable && !styled.isRecycled()) {
+        Bitmap glowInput = styled != null ? styled : src;
+        Bitmap glowed = LocketWave16ApexEngine.applyPortraitSkinGlow(glowInput);
+        if (styled != null && styled != src && styled != glowed && !styled.isRecycled()) {
             styled.recycle();
+        }
+        Bitmap readable = ensureSoftwareReadable(glowed != null ? glowed : src);
+        if (glowed != null && glowed != src && glowed != readable && !glowed.isRecycled()) {
+            glowed.recycle();
         }
         Bitmap out = null;
         try {

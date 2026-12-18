@@ -1,3 +1,6 @@
+import java.time.Duration
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -27,6 +30,15 @@ android {
     }
     buildFeatures { compose = true }
     dependenciesInfo { includeInApk = false }
+    testOptions { unitTests {
+        isIncludeAndroidResources = true
+        all {
+            it.maxHeapSize = "2g"
+            it.timeout.set(Duration.ofMinutes(12))
+            it.testLogging { events("started", "failed"); exceptionFormat = TestExceptionFormat.FULL }
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+        }
+    } }
 }
 
 dependencies {
@@ -35,4 +47,6 @@ dependencies {
     implementation("androidx.compose.ui:ui:$compose")
     implementation("androidx.compose.foundation:foundation:$compose")
     implementation("androidx.activity:activity-compose:1.13.0")   // brings the lifecycle and saved state owners
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

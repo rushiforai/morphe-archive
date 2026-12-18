@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketUltrawideCameraPatch = locketConfigTogglePatch(
     name = "Ultrawide camera",
     description = "Enables the standalone ultrawide lens mode where the device " +
-        "offers one. Applies after restart.",
+            "offers one. Applies after restart.",
     category = LocketCategories.CAMERA,
     markMethod = "markUltrawideCameraPatchApplied",
 )

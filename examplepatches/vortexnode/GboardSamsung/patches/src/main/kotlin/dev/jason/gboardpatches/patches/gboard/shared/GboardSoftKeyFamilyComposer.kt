@@ -32,6 +32,13 @@ internal enum class GboardSoftKeyFamilyFeature(
             RuntimeCallId.LONG_PRESS_QUICK_ACTIONS_RUNTIME_MAYBE_PATCH_METADATA,
         ),
     ),
+    HIDE_LONG_PRESS_ACCENTS(
+        beforeOrder = 350,
+        afterOrder = null,
+        beforeRuntimeCalls = listOf(
+            RuntimeCallId.HIDE_LONG_PRESS_ACCENTS_RUNTIME_MAYBE_PATCH_METADATA,
+        ),
+    ),
     SPACEBAR_LOGO(
         beforeOrder = 400,
         afterOrder = 100,
@@ -62,6 +69,20 @@ internal enum class GboardSoftKeyFamilyFeature(
         afterOrder = 910,
         afterRuntimeCalls = listOf(
             RuntimeCallId.TOOLBAR_ROUND_CHIPS_RUNTIME_AFTER_SOFT_KEY_BIND,
+        ),
+    ),
+    LIQUID_GLASS(
+        beforeOrder = null,
+        afterOrder = 920,
+        afterRuntimeCalls = listOf(
+            RuntimeCallId.LIQUID_GLASS_RUNTIME_AFTER_SOFT_KEY_BIND,
+        ),
+    ),
+    TOP_ROW_NUMBER_HINTS(
+        beforeOrder = null,
+        afterOrder = 930,
+        afterRuntimeCalls = listOf(
+            RuntimeCallId.TOP_ROW_NUMBER_HINTS_RUNTIME_AFTER_SOFT_KEY_BIND,
         ),
     ),
     ;
@@ -324,10 +345,14 @@ internal fun GboardSoftKeyFamilyFeature.beforeDelegate(): String = when (this) {
         metadataTransformDelegate(beforeRuntimeCalls.single(), "p0, p1")
     GboardSoftKeyFamilyFeature.LONG_PRESS_QUICK_ACTIONS ->
         metadataTransformDelegate(beforeRuntimeCalls.single(), "p1, p0")
+    GboardSoftKeyFamilyFeature.HIDE_LONG_PRESS_ACCENTS ->
+        metadataTransformDelegate(beforeRuntimeCalls.single(), "p1, p0")
     GboardSoftKeyFamilyFeature.SPACEBAR_LOGO ->
         emitSoftKeyRuntimeCall(beforeRuntimeCalls.single(), "p0, p1")
     GboardSoftKeyFamilyFeature.SAMSUNG_SPACEBAR_GESTURES,
-    GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS ->
+    GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS,
+    GboardSoftKeyFamilyFeature.LIQUID_GLASS,
+    GboardSoftKeyFamilyFeature.TOP_ROW_NUMBER_HINTS ->
         error("$this has no before-stock contribution")
 }
 
@@ -335,7 +360,9 @@ internal fun GboardSoftKeyFamilyFeature.afterDelegate(): String = when (this) {
     GboardSoftKeyFamilyFeature.SPACEBAR_LOGO ->
         emitSoftKeyRuntimeCall(afterRuntimeCalls.single(), "p0, p1")
     GboardSoftKeyFamilyFeature.SAMSUNG_SPACEBAR_GESTURES,
-    GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS ->
+    GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS,
+    GboardSoftKeyFamilyFeature.LIQUID_GLASS,
+    GboardSoftKeyFamilyFeature.TOP_ROW_NUMBER_HINTS ->
         afterRuntimeCalls.joinToString("\n") { call ->
             emitSoftKeyRuntimeCall(call, "p0")
         }

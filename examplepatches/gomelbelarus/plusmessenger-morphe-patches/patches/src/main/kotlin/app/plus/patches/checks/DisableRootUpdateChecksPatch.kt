@@ -25,10 +25,10 @@ private val SU_CONST_RE = Regex("""^const-string\s+[vp]\d+,\s*"su"$""")
  *    могут блокировать работу / показывать предупреждение. Строка «su»
  *    переписывается в «/no_su» (путь, который не существует):
  *    - b33.m()Z — new File("/system/xbin/su").exists() (проверка су-бинарника);
- *    - константная строка «su» во всех методах (в сборке 13.4.6.0 их 5:
- *      uy5, xff, hae — классы прежних сборок gae/wff переименованы в hae/xff).
+ *    - константная строка «su» во всех методах (в сборке 13.4.6.1 их 5:
+ *      uy5, jae, zff — классы прежних сборок gae/wff переименованы в hae/xff).
  *      «/no_su» не существует → корень «не найден».
- * 2. Проверка обновления. qac.I(TL_help_appUpdate)Z — сравнивает версию
+ * 2. Проверка обновления. tac.I(TL_help_appUpdate)Z — сравнивает версию
  *    приложения с предложением обновления; переписывается в
  *    const/4 v0, 0x0; return v0 — обновление «не требуется».
  *
@@ -39,7 +39,7 @@ val disableRootUpdateChecksPatch = bytecodePatch(
     name = "10 Disable root & update checks",
     description = "Отключает проверку root-доступа (строка «su» → «/no_su» во " +
             "всех константах: b33.m + все const-string «su» в сборке) и " +
-            "проверку обновления приложения (qac.I → всегда «обновление не нужно»).",
+            "проверку обновления приложения (tac.I → всегда «обновление не нужно»).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
@@ -83,7 +83,7 @@ val disableRootUpdateChecksPatch = bytecodePatch(
                 }
         }
 
-        // ─── Часть 2: проверка обновления — qac.I → return 0 ─────────────
+        // ─── Часть 2: проверка обновления — tac.I → return 0 ─────────────
         runCatching {
             AppUpdateCheckFingerprint.methodOrNull?.apply {
                 addInstructions(0, "const/4 v0, 0x0\nreturn v0")
@@ -104,10 +104,10 @@ internal object RootBinaryFingerprint : Fingerprint(
 )
 
 /**
- * Lqac; I(TL_help_appUpdate)Z — проверка, нужно ли обновление приложения.
+ * Ltac; I(TL_help_appUpdate)Z — проверка, нужно ли обновление приложения.
  */
 internal object AppUpdateCheckFingerprint : Fingerprint(
-    definingClass = "Lqac;",
+    definingClass = "Ltac;",
     name = "I",
     returnType = "Z",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;"),

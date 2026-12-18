@@ -2,7 +2,7 @@ package me.toidicakhia.patches.calc991
 
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import java.io.File
-import java.util.Base64
+import java.util.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

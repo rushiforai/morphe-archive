@@ -31,13 +31,13 @@ public final class LocketMirror {
 
     public static void applyToConfig(Object configBuilder) {
         if (configBuilder == null
-                || !LocketSettings.isMirrorFrontPatchApplied()
+                || !LocketSettings.MIRROR_FRONT.isApplied()
                 || LocketSettings.isPaused()
-                || LocketSettings.isMirrorFrontActive()) {
+                || LocketSettings.MIRROR_FRONT.isActive()) {
             return;
         }
         try {
-            Class<?> optionsClass = Class.forName("d18");
+            Class<?> optionsClass = Class.forName("m18");
             Field optionField = optionsClass.getDeclaredField("H");
             optionField.setAccessible(true);
             Object mirrorOption = optionField.get(null);
@@ -50,17 +50,17 @@ public final class LocketMirror {
     }
 
     private static Method findSetOption(Class<?> builderClass) throws Exception {
-        // 2.5.1 renamed the MutableOptionsBundle setter from n to w.
+        // 2.5.1+ renamed the MutableOptionsBundle setter from n to w.
         for (String name : new String[]{"w", "n"}) {
             try {
-                return builderClass.getMethod(name, Class.forName("b41"), Object.class);
+                return builderClass.getMethod(name, Class.forName("c41"), Object.class);
             } catch (NoSuchMethodException ignored) {
                 // Try the next candidate name / superclass.
             }
             for (Class<?> type = builderClass; type != null; type = type.getSuperclass()) {
                 try {
                     Method method = type.getDeclaredMethod(
-                            name, Class.forName("b41"), Object.class);
+                            name, Class.forName("c41"), Object.class);
                     method.setAccessible(true);
                     return method;
                 } catch (NoSuchMethodException ignored2) {
@@ -68,6 +68,6 @@ public final class LocketMirror {
                 }
             }
         }
-        throw new NoSuchMethodException("mirror-mode setter w/n(b41, Object)");
+        throw new NoSuchMethodException("mirror-mode setter w/n(c41, Object)");
     }
 }

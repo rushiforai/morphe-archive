@@ -1,3 +1,23 @@
+## [1.15.4](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.3...v1.15.4) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **locket:** fix 2.5.1 Compact Camera v18/v17 registers, CoverRail leaks, and PR [#138](https://github.com/toidicakhia/morphe-app-patches/issues/138) follow-ups ([#140](https://github.com/toidicakhia/morphe-app-patches/issues/140)) ([0bf9574](https://github.com/toidicakhia/morphe-app-patches/commit/0bf95741f04823286af8dd981e26dcec8f95f90f))
+* **locket:** preserve stock v9 in video crop patch ([#150](https://github.com/toidicakhia/morphe-app-patches/issues/150)) ([59dd030](https://github.com/toidicakhia/morphe-app-patches/commit/59dd030649f135e7350bb7445dfcceff6faa51a0))
+* **locket:** restore register clobbered by microphone toggle ([dd0c4b3](https://github.com/toidicakhia/morphe-app-patches/commit/dd0c4b35ba3ae406bf04ec26de6fce5c8fc38b30)), closes [#125](https://github.com/toidicakhia/morphe-app-patches/issues/125)
+* **locket:** restore upstream k4z3x0r copyright headers and NOTICE attributions ([aef863b](https://github.com/toidicakhia/morphe-app-patches/commit/aef863bdd433bc14b7f32962e069626becb5d95d)), closes [#138](https://github.com/toidicakhia/morphe-app-patches/issues/138) [#100](https://github.com/toidicakhia/morphe-app-patches/issues/100) [#121](https://github.com/toidicakhia/morphe-app-patches/issues/121)
+* **release:** serialize releases and fail loudly on stale main ([3d2eaf4](https://github.com/toidicakhia/morphe-app-patches/commit/3d2eaf4ea88654114b888634c46d18654e40ee5e)), closes [#135](https://github.com/toidicakhia/morphe-app-patches/issues/135)
+* **util,claude:** preserve system CAs, deduplicate trust-anchors, and repo hygiene ([#142](https://github.com/toidicakhia/morphe-app-patches/issues/142)) ([115cd99](https://github.com/toidicakhia/morphe-app-patches/commit/115cd9999f0dc764efb1a19e657c4b0ea1f940d4))
+* **w3schools:** modernize web runtime/CSS/a11y and bump target to 1.0.12 ([#141](https://github.com/toidicakhia/morphe-app-patches/issues/141)) ([5a97757](https://github.com/toidicakhia/morphe-app-patches/commit/5a97757ba894181c9a1c255ed3ca98d7da0b737e))
+
+### ✨ New Features
+
+* **gnav:** add G Navigation 2.8 & 2.7 support (9 patches) ([#148](https://github.com/toidicakhia/morphe-app-patches/issues/148)) ([7a583ac](https://github.com/toidicakhia/morphe-app-patches/commit/7a583ac45b6cd19d59ecfd5dd132e30a23023c9e))
+* **locket:** add Custom widget, Full-res avatar, Moment drafts, Custom captions studio, and Smali/cover-rail fixes ([#138](https://github.com/toidicakhia/morphe-app-patches/issues/138)) ([1433cfa](https://github.com/toidicakhia/morphe-app-patches/commit/1433cfa62709aed0a9b8c25d36f316dca4f41416)), closes [#139](https://github.com/toidicakhia/morphe-app-patches/issues/139) [#139](https://github.com/toidicakhia/morphe-app-patches/issues/139)
+* **locket:** add patches ported from closed [#143](https://github.com/toidicakhia/morphe-app-patches/issues/143), remove [Indev] prefixes ([#144](https://github.com/toidicakhia/morphe-app-patches/issues/144)) ([aa16a94](https://github.com/toidicakhia/morphe-app-patches/commit/aa16a94c90e7cd6bb9603a7dadbab24d410455d6)), closes [139/#138](https://github.com/139/morphe-app-patches/issues/138)
+* **locket:** port patches to Locket 2.5.1 ([#139](https://github.com/toidicakhia/morphe-app-patches/issues/139)) ([100681c](https://github.com/toidicakhia/morphe-app-patches/commit/100681c90c9cb1ec6be4aa1943c8ecdce51db49e))
+* **locket:** port to 2.5.2 (682) and fix clone sign-in & History crash ([#149](https://github.com/toidicakhia/morphe-app-patches/issues/149)) ([6028b4c](https://github.com/toidicakhia/morphe-app-patches/commit/6028b4cd1624f2c452c4981c5a40cdc893c8154b))
+
 ## [1.15.3](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.2...v1.15.3) (2026-12-16)
 
 ### 🐛 Bug Fixes

@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.vtvgo
 
-import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.matchSingle
+import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 
 /**
  * Throwing the Flutter PlatformException ("wr1") from the IMA loader is caught

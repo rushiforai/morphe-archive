@@ -3,6 +3,7 @@ package me.toidicakhia.extension.netmonster;
 import android.content.pm.PackageInfo;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -27,7 +28,8 @@ public class NetMonsterHelper {
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                     org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions("L");
                 }
-            } catch (Throwable e) { }
+            } catch (Throwable e) {
+            }
 
             Class<?> activityThreadClass = Class.forName("android.app.ActivityThread");
             Field sPackageManagerField = activityThreadClass.getDeclaredField("sPackageManager");
@@ -46,33 +48,33 @@ public class NetMonsterHelper {
             Class<?> iPackageManagerClass = Class.forName("android.content.pm.IPackageManager");
 
             final Object packageManagerProxy = Proxy.newProxyInstance(
-                iPackageManagerClass.getClassLoader(),
-                new Class<?>[] { iPackageManagerClass },
-                new InvocationHandler() {
-                    @Override
-                    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-                        try {
-                            String methodName = method.getName();
-                            if (("getPackageInfo".equals(methodName) || "getPackageInfoAsUser".equals(methodName))
-                                    && args != null && args.length > 0 && "cz.mroczis.netmonster".equals(args[0])) {
-                                PackageInfo info = (PackageInfo) method.invoke(originalPackageManager, args);
-                                if (info != null) spoofSignature(info);
-                                return info;
+                    iPackageManagerClass.getClassLoader(),
+                    new Class<?>[]{iPackageManagerClass},
+                    new InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+                            try {
+                                String methodName = method.getName();
+                                if (("getPackageInfo".equals(methodName) || "getPackageInfoAsUser".equals(methodName))
+                                        && args != null && args.length > 0 && "cz.mroczis.netmonster".equals(args[0])) {
+                                    PackageInfo info = (PackageInfo) method.invoke(originalPackageManager, args);
+                                    if (info != null) spoofSignature(info);
+                                    return info;
+                                }
+                                if (("getApplicationInfo".equals(methodName) || "getApplicationInfoAsUser".equals(methodName))
+                                        && args != null && args.length > 0 && "cz.mroczis.netmonster".equals(args[0])) {
+                                    android.content.pm.ApplicationInfo info =
+                                            (android.content.pm.ApplicationInfo) method.invoke(originalPackageManager, args);
+                                    if (info != null) spoofApiKey(info);
+                                    return info;
+                                }
+                                return method.invoke(originalPackageManager, args);
+                            } catch (InvocationTargetException e) {
+                                Throwable target = e.getTargetException();
+                                throw target != null ? target : e;
                             }
-                            if (("getApplicationInfo".equals(methodName) || "getApplicationInfoAsUser".equals(methodName))
-                                    && args != null && args.length > 0 && "cz.mroczis.netmonster".equals(args[0])) {
-                                android.content.pm.ApplicationInfo info =
-                                    (android.content.pm.ApplicationInfo) method.invoke(originalPackageManager, args);
-                                if (info != null) spoofApiKey(info);
-                                return info;
-                            }
-                            return method.invoke(originalPackageManager, args);
-                        } catch (InvocationTargetException e) {
-                            Throwable target = e.getTargetException();
-                            throw target != null ? target : e;
                         }
                     }
-                }
             );
 
             sPackageManagerField.set(null, packageManagerProxy);
@@ -84,29 +86,30 @@ public class NetMonsterHelper {
                 sCacheField.setAccessible(true);
                 @SuppressWarnings("unchecked")
                 java.util.Map<String, android.os.IBinder> sCache =
-                    (java.util.Map<String, android.os.IBinder>) sCacheField.get(null);
+                        (java.util.Map<String, android.os.IBinder>) sCacheField.get(null);
                 final android.os.IBinder originalBinder =
-                    (android.os.IBinder) serviceManagerClass.getMethod("getService", String.class).invoke(null, "package");
+                        (android.os.IBinder) serviceManagerClass.getMethod("getService", String.class).invoke(null, "package");
                 if (originalBinder != null) {
                     android.os.IBinder proxiedBinder = (android.os.IBinder) Proxy.newProxyInstance(
-                        android.os.IBinder.class.getClassLoader(),
-                        new Class<?>[] { android.os.IBinder.class },
-                        new InvocationHandler() {
-                            @Override
-                            public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-                                try {
-                                    if ("queryLocalInterface".equals(method.getName())) return packageManagerProxy;
-                                    return method.invoke(originalBinder, args);
-                                } catch (InvocationTargetException e) {
-                                    Throwable target = e.getTargetException();
-                                    throw target != null ? target : e;
+                            android.os.IBinder.class.getClassLoader(),
+                            new Class<?>[]{android.os.IBinder.class},
+                            new InvocationHandler() {
+                                @Override
+                                public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+                                    try {
+                                        if ("queryLocalInterface".equals(method.getName())) return packageManagerProxy;
+                                        return method.invoke(originalBinder, args);
+                                    } catch (InvocationTargetException e) {
+                                        Throwable target = e.getTargetException();
+                                        throw target != null ? target : e;
+                                    }
                                 }
                             }
-                        }
                     );
                     sCache.put("package", proxiedBinder);
                 }
-            } catch (Throwable e) { }
+            } catch (Throwable e) {
+            }
         } catch (Throwable t) {
             t.printStackTrace();
         }
@@ -115,7 +118,7 @@ public class NetMonsterHelper {
     private static void spoofSignature(PackageInfo info) {
         ensureSigningCache();
         if (cachedSignature != null) {
-            info.signatures = new Signature[] { cachedSignature };
+            info.signatures = new Signature[]{cachedSignature};
         }
         if (cachedSigningInfo != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             info.signingInfo = cachedSigningInfo;
@@ -144,9 +147,9 @@ public class NetMonsterHelper {
                 Class<?> builderClass = Class.forName(sdClass.getName() + "$Builder");
                 Object builder = builderClass.getConstructor().newInstance();
                 builderClass.getDeclaredMethod("setSignatures", Signature[].class)
-                    .invoke(builder, (Object) new Signature[] { sig });
+                        .invoke(builder, (Object) new Signature[]{sig});
                 builderClass.getDeclaredMethod("setSignatureSchemeVersion", int.class)
-                    .invoke(builder, 1);
+                        .invoke(builder, 1);
                 signingDetails = builderClass.getDeclaredMethod("build").invoke(builder);
             } catch (Throwable t) {
                 for (java.lang.reflect.Constructor<?> c : sdClass.getDeclaredConstructors()) {
@@ -154,16 +157,17 @@ public class NetMonsterHelper {
                     Class<?>[] p = c.getParameterTypes();
                     try {
                         if (p.length == 2 && p[0] == Signature[].class && p[1] == int.class) {
-                            signingDetails = c.newInstance(new Signature[] { sig }, 1);
+                            signingDetails = c.newInstance(new Signature[]{sig}, 1);
                             break;
                         }
-                    } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
             if (signingDetails == null) return null;
             try {
                 java.lang.reflect.Constructor<SigningInfo> c =
-                    SigningInfo.class.getDeclaredConstructor(sdClass);
+                        SigningInfo.class.getDeclaredConstructor(sdClass);
                 c.setAccessible(true);
                 return c.newInstance(signingDetails);
             } catch (Throwable t) {
@@ -202,7 +206,7 @@ public class NetMonsterHelper {
         int len = s.length();
         byte[] data = new byte[len / 2];
         for (int i = 0; i < len; i += 2)
-            data[i / 2] = (byte) ((Character.digit(s.charAt(i), 16) << 4) + Character.digit(s.charAt(i+1), 16));
+            data[i / 2] = (byte) ((Character.digit(s.charAt(i), 16) << 4) + Character.digit(s.charAt(i + 1), 16));
         return data;
     }
 }

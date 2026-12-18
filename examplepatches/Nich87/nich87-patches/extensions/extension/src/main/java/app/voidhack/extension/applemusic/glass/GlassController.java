@@ -25,6 +25,7 @@ final class GlassController implements View.OnAttachStateChangeListener,
     final GlassLensDrawable lens;
     final GlassTouch touch;
     final GlassSurfaceMotion surfaceMotion;
+    GlassBlurSuppression nativeBlur;
     final GlassSpring position = new GlassSpring(520f, 0.78f, 0.15f);
     final GlassSpring width = new GlassSpring(520f, 0.85f, 0.15f);
     final GlassSpring pressure = new GlassSpring(400f, 0.72f, 0.001f);
@@ -77,6 +78,7 @@ final class GlassController implements View.OnAttachStateChangeListener,
     @Override public void onViewAttachedToWindow(View view) { attach(); }
 
     @Override public void onViewDetachedFromWindow(View view) {
+        if (nativeBlur != null) nativeBlur.setActive(false);
         if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
         observer = null;
         if (navigation.getParent() instanceof ViewGroup) {
@@ -103,6 +105,8 @@ final class GlassController implements View.OnAttachStateChangeListener,
     }
 
     @Override public boolean onPreDraw() {
+        if (nativeBlur != null) nativeBlur.setActive(navigation.getBackground() == material);
+        if (navigation.getVisibility() != View.VISIBLE && !touch.active()) return true;
         if (material.backdrop != null && navigation.isShown()) {
             // The player sheet translates the bar without re-recording its background.
             navigation.getLocationOnScreen(navigationLocation);
@@ -155,7 +159,7 @@ final class GlassController implements View.OnAttachStateChangeListener,
         return true;
     }
 
-    private static TextView visibleLabel(View view) {
+    static TextView visibleLabel(View view) {
         if (view.getVisibility() != View.VISIBLE) return null;
         if (view instanceof TextView) return (TextView) view;
         if (view instanceof ViewGroup) {
@@ -168,11 +172,15 @@ final class GlassController implements View.OnAttachStateChangeListener,
         return null;
     }
 
+    static ColorStateList tabColors(int active, boolean dark) {
+        return new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {android.R.attr.state_selected}, {}},
+                new int[]{active, active, dark ? 0xfff5f5f7 : 0xff161618});
+    }
+
     private void applyColors(int active) {
         if (tintAvailable) {
-            ColorStateList colors = new ColorStateList(
-                    new int[][]{{android.R.attr.state_checked}, {android.R.attr.state_selected}, {}},
-                    new int[]{active, active, material.dark ? 0xfff5f5f7 : 0xff161618});
+            ColorStateList colors = tabColors(active, material.dark);
             try {
                 navigation.getClass().getMethod("setItemIconTintList", ColorStateList.class).invoke(navigation, colors);
                 navigation.getClass().getMethod("setItemTextColor", ColorStateList.class).invoke(navigation, colors);
@@ -197,10 +205,14 @@ final class GlassController implements View.OnAttachStateChangeListener,
         if (assets != accentAssets || dark != accentDark) {
             accentAssets = assets;
             accentDark = dark;
-            accent = MaterialYouAccent.forSurface(navigation.getContext(), dark,
-                    dark ? LiquidGlass.ACTIVE_DARK : LiquidGlass.ACTIVE_LIGHT);
+            accent = resolveAccent(navigation, dark);
         }
         return accent;
+    }
+
+    static int resolveAccent(View navigation, boolean dark) {
+        return MaterialYouAccent.forSurface(navigation.getContext(), dark,
+                dark ? LiquidGlass.ACTIVE_DARK : LiquidGlass.ACTIVE_LIGHT);
     }
 
     private boolean lensCoversSelected(View selected) {

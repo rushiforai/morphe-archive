@@ -15,10 +15,10 @@ group = "app.streamiocast"
 patches {
     about {
         name = "Stremio Cast Patches"
-        description = "Restores Chromecast casting in Stremio for Android"
+        description = "Brings Chromecast casting back to Stremio for Android phones"
         source = "git@github.com:ZuricZ/streamio-cast.git"
         author = "ZuricZ"
-        contact = "na"
+        contact = "https://github.com/ZuricZ/streamio-cast/issues"
         website = "https://github.com/ZuricZ/streamio-cast"
         license = "GPLv3"
     }

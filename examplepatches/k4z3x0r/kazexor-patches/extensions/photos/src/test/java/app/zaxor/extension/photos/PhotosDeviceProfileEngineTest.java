@@ -317,6 +317,44 @@ public class PhotosDeviceProfileEngineTest {
     }
 
     @Test
+    public void testUnlimitedStorageBentoPillRespectsProfileAndPromoHiding() {
+        PhotosSettings.markApplied(PhotosPatchFeature.HIDE_STORAGE_PROMOS.id);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.HIDE_STORAGE_PROMOS, true);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.DEVICE_PROFILE_SPOOF, true);
+
+        // Unlimited profiles (Auto, Hybrid, Pixel XL, Pixel 5) show the native Unlimited storage pill
+        // even when HIDE_STORAGE_PROMOS is ON (no upsell/progress bar is rendered in UNLIMITED state).
+        for (String profile : new String[] {
+                PhotosDeviceProfileEngine.PROFILE_AUTO,
+                PhotosDeviceProfileEngine.PROFILE_HYBRID_4K_AI,
+                PhotosDeviceProfileEngine.PROFILE_PIXEL_XL,
+                PhotosDeviceProfileEngine.PROFILE_PIXEL_5
+        }) {
+            PhotosSettings.setDeviceProfile(profile);
+            assertTrue("Expected unlimited pill for " + profile, PhotosDeviceProfileEngine.isUnlimitedBackupProfileActive());
+            assertTrue("Expected shouldShowUnlimitedStorageCard for " + profile, PhotosHooks.shouldShowUnlimitedStorageCard());
+            assertFalse("Expected shouldHideStorageCard=false for " + profile, PhotosHooks.shouldHideStorageCard());
+        }
+
+        // Non-unlimited profiles (Pixel 9/10 Pro XL, Stock) fall back to HIDE_STORAGE_PROMOS behavior.
+        for (String profile : new String[] {
+                PhotosDeviceProfileEngine.PROFILE_PIXEL_9_PRO_XL,
+                PhotosDeviceProfileEngine.PROFILE_PIXEL_10_PRO_XL,
+                PhotosDeviceProfileEngine.PROFILE_STOCK
+        }) {
+            PhotosSettings.setDeviceProfile(profile);
+            assertFalse("Expected no unlimited pill for " + profile, PhotosDeviceProfileEngine.isUnlimitedBackupProfileActive());
+            assertFalse("Expected shouldShowUnlimitedStorageCard=false for " + profile, PhotosHooks.shouldShowUnlimitedStorageCard());
+            assertTrue("Expected shouldHideStorageCard=true for " + profile, PhotosHooks.shouldHideStorageCard());
+        }
+
+        // Turning off HIDE_STORAGE_PROMOS on Stock restores the stock quota card.
+        PhotosSettings.setDeviceProfile(PhotosDeviceProfileEngine.PROFILE_STOCK);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.HIDE_STORAGE_PROMOS, false);
+        assertFalse(PhotosHooks.shouldHideStorageCard());
+    }
+
+    @Test
     public void testFeatureArrayFilterRemovesConflictingAndInjectsWithoutDuplicates() {
         FeatureInfo cam = new FeatureInfo();
         cam.name = "android.hardware.camera.any";

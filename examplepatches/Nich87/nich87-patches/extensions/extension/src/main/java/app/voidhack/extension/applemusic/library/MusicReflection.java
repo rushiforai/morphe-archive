@@ -5,7 +5,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
-import java.util.function.Consumer;
 
 final class MusicReflection {
     private MusicReflection() {}
@@ -13,30 +12,20 @@ final class MusicReflection {
     interface Action { void run() throws ReflectiveOperationException; }
 
     // The patch selects the binding once for the target APK.
-    static String binding(String version700, String version701, String version710) {
+    static String binding(String version700, String version701, String version710Beta, String version710) {
         return version700;
     }
 
     static String binding(String version70, String version710) {
-        return binding(version70, version70, version710);
+        return binding(version70, version70, version710, version710);
     }
 
     static Object action(Action action) throws ReflectiveOperationException {
-        return callback(binding("pi.a", "oi.a", "um8"), args -> action.run());
-    }
-
-    static Object toggle(Consumer<Boolean> onChange) throws ReflectiveOperationException {
-        return callback(binding("pi.l", "oi.l", "wm8"), args -> onChange.accept((Boolean) args[0]));
-    }
-
-    private interface Callback { void invoke(Object[] args) throws ReflectiveOperationException; }
-
-    private static Object callback(String type, Callback action) throws ReflectiveOperationException {
-        Class<?> function = Class.forName(type);
+        Class<?> function = Class.forName(binding("pi.a", "oi.a", "um8", "ao8"));
         Object unit = Class.forName("kotlin.Unit").getField("a").get(null);
         return Proxy.newProxyInstance(function.getClassLoader(), new Class<?>[]{function}, (proxy, method, args) -> {
             switch (method.getName()) {
-                case "invoke": action.invoke(args); return unit;
+                case "invoke": action.run(); return unit;
                 case "equals": return proxy == args[0];
                 case "hashCode": return System.identityHashCode(proxy);
                 case "toString": return "Apple Music library action";

@@ -59,6 +59,8 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.custom_theme";
     public static final String FEATURE_FROSTED_GLASS =
             "dev.jason.gboardpatches.feature.frosted_glass";
+    public static final String FEATURE_LIQUID_GLASS =
+            "dev.jason.gboardpatches.feature.liquid_glass";
     public static final String FEATURE_SWIPE_DISMISS =
             "dev.jason.gboardpatches.feature.swipe_dismiss";
     public static final String FEATURE_SAMSUNG_SPACEBAR_GESTURES =
@@ -79,6 +81,16 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.custom_key_sounds";
     public static final String FEATURE_WHATSAPP_ENTER_KEY =
             "dev.jason.gboardpatches.feature.whatsapp_enter_key";
+    public static final String FEATURE_CIRCLE_TO_SEARCH_ENTER_KEY =
+            "dev.jason.gboardpatches.feature.circle_to_search_enter_key";
+    public static final String FEATURE_HIDE_LONG_PRESS_ACCENTS =
+            "dev.jason.gboardpatches.feature.hide_long_press_accents";
+    public static final String FEATURE_TOP_ROW_NUMBER_HINTS =
+            "dev.jason.gboardpatches.feature.top_row_number_hints";
+    public static final String FEATURE_CURSOR_MAGNIFIER =
+            "dev.jason.gboardpatches.feature.cursor_magnifier";
+    public static final String FEATURE_SHIFT_CASE_CYCLING =
+            "dev.jason.gboardpatches.feature.shift_case_cycling";
 
     public static final String FEATURE_LANGUAGE_MODELS = "dev.jason.gboardpatches.feature.language_models";
 

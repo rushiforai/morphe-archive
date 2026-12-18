@@ -336,6 +336,7 @@ private val WIDGET_PLAYER_LAYOUT_XML = """<?xml version="1.0" encoding="utf-8"?>
     </LinearLayout>
 </RelativeLayout>
 """.trimIndent()
+
 private val WIDGET_EMPTY_LAYOUT_XML = """<?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@id/empty_view"
@@ -384,6 +385,7 @@ private val WIDGET_EMPTY_LAYOUT_XML = """<?xml version="1.0" encoding="utf-8"?>
     </LinearLayout>
 </RelativeLayout>
 """.trimIndent()
+
 private val RES_FILES: Map<String, String> = mapOf(
     "drawable/morphe_widget_glass_fallback.xml" to """<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -616,13 +618,12 @@ private val RES_FILES: Map<String, String> = mapOf(
     <translate
         android:fromXDelta="35%"
         android:toXDelta="0%"
-        android:duration="380"
+        android:duration="340"
         android:interpolator="@android:interpolator/decelerate_cubic" />
     <alpha
-        android:fromAlpha="0.0"
+        android:fromAlpha="0.25"
         android:toAlpha="1.0"
-        android:duration="300"
-        android:startOffset="40"
+        android:duration="240"
         android:interpolator="@android:interpolator/decelerate_quad" />
 </set>
 """.trimIndent(),
@@ -647,13 +648,12 @@ private val RES_FILES: Map<String, String> = mapOf(
     <translate
         android:fromXDelta="-35%"
         android:toXDelta="0%"
-        android:duration="380"
+        android:duration="340"
         android:interpolator="@android:interpolator/decelerate_cubic" />
     <alpha
-        android:fromAlpha="0.0"
+        android:fromAlpha="0.25"
         android:toAlpha="1.0"
-        android:duration="300"
-        android:startOffset="40"
+        android:duration="240"
         android:interpolator="@android:interpolator/decelerate_quad" />
 </set>
 """.trimIndent(),
@@ -695,10 +695,9 @@ private val RES_FILES: Map<String, String> = mapOf(
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:shareInterpolator="false">
     <alpha
-        android:fromAlpha="0.0"
+        android:fromAlpha="0.25"
         android:toAlpha="1.0"
-        android:duration="200"
-        android:startOffset="100"
+        android:duration="180"
         android:interpolator="@android:interpolator/decelerate_quad" />
     <scale
         android:fromXScale="0.82"
@@ -707,8 +706,7 @@ private val RES_FILES: Map<String, String> = mapOf(
         android:toYScale="1.0"
         android:pivotX="50%"
         android:pivotY="50%"
-        android:duration="240"
-        android:startOffset="100"
+        android:duration="220"
         android:interpolator="@android:interpolator/decelerate_cubic" />
 </set>
 """.trimIndent(),
@@ -735,62 +733,42 @@ private val RES_FILES: Map<String, String> = mapOf(
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:shareInterpolator="false">
     <alpha
-        android:fromAlpha="0.0"
+        android:fromAlpha="0.25"
         android:toAlpha="1.0"
-        android:duration="200"
-        android:startOffset="90"
+        android:duration="180"
         android:interpolator="@android:interpolator/decelerate_quad" />
     <scale
-        android:fromXScale="0.5"
+        android:fromXScale="0.55"
         android:toXScale="1.0"
-        android:fromYScale="0.5"
+        android:fromYScale="0.55"
         android:toYScale="1.0"
         android:pivotX="50%"
         android:pivotY="50%"
-        android:duration="320"
-        android:startOffset="90"
+        android:duration="280"
         android:interpolator="@android:interpolator/overshoot" />
 </set>
 """.trimIndent(),
     "anim/morphe_appear_art.xml" to """<?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shareInterpolator="false">
-    <alpha
-        android:fromAlpha="0.0"
-        android:toAlpha="1.0"
-        android:duration="420"
-        android:interpolator="@android:interpolator/decelerate_quad" />
-    <scale
-        android:fromXScale="0.82"
-        android:toXScale="1.0"
-        android:fromYScale="0.82"
-        android:toYScale="1.0"
-        android:pivotX="50%"
-        android:pivotY="50%"
-        android:duration="480"
-        android:interpolator="@android:interpolator/decelerate_cubic" />
-</set>
+<scale xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromXScale="0.88"
+    android:toXScale="1.0"
+    android:fromYScale="0.88"
+    android:toYScale="1.0"
+    android:pivotX="50%"
+    android:pivotY="50%"
+    android:duration="260"
+    android:interpolator="@android:interpolator/decelerate_cubic" />
 """.trimIndent(),
     "anim/morphe_appear_text.xml" to """<?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shareInterpolator="false">
-    <alpha
-        android:fromAlpha="0.0"
-        android:toAlpha="1.0"
-        android:duration="420"
-        android:startOffset="180"
-        android:interpolator="@android:interpolator/decelerate_quad" />
-    <scale
-        android:fromXScale="0.96"
-        android:toXScale="1.0"
-        android:fromYScale="0.96"
-        android:toYScale="1.0"
-        android:pivotX="0%"
-        android:pivotY="50%"
-        android:duration="420"
-        android:startOffset="180"
-        android:interpolator="@android:interpolator/decelerate_cubic" />
-</set>
+<scale xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromXScale="0.95"
+    android:toXScale="1.0"
+    android:fromYScale="0.95"
+    android:toYScale="1.0"
+    android:pivotX="0%"
+    android:pivotY="50%"
+    android:duration="240"
+    android:interpolator="@android:interpolator/decelerate_cubic" />
 """.trimIndent(),
     "anim/morphe_press_nudge_next.xml" to """<?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
@@ -1099,5 +1077,3 @@ val glassPlayerWidgetPatch = bytecodePatch(
         }
     }
 }
-
-

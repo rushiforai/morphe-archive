@@ -32,9 +32,9 @@ val vtvgoKeepScreenAwakePatch = bytecodePatch(
         val mainActivityClass = mutableClassDefBy(MAIN_ACTIVITY_TYPE)
         val exists = mainActivityClass.methods.any { m ->
             m.name == KEEP_SCREEN_ON_METHOD &&
-                m.parameterTypes.size == 1 &&
-                m.parameterTypes[0].toString() == "Landroid/app/Activity;" &&
-                m.returnType == "V"
+                    m.parameterTypes.size == 1 &&
+                    m.parameterTypes[0].toString() == "Landroid/app/Activity;" &&
+                    m.returnType == "V"
         }
         if (!exists) {
             val helperMethod = ImmutableMethod(

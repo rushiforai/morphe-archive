@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 Doom (Doom-morphe-patches)
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de Doom-morphe-patches (patches/src/main/kotlin/app/template/patches/
  * telegram/content/TelegramDisableRichHtmlPastePatch.kt):
- * https://github.com/Doom-morphe-patches
  *
  * ChatActivityEnterView.handleRichHtmlPaste()Z é o handler que transforma HTML
  * colado em texto rico. A classe e o método não são ofuscados no Telegraph, e
@@ -16,6 +13,7 @@ package app.morphe.patches.telegraph
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 
 @Suppress("unused")
 val useNormalPastePatch = bytecodePatch(
@@ -24,6 +22,7 @@ val useNormalPastePatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
 
     val handleRichHtmlPasteFingerprint = Fingerprint(
         definingClass = "Lorg/telegram/ui/Components/ChatActivityEnterView;",

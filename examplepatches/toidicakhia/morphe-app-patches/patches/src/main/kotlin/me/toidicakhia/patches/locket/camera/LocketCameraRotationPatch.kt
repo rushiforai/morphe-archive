@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketCameraRotationPatch = locketConfigTogglePatch(
     name = "Camera orientation rotation",
     description = "Lets the camera viewfinder rotate with the device. " +
-        "Applies after restart.",
+            "Applies after restart.",
     category = LocketCategories.CAMERA,
     markMethod = "markCameraRotationPatchApplied",
 )

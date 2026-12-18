@@ -1,0 +1,389 @@
+name: Android 15 Agentic UX Matrix
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to test (draft or published, or 'latest' for the latest published release)"
+        required: false
+        type: string
+        default: "latest"
+      personas:
+        description: "Comma-separated persona IDs from tests/e2e/android/personas.json, or 'all'"
+        required: false
+        type: string
+        default: "all"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan-matrix:
+    name: Resolve persona matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_run: ${{ steps.plan.outputs.should_run }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      release_tag: ${{ steps.plan.outputs.release_tag }}
+      expected_version: ${{ steps.plan.outputs.expected_version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Determine whether Android UX matrix should run and emit matrix JSON
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          INPUT_PERSONAS: ${{ inputs.personas }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - << 'PY'
+          import json, os, re, subprocess, sys
+
+          event = os.environ["EVENT_NAME"]
+          should_run = event in ("schedule", "workflow_dispatch")
+          if event == "pull_request":
+              labels = os.environ.get("PR_LABELS", "")
+              pr_num = os.environ.get("PR_NUMBER", "")
+              if pr_num:
+                  out = subprocess.check_output(
+                      ["gh", "api", "--paginate", f"repos/{os.environ['REPO']}/pulls/{pr_num}/files", "--jq", ".[].filename"],
+                      text=True,
+                  )
+                  changed = [l.strip() for l in out.splitlines() if l.strip()]
+                  watched = (
+                      ".github/workflows/android-agent-ux-matrix.yml",
+                      "scripts/android_ux_personas.py",
+                      "scripts/triage_android_ux_reports.py",
+                      "tests/e2e/android/",
+                  )
+                  if any(any(f == w or f.startswith(w) for w in watched) for f in changed):
+                      should_run = True
+                  lbl_out = subprocess.check_output(
+                      ["gh", "pr", "view", pr_num, "-R", os.environ["REPO"], "--json", "labels", "--jq", ".labels[].name"],
+                      text=True,
+                  )
+                  if "run-android-ux" in {l.strip() for l in lbl_out.splitlines()}:
+                      should_run = True
+
+          with open("tests/e2e/android/personas.json", encoding="utf-8") as fh:
+              personas = json.load(fh)
+
+          req = (os.environ.get("INPUT_PERSONAS") or "all").strip()
+          if req and req != "all":
+              valid_ids = {p["id"] for p in personas}
+              wanted_list = [x.strip() for x in req.split(",") if x.strip()]
+              unknown = [x for x in wanted_list if x not in valid_ids]
+              if unknown:
+                  print(
+                      f"Unknown persona ID(s): {', '.join(unknown)}. Valid IDs: {', '.join(sorted(valid_ids))}",
+                      file=sys.stderr,
+                  )
+                  raise SystemExit(1)
+              if not wanted_list:
+                  print("No valid persona IDs provided in INPUT_PERSONAS.", file=sys.stderr)
+                  raise SystemExit(1)
+              wanted = set(wanted_list)
+              personas = [p for p in personas if p["id"] in wanted]
+          elif event == "pull_request":
+              personas = [p for p in personas if p.get("tier", "pr") == "pr"]
+
+          matrix_rows = [{"id": p["id"], "profile": p["profile"], "name": p["name"]} for p in personas]
+          tag = (os.environ.get("INPUT_RELEASE_TAG") or "latest").strip() or "latest"
+          if should_run and tag == "latest":
+              tag = subprocess.check_output(
+                  ["gh", "release", "view", "-R", os.environ["REPO"], "--json", "tagName", "--jq", ".tagName"],
+                  text=True,
+              ).strip()
+          if not re.fullmatch(r"[A-Za-z0-9._-]+", tag) or (should_run and tag == "latest"):
+              print(f"Invalid release_tag: {tag!r}", file=sys.stderr)
+              raise SystemExit(1)
+          expected_version = "" if tag == "latest" else (tag[1:] if tag.startswith("v") else tag)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out_fh:
+              out_fh.write(f"should_run={'true' if should_run else 'false'}\n")
+              out_fh.write(f"matrix={json.dumps(matrix_rows)}\n")
+              out_fh.write(f"release_tag={tag}\n")
+              out_fh.write(f"expected_version={expected_version}\n")
+          print(
+              "should_run=", should_run,
+              "release_tag=", tag,
+              "expected_version=", expected_version,
+              "personas=", [r["id"] for r in matrix_rows],
+          )
+          PY
+
+  persona-run:
+    name: Persona (${{ matrix.id }} · ${{ matrix.profile }})
+    needs: plan-matrix
+    if: needs.plan-matrix.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # contents: write is required by the GitHub Releases API to read DRAFT release
+    # assets via `gh release view/download` before publishing. This job only checks
+    # out the repo and downloads release/draft APKs; it never mutates releases.
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan-matrix.outputs.matrix) }}
+    env:
+      PACKAGE_NAME: com.aidev2024.ramblerbangla
+      APK_PATH: ${{ github.workspace }}/rambler-production.apk
+    steps:
+      - name: Check out test driver
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node 22 and install callstack/agent-device
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Install agent-device CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install -g agent-device@0.22.5
+          agent-device --version
+
+      - name: Download signed APK from GitHub Release and verify SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.plan-matrix.outputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dl_dir="$RUNNER_TEMP/ux-apk"
+          rm -rf "$dl_dir"
+          mkdir -p "$dl_dir"
+          if [[ -z "$RELEASE_TAG" || "$RELEASE_TAG" == "latest" || ! "$RELEASE_TAG" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid release_tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          is_draft="$(gh release view "$RELEASE_TAG" -R "$REPO" --json isDraft --jq .isDraft)"
+          mapfile -t apk_assets < <(gh release view "$RELEASE_TAG" -R "$REPO" --json assets --jq '.assets[].name | select(endswith(".apk"))')
+          matched_apks=()
+          for candidate in "${apk_assets[@]}"; do
+            if [[ "$candidate" == RamblerBangla-*-gboard-*.apk ]]; then
+              matched_apks+=("$candidate")
+            fi
+          done
+          if [[ "${#matched_apks[@]}" -eq 1 ]]; then
+            apk_asset="${matched_apks[0]}"
+          elif [[ "${#matched_apks[@]}" -gt 1 ]]; then
+            echo "Ambiguous signed APK assets on release $RELEASE_TAG: ${matched_apks[*]}" >&2
+            exit 1
+          elif [[ "${#apk_assets[@]}" -eq 1 ]]; then
+            apk_asset="${apk_assets[0]}"
+          else
+            echo "Could not resolve signed APK asset on release $RELEASE_TAG (found ${#apk_assets[@]} .apk assets)" >&2
+            exit 1
+          fi
+          has_sums="$(gh release view "$RELEASE_TAG" -R "$REPO" --json assets --jq '[.assets[].name] | index("SHA256SUMS.txt") != null')"
+          if [[ "$has_sums" != "true" ]]; then
+            echo "Release $RELEASE_TAG (draft=$is_draft) has no SHA256SUMS.txt; refusing unverified APK" >&2
+            exit 1
+          fi
+          echo "Downloading $apk_asset from release $RELEASE_TAG (draft=$is_draft)"
+          gh release download "$RELEASE_TAG" -R "$REPO" --pattern "$apk_asset" --pattern "SHA256SUMS.txt" --dir "$dl_dir" --clobber
+          apk_file="$dl_dir/$apk_asset"
+          if [[ ! -f "$apk_file" ]]; then
+            echo "Expected APK asset not found after download: $apk_file" >&2
+            exit 1
+          fi
+          (
+            cd "$dl_dir"
+            awk -v target="$apk_asset" '$2 == target || $2 == "*" target { print; found=1 } END { exit (found ? 0 : 1) }' SHA256SUMS.txt \
+              | sha256sum --check --strict
+          )
+          mv "$apk_file" "$APK_PATH"
+          ls -lh "$APK_PATH"
+
+      - name: Enable KVM
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run persona UX journey on Android 15 KVM emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: ${{ matrix.profile }}
+          ram-size: 3072M
+          heap-size: 576M
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            mkdir -p "android-ux-artifacts/${{ matrix.id }}"
+            adb wait-for-device
+            adb install --no-streaming -r -t "$APK_PATH" | tee "android-ux-artifacts/${{ matrix.id }}/install.txt"
+            grep -F -q "Success" "android-ux-artifacts/${{ matrix.id }}/install.txt"
+            python3 scripts/android_ux_personas.py --persona "${{ matrix.id }}" --out-dir "android-ux-artifacts/${{ matrix.id }}" --release-tag "${{ needs.plan-matrix.outputs.release_tag }}"
+
+      - name: Upload persona UX evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-ux-persona-${{ matrix.id }}-${{ github.run_id }}
+          path: android-ux-artifacts/${{ matrix.id }}/
+          if-no-files-found: warn
+          retention-days: 14
+
+  triage-and-judge:
+    name: Triage persona reports & cross-surface parity
+    needs: [plan-matrix, persona-run]
+    if: always() && needs.plan-matrix.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Download persona artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: android-ux-persona-*-${{ github.run_id }}
+          path: downloaded-personas
+
+      - name: Triage Android persona reports
+        id: triage
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/triage_android_ux_reports.py \
+            --reports-glob "downloaded-personas/**/report.json" \
+            --expected-personas "${{ join(fromJson(needs.plan-matrix.outputs.matrix).*.id, ',') }}" \
+            --expected-version "${{ needs.plan-matrix.outputs.expected_version }}" \
+            --out-md triage-out/triage-report.md \
+            --out-json triage-out/triage-report.json
+          rc=$?
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [[ ! -f triage-out/triage-report.md ]]; then
+            mkdir -p triage-out
+            {
+              echo "## Android 15 Agentic End-User UX Matrix Report"
+              echo
+              echo "- **Verdict:** **FAIL** (no persona reports were produced; triage exited with code \`$rc\`)"
+            } > triage-out/triage-report.md
+          fi
+          cat triage-out/triage-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload triaged UX report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-ux-triage-report-${{ github.run_id }}
+          path: triage-out/
+          retention-days: 14
+
+      - name: Post or update PR comment
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - << 'PY'
+          import json, os, urllib.request
+
+          tok = os.environ["GH_TOKEN"]
+          repo = os.environ["REPO"]
+          pr = os.environ["PR_NUMBER"]
+          marker = "<!-- rambler-android-ux-matrix -->"
+          if os.path.isfile("triage-out/triage-report.md"):
+              report = open("triage-out/triage-report.md", encoding="utf-8").read()
+          else:
+              report = "## Android 15 Agentic End-User UX Matrix Report\n\n- **Verdict:** **FAIL** (no persona reports were produced)"
+          body = f"{marker}\n{report}\n\n[Workflow run & artifacts]({os.environ['RUN_URL']})"
+
+          def api(method, path, data=None):
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}{path}",
+                  data=json.dumps(data).encode("utf-8") if data is not None else None,
+                  method=method,
+                  headers={
+                      "Authorization": f"Bearer {tok}",
+                      "Accept": "application/vnd.github+json",
+                      "Content-Type": "application/json",
+                  },
+              )
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  return json.loads(r.read().decode("utf-8"))
+
+          comments = api("GET", f"/issues/{pr}/comments?per_page=100")
+          existing = next((c["id"] for c in comments if marker in (c.get("body") or "")), None)
+          if existing:
+              api("PATCH", f"/issues/comments/{existing}", {"body": body})
+          else:
+              api("POST", f"/issues/{pr}/comments", {"body": body})
+          PY
+
+      - name: Enforce triage verdict
+        if: steps.triage.outputs.rc != '0'
+        run: exit 1
+
+  llm-exploratory-status:
+    name: Unscripted LLM explorer status (mobile-agent-testers / midscene)
+    needs: plan-matrix
+    if: needs.plan-matrix.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HAS_ANTHROPIC: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      HAS_OPENAI: ${{ secrets.OPENAI_API_KEY != '' }}
+      HAS_MIDSCENE: ${{ secrets.MIDSCENE_MODEL_API_KEY != '' }}
+    steps:
+      - name: Report LLM exploratory credential availability
+        shell: bash
+        run: |
+          {
+            echo "## Unscripted LLM Exploratory Runner Status"
+            echo
+            if [[ "$HAS_ANTHROPIC" == "true" || "$HAS_OPENAI" == "true" || "$HAS_MIDSCENE" == "true" ]]; then
+              echo "- LLM credentials configured in repository secrets (ready for unscripted explorer runs)."
+            else
+              echo "- **Blocker (documented):** Neither \`ANTHROPIC_API_KEY\`, \`OPENAI_API_KEY\`, nor \`MIDSCENE_MODEL_API_KEY\` is configured in repository secrets."
+              echo "- Unscripted generative explorers (\`pierridotite/mobile-agent-testers\`, \`web-infra-dev/midscene\`, \`e2e-inc/e2e\`, \`agent-labs-dev/bugpatrol\`) cannot authenticate against an LLM provider without a secret."
+              echo "- Deterministic persona execution via \`callstack/agent-device@0.22.5\` + \`pierridotite/web-agent-testers@v0.2.0\` ran live in parallel above."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

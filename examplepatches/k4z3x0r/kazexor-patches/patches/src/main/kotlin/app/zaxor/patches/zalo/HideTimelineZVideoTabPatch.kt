@@ -32,7 +32,6 @@ private object TimelineZVideoConfigFingerprint : Fingerprint(
     filters = listOf(
         string(ZVIDEO_TIMELINE_ENABLE_KEY),
         string(ZVIDEO_TAB_FEATURE_PREFIX),
-        string(ZVIDEO_TAB_BADGE_ENABLE_KEY),
     ),
 )
 
@@ -54,9 +53,9 @@ internal val hideTimelineZVideoTabPatch = patch {
         val sites = mutableListOf<Site>()
 
         for (key in listOf(ZVIDEO_TIMELINE_ENABLE_KEY, ZVIDEO_TAB_BADGE_ENABLE_KEY)) {
-            val keyIdx = insns.indices.single { idx ->
+            val keyIdx = insns.indices.singleOrNull { idx ->
                 ((insns[idx] as? ReferenceInstruction)?.reference as? StringReference)?.string == key
-            }
+            } ?: continue
             val keyReg = (insns[keyIdx] as OneRegisterInstruction).registerA
             val invokeIdx = (keyIdx + 1 until minOf(keyIdx + 16, insns.size - 1)).first { idx ->
                 val ins = insns[idx]

@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.inputmethodservice.InputMethodService;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 
 import dev.jason.gboardpatches.extension.shiftdelete.ShiftDeleteSession;
 
@@ -211,5 +212,59 @@ public final class GboardSwiftKeyRuntimeTest {
 
         assertTrue(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("50% ", ','));
         assertTrue(GboardSwiftKeyRuntime.shouldTrimSpaceBeforePunctuation("friend\u2019 ", '.'));
+    }
+
+    @Test
+    public void actionDownClearsStaleShiftDepthAfterMissedShiftUp() {
+        InputMethodService ims = new InputMethodService() {
+            {
+                attachBaseContext(RuntimeEnvironment.getApplication());
+            }
+        };
+        GboardSwiftKeySettings.writeEnabled(ims, true);
+        GboardSwiftKeySettings.writeShiftCaseEnabled(ims, true);
+        GboardSwiftKeyRuntime.invalidateCache();
+
+        // Simulate a Shift+A chord whose SHIFT_UP was dropped by a touch interruption.
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "DOWN", ShiftDeleteSession.SHIFT_DOWN, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_A, "A");
+        assertEquals(1, GboardSwiftKeyRuntime.shiftDownDepthForTesting());
+        assertTrue(GboardSwiftKeyRuntime.chordUsedDuringShiftForTesting());
+
+        // Next finger touch starts with ACTION_DOWN on InputView -> must clear stale hold state
+        // so the immediately following Shift tap cycles to Title Case instead of locking out.
+        GboardSwiftKeyRuntime.onTouch(MotionEvent.ACTION_DOWN);
+        assertEquals(0, GboardSwiftKeyRuntime.shiftDownDepthForTesting());
+        assertFalse(GboardSwiftKeyRuntime.chordUsedDuringShiftForTesting());
+
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "DOWN", ShiftDeleteSession.SHIFT_DOWN, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_SHIFT_LEFT, null);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "UP", ShiftDeleteSession.SHIFT_UP, null);
+        assertEquals(GboardSwiftKeyRuntime.CASE_TITLE, GboardSwiftKeyRuntime.currentCaseMode());
+    }
+
+    @Test
+    public void shiftHeldWithStripCaseOffStillTracksDepthAndMarksChord() {
+        InputMethodService ims = new InputMethodService() {
+            {
+                attachBaseContext(RuntimeEnvironment.getApplication());
+            }
+        };
+        GboardSwiftKeySettings.writeEnabled(ims, true);
+        GboardSwiftKeySettings.writeShiftCaseEnabled(ims, false);
+        GboardSwiftKeySettings.writeBackspaceUndoSuggestionEnabled(ims, true);
+        GboardSwiftKeyRuntime.invalidateCache();
+
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "DOWN", ShiftDeleteSession.SHIFT_DOWN, null);
+        assertEquals(1, GboardSwiftKeyRuntime.shiftDownDepthForTesting());
+
+        // Shift+Backspace while strip-case is OFF must not suppress key delivery or leave depth > 0.
+        assertFalse(GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_DEL, null));
+        assertTrue(GboardSwiftKeyRuntime.chordUsedDuringShiftForTesting());
+        assertEquals(GboardSwiftKeyRuntime.CASE_NONE, GboardSwiftKeyRuntime.currentCaseMode());
+
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "UP", ShiftDeleteSession.SHIFT_UP, null);
+        assertEquals(0, GboardSwiftKeyRuntime.shiftDownDepthForTesting());
+        assertFalse(GboardSwiftKeyRuntime.chordUsedDuringShiftForTesting());
     }
 }

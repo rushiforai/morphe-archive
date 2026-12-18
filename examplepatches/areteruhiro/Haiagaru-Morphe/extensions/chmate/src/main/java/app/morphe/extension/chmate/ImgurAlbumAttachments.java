@@ -97,13 +97,22 @@ public final class ImgurAlbumAttachments {
         MAIN.postDelayed(() -> {
             synchronized (VIDEO_MODELS) {
                 videoRefreshPending = false;
+                Map<Class<?>, List<Field>> fieldsByType = new java.util.HashMap<>();
                 for (Object model : VIDEO_MODELS.keySet()) {
                     try {
-                        for (Field field : model.getClass().getDeclaredFields()) {
-                            if (field.getType() != CharSequence[].class || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
-                            field.setAccessible(true);
-                            field.set(model, null);
+                        Class<?> type = model.getClass();
+                        List<Field> fields = fieldsByType.get(type);
+                        if (fields == null) {
+                            fields = new ArrayList<>();
+                            for (Field field : type.getDeclaredFields()) {
+                                if (field.getType() != CharSequence[].class
+                                        || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                                field.setAccessible(true);
+                                fields.add(field);
+                            }
+                            fieldsByType.put(type, fields);
                         }
+                        for (Field field : fields) field.set(model, null);
                     } catch (ReflectiveOperationException | RuntimeException error) {
                         Log.w("HaiagaruMedia", "Video projection refresh failed", error);
                     }

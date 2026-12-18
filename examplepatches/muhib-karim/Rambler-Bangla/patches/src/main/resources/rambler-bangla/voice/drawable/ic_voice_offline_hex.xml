@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:tint="?android:attr/colorControlNormal"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- Gboard-matched left microphone silhouette -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M275,565q-35,-35 -35,-85V240q0,-50 35,-85t85,-35t85,35t35,85V480q0,50 -35,85t-85,35t-85,-35Zm208,71q54,-44 69,-111q4,-18 16,-31.5T597,480t28,14t8,31q-14,90 -78.5,154.5T397,757v83q0,17 -11.5,28.5T357,880t-28.5,-11.5T317,840V757q-93,-13 -157.5,-77.5T81,525q-3,-17 8,-31t28,-14t29,13.5T162,525q15,67 69,111t126,44t126,-44Z" />
+    <!-- Anomaly Hex nested concentric hexagon badge (upper right) -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M745,50L897,137L897,313L745,400L593,313L593,137ZM745,105L641,165L641,285L745,345L849,285L849,165ZM745,153L807,189L807,261L745,297L683,261L683,189Z" />
+</vector>

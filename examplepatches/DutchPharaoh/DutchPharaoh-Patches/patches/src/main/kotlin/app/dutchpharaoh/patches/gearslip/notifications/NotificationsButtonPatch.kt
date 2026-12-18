@@ -30,41 +30,44 @@ private const val CAR = "Lapp/seb3thehacker/gearslip/car"
 internal object ClockChipFingerprint : Fingerprint(
     filters = listOf(
         // Rules out NavChip's own restart lambda, which also calls NavChip.
+        // onClick = { navigator.dashboard() }: new CarUiKt$$ExternalSyntheticLambda12(navigator, 7).
         methodCall(
-            definingClass = "$CAR/CarUiKt\$\$ExternalSyntheticLambda0;",
+            definingClass = "$CAR/CarUiKt\$\$ExternalSyntheticLambda12;",
             name = "<init>",
+            parameters = listOf("$CAR/CarNavigator;", "I"),
         ),
         methodCall(
             definingClass = "$CAR/CarNavBarKt;",
             name = "NavChip",
+            location = MatchAfterWithin(12),
         ),
     ),
 )
 
 /**
- * `CarAlertsKt.CarDashboardScreen(changed, composer)`: title, weather card, agenda card and
- * notifications.
+ * `CarDashboardScreen(changed, composer)`: title, weather card, agenda card and notifications.
+ * R8 merges it, and the functions it calls, into an unrelated `*Kt` class.
  */
 internal object DashboardFingerprint : Fingerprint(
-    definingClass = "$CAR/CarAlertsKt;",
     name = "CarDashboardScreen",
+    parameters = listOf("I", "Landroidx/compose/runtime/GapComposer;"),
     filters = listOf(
-        methodCall(definingClass = "$CAR/CarAlertsKt;", name = "WeatherCard"),
-        methodCall(definingClass = "$CAR/CarAlertsKt;", name = "AgendaCard"),
-        methodCall(definingClass = "$CAR/WebAppKt;", name = "NotificationsSection"),
+        methodCall(name = "WeatherCard"),
+        methodCall(name = "AgendaCard"),
+        methodCall(name = "NotificationsSection"),
     ),
 )
 
-/** Gearslip 0.4.0-alpha string resource notif_title ("Notifications", "Meldingen"). */
-private const val NOTIF_TITLE_STRING_ID = 0x7f10033d
+/** Gearslip 0.5.4-alpha string resource notif_title ("Notifications", "Meldingen"). */
+private const val NOTIF_TITLE_STRING_ID = 0x7f100392
 
 /**
- * `WebAppKt.NotificationsSection(changed, composer)`: the label "Notifications" above the list,
+ * `NotificationsSection(changed, composer)`: the label "Notifications" above the list,
  * with "Clear all" beside it.
  */
 internal object NotificationsSectionTitleFingerprint : Fingerprint(
-    definingClass = "$CAR/WebAppKt;",
     name = "NotificationsSection",
+    parameters = listOf("I", "Landroidx/compose/runtime/GapComposer;"),
     filters = listOf(
         literal(NOTIF_TITLE_STRING_ID),
         methodCall(name = "stringResource", location = MatchAfterWithin(2)),

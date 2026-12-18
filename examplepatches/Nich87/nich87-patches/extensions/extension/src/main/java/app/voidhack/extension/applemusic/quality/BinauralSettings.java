@@ -4,45 +4,22 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.util.Log;
-
-import app.voidhack.extension.applemusic.library.LibrarySettings;
-
-import java.lang.ref.WeakReference;
-import java.util.ArrayList;
-import java.util.List;
 
 public final class BinauralSettings {
-    private static WeakReference<Activity> owner = new WeakReference<>(null);
-
     private BinauralSettings() {}
 
-    public static void attach(Activity activity) {
-        owner = new WeakReference<>(activity);
+    public static boolean available() {
+        return AudioQualityFeatures.automaticBinaural() && Build.VERSION.SDK_INT >= 33;
     }
 
-    public static List<?> withPreference(List<?> items) {
-        WeakReference<Activity> reference = owner;
-        Activity activity = reference.get();
-        if (activity == null || Build.VERSION.SDK_INT < 33) return items;
-        try {
-            String title = AudioQualityStrings.text(activity, "binaural_playback");
-            List<Object> result = new ArrayList<>(items);
-            result.add(LibrarySettings.settingsAction(title, () -> {
-                Activity current = reference.get();
-                if (current != null && !current.isFinishing()) open(current);
-            }));
-            return result;
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            Log.w("BinauralSettings", "Could not add audio preference", exception);
-            return items;
-        }
+    public static String title(Activity activity) {
+        return AudioQualityStrings.text(activity, "binaural_playback");
     }
 
-    private static void open(Activity activity) {
+    public static void open(Activity activity) {
         SharedPreferences preferences = HeadphoneBinaural.preferences(activity);
         AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
-                .setTitle(AudioQualityStrings.text(activity, "binaural_playback"))
+                .setTitle(title(activity))
                 .setMultiChoiceItems(new String[]{AudioQualityStrings.text(activity, "binaural_speakers")},
                         new boolean[]{preferences.getBoolean(HeadphoneBinaural.SPEAKERS, false)},
                         (view, which, checked) -> preferences.edit().putBoolean(HeadphoneBinaural.SPEAKERS, checked).apply())

@@ -1,3 +1,176 @@
+## [1.13.0](https://github.com/Nich87/nich87-patches/compare/v1.12.0...v1.13.0) (2026-12-17)
+
+### ✨ New Features
+
+* Add a previous track button to Apple Music's phone mini-player ([4892248](https://github.com/Nich87/nich87-patches/commit/4892248f34cc4190ac2a3d04ac61501c29aa3bcd))
+* Add an optional frame rate limit for Apple Music lyrics ([be59ff0](https://github.com/Nich87/nich87-patches/commit/be59ff00f5af033f97a4de67f5446136fa745ac0)), closes [#51](https://github.com/Nich87/nich87-patches/issues/51)
+* Add customizable blur and opacity controls for Apple Music Liquid Glass ([c874080](https://github.com/Nich87/nich87-patches/commit/c874080dd644db84c05bfbac1668b7c85e77bdf4)), closes [#50](https://github.com/Nich87/nich87-patches/issues/50)
+* Add personalized music recommendations to the Apple Music library ([c57addf](https://github.com/Nich87/nich87-patches/commit/c57addfd16a2774195468c60f7c6cf7b462c9c04))
+* Add playback history to the Apple Music library ([bc5e437](https://github.com/Nich87/nich87-patches/commit/bc5e43786b5255f5ed83e6ce2972ce7ddfaf9026))
+* Animate Apple Music transitions from the minimized player ([19ace80](https://github.com/Nich87/nich87-patches/commit/19ace807d547228cf2af344130422ed878651a95)), closes [#53](https://github.com/Nich87/nich87-patches/issues/53)
+* Group Apple Music patch settings under Nich87 Patches ([b35f908](https://github.com/Nich87/nich87-patches/commit/b35f908aa616529a693497deab92f4f66c9fbfd4))
+* Minimize the Apple Music bottom bar on scroll ([cd2755c](https://github.com/Nich87/nich87-patches/commit/cd2755c8305f3af350be91c0953d044184e270d1)), closes [#53](https://github.com/Nich87/nich87-patches/issues/53)
+* Support Apple Music 7.1.0 (1635) ([96c3dea](https://github.com/Nich87/nich87-patches/commit/96c3dea4eb825215df6f71cf52fa442b2923d598))
+
+### 🐛 Bug Fixes
+
+* Apply Liquid Glass to Apple Music playlist action buttons ([5bac49e](https://github.com/Nich87/nich87-patches/commit/5bac49ec2cb44ffa9d73e74de519ad7d2e83244e)), closes [#49](https://github.com/Nich87/nich87-patches/issues/49)
+* Disable auto-hide and keep screen on by default in the Apple Music immersive player ([325e1d5](https://github.com/Nich87/nich87-patches/commit/325e1d5be2d75b5fe0eaf103c157a6ee3ebfb9ca))
+* Keep Apple Music Liquid Glass button icons visible at high opacity ([bb24e28](https://github.com/Nich87/nich87-patches/commit/bb24e287b3fdb4de2c57ab1664941302c8277539)), closes [#54](https://github.com/Nich87/nich87-patches/issues/54)
+* Keep Liquid Glass dynamic over animated Apple Music playlist artwork ([471c107](https://github.com/Nich87/nich87-patches/commit/471c1077bd67a3ededeb7beea52b13dd6ff5912f)), closes [#49](https://github.com/Nich87/nich87-patches/issues/49)
+* Keep Liquid Glass on Apple Music floating buttons and search across pages ([aec538e](https://github.com/Nich87/nich87-patches/commit/aec538e8b9afefda8273ee71393216e550f654df)), closes [#49](https://github.com/Nich87/nich87-patches/issues/49)
+* Keep Liquid Glass on Apple Music shortcuts during player transitions ([48dbcb5](https://github.com/Nich87/nich87-patches/commit/48dbcb5f598cca9b1ed3793f116859d7e12ef2bd)), closes [#53](https://github.com/Nich87/nich87-patches/issues/53)
+* Keep the Apple Music bottom bar minimized when opening albums and playlists ([df8f99e](https://github.com/Nich87/nich87-patches/commit/df8f99eb6d8c88abc62686b47bd787b8dcf36b30)), closes [#53](https://github.com/Nich87/nich87-patches/issues/53)
+* Preserve Apple Music playlist audio badges and update dates on refresh ([05c64c2](https://github.com/Nich87/nich87-patches/commit/05c64c2a983ee0f67a874ef1d7e756e332c725c6)), closes [#49](https://github.com/Nich87/nich87-patches/issues/49)
+* Prevent clipping of the Apple Music glass bottom bar shadow during fades ([63bc26e](https://github.com/Nich87/nich87-patches/commit/63bc26e38e408f160e776b1a039f334706ff1fcb))
+* Prevent stale AAC badges from replacing Apple Music playback quality ([a280ae3](https://github.com/Nich87/nich87-patches/commit/a280ae35a5ce11a1a76c70893c18d7bcd8fa89a5))
+* Prevent stale Apple Music Liquid Glass edges while scrolling ([2e87660](https://github.com/Nich87/nich87-patches/commit/2e87660a897d44133997621d15fbdb40fdfd0bc0))
+* Rebind Apple Music artwork and file provider authorities in cloned builds ([e96f39e](https://github.com/Nich87/nich87-patches/commit/e96f39e07231fa8c4f55bac9464001a8419271b4)), closes [#52](https://github.com/Nich87/nich87-patches/issues/52) [#49](https://github.com/Nich87/nich87-patches/issues/49)
+* Redraw Apple Music Liquid Glass navigation during bottom bar fades ([dcf2409](https://github.com/Nich87/nich87-patches/commit/dcf2409991eddb441e274d8e32ebc891bd9e162c))
+* Reduce rendering overhead when scrolling with the minimized Apple Music bottom bar ([24edae1](https://github.com/Nich87/nich87-patches/commit/24edae14b4529d403c5162bfa7d63c89282bd3ac)), closes [#53](https://github.com/Nich87/nich87-patches/issues/53)
+* Reduce scroll stutter in Apple Music Liquid Glass and minimized bottom bar ([2d37117](https://github.com/Nich87/nich87-patches/commit/2d37117895325e1100aa53e6d2fd61a83950ff83))
+* Restore Liquid Glass on Apple Music artist pages on phones and tablets ([0440dfe](https://github.com/Nich87/nich87-patches/commit/0440dfea06a3fb7f28954c8d7c8dec4733768f8b)), closes [#49](https://github.com/Nich87/nich87-patches/issues/49)
+
+## [1.13.0-dev.23](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.22...v1.13.0-dev.23) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* Keep Liquid Glass on Apple Music shortcuts during player transitions ([48dbcb5](https://github.com/Nich87/nich87-patches/commit/48dbcb5f598cca9b1ed3793f116859d7e12ef2bd)), closes [#53](https://github.com/Nich87/nich87-patches/issues/53)
+
+## [1.13.0-dev.22](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.21...v1.13.0-dev.22) (2026-12-16)
+
+### ✨ New Features
+
+* Support Apple Music 7.1.0 (1635) ([96c3dea](https://github.com/Nich87/nich87-patches/commit/96c3dea4eb825215df6f71cf52fa442b2923d598))
+
+## [1.13.0-dev.21](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.20...v1.13.0-dev.21) (2026-12-16)
+
+### ✨ New Features
+
+* Animate Apple Music transitions from the minimized player ([19ace80](https://github.com/Nich87/nich87-patches/commit/19ace807d547228cf2af344130422ed878651a95)), closes [#53](https://github.com/Nich87/nich87-patches/issues/53)
+
+## [1.13.0-dev.20](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.19...v1.13.0-dev.20) (2026-12-16)
+
+### ✨ New Features
+
+* Add playback history to the Apple Music library ([bc5e437](https://github.com/Nich87/nich87-patches/commit/bc5e43786b5255f5ed83e6ce2972ce7ddfaf9026))
+
+## [1.13.0-dev.19](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.18...v1.13.0-dev.19) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* Prevent clipping of the Apple Music glass bottom bar shadow during fades ([63bc26e](https://github.com/Nich87/nich87-patches/commit/63bc26e38e408f160e776b1a039f334706ff1fcb))
+
+## [1.13.0-dev.18](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.17...v1.13.0-dev.18) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* Keep the Apple Music bottom bar minimized when opening albums and playlists ([df8f99e](https://github.com/Nich87/nich87-patches/commit/df8f99eb6d8c88abc62686b47bd787b8dcf36b30)), closes [#53](https://github.com/Nich87/nich87-patches/issues/53)
+
+## [1.13.0-dev.17](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.16...v1.13.0-dev.17) (2026-12-16)
+
+### ✨ New Features
+
+* Add personalized music recommendations to the Apple Music library ([c57addf](https://github.com/Nich87/nich87-patches/commit/c57addfd16a2774195468c60f7c6cf7b462c9c04))
+
+## [1.13.0-dev.16](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.15...v1.13.0-dev.16) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* Restore Liquid Glass on Apple Music artist pages on phones and tablets ([0440dfe](https://github.com/Nich87/nich87-patches/commit/0440dfea06a3fb7f28954c8d7c8dec4733768f8b)), closes [#49](https://github.com/Nich87/nich87-patches/issues/49)
+
+## [1.13.0-dev.15](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.14...v1.13.0-dev.15) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* Keep Apple Music Liquid Glass button icons visible at high opacity ([bb24e28](https://github.com/Nich87/nich87-patches/commit/bb24e287b3fdb4de2c57ab1664941302c8277539)), closes [#54](https://github.com/Nich87/nich87-patches/issues/54)
+
+## [1.13.0-dev.14](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.13...v1.13.0-dev.14) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* Prevent stale Apple Music Liquid Glass edges while scrolling ([2e87660](https://github.com/Nich87/nich87-patches/commit/2e87660a897d44133997621d15fbdb40fdfd0bc0))
+* Redraw Apple Music Liquid Glass navigation during bottom bar fades ([dcf2409](https://github.com/Nich87/nich87-patches/commit/dcf2409991eddb441e274d8e32ebc891bd9e162c))
+
+## [1.13.0-dev.13](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.12...v1.13.0-dev.13) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* Reduce scroll stutter in Apple Music Liquid Glass and minimized bottom bar ([2d37117](https://github.com/Nich87/nich87-patches/commit/2d37117895325e1100aa53e6d2fd61a83950ff83))
+
+## [1.13.0-dev.12](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.11...v1.13.0-dev.12) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* Reduce rendering overhead when scrolling with the minimized Apple Music bottom bar ([24edae1](https://github.com/Nich87/nich87-patches/commit/24edae14b4529d403c5162bfa7d63c89282bd3ac)), closes [#53](https://github.com/Nich87/nich87-patches/issues/53)
+
+## [1.13.0-dev.11](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.10...v1.13.0-dev.11) (2026-12-13)
+
+### ✨ New Features
+
+* Minimize the Apple Music bottom bar on scroll ([cd2755c](https://github.com/Nich87/nich87-patches/commit/cd2755c8305f3af350be91c0953d044184e270d1)), closes [#53](https://github.com/Nich87/nich87-patches/issues/53)
+
+## [1.13.0-dev.10](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.9...v1.13.0-dev.10) (2026-12-12)
+
+### ✨ New Features
+
+* Add customizable blur and opacity controls for Apple Music Liquid Glass ([c874080](https://github.com/Nich87/nich87-patches/commit/c874080dd644db84c05bfbac1668b7c85e77bdf4)), closes [#50](https://github.com/Nich87/nich87-patches/issues/50)
+
+## [1.13.0-dev.9](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.8...v1.13.0-dev.9) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Rebind Apple Music artwork and file provider authorities in cloned builds ([e96f39e](https://github.com/Nich87/nich87-patches/commit/e96f39e07231fa8c4f55bac9464001a8419271b4)), closes [#52](https://github.com/Nich87/nich87-patches/issues/52) [#49](https://github.com/Nich87/nich87-patches/issues/49)
+
+## [1.13.0-dev.8](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.7...v1.13.0-dev.8) (2026-12-12)
+
+### ✨ New Features
+
+* Add an optional frame rate limit for Apple Music lyrics ([be59ff0](https://github.com/Nich87/nich87-patches/commit/be59ff00f5af033f97a4de67f5446136fa745ac0)), closes [#51](https://github.com/Nich87/nich87-patches/issues/51)
+
+## [1.13.0-dev.7](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.6...v1.13.0-dev.7) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Keep Liquid Glass dynamic over animated Apple Music playlist artwork ([471c107](https://github.com/Nich87/nich87-patches/commit/471c1077bd67a3ededeb7beea52b13dd6ff5912f)), closes [#49](https://github.com/Nich87/nich87-patches/issues/49)
+
+## [1.13.0-dev.6](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.5...v1.13.0-dev.6) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Prevent stale AAC badges from replacing Apple Music playback quality ([a280ae3](https://github.com/Nich87/nich87-patches/commit/a280ae35a5ce11a1a76c70893c18d7bcd8fa89a5))
+
+## [1.13.0-dev.5](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.4...v1.13.0-dev.5) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Apply Liquid Glass to Apple Music playlist action buttons ([5bac49e](https://github.com/Nich87/nich87-patches/commit/5bac49ec2cb44ffa9d73e74de519ad7d2e83244e)), closes [#49](https://github.com/Nich87/nich87-patches/issues/49)
+* Preserve Apple Music playlist audio badges and update dates on refresh ([05c64c2](https://github.com/Nich87/nich87-patches/commit/05c64c2a983ee0f67a874ef1d7e756e332c725c6)), closes [#49](https://github.com/Nich87/nich87-patches/issues/49)
+
+## [1.13.0-dev.4](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.3...v1.13.0-dev.4) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Keep Liquid Glass on Apple Music floating buttons and search across pages ([aec538e](https://github.com/Nich87/nich87-patches/commit/aec538e8b9afefda8273ee71393216e550f654df)), closes [#49](https://github.com/Nich87/nich87-patches/issues/49)
+
+## [1.13.0-dev.3](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.2...v1.13.0-dev.3) (2026-12-12)
+
+### ✨ New Features
+
+* Add a previous track button to Apple Music's phone mini-player ([4892248](https://github.com/Nich87/nich87-patches/commit/4892248f34cc4190ac2a3d04ac61501c29aa3bcd))
+
+## [1.13.0-dev.2](https://github.com/Nich87/nich87-patches/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-12)
+
+### 🐛 Bug Fixes
+
+* Disable auto-hide and keep screen on by default in the Apple Music immersive player ([325e1d5](https://github.com/Nich87/nich87-patches/commit/325e1d5be2d75b5fe0eaf103c157a6ee3ebfb9ca))
+
+## [1.13.0-dev.1](https://github.com/Nich87/nich87-patches/compare/v1.12.0...v1.13.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* Group Apple Music patch settings under Nich87 Patches ([b35f908](https://github.com/Nich87/nich87-patches/commit/b35f908aa616529a693497deab92f4f66c9fbfd4))
+
 ## [1.12.0](https://github.com/Nich87/nich87-patches/compare/v1.11.0...v1.12.0) (2026-12-12)
 
 ### ✨ New Features

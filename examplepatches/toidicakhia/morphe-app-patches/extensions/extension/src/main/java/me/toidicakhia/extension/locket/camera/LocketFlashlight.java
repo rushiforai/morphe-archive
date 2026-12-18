@@ -26,7 +26,6 @@ import android.content.Context;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.os.Bundle;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -39,7 +38,7 @@ public final class LocketFlashlight {
 
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || !LocketSettings.isFlashlightPatchApplied()) {
+                || !LocketSettings.FLASHLIGHT.isApplied()) {
             return;
         }
         synchronized (LocketFlashlight.class) {
@@ -72,7 +71,7 @@ public final class LocketFlashlight {
 
                                 @Override
                                 public void onActivityStopped(Activity a) {
-                                // 🐉 flashlight-4b27f4
+                                    // 🐉 flashlight-4b27f4
                                 }
 
                                 @Override
@@ -93,7 +92,7 @@ public final class LocketFlashlight {
         if (activity == null || !activity.getClass().getName().endsWith(".MainActivity")) {
             return;
         }
-        boolean want = LocketSettings.isFlashlightActive()
+        boolean want = LocketSettings.FLASHLIGHT.isActive()
                 && LocketCameraControls.isControlsVisible();
         setTorch(activity, want);
     }

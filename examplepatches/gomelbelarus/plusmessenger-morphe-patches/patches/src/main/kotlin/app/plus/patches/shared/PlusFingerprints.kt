@@ -8,9 +8,11 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // ════════════════════════════════════════════════════════════════════════════════
-// Фингерпринты Plus Messenger 13.4.6.0 (22828), R8-обфускованная сборка.
+// Фингерпринты Plus Messenger 13.4.6.1 (22868), R8-обфускованная сборка.
 // Якоря проверены непосредственно в DEX 13.4.3.0 (classes*.dex) с помощью
 // сканера ссылок. Классы MessagesController/MessagesStorage/MessageObject
 // обфускованы: Lco8 (MessagesController), Lqq8 (MessagesStorage),
@@ -48,9 +50,9 @@ internal object SafetyNetCheckFingerprint : Fingerprint(
 )
 
 // ─── Remove ads ───────────────────────────────────────────────────────────
-// Lto8.d3()Z — isSponsoredDisabled (читает UserFull.sponsored_enabled).
+// Lwo8.d3()Z — isSponsoredDisabled (читает UserFull.sponsored_enabled).
 internal object IsSponsoredDisabledFingerprint : Fingerprint(
-    definingClass = "Lto8;",
+    definingClass = "Lwo8;",
     name = "d3",
     returnType = "Z",
     filters = listOf(
@@ -62,9 +64,9 @@ internal object IsSponsoredDisabledFingerprint : Fingerprint(
     ),
 )
 
-// Lto8.f2(J) — getSponsoredMessages (создает TL_messages_getSponsoredMessages).
+// Lwo8.f2(J) — getSponsoredMessages (создает TL_messages_getSponsoredMessages).
 internal object GetSponsoredMessagesFingerprint : Fingerprint(
-    definingClass = "Lto8;",
+    definingClass = "Lwo8;",
     name = "f2",
     returnType = "Lqo8;",
     parameters = listOf("J"),
@@ -77,9 +79,9 @@ internal object GetSponsoredMessagesFingerprint : Fingerprint(
     ),
 )
 
-// Lto8.W(Z)V — загрузка «промо» (TL_help_getPromoData).
+// Lwo8.W(Z)V — загрузка «промо» (TL_help_getPromoData).
 internal object GetPromoDataFingerprint : Fingerprint(
-    definingClass = "Lto8;",
+    definingClass = "Lwo8;",
     name = "W",
     returnType = "V",
     parameters = listOf("Z"),
@@ -92,12 +94,12 @@ internal object GetPromoDataFingerprint : Fingerprint(
     ),
 )
 
-// dk8.run(TLObject, TL_error) — обработчик ответа TL_messages_sponsoredMessages.
+// gk8.run(TLObject, TL_error) — обработчик ответа TL_messages_sponsoredMessages.
 // В stock-коде проверка messages.isEmpty() решает, показывать ли спонсорованные
 // сообщения (рекламные посты); ручная правка заменяет её на const/4 0x1 —
 // список всегда «пуст», реклама игнорируется.
 internal object SponsoredMessagesResponseFingerprint : Fingerprint(
-    definingClass = "Ldk8;",
+    definingClass = "Lgk8;",
     name = "run",
     returnType = "V",
     parameters = listOf(
@@ -118,9 +120,9 @@ internal object SponsoredMessagesResponseFingerprint : Fingerprint(
     ),
 )
 
-// Lp09.H1(I)V — реклама в ленте/поиске (TL_feed_getSponsoredMessages).
+// Ls09.H1(I)V — реклама в ленте/поиске (TL_feed_getSponsoredMessages).
 internal object GetFeedSponsoredMessagesFingerprint : Fingerprint(
-    definingClass = "Lp09;",
+    definingClass = "Ls09;",
     name = "H1",
     returnType = "V",
     filters = listOf(
@@ -166,21 +168,42 @@ internal object ConnectionsManagerCertHashFingerprint : Fingerprint(
 )
 
 // ─── Разрешение скроншотов и записи экрана ─────────────────────────────────
-// ЧАСТЬ 1: Window.addFlags/setFlags с флагом 0x2000 (FLAG_SECURE).
-// Поиск: 0x2000 + invoke-virtual Window.addFlags/setFlags → замена на 0x0.
-// В 13.4.3.0 SecureHelper уже стрижит 0x2000, поэтому совпадений может быть 0.
+// ЧАСТЬ 1: методы с вызовами Window.addFlags/setFlags (FLAG_SECURE 0x2000).
+// Поиск: const 0x2000, регистр которого попадает в аргументы addFlags/setFlags
+// → замена на 0x0. Проверка по использованию регистра — покрывает все
+// оконные окна (диалоги, активити, центральный переключатель cad.b).
 internal object WindowSecureFlagFingerprint : Fingerprint(
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instr ->
+            instr.opcode == Opcode.INVOKE_VIRTUAL &&
+                (instr as? ReferenceInstruction)?.reference is MethodReference &&
+                (instr.reference as MethodReference).let { ref ->
+                    ref.definingClass == "Landroid/view/Window;" &&
+                        (ref.name == "addFlags" || ref.name == "setFlags")
+                }
+        } == true
+    },
+)
+
+// ЧАСТЬ 4: центральный переключатель cad.b(Z)V — setSecure на SurfaceView
+// и gg7 + управление FLAG_SECURE через Window.addFlags/clearFlags и
+// LayoutParams.flags. В stock-смали 13.4.6.0 (v2.8.0) метод b(Z)V @3472.
+internal object CadSecureSwitchFingerprint : Fingerprint(
+    definingClass = "Lead;",
+    name = "b",
+    returnType = "V",
+    parameters = listOf("Z"),
     filters = listOf(
         methodCall(
-            definingClass = "Landroid/view/Window;",
-            name = "addFlags",
-            parameters = listOf("I"),
+            definingClass = "Landroid/view/SurfaceView;",
+            name = "setSecure",
+            parameters = listOf("Z"),
             returnType = "V",
         ),
         methodCall(
-            definingClass = "Landroid/view/Window;",
-            name = "setFlags",
-            parameters = listOf("I", "I"),
+            definingClass = "Lgg7;",
+            name = "setSecure",
+            parameters = listOf("Z"),
             returnType = "V",
         ),
     ),
@@ -210,9 +233,49 @@ internal object OrIntLit16SecureFlagFingerprint : Fingerprint(
     },
 )
 
+// ─── Локальный премиум ───────────────────────────────────────────────────
+// Lwo8.b3(TLRPC$User)Z — центральная проверка «премиум-пользователь».
+// Возвращает true, только если User.premium и вспомогательная проверка g3.
+// На него ссылаются все премиум-гейты (12 вызывающих точек).
+internal object PremiumCheckFingerprint : Fingerprint(
+    definingClass = "Lwo8;",
+    name = "b3",
+    returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$User;"),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Lorg/telegram/tgnet/TLRPC\$User;",
+            name = "premium",
+            type = "Z",
+        ),
+    ),
+)
+
+// Lorg/telegram/tgnet/ConnectionsManager.<init>(I)V — при инициализации
+// ConnectionsManager читает флаг премиум текущего пользователя
+// (iget-boolean v0, v0, Lorg/telegram/tgnet/TLRPC$User;->premium:Z),
+// результат уходит в :cond_7 → move/from16 v17, v0. Патч заменяет чтение
+// премиум на const/4 v0, 0x1 — статус премиум форсится в true.
+internal object ConnectionsManagerPremiumFingerprint : Fingerprint(
+    definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Lorg/telegram/tgnet/TLRPC\$User;",
+            name = "premium",
+            type = "Z",
+            opcode = Opcode.IGET_BOOLEAN,
+        ),
+    ),
+)
+
 // ─── Удаление видеорекламы ───────────────────────────────────────────────
-// Вызовы VideoAds.load()V и VideoAds.show()V → замена на nop (комментарий).
-// В 13.4.3.0 оба вызова находятся внутри VideoAds.smali (classes5.dex).
+// Вызовы VideoAds.load()V, VideoAds.show()V и VideoAds.showPremium()V →
+// замена на nop (комментарий). В stock-смали 13.4.6.0 (v2.8.0) все
+// вызывающие точки внутри VideoAds.smali: load @303, show @2074,
+// showPremium @319/521/654/1575.
 internal object VideoAdsCallFingerprint : Fingerprint(
     filters = listOf(
         methodCall(
@@ -224,6 +287,12 @@ internal object VideoAdsCallFingerprint : Fingerprint(
         methodCall(
             definingClass = "Lorg/telegram/messenger/video/VideoAds;",
             name = "show",
+            parameters = emptyList(),
+            returnType = "V",
+        ),
+        methodCall(
+            definingClass = "Lorg/telegram/messenger/video/VideoAds;",
+            name = "showPremium",
             parameters = emptyList(),
             returnType = "V",
         ),

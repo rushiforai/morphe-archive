@@ -355,6 +355,39 @@ public final class AdBlocker {
             logger.log("Ignoring preview of " + channel);
             return;
         }
+        watch(channel, url, master, now);
+    }
+
+    /**
+     * A preview's player goes on as the stream watched (a stream tapped on Home, without being loaded anew): url and
+     * list are the preview's playlist list. From its next poll on its ads are blocked like any stream's.
+     */
+    public void previewWatched(String url, String list) {
+        Matcher matcher = CHANNEL.matcher(url);
+        if (!matcher.find()) return;
+        MasterPlaylist master = MasterPlaylist.parse(list);
+        // Muted for a while and now watched again: its session goes on. By this list's own playlists: the same
+        // address asked for again can bring others, which the session before doesn't know.
+        boolean known = true;
+        for (MasterPlaylist.Variant variant : master.variants) {
+            StreamSession session = sessionsByVariant.get(UrlKey.of(variant.url));
+            if (session == null || !session.masterUrl.equals(url)) known = false;
+            else session.quiet = false;
+        }
+        if (!known) watch(matcher.group(1).toLowerCase(), url, master, clock.getAsLong());
+        // (only now: between the two a poll would find its playlist neither a preview's nor a stream's)
+        for (MasterPlaylist.Variant variant : master.variants) previewVariants.remove(UrlKey.of(variant.url));
+    }
+
+    /** That player is muted again: its ads go on being cut, but it's no longer the stream watched (no label). */
+    public void previewLeft(String url) {
+        for (StreamSession session : sessionsByVariant.values()) {
+            if (session.masterUrl.equals(url)) session.quiet = true;
+        }
+    }
+
+    /** A stream's playlist list: the stream is watched from now on. */
+    private void watch(String channel, String url, MasterPlaylist master, long now) {
         StreamSession playing = playing(channel, now);
         StreamSession session = new StreamSession(channel, url, master, now);
         // The player started again on the stream it plays: the other players' lists go on with it, so its next break
@@ -369,6 +402,8 @@ public final class AdBlocker {
         for (MasterPlaylist.Variant variant : master.variants) {
             sessionsByVariant.put(UrlKey.of(variant.url), session);
         }
+        // (a break told on a stream before is no longer shown: its end must not end one of this stream's)
+        for (StreamSession before : sessionsByVariant.values()) before.breakTold = false;
         askAheadLater(session);
         StringBuilder qualities = new StringBuilder();
         for (MasterPlaylist.Variant variant : master.variants) {
@@ -465,6 +500,7 @@ public final class AdBlocker {
         if (playlist.hasAdSegments()) {
             quality.swappingAds = true;
             quality.cleanPolls = 0;
+            if (breaks != BreakListener.NONE) session.breakTold = true;
             if (backup != null) {
                 logger.log("Serving " + backup.playerType + " " + backup.resolution + " instead" + searchNote);
                 if (newest == null || newest.isAd()) {
@@ -508,14 +544,14 @@ public final class AdBlocker {
             // the player refresh wait for the break as a whole to end.
             if (++quality.cleanPolls >= 2 && session.endAdSwap(url, clock.getAsLong())) {
                 logger.log("Ad break over on " + session.channel);
-                breaks.onBreakOver();
+                breakOver(session, breaks);
             }
             return output;
         }
         if (session.endLeftBreaks(clock.getAsLong(), url)) {
             // The player switched to this (clean) quality during the break and left the other one.
             logger.log("Ad break over on " + session.channel + " (quality changed)");
-            breaks.onBreakOver();
+            breakOver(session, breaks);
         }
         // No ad on this quality: Twitch's own playlist, only its ad markers taken out (a break announced ahead
         // takes the prefetch hints too). Its numbering, low latency hints and parts stay as Twitch sent them.
@@ -528,6 +564,12 @@ public final class AdBlocker {
         String output = stitcher.passThrough(playlist, body);
         if (wasStitched) logger.log("Back to Twitch's own playlist on " + session.channel);
         return output;
+    }
+
+    /** The break is over: told when the session is watched, or when its start was (muted during the break). */
+    private void breakOver(StreamSession session, BreakListener breaks) {
+        (session.breakTold ? this.breaks : breaks).onBreakOver();
+        session.breakTold = false;
     }
 
     /**

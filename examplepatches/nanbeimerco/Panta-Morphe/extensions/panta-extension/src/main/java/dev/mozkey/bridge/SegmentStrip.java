@@ -1129,6 +1129,28 @@ public final class SegmentStrip {
         if (!SoftCommit.pokeCursor(service, 0)) MozkeyBridge.requestSubmit(false);
     }
 
+    /**
+     * A long-press slot typed at the end of the open sentence as a fixed segment of its own
+     * (mozcjni.cc reads the "I" line; \u0001 stands for the reading the text gets). False when
+     * the strip has no sentence to build the request from.
+     */
+    static boolean insertFixed(String text, boolean pair) {
+        if (service == null || segments.isEmpty() || listRaised) return false;
+        StringBuilder spec = new StringBuilder();
+        // "P": a bracket pair, the cursor between its brackets (mozcjni.cc InsertAsPair)
+        spec.append("I\t").append(text).append('\t').append(currentReading())
+            .append(pair ? "\tP" : "").append('\n');
+        for (int i = 0; i < segments.size(); i++) {
+            String[] seg = segments.get(i);
+            if (chosen.contains(i)) spec.append("K\t").append(seg[1]).append('\t').append(seg[0]).append('\n');
+            else spec.append("A\t").append(seg[1]).append('\n');
+        }
+        spec.append("K\t\u0001\t").append(text).append('\n');
+        completion = null;
+        onSegmentsChosen(spec.toString(), 0, "strip long-press insert");
+        return true;
+    }
+
     /** A boundary was tapped or dragged (or undone) in the strip: segment the sentence so. */
     private static void onSegmentsChosen(String spec, int offset, String trace) {
         if (service == null) return;
@@ -1419,8 +1441,8 @@ public final class SegmentStrip {
         int[] k = keyboardColors;
         if (k == null) {  // not read yet: neutral colors for the system theme
             return dark(ctx)
-                ? new int[] {0xFF1B1C21, 0xFF2D2F36, 0xFFE3E3E8, 0xFF5C4718, 0xFFFFD98A, 0xFFA8C7FA}
-                : new int[] {0xFFEEF0F4, 0xFFFFFFFF, 0xFF1F1F23, 0xFFFFE3A3, 0xFF5A4100, 0xFF0B57D0};
+                ? new int[] {0xFF1B1C21, 0xFF2D2F36, 0xFFE3E3E8, 0xFF5C4718, 0xFFFFD98A, 0xFFA8C7FA, 0xFF1B1C21}
+                : new int[] {0xFFEEF0F4, 0xFFFFFFFF, 0xFF1F1F23, 0xFFFFE3A3, 0xFF5A4100, 0xFF0B57D0, 0xFFFFFFFF};
         }
         int bg = k[0];
         boolean dk = luminance(bg) < 0.5;
@@ -1440,7 +1462,14 @@ public final class SegmentStrip {
         }
         int lowBg = dk ? mix(chip, 0xFFF7BB25, 0.32f) : mix(chip, 0xFFFFC94D, 0.45f);
         int lowText = dk ? 0xFFFFDC8F : 0xFF5A4100;
-        return new int[] {bg, chip, text, lowBg, lowText, accent};
+        int onAccent = bg;
+        // Gboard's own long-press popup colours, once read: its highlight is the accent
+        int[] g = PopupColors.cachedFor(bg, chip);
+        if (g != null) {
+            accent = g[1];
+            onAccent = g[3];
+        }
+        return new int[] {bg, chip, text, lowBg, lowText, accent, onAccent};
     }
 
     private static void rgbToHsl(int c, float[] out) {
@@ -1687,6 +1716,7 @@ public final class SegmentStrip {
         if (keyboardColors == null && !segments.isEmpty()) scheduleSample(0);
         int[] pal = palette(ctx);
         int bg = pal[0], chip = pal[1], text = pal[2], lowBg = pal[3], lowText = pal[4], accent = pal[5];
+        int onAccent = pal.length > 6 ? pal[6] : bg;
         int focusedNow = -1;
         for (int i = 0; i < segments.size(); i++) if ("1".equals(segments.get(i)[2])) focusedNow = i;
         boolean userDictHit = autoShowUserDict && UserDictTracker.matches(ctx, segments);
@@ -1742,10 +1772,10 @@ public final class SegmentStrip {
         }
         if (kanaButton != null) {
             // Shift-English: back to Japanese. Otherwise: fix the sentence (no new line).
-            TextView k = chip(ctx, tempAscii ? "\u3042" : "\u2713", accent, bg, 0);
+            TextView k = chip(ctx, tempAscii ? "\u3042" : "\u2713", accent, onAccent, 0);
             ((GradientDrawable) k.getBackground()).setCornerRadius(dp(ctx, 18));
             kanaButton.setText(k.getText());
-            kanaButton.setTextColor(bg);
+            kanaButton.setTextColor(onAccent);
             kanaButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
             kanaButton.setGravity(Gravity.CENTER);
             // The chip's padding is for text chips: here it would cut off the glyph's bottom.
@@ -1757,7 +1787,7 @@ public final class SegmentStrip {
                 kanaButton.setText("");
                 kanaButton.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
                     k.getBackground(),
-                    new android.graphics.drawable.InsetDrawable(new LucideIcon(LucideIcon.CHECK, bg),
+                    new android.graphics.drawable.InsetDrawable(new LucideIcon(LucideIcon.CHECK, onAccent),
                         dp(ctx, 14), dp(ctx, 8), dp(ctx, 14), dp(ctx, 8))}));
             }
             // A round pill (Material 3 Expressive): 48x36dp, fully rounded.

@@ -334,7 +334,9 @@ final class LocketFilmProcessor {
         return multiply4x5(contrast, multiply4x5(saturation, warmth));
     }
 
-    /** Returns a∘b for row-major 4x5 color matrices (b applied first). */
+    /**
+     * Returns a∘b for row-major 4x5 color matrices (b applied first).
+     */
     static float[] multiply4x5(float[] a, float[] b) {
         float[] result = new float[20];
         for (int row = 0; row < 4; row++) {
@@ -349,7 +351,9 @@ final class LocketFilmProcessor {
         return result;
     }
 
-    /** Deterministic grayscale noise tile shared by capture + preview. */
+    /**
+     * Deterministic grayscale noise tile shared by capture + preview.
+     */
     static synchronized Bitmap noiseTile() {
         if (noiseTile != null) {
             return noiseTile;
@@ -597,7 +601,7 @@ final class LocketFilmProcessor {
                                      Preset preset) {
         if (width <= 0 || height <= 0
                 || (preset.halation <= 0 && preset.bloom <= 0
-                        && preset.centerBlur <= 0 && preset.cornerBlur <= 0)) {
+                && preset.centerBlur <= 0 && preset.cornerBlur <= 0)) {
             return;
         }
         double minDim = Math.min(width, height);
@@ -638,7 +642,9 @@ final class LocketFilmProcessor {
         }
     }
 
-    /** Super 8 / VHS still artifacts: warm edge leak + seeded dust specks. */
+    /**
+     * Super 8 / VHS still artifacts: warm edge leak + seeded dust specks.
+     */
     private static void leakDustInPlace(Bitmap bitmap, Preset preset) {
         int width = bitmap.getWidth();
         int height = bitmap.getHeight();
@@ -677,7 +683,9 @@ final class LocketFilmProcessor {
         bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
     }
 
-    /** Recovered Lofi kernel: sharpen, contrast/lift, Bayer dither quantize. */
+    /**
+     * Recovered Lofi kernel: sharpen, contrast/lift, Bayer dither quantize.
+     */
     private static void lofiKernelInPlace(Bitmap bitmap, Preset preset) {
         int width = bitmap.getWidth();
         int height = bitmap.getHeight();

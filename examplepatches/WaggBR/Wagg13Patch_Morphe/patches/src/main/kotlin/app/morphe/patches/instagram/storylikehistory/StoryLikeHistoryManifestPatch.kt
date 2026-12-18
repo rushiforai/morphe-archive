@@ -2,8 +2,6 @@
  * Story like history (Morphe) — manifest registration.
  *
  * The activity lives in the shared extension, so it only becomes reachable after being declared
- * in the target's manifest. Follows the resource-patch idiom used by Piko's Instagram patches
- * <https://github.com/crimera/piko> (GPLv3; see NOTICE.piko).
  */
 
 package app.morphe.patches.instagram.storylikehistory

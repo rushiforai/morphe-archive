@@ -57,9 +57,9 @@ val zaloExifCccdVaultPatch = patch(
 }
 
 @Suppress("unused")
-val zaloBiometricRelockGuardPatch = patch(
-    name = "Biometric App Lock & Relock Grace Timer",
-    description = "Secures Zalo & private chats with fail-closed biometric/PIN authentication and configurable background relock grace intervals.",
+val zaloBiometricAppLockPatch = patch(
+    name = "Biometric Chat & App Lock",
+    description = "Secures Zalo & private chats with fail-closed biometric/PIN authentication.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -67,6 +67,20 @@ val zaloBiometricRelockGuardPatch = patch(
     dependsOn(
         nativeSignaturePatch,
         biometricAppLockPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloPasscodeRelockGracePatch = patch(
+    name = "Passcode Relock Grace Timer",
+    description = "Configures background relock grace intervals before re-prompting for biometric/PIN lock.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("01 · Security & Privacy")
+    dependsOn(
+        nativeSignaturePatch,
         passcodeRelockGracePatch,
     )
     extendWith(ZALO_EXTENSION_FILE)
@@ -75,7 +89,7 @@ val zaloBiometricRelockGuardPatch = patch(
 @Suppress("unused")
 val zaloRecentsBlurNotifShieldPatch = patch(
     name = "Recents Shield, Message Blur & Lockscreen Redactor",
-    description = "Blanks Zalo previews in Android Recents, adds 1-tap shoulder-surfing Message Privacy Blur, redacts lockscreen previews, and adds opt-in Protected Chat capture & copy freedom.",
+    description = "Blanks Zalo previews in Android Recents, adds 1-tap shoulder-surfing Message Privacy Blur, and redacts lockscreen previews.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -85,6 +99,20 @@ val zaloRecentsBlurNotifShieldPatch = patch(
         hideInRecentsPatch,
         messageShieldPatch,
         notificationPrivacyShieldPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloProtectedChatFreedomPatch = patch(
+    name = "Protected Chat Screenshot & Copy Freedom",
+    description = "Adds opt-in screenshot, screen recording, forwarding, and copy freedom in protected conversations.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("01 · Security & Privacy")
+    dependsOn(
+        nativeSignaturePatch,
         protectedChatFreedomPatch,
     )
     extendWith(ZALO_EXTENSION_FILE)
@@ -92,8 +120,8 @@ val zaloRecentsBlurNotifShieldPatch = patch(
 
 @Suppress("unused")
 val zaloMasterGhostStealthReceiptsPatch = patch(
-    name = "1-Tap Master Ghost Mode, Stealth Receipts & Peek",
-    description = "Activates 1-Tap Master Ghost Mode (6 stealth shields), suppresses Read/Delivery/Typing receipts with per-chat stealth overrides, views stories & online status privately, and adds Read-Only Peek & Pop chat preview.",
+    name = "1-Tap Master Ghost Mode & Stealth Receipts",
+    description = "Activates 1-Tap Master Ghost Mode (6 stealth shields) and suppresses Read/Delivery/Typing receipts with per-chat stealth overrides.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -101,11 +129,25 @@ val zaloMasterGhostStealthReceiptsPatch = patch(
     dependsOn(
         nativeSignaturePatch,
         oneTapGhostModePatch,
-        hideStoryViewsPatch,
-        viewOnlineStatusPrivatelyPatch,
         hideReadReceiptsPatch,
         hideDeliveryReceiptsPatch,
         hideTextTypingPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloStealthStoryOnlinePeekPatch = patch(
+    name = "Stealth Story Viewer, Online Status & Peek",
+    description = "Views stories & online status privately and adds Read-Only Peek & Pop chat preview without triggering read receipts.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("01 · Security & Privacy")
+    dependsOn(
+        nativeSignaturePatch,
+        hideStoryViewsPatch,
+        viewOnlineStatusPrivatelyPatch,
         chatPeekPreviewPatch,
     )
     extendWith(ZALO_EXTENSION_FILE)
@@ -145,8 +187,8 @@ val zaloReadOnlyTtlE2eePatch = patch(
 
 @Suppress("unused")
 val zaloConfirmCallSendStickerGuardsPatch = patch(
-    name = "Confirm Call, Send, Sticker & Unfriend/Leave Guards",
-    description = "Prevents accidental taps with confirmation prompts before calling, sending messages/media/stickers (with 60s grace unlock), hiding chat-list call buttons, and two-tap Unfriend / Leave-Group safety.",
+    name = "Call, Send & Sticker Confirmation Guards",
+    description = "Prevents accidental taps with confirmation prompts before calling or sending messages/media/stickers (with 60s grace unlock), and hides chat-list call buttons.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -157,7 +199,36 @@ val zaloConfirmCallSendStickerGuardsPatch = patch(
         hideChatListCallButtonPatch,
         confirmSendGuardPatch,
         confirmStickerSendPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloConfirmUnfriendLeaveGuardPatch = patch(
+    name = "Unfriend & Group Leave Protection",
+    description = "Adds two-tap confirmation protection before unfriending a contact or leaving a group.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("01 · Security & Privacy")
+    dependsOn(
+        nativeSignaturePatch,
         confirmUnfriendLeaveGroupPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloHiddenChatShieldSuitePatch = patch(
+    name = "Stealth Hidden Chat Search & Biometric Shield",
+    description = "Hides protected conversation UIDs from local search suggestions and requires biometric unlock before revealing stealth threads.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("01 · Security & Privacy")
+    dependsOn(
+        nativeSignaturePatch,
+        hiddenChatShieldPatch,
     )
     extendWith(ZALO_EXTENSION_FILE)
 }
@@ -217,9 +288,25 @@ val zaloFloatingChatHeadsBoundsGuardPatch = patch(
 }
 
 @Suppress("unused")
-val zaloProCameraLosslessMediaPickerPatch = patch(
-    name = "Pro Camera, Lossless Photos, 1080p Video & Picker",
-    description = "Upgrades Camera2/CameraX capture JPEG quality (95%/100% Pro Lossless), sends uncompressed full-res photos & 1080p/60fps videos, and enables 4-surface Wall/Comment Google Photos picking.",
+val zaloProCameraVideoCapturePatch = patch(
+    name = "Pro Camera & 1080p Video Capture",
+    description = "Upgrades Camera2/CameraX capture JPEG quality (95%/100% Pro Lossless) and unlocks 1080p/60fps video uploads.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("02 · Calls & Media")
+    dependsOn(
+        nativeSignaturePatch,
+        improveCameraQualityPatch,
+        forceHighestVideoQualityPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloLosslessPhotosWallPickerPatch = patch(
+    name = "Lossless Original Photos & Wall Picker",
+    description = "Sends uncompressed full-resolution photos and enables 4-surface Wall/Comment Google Photos picking.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -227,17 +314,15 @@ val zaloProCameraLosslessMediaPickerPatch = patch(
     dependsOn(
         nativeSignaturePatch,
         sendPhotoAsFilePatch,
-        improveCameraQualityPatch,
-        forceHighestVideoQualityPatch,
         wallCommentGooglePhotosPatch,
     )
     extendWith(ZALO_EXTENSION_FILE)
 }
 
 @Suppress("unused")
-val zaloMediaStorySaverKeeperPurgePatch = patch(
-    name = "1-Tap Media, Story Saver, File Keeper & Media Purge",
-    description = "Adds 1-tap avatar, cover, Story, ZVideo, and HLS media downloads, keeps expired media accessible, auto-archives chat documents in Chat File Keeper, and adds 1-tap per-chat Delete All Media.",
+val zaloMediaStorySaverPatch = patch(
+    name = "1-Tap Media, Story Saver & Expired Media",
+    description = "Adds 1-tap avatar, cover, Story, ZVideo, and HLS media downloads and keeps expired media accessible.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -246,8 +331,52 @@ val zaloMediaStorySaverKeeperPurgePatch = patch(
         nativeSignaturePatch,
         saveMediaPatch,
         keepExpiredMediaPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloFileKeeperMediaPurgePatch = patch(
+    name = "Chat File Keeper & Bulk Media Purge",
+    description = "Auto-archives chat documents in Chat File Keeper and adds 1-tap per-chat Delete All Media.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("02 · Calls & Media")
+    dependsOn(
+        nativeSignaturePatch,
         chatFileKeeperPatch,
         deleteAllChatMediaPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloCallAutomationSuitePatch = patch(
+    name = "Per-Contact Call Auto-Record & Auto-Mute",
+    description = "Adds per-contact UID whitelist rules for automatic call recording and opt-in auto-mute microphone on call join.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("02 · Calls & Media")
+    dependsOn(
+        nativeSignaturePatch,
+        callAutomationPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloVoiceNoteDspSuitePatch = patch(
+    name = "Voice Note Mic Gain & Noise Gate DSP",
+    description = "Adds pure-Java 16-bit PCM mic gain boost (1.0x-3.0x) with soft-knee limiter and configurable noise-gate threshold.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("02 · Calls & Media")
+    dependsOn(
+        nativeSignaturePatch,
+        voiceNoteDspPatch,
     )
     extendWith(ZALO_EXTENSION_FILE)
 }
@@ -357,9 +486,9 @@ val zaloGlassInboxChipsWorkLabelsPatch = patch(
 }
 
 @Suppress("unused")
-val zaloMyCloudPinningNicknamesPatch = patch(
-    name = "My Cloud PIN Hide, 10-Chat Pinning & Group Nicknames",
-    description = "Unlocks My Cloud PIN protection, raises pinned-chat limit to 10, pins favorite chats at top of Share/Forward sheet, enables group nicknames, and adds quick chat header rename.",
+val zaloMyCloudPinningPatch = patch(
+    name = "My Cloud PIN Lock, 10-Chat & Share Pinning",
+    description = "Unlocks My Cloud PIN protection, raises pinned-chat limit to 10, and pins favorite chats at top of Share/Forward sheet.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -367,9 +496,38 @@ val zaloMyCloudPinningNicknamesPatch = patch(
     dependsOn(
         nativeSignaturePatch,
         unlockMyCloudHideAndPinningPatch,
+        shareSheetPinnedPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloGroupNicknamesQuickRenamePatch = patch(
+    name = "Group Member Nicknames & Quick Header Rename",
+    description = "Enables custom group member nicknames and adds 1-tap quick contact rename in the chat header.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("03 · Studios & Productivity")
+    dependsOn(
+        nativeSignaturePatch,
         enableGroupNicknamesPatch,
         quickRenameInChatHeaderPatch,
-        shareSheetPinnedPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloScheduledMessagesSuitePatch = patch(
+    name = "Scheduled Message Queue & Birthday Auto-Sender",
+    description = "Adds a local scheduled message queue with once/daily/yearly repeat scheduling inside Aurora Studios.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("03 · Studios & Productivity")
+    dependsOn(
+        nativeSignaturePatch,
+        scheduledMessagesPatch,
     )
     extendWith(ZALO_EXTENSION_FILE)
 }
@@ -423,9 +581,28 @@ val zaloInlineTranslatorSmartAutoReplyPatch = patch(
 }
 
 @Suppress("unused")
-val zaloChatErgonomicsLinksCopyTimePatch = patch(
-    name = "Chat Ergonomics, External Links, Copy & Exact Time",
-    description = "Opens links in external browser, unlocks partial substring & zero-width-free copy, shows exact HH:mm:ss timestamps, auto-hides keyboard on scroll, keeps screen awake, expands multi-select to 200/100, and adds 1-tap pin jump.",
+val zaloChatErgonomicsMultiSelectPatch = patch(
+    name = "Chat Ergonomics, Multi-Select & Pin Jump",
+    description = "Auto-hides keyboard on scroll, expands input lines & multi-select to 200/100, keeps screen awake, and adds 1-tap pin jump.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("03 · Studios & Productivity")
+    dependsOn(
+        nativeSignaturePatch,
+        autoHideKeyboardPatch,
+        messageInputLinesPatch,
+        keepScreenOnInChatPatch,
+        expandMultiSelectLimitPatch,
+        quickJumpPinnedMessagesPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloExternalLinksCopyExactTimePatch = patch(
+    name = "External Link Opener, Partial Copy & Exact Time",
+    description = "Opens links in external browser, unlocks partial substring & zero-width-free copy, and shows exact HH:mm:ss timestamps.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -436,10 +613,6 @@ val zaloChatErgonomicsLinksCopyTimePatch = patch(
         copyMessagePartPatch,
         cleanTextQuickCopyPatch,
         exactTimestampsPatch,
-        autoHideKeyboardPatch,
-        keepScreenOnInChatPatch,
-        expandMultiSelectLimitPatch,
-        quickJumpPinnedMessagesPatch,
     )
     extendWith(ZALO_EXTENSION_FILE)
 }
@@ -556,8 +729,8 @@ val zaloNavTabsMinimalTopBarPatch = patch(
 
 @Suppress("unused")
 val zaloInboxBoxesOaDeclutterPatch = patch(
-    name = "Inbox Declutter (Hide Media, Business & OA Boxes)",
-    description = "Adds per-chat inbox privacy declutter, local chat highlight flags, compact inbox row layout, per-OA VN Bank/EVN allowlist, and hides Media, Business, OA & zStyle boxes.",
+    name = "Inbox Privacy Declutter & Compact Layout",
+    description = "Adds per-chat inbox privacy declutter, local chat highlight flags, compact inbox row layout, and hides Media & Business boxes.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -568,6 +741,20 @@ val zaloInboxBoxesOaDeclutterPatch = patch(
         compactInboxLayoutPatch,
         hideMediaBoxPatch,
         hideBusinessBoxPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloOfficialAccountsZStyleBlockerPatch = patch(
+    name = "Official Accounts & zStyle Blocker",
+    description = "Hides Official Accounts & zStyle boxes from Messages with per-OA VN Bank/EVN allowlist support.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("05 · Layout & Declutter")
+    dependsOn(
+        nativeSignaturePatch,
         hideOfficialAccountsPatch,
         hideZStyleBusinessPatch,
     )
@@ -637,9 +824,9 @@ val zaloFastPushAcceleratorPatch = patch(
 }
 
 @Suppress("unused")
-val zaloSmartNotifRulesHistoryCooldownPatch = patch(
-    name = "VN Notification Rules, Quiet Schedule, History & Cooldown",
-    description = "Adds Work-Hours Quiet Schedule with VIP/call bypass, Vietnamese diacritic-insensitive alert rules, Group @All mute, 500-entry notification log, and burst cooldown.",
+val zaloSmartNotifRulesAtAllMutePatch = patch(
+    name = "VN Notification Keyword Rules & @All Mute",
+    description = "Adds Work-Hours Quiet Schedule with VIP/call bypass, Vietnamese diacritic-insensitive alert rules, and Group @All mute.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -648,6 +835,20 @@ val zaloSmartNotifRulesHistoryCooldownPatch = patch(
         nativeSignaturePatch,
         notificationRulesPatch,
         muteAllNotificationsPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloNotifCooldownHistoryPatch = patch(
+    name = "Notification Burst Cooldown & History Log",
+    description = "Adds 500-entry offline notification history log and burst cooldown throttling.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("06 · Notifications")
+    dependsOn(
+        nativeSignaturePatch,
         notificationHistoryPatch,
         notificationCooldownPatch,
     )
@@ -791,6 +992,21 @@ val zaloMicroGMapsLocationBridgePatch = patch(
             bakeStringStub(MAPS_MICROG, "bakedMapsKeyMode", "custom")
         }
     }
+}
+
+@Suppress("unused")
+val zaloMediaAutoPurgeSuitePatch = patch(
+    name = "Smart Media & Cache Auto-Purge",
+    description = "Reclaims stale Zalo cache & media files older than 7-90 days while strictly protecting .kxv encrypted vaults and databases.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("08 · Backup & System")
+    dependsOn(
+        nativeSignaturePatch,
+        mediaAutoPurgePatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
 }
 
 // =========================================================================

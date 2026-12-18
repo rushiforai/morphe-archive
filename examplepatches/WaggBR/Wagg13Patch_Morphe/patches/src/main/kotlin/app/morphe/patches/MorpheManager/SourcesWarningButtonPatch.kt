@@ -1,5 +1,6 @@
 /*
- * Botão de alerta no cabeçalho para os avisos "metadados de patches não encontrados".
+ * Botão de alerta no cabeçalho para os avisos de falha ao atualizar fontes ("metadados de patches
+ * não encontrados" e "não pôde ser atualizado").
  *
  * Esses avisos eram mensagens brancas que apareciam sozinhas. Agora o patch:
  *  1. troca a chamada que mostrava a mensagem por `ManagerAlerts.capture`, que só a guarda;
@@ -48,33 +49,39 @@ internal object BellClickFingerprint : Fingerprint(
     },
 )
 
-/** Trecho que mostra a mensagem "metadados de patches não encontrados". */
-internal object MetadataNotFoundFingerprint : Fingerprint(
+/** Função que mostra as mensagens de falha ao atualizar uma fonte de patches. */
+internal object SourceDownloadMessagesFingerprint : Fingerprint(
     definingClass = "Lapp/morphe/manager/domain/repository/PatchBundleRepository;",
     custom = { method, _ ->
-        method.readsField("sources_download_endpoint_not_found") && method.callsMethod("showIfInForeground")
+        method.readsField("sources_download_endpoint_not_found") &&
+            method.readsField("sources_download_fail_named") &&
+            method.callsMethod("showIfInForeground")
     },
 )
 
 @Suppress("unused")
 val sourcesWarningButtonPatch = bytecodePatch(
     name = "Sources warning button",
-    description = "Adds a warning button next to the bell. 'Patch info not found' messages wait there instead of popping up.",
+    description = "Adds a warning button next to the bell. Source update warnings wait there instead of popping up.",
     default = true,
 ) {
     compatibleWith(MORPHE_MANAGER_COMPATIBILITY)
     dependsOn(managerExtensionPatch)
 
     execute {
-        // 1) A mensagem deixa de aparecer na hora e passa a ser guardada pela extensão.
-        MetadataNotFoundFingerprint.method.let { method ->
-            val resourceIndex = method.indexOfField("sources_download_endpoint_not_found")
-            method.replaceInstruction(
-                method.indexOfCall("showIfInForeground", resourceIndex),
-                """
+        // 1) As mensagens deixam de aparecer na hora e passam a ser guardadas pela extensão:
+        //    "metadados de patches não encontrados" e "não pôde ser atualizado, verifique a conexão".
+        //    A de "chave de assinatura mudou" não é tocada: é um aviso de segurança e continua visível.
+        SourceDownloadMessagesFingerprint.method.let { method ->
+            listOf("sources_download_endpoint_not_found", "sources_download_fail_named").forEach { resource ->
+                val resourceIndex = method.indexOfField(resource)
+                method.replaceInstruction(
+                    method.indexOfCall("showIfInForeground", resourceIndex),
+                    """
             invoke-static {p0, p1, p2}, Lapp/morphe/extension/morphemanager/ManagerAlerts;->capture(Ljava/lang/Object;I[Ljava/lang/Object;)V
         """.trimIndent(),
-            )
+                )
+            }
         }
 
         // 2) Ícone, descrição e toque do botão novo (ele chega com `alerts` nulo). A descrição fica

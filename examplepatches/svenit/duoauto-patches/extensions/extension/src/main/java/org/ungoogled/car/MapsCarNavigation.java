@@ -73,6 +73,7 @@ public final class MapsCarNavigation implements NavigationManagerCallback {
 
     /** Called by Maps' navigation state publisher. A null route means guidance ended. */
     public static void publish(Object route) {
+        DuoAutoGuidance.publish(route);
         MapsCarNavigation target = connected;
         if (target == null) return;
         Trip trip = target.read(route);
@@ -148,7 +149,7 @@ public final class MapsCarNavigation implements NavigationManagerCallback {
         return Distance.create(Math.round(meters / 1000f), Distance.UNIT_KILOMETERS);
     }
 
-    private static int maneuver(String type, String side, String turn) {
+    static int maneuver(String type, String side, String turn) {
         boolean left = "SIDE_LEFT".equals(side);
         boolean right = "SIDE_RIGHT".equals(side);
         boolean directional = left || right;
@@ -198,7 +199,7 @@ public final class MapsCarNavigation implements NavigationManagerCallback {
     }
 
     /** Reads the same route progress and maneuver fields used by Maps' legacy car projection. */
-    private static final class GuidanceFields {
+    static final class GuidanceFields {
         private final Method progress;
         private final Field rerouting, route, step, stepMeters, stepSeconds, remainingMeters, remainingDuration;
         private final Field maneuverType, turnSide, turnShape, cue;
@@ -268,6 +269,30 @@ public final class MapsCarNavigation implements NavigationManagerCallback {
                 }
             }
             return trip.addStep(instruction.build(), estimate(distance, eta, now)).build();
+        }
+
+        /**
+         * The next step as plain values, for DuoAuto: {maneuver type (Maneuver.TYPE_*), metres to
+         * it, seconds to it, metres left, seconds left}, and the cue in {@code cueOut[0]}; null
+         * while Maps is rerouting or has no step.
+         */
+        long[] raw(Object guidedRoute, String[] cueOut) throws ReflectiveOperationException {
+            Object progressState = progress.invoke(guidedRoute);
+            if (progressState == null || rerouting.getBoolean(guidedRoute)) return null;
+            Object next = step.get(progressState);
+            int distance = stepMeters.getInt(progressState);
+            int eta = stepSeconds.getInt(progressState);
+            if (next == null || distance < 0 || eta < 0) return null;
+            int turn = maneuver(enumName(maneuverType.get(next)), enumName(turnSide.get(next)), enumName(turnShape.get(next)));
+            long left = -1;
+            Object durationState = remainingDuration.get(progressState);
+            if (durationState != null) {
+                Object time = duration.invoke(durationState);
+                if (time != null) left = (Long) seconds.invoke(time);
+            }
+            Object text = cue.get(next);
+            cueOut[0] = text == null ? "" : text.toString();
+            return new long[] {turn, distance, eta, remainingMeters.getInt(progressState), left};
         }
 
         private static Field field(Class<?> type, String name) throws ReflectiveOperationException {

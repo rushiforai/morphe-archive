@@ -1,3 +1,9 @@
+## [2.1.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.6...v2.1.0) (2026-12-17)
+
+### ✨ New Features
+
+* Gearslip 0.5.4-alpha ([d8cc929](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/d8cc929cfbb32578dba6c998abdb55d36a24af54))
+
 ## [2.0.6](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.5...v2.0.6) (2026-12-15)
 
 ### 🐛 Bug Fixes

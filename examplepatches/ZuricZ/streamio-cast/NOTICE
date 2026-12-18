@@ -19,3 +19,15 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+
+Third-party software
+====================
+
+The patch adds ffmpeg and ffprobe binaries (lib/arm64-v8a/libstreamiocast_ffmpeg.so and
+libstreamiocast_ffprobe.so) to the patched app. They are built from FFmpeg n7.1
+(https://git.ffmpeg.org/ffmpeg.git, tag n7.1), licensed under the GNU Lesser General Public
+License version 3 (configured with --enable-version3, without --enable-gpl or --enable-nonfree),
+and linked with Mbed TLS v3.6.2 (https://github.com/Mbed-TLS/mbedtls), licensed under the
+Apache License 2.0. scripts/build-ffmpeg-android.sh is the exact build script; running it
+rebuilds the binaries from that source.

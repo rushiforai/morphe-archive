@@ -1,3 +1,90 @@
+## [1.7.15](https://github.com/richomeless/x-swipe-patch/compare/v1.7.14...v1.7.15) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** stabilise PiP source size and aspect against feedback ([cbfcd5b](https://github.com/richomeless/x-swipe-patch/commit/cbfcd5b84da52249a75dccb1439cad4ace71315f))
+
+## [1.7.14](https://github.com/richomeless/x-swipe-patch/compare/v1.7.13...v1.7.14) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** share one PiP state flow so the window stops oscillating ([ebb8d55](https://github.com/richomeless/x-swipe-patch/commit/ebb8d5504cfeb64d1a4260693f079a3f30952b95))
+
+## [1.7.13](https://github.com/richomeless/x-swipe-patch/compare/v1.7.12...v1.7.13) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** disable video player scrolling inside the swipe patch ([b7f66ac](https://github.com/richomeless/x-swipe-patch/commit/b7f66acbb4d1e8c7e99ba398e4b7692e2bc7c81f))
+
+## [1.7.12](https://github.com/richomeless/x-swipe-patch/compare/v1.7.11...v1.7.12) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** restart X automatically after token import ([1329676](https://github.com/richomeless/x-swipe-patch/commit/1329676090b61eecc2a84f8a41bb2537f5e0813a))
+
+## [1.7.11](https://github.com/richomeless/x-swipe-patch/compare/v1.7.10...v1.7.11) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** hide import pill when the sign-in keyboard opens ([527fa5d](https://github.com/richomeless/x-swipe-patch/commit/527fa5da14a73c627fffb431449c4fca34de468f))
+
+## [1.7.10](https://github.com/richomeless/x-swipe-patch/compare/v1.7.9...v1.7.10) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** import pill visibility and token screen margins ([1cc2a3e](https://github.com/richomeless/x-swipe-patch/commit/1cc2a3ed474665e422f614e617a2e2be7d960b8a))
+
+## [1.7.9](https://github.com/richomeless/x-swipe-patch/compare/v1.7.8...v1.7.9) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** account picker and X-themed token screen, import pill only on sign-in landing ([e4a8900](https://github.com/richomeless/x-swipe-patch/commit/e4a890024af0dcfe0cc809436da3216d53ebebb7))
+
+## [1.7.8](https://github.com/richomeless/x-swipe-patch/compare/v1.7.7...v1.7.8) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** restore Swipe Patches settings and pill import button at sign-in ([651c0bc](https://github.com/richomeless/x-swipe-patch/commit/651c0bc820c7ba0e7849cab22393b9c1ce50f318))
+
+## [1.7.7](https://github.com/richomeless/x-swipe-patch/compare/v1.7.6...v1.7.7) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** login token rows inside Swipe Patches settings, import button at sign-in ([4eb1aca](https://github.com/richomeless/x-swipe-patch/commit/4eb1acaee66888fd56b8a96570889085e15b4a4e))
+* **Twitter:** repair audio toggle registration line ([6c51f0f](https://github.com/richomeless/x-swipe-patch/commit/6c51f0f5350baf33cc92b0e5648164c59c5adeca))
+* **Twitter:** silence accounts permission lint in sign-in scan ([101f7a1](https://github.com/richomeless/x-swipe-patch/commit/101f7a15cd2fd966cd8a1c6ac3c129b06a945f73))
+
+## [1.7.6](https://github.com/richomeless/x-swipe-patch/compare/v1.7.5...v1.7.6) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** move login token entry points into settings and sign-in screens ([4930ecb](https://github.com/richomeless/x-swipe-patch/commit/4930ecb81ece786b85e0dff641480fed08690348))
+
+## [1.7.5](https://github.com/richomeless/x-swipe-patch/compare/v1.7.4...v1.7.5) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** derive the account type from the package name for token export ([e7b1844](https://github.com/richomeless/x-swipe-patch/commit/e7b1844cd29ab8eea0c33ebd436846c2ba0154eb))
+
+## [1.7.4](https://github.com/richomeless/x-swipe-patch/compare/v1.7.3...v1.7.4) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** request accounts permission for token export, own task for its screen ([270fd75](https://github.com/richomeless/x-swipe-patch/commit/270fd75342d4526aed2485bce76bc1685c5df191))
+
+## [1.7.3](https://github.com/richomeless/x-swipe-patch/compare/v1.7.2...v1.7.3) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** add Import/Export login token patch ([82c3565](https://github.com/richomeless/x-swipe-patch/commit/82c35652445dbbd9815c23c6e52abd9dd3d98fe6))
+
+## [1.7.2](https://github.com/richomeless/x-swipe-patch/compare/v1.7.1...v1.7.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** PiP for short videos uses the right flow name ([6b4f105](https://github.com/richomeless/x-swipe-patch/commit/6b4f1054a30ce9b4bce6ab54fe82f40345d6d03f))
+* **Twitter:** PiP gate flow uses the obfuscated coroutines name ([df63aaf](https://github.com/richomeless/x-swipe-patch/commit/df63aaf8c3a29c00694ee86b3380e0a07082289a))
+
 ## [1.7.1](https://github.com/richomeless/x-swipe-patch/compare/v1.7.0...v1.7.1) (2026-12-17)
 
 ### 🐛 Bug Fixes

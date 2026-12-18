@@ -58,6 +58,20 @@ public final class NotificationsButtonPatch {
         return Class.forName(name);
     }
 
+    /**
+     * Icons.Filled.Notifications. R8 merges the icon's getter into an unrelated Kotlin class, which
+     * differs per Gearslip build: kotlin.io.CloseableKt in 0.5.4-alpha.
+     */
+    private static Method notificationsIcon() throws Exception {
+        for (String name : new String[]{"kotlin.io.CloseableKt", "kotlin.time.DurationKt"}) {
+            try {
+                return appClass(name).getMethod("getNotifications");
+            } catch (ClassNotFoundException | NoSuchMethodException ignored) {
+            }
+        }
+        throw new NoSuchMethodException("getNotifications");
+    }
+
     /** Space between the bell and the clock, in dp. */
     private static final float GAP_DP = 8f;
 
@@ -99,7 +113,7 @@ public final class NotificationsButtonPatch {
                 notificationsScreen = notificationsScreenClass.getConstructor(String.class);
                 push = navigator.getClass().getMethod("push", carScreen, String.class, int.class);
                 getCurrent = navigator.getClass().getMethod("getCurrent");
-                bellIcon = appClass("kotlin.time.DurationKt").getMethod("getNotifications");
+                bellIcon = notificationsIcon();
                 collectAsState = Class.forName("androidx.compose.runtime.Updater").getMethod("collectAsState",
                         appClass("kotlinx.coroutines.flow.StateFlow"), gapComposer, int.class);
                 stateValue = Class.forName("androidx.compose.runtime.State").getMethod("getValue");

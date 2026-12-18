@@ -228,14 +228,19 @@ private val clipboardChoices = resourcePatch {
             for (i in 0 until arrays.length) {
                 val array = arrays.item(i) as? org.w3c.dom.Element ?: continue
                 val items = array.getElementsByTagName("item")
-                val values = (0 until items.length).map { items.item(it).textContent.trim().trim('"').removePrefix("\\") }
+                // Each item is a number string behind backslash escapes, and how many depends on the resource decoder
+                // (Morphe patcher 2.9 writes more than older ones, issue #26). Compare the digits, and write the new
+                // items with the same escape the decoder used, so they compile back to plain number strings.
+                val raw = (0 until items.length).map { items.item(it).textContent.trim() }
+                val values = raw.map { it.trim('"').trimStart('\\') }
                 if (values.size == STOCK_HOURS.size && values.last().contains("24")) {
-                    seen += "${array.tagName} ${array.getAttribute("name")} $values"
+                    seen += "${array.tagName} ${array.getAttribute("name")} $raw"
                 }
                 if (values != STOCK_HOURS) continue
+                val escape = raw.first().trim('"').takeWhile { it == '\\' }
                 while (array.firstChild != null) array.removeChild(array.firstChild)
                 for (hours in CLIPBOARD_HOURS) {
-                    array.appendChild(document.createElement("item").also { it.textContent = "\\" + hours })
+                    array.appendChild(document.createElement("item").also { it.textContent = escape + hours })
                 }
                 changed++
             }

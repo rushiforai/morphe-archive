@@ -50,6 +50,10 @@ file holds what is specific to this project.
 - Install through Morphe Manager on the phone (Twitch, patch button, "Use saved copy", Patch, Install): it signs with
   the key of the installed app, so the login is kept. An APK built on the PC has a different signature.
 - Git Bash rewrites `/sdcard/...` paths: prefix adb commands with `MSYS_NO_PATHCONV=1`.
+- Always start test streams muted: media volume to 0 before Twitch is opened, put back after
+  (`adb shell cmd media_session volume --stream 3 --get` / `--set 0`; a muted player counts as a preview in the code).
+- Test streams both ways: after a cold start, the top channel on Home goes on in its preview's player (logged "The
+  preview of ... goes on as the stream watched"); opened later or from another row, it loads anew.
 - Test ad: `adb shell setprop debug.twitchmorphed.fake_ad 3` marks the newest 3 segments of the watched stream as a
   stitched ad; `0` ends it. Logcat tag `TwitchMorphed`.
 - Afterwards leave the phone at rest: home screen, Twitch and Morphe Manager force-stopped, and any setting changed for

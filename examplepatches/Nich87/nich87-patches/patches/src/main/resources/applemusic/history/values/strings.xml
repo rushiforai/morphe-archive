@@ -1,0 +1,21 @@
+<resources>
+    <string name="voidhack_library_history_title">Playback History</string>
+    <string name="voidhack_library_history_device">This Device</string>
+    <string name="voidhack_library_history_music">Apple Music</string>
+    <string name="voidhack_library_history_collections">Albums &amp; More</string>
+    <string name="voidhack_library_history_on_device">Songs played on this device</string>
+    <string name="voidhack_library_history_recent_songs">Recently played songs on your account</string>
+    <string name="voidhack_library_history_recent_collections">Albums, playlists and stations</string>
+    <string name="voidhack_library_history_loading">Loading history…</string>
+    <string name="voidhack_library_history_more">Show More</string>
+    <string name="voidhack_library_history_retry">Couldn’t load more. Tap to retry.</string>
+    <string name="voidhack_library_history_device_empty">No songs in the history on this device. Choose Apple Music to see recent songs on your account.</string>
+    <string name="voidhack_library_history_empty">No recent plays to show.</string>
+    <string name="voidhack_library_history_device_failed">Couldn’t load this device’s history. Try refreshing after your library has synced.</string>
+    <string name="voidhack_library_history_failed">Couldn’t load your history. Check your Apple Music sign-in and network connection, then refresh.</string>
+    <string name="voidhack_library_history_unavailable">Unavailable for playback</string>
+    <string name="voidhack_library_history_open_failed">Couldn’t open this item in Apple Music.</string>
+    <string name="voidhack_library_history_albums">Album</string>
+    <string name="voidhack_library_history_playlists">Playlist</string>
+    <string name="voidhack_library_history_stations">Station</string>
+</resources>

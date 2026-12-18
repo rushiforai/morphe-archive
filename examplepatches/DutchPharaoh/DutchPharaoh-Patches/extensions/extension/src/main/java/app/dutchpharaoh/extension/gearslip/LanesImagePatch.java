@@ -15,28 +15,6 @@ public final class LanesImagePatch {
     private LanesImagePatch() {
     }
 
-    /** The last icon an app sent per maneuver type. */
-    private static final java.util.Map<Integer, Object> lastIcons = new java.util.HashMap<>();
-
-    /**
-     * The maneuver's icon. Waze leaves the icon out once its lanes image starts, some 400 m before
-     * the turn: the maneuver's earlier icon is kept then.
-     */
-    public static Object maneuverIcon(Object maneuver) {
-        try {
-            Object icon = maneuver.getClass().getMethod("getIcon").invoke(maneuver);
-            int type = (Integer) maneuver.getClass().getMethod("getType").invoke(maneuver);
-            if (icon != null) {
-                lastIcons.put(type, icon);
-                return icon;
-            }
-            return lastIcons.get(type);
-        } catch (Throwable t) {
-            Log.e("DutchPharaoh", "maneuverIcon", t);
-            return null;
-        }
-    }
-
     /** @param step an androidx.car.app.navigation.model.Step */
     public static List<?> lanes(Object step) {
         try {

@@ -192,6 +192,11 @@ internal object PatchId {
     const val HIDDEN_ZALO_FEATURES = "hidden-zalo-features"
     const val IMPROVE_CAMERA_CAPTURE_QUALITY = "improve-camera-capture-quality"
     const val DELETE_ALL_CHAT_MEDIA = "delete-all-chat-media"
+    const val SCHEDULED_MESSAGES = "scheduled-messages"
+    const val CALL_AUTOMATION = "call-automation"
+    const val VOICE_NOTE_DSP = "voice-note-dsp"
+    const val MEDIA_AUTO_PURGE = "media-auto-purge"
+    const val HIDDEN_CHAT_SHIELD = "hidden-chat-shield"
 }
 
 private class BugLogRegistry {

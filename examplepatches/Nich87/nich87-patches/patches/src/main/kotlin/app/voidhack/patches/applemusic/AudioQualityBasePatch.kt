@@ -263,7 +263,7 @@ internal val audioQualityBasePatch = bytecodePatch {
             .first { ref -> bindingObjectReads.any { it.type == ref.definingClass } && ref.type == "I" }
         val stateType = firstStateIntRead.definingClass
         val stateField = bindingObjectReads.single { it.type == stateType }
-        val queueIdField = restoreLastPlaybackQuality(stateType)
+        val badgeState = restoreLastPlaybackQuality(stateType)
         val handlerField = bindingObjectReads.single { it.type != stateType }
 
         val getContextMethod = clickInstructions
@@ -393,13 +393,15 @@ internal val audioQualityBasePatch = bytecodePatch {
             AccessFlags.PRIVATE.value, """
                 iget-object v0, p0, $stateField
                 const/4 v1, 0
-                const-wide/16 v2, -1
+                const/4 v2, -1
+                const/4 v3, 0
                 if-eqz v0, :bind
-                iget-wide v2, v0, $queueIdField
+                iget-object v3, v0, $badgeState
+                iget v2, v0, $audioVariantField
                 iget-object v1, v0, $codecField
                 :bind
                 iget-object v0, p0, $audioBadgeNoTextField
-                invoke-static {v0, v1, v2, v3}, $QUALITY_CONTROLLER->updateQualityEntry(Landroid/view/View;Ljava/lang/String;J)V
+                invoke-static {v0, v1, v2, v3}, $QUALITY_CONTROLLER->updateQualityEntry(Landroid/view/View;Ljava/lang/String;I$BADGE_STATE)V
                 return-void
             """)
         val returns = executeBindings.instructions.indices.filter {

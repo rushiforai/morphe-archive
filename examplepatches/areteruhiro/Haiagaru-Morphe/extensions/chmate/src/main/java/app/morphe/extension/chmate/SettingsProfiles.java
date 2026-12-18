@@ -112,6 +112,7 @@ public final class SettingsProfiles {
         booleanKey(ShortThreadFilter.ENABLED);defaultValue(ShortThreadFilter.ENABLED,false);
         numberKey(ShortThreadFilter.LIMIT,1,ShortThreadFilter.MAX);defaultValue(ShortThreadFilter.LIMIT,1);
         booleanKey(FilterPosition.DELAYED_SNAPSHOT);defaultValue(FilterPosition.DELAYED_SNAPSHOT,true);
+        booleanKey(Sync2chHistory.KEY);defaultValue(Sync2chHistory.KEY,false);
         booleanKey(ArchiveSearchLayout.ORIGINAL_SITE);defaultValue(ArchiveSearchLayout.ORIGINAL_SITE,false);
         for(String key:new String[]{"fast191UpdateConnect","optimize191UpdateProgress"}){booleanKey(key);defaultValue(key,true);}
         numberKey(CachedSearchOrder.KEY,0,4);defaultValue(CachedSearchOrder.KEY,0);
@@ -234,23 +235,38 @@ public final class SettingsProfiles {
         choiceKey(GifAutoFetchPolicy.KEY,new HashSet<>(Arrays.asList(0,1,2,3,4,5,6)));
         defaultValue(GifAutoFetchPolicy.KEY,6);
         RULES.put("settingsLanguage",v->"ja".equals(v)||"en".equals(v)||"system".equals(v));
+        defaultValue("settingsLanguage", "ja");
         RULES.put("imageVpnDomains",v->{if(!(v instanceof String))return false;
             try{ImageVpnRequestPolicy.parseDomains((String)v);return true;}catch(IllegalArgumentException invalid){return false;}});
         defaultValue("imageVpnDomains",ImageVpnRequestPolicy.DEFAULT_DOMAINS);
     }
+    // Defaults read while building settings rows, independent of the import/export rules.
+    private static final Map<String, Object> ROW_DEFAULTS = new ConcurrentHashMap<>();
+
+    static boolean rowValue(SharedPreferences preferences, String key, boolean initial) {
+        ROW_DEFAULTS.put(key, initial);
+        return preferences.getBoolean(key, initial);
+    }
+
+    static int rowValue(SharedPreferences preferences, String key, int initial) {
+        ROW_DEFAULTS.put(key, initial);
+        return preferences.getInt(key, initial);
+    }
+
     static Set<String> customizedKeys(Activity activity) {
         registerDefaults(activity);
         SharedPreferences saved = prefs(activity);
-        Map<String,Object> baseline = saved.getBoolean(MinimalSetup.PROMPT, false)
+        Map<String,Object> baseline = saved.contains(MinimalSetup.ACTIVE)
                 ? (saved.getBoolean(MinimalSetup.ACTIVE, false) ? minimalValues(false) : adsOnlyValues())
                 : Collections.emptyMap();
         Set<String> result = new HashSet<>();
         for (Map.Entry<String,?> entry : prefs(activity).getAll().entrySet()) {
             String key = entry.getKey();
             Object value = entry.getValue();
-            Object initial = DECLARED_DEFAULTS.get(key);
+            Object initial = DECLARED_DEFAULTS.getOrDefault(key, ROW_DEFAULTS.get(key));
             Rule rule = RULES.get(key);
-            if (initial == null || rule == null || !rule.accepts(value)) continue;
+            if (initial == null || value == null || !initial.getClass().isInstance(value)
+                    || (rule != null && !rule.accepts(value))) continue;
             if (!value.equals(baseline.getOrDefault(key, initial)))
                 result.add(key);
         }

@@ -41,7 +41,7 @@ class LocketWave13FeaturesTest {
             val compat = p.compatibility?.singleOrNull()
             assertEquals("com.locket.Locket", compat?.packageName)
             val versions = compat?.targets?.mapNotNull { it.version }.orEmpty().toSet()
-            assertEquals(setOf("2.5.1"), versions, "Unexpected Locket versions for ${p.name}")
+            assertEquals(setOf("2.5.2"), versions, "Unexpected Locket versions for ${p.name}")
         }
     }
 

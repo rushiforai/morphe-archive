@@ -23,7 +23,9 @@ package me.toidicakhia.patches.locket.network
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.returnEarly
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketCertificatePinnerCheckFingerprint
+import me.toidicakhia.patches.locket.LocketOkHostnameVerifierFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private val trustUserCertificatesPatch = resourcePatch(

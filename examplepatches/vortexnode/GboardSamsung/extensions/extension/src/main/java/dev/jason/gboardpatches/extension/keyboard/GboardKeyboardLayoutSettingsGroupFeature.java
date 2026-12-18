@@ -14,7 +14,10 @@ import dev.jason.gboardpatches.extension.toolbarroundchips.GboardToolbarRoundChi
 import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsSettingsFeature;
 import dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersSettingsFeature;
 import dev.jason.gboardpatches.extension.customtheme.GboardCustomThemeSettingsFeature;
+import dev.jason.gboardpatches.extension.frostedglass.GboardAmoledBlackSettingsFeature;
 import dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature;
+import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettingsFeature;
+import dev.jason.gboardpatches.extension.liquidglass.GboardTranslateGlowSettingsFeature;
 import dev.jason.gboardpatches.extension.roundedkeyboard.GboardRoundedKeyboardSettingsFeature;
 import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarSettingsFeature;
 import dev.jason.gboardpatches.extension.settings.GboardFeatureGroup;
@@ -43,20 +46,27 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_group_keyboard_empty_summary),
                 Arrays.asList(
-                        new GboardSpacebarLogoSettingsFeature(context),
-                        new GboardCloseProactiveSuggestionsSettingsFeature(context),
-                        new GboardSymbolFooterOrderSettingsFeature(context),
-                        new GboardSplitKeyboardSettingsFeature(context),
-                        new GboardRoundedKeyboardSettingsFeature(context),
-                        new GboardAccessPointCountSettingsFeature(context),
-                        new GboardToolbarRoundChipsSettingsFeature(context),
-                        new GboardCustomThemeSettingsFeature(context),
+                        // 1. Themes & Glass
+                        new GboardLiquidGlassSettingsFeature(context),
+                        new GboardTranslateGlowSettingsFeature(context),
                         new GboardFrostedGlassSettingsFeature(context),
+                        new GboardAmoledBlackSettingsFeature(context),
+                        new GboardCustomThemeSettingsFeature(context),
+                        // 2. Toolbars & Suggestions
                         new GboardSecondToolbarSettingsFeature(context),
+                        new GboardToolbarRoundChipsSettingsFeature(context),
                         new GboardSmoothSuggestionsSettingsFeature(context),
+                        new GboardAccessPointCountSettingsFeature(context),
+                        new GboardCloseProactiveSuggestionsSettingsFeature(context),
+                        new GboardDisableGifsStickersSettingsFeature(context),
+                        // 3. Layout & Shape
+                        new GboardRoundedKeyboardSettingsFeature(context),
+                        new GboardSplitKeyboardSettingsFeature(context),
+                        new GboardSpacebarLogoSettingsFeature(context),
+                        new GboardSymbolFooterOrderSettingsFeature(context),
+                        // 4. Effects & Sounds
                         new GboardKeyEffectsSettingsFeature(context),
-                        new GboardCustomSoundsSettingsFeature(context),
-                        new GboardDisableGifsStickersSettingsFeature(context)));
+                        new GboardCustomSoundsSettingsFeature(context)));
     }
 
     @Override

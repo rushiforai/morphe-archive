@@ -1,9 +1,9 @@
 {
-  "version": "1.4.5",
+  "version": "1.5.1",
   "patches": [
     {
       "name": "AI Writing Tools",
-      "description": "Enable AI writing tools with support for all languages.",
+      "description": "AI 文章ツールを、すべての言語で使えるようにします。",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -22,7 +22,7 @@
     },
     {
       "name": "Add Gboard Signature Bypass",
-      "description": "Bypass Gboard signature whitelist checks and force them to pass.",
+      "description": "Gboard の署名チェック（許可リストの確認）を常に通るようにします。",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -39,7 +39,7 @@
     },
     {
       "name": "Advanced Voice Typing",
-      "description": "Enable Advanced Voice Typing with automatic punctuation and rambler mode.",
+      "description": "自動句読点とランブラーモード付きの高度な音声入力を使えるようにします。",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -58,7 +58,7 @@
     },
     {
       "name": "Mozkey Japanese Engine",
-      "description": "Replace Gboard's Japanese IME engine with Mozkey + Zenz neural conversion, SoftCommit, SegmentStrip, and built-in Mozkey Settings (dictionary & Zenz model downloadable in-app).",
+      "description": "Gboard の日本語入力エンジンを Mozkey と Zenz のニューラル変換に置き換え、確定状態での入力（SoftCommit）、文節編集バー（SegmentStrip）、キーの長押しポップアップ、日本語入力の設定画面を追加します（辞書と Zenz モデルはアプリ内で取得できます）。",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -76,8 +76,8 @@
       "options": [
         {
           "key": "mozc_data_path",
-          "title": "Optional mozc.data path",
-          "description": "Optional local path to mozc.data to embed at patch time. Leave empty to download or import mozc.data from Mozkey Settings after installation.",
+          "title": "mozc.data のパス（任意）",
+          "description": "パッチ適用時に埋め込む mozc.data の端末内のパスです。空のままなら、インストール後に設定の「日本語入力」から取得または取り込みます。",
           "required": false,
           "type": "kotlin.String",
           "default": null,
@@ -85,8 +85,8 @@
         },
         {
           "key": "zenz_model_path",
-          "title": "Optional zenz.gguf path",
-          "description": "Optional local path to zenz.gguf to embed at patch time. Leave empty to download or import zenz.gguf from Mozkey Settings after installation.",
+          "title": "zenz.gguf のパス（任意）",
+          "description": "パッチ適用時に埋め込む zenz.gguf の端末内のパスです。空のままなら、インストール後に設定の「日本語入力」から取得または取り込みます。",
           "required": false,
           "type": "kotlin.String",
           "default": null,
@@ -96,7 +96,7 @@
     },
     {
       "name": "Package Rename",
-      "description": "Rename the package to dev.mozkey.panta.gboard and allow a custom app name so it can be installed alongside the official Gboard and other Panta builds.",
+      "description": "パッケージ名を dev.mozkey.panta.gboard に変え、アプリ名を選べるようにします。公式 Gboard や他の Panta と並べてインストールできます。",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -114,7 +114,7 @@
       "options": [
         {
           "key": "app_display_name",
-          "title": "App Name",
+          "title": "アプリ名",
           "description": "",
           "required": true,
           "type": "kotlin.String",
@@ -130,8 +130,8 @@
         },
         {
           "key": "signing_certificate_sha256",
-          "title": "Signing certificate SHA-256",
-          "description": "Optional SHA-256 digest of the certificate used to sign PixelBoard for Gboard 18.6.10 and 18.8.3.",
+          "title": "署名証明書の SHA-256",
+          "description": "任意。Gboard 18.6.10・18.8.3 向けに署名する証明書の SHA-256 ダイジェストです。",
           "required": false,
           "type": "kotlin.String",
           "default": null,
@@ -141,7 +141,7 @@
     },
     {
       "name": "Panta Branding",
-      "description": "Apply Panta launcher icon and labels across settings and keyboard UI.",
+      "description": "ランチャーのアイコンと、設定・キーボード画面の表示名を Panta にします。",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -160,7 +160,7 @@
     },
     {
       "name": "Panta Offline Mode",
-      "description": "Remove the INTERNET permission: the keyboard cannot connect to any server. Online voice typing, GIF and sticker search, language pack downloads and in-app dictionary/model downloads stop working (import those files from storage instead).",
+      "description": "インターネット権限を外し、キーボードがどのサーバーにも接続できないようにします。オンラインの音声入力、GIF・ステッカー検索、言語パックの取得、アプリ内の辞書・モデルの取得は使えなくなります（これらのファイルは端末から取り込めます）。",
       "use": false,
       "dependencies": [],
       "compatiblePackages": {
@@ -179,7 +179,7 @@
     },
     {
       "name": "Panta Science Theme",
-      "description": "Add a built-in deep blue color theme to Gboard.",
+      "description": "Gboard に濃い青のテーマ（Science）を追加します。",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

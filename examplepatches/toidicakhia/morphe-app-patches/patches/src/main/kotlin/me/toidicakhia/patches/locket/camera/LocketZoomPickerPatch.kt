@@ -21,11 +21,13 @@
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketZoomButtonFingerprint
+import me.toidicakhia.patches.locket.locketCameraControlsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val ZOOM_PICKER =
@@ -35,9 +37,9 @@ private const val ZOOM_PICKER =
 val locketZoomPickerPatch = bytecodePatch(
     name = "Camera zoom picker",
     description = "Shows Locket's camera zoom button on every device. Tapping it cycles " +
-        "through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera " +
-        "reports), wrapping back to the first ratio after the highest; " +
-        "pinch-to-zoom still works continuously.",
+            "through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera " +
+            "reports), wrapping back to the first ratio after the highest; " +
+            "pinch-to-zoom still works continuously.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -50,7 +52,7 @@ val locketZoomPickerPatch = bytecodePatch(
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
         val returnIndex = onCreate.implementation!!.instructions
             .indexOfLast { it.opcode == Opcode.RETURN_VOID }
-            // 🐉 zoom-picker-patch-24eb15
+        // 🐉 zoom-picker-patch-24eb15
         onCreate.addInstruction(
             returnIndex,
             // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.

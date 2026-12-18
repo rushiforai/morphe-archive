@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.plus.patches.shared.Constants.COMPATIBILITY_PLUS
+import app.plus.patches.shared.CadSecureSwitchFingerprint
 import app.plus.patches.shared.LayoutParamsFlagsFingerprint
 import app.plus.patches.shared.WindowSecureFlagFingerprint
 import com.android.tools.smali.dexlib2.Opcode
@@ -19,22 +20,27 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 /**
  * Anti-screenshot.
  *
- * Объединяет две функции:
- * 1. Разрешение скриншотов и записи экрана — убирает флаг FLAG_SECURE (0x2000)
- *    из оконных параметров. Адаптировано из проверенных MT Manager-реглаев
- *    для stock-смали Plus Messenger 13.4.6.0 (счеты совпадений 4 / 1 / 5):
- *    - Часть 1 (4): const 0x2000 → 0x0 перед Window.addFlags/setFlags, где
- *      между константой и вызовом могут лежать if-* к :cond_, invoke-* и
- *      move-result-object (старая логика смотрела только на следующую
- *      инструкцию и теряла rr4/i6e).
- *    - Часть 2 (1): const vX, -0x7ffedef8 → const vX, -0x7ffefef8 перед
- *      iput в LayoutParams.flags. Значение -0x7ffedef8 (0x80012108) имеет
- *      бит 0x2000; -0x7ffefef8 (0x80010108) — нет (старая логика искала
- *      const/16 0x2000 и не встречалась).
- *    - Часть 3 (5): or-int/lit16 vX, vY, 0x2000 → 0x0 ТОЛЬКО в методах, где
- *      дальше (до конца метода) есть LayoutParams;->flags:I, Window;-> или
- *      setSecure(Z)V. В TLRPC-протокольных методах (Message.flags2,
- *      TL_messages_prolongWebView.flags) замена НЕ делается.
+ * Разрешает скриншоты и запись экрана — убирает флаг FLAG_SECURE (0x2000)
+ * из оконных параметров. Якоря перепроверены непосредственно в stock-смали
+ * Plus Messenger 13.4.6.0 (v2.8.0, decompiled APK):
+ *    - Часть 1: в методах с вызовами Window.addFlags/setFlags любой const 0x2000,
+ *      регистр которого проходит в аргументы addFlags/setFlags, заменяется на 0x0.
+ *      Проверка по использованию регистра (а не по «следующей инструкции») —
+ *      покрывает q8e.L0, BubbleActivity.onCreate, p.onResume,
+ *      ExternalActionActivity.onCreate, cad.b. Константа 0x2000, идущая в
+ *      setSystemUiVisibility (kdf.q) или в Paint.setFlags (ood.a), НЕ заменяется:
+ *      её регистр не попадает в аргументы Window.addFlags/setFlags.
+ *    - Часть 2: const vX, -0x7ffedef8 → const vX, -0x7ffefef8 перед iput в
+ *      LayoutParams.flags. -0x7ffedef8 (0x80012108) содержит бит 0x2000,
+ *      -0x7ffefef8 (0x80010108) — нет. В 13.4.6.0 совпадение: v62.l1
+ *      (SecretMediaViewer — окно секретного медиавозврата).
+ *    - Часть 3: or-int/lit16 vX, vY, 0x2000 → 0x0 ТОЛЬКО в методах, где дальше
+ *      (до конца метода) есть LayoutParams;->flags:I, Window;-> или setSecure(Z)V.
+ *      Покрывает ch9.onCreate, n50.onCreate, s61.c0, PhotoViewer.n1, wg5.u.
+ *      В TLRPC-протокольных методах (Message.flags2 и т.п.) замена НЕ делается.
+ *    - Часть 4: центральный переключатель cad.b(Z)V — нопится оба вызова
+ *      setSecure (SurfaceView + gg7), оставшиеся const 0x2000 заменяются на 0x0
+ *      (addFlags(0x2000) → addFlags(0), or-int/2addr |= 0x2000 → |= 0).
  * Адаптировано из инструкции MT Manager для Morphe Manager.
  * Автор: Айфона нет (4PDA).
  */
@@ -47,26 +53,41 @@ val telegramAntiScreenshotPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_PLUS)
 
     execute {
-        // ─── Часть 1: Window.addFlags/setFlags с 0x2000 → 0x0 ──────────────
-        // Логика повторяет MT Manager-регла: const 0x2000, затем (через
-        // if-* :cond_, invoke-*, move-result-object) invoke-virtual
-        // Landroid/view/Window;->addFlags/setFlags.
+        // ─── Часть 1: const 0x2000 в аргументы Window.addFlags/setFlags → 0x0 ──
+        // Логика по использованию регистра: собираем регистры, которые
+        // попадают в аргументы Window.addFlags/setFlags в методе, и заменяем
+        // только константы 0x2000 именно этих регистров.
         WindowSecureFlagFingerprint.matchAllOrNull().orEmpty().forEach { match ->
             val method = match.method
             val instructions = method.implementation!!.instructions.toList()
-            instructions.indices.filter { index ->
-                instructions[index].constLiteral() == 0x2000
-            }.forEach { constIndex ->
-                if (findWindowFlagsInvoke(instructions, constIndex)) {
-                    val reg = instructions[constIndex].constRegister() ?: return@forEach
-                    val opcode = instructions[constIndex].opcode
-                    method.replaceInstruction(constIndex, constInstruction(opcode, reg, 0x0))
+
+            val windowFlagsRegisters = instructions
+                .filter { it.opcode == Opcode.INVOKE_VIRTUAL }
+                .mapNotNull { instr ->
+                    val ref = (instr as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.let { r ->
+                        if (r.definingClass == "Landroid/view/Window;" &&
+                            (r.name == "addFlags" || r.name == "setFlags")
+                        ) invokeRegisters(instr) else null
+                    }
                 }
-            }
+                .flatten()
+                .toSet()
+            if (windowFlagsRegisters.isEmpty()) return@forEach
+
+            instructions.indices
+                .filter { index -> instructions[index].constLiteral() == 0x2000 }
+                .forEach { constIndex ->
+                    val reg = instructions[constIndex].constRegister() ?: return@forEach
+                    if (reg in windowFlagsRegisters) {
+                        val opcode = instructions[constIndex].opcode
+                        method.replaceInstruction(constIndex, constInstruction(opcode, reg, 0x0))
+                    }
+                }
         }
 
-        // ─── Часть 2: iput в LayoutParams.flags, const -0x7ffe...ef8 → -0x7ffefef8 ──
-        // В stock-смали 13.4.6.0 (u62.smali) значение -0x7ffedef8 (signed
+        // ─── Часть 2: iput в LayoutParams.flags, const -0x7ffe...ef8 ────────
+        // В stock-смали 13.4.6.0 (v62.smali) значение -0x7ffedef8 (signed
         // 0x80012108) содержит бит 0x2000. Замена на -0x7ffefef8 (0x80010108)
         // убирает FLAG_SECURE, не затрагивая остальные биты.
         LayoutParamsFlagsFingerprint.matchAllOrNull().orEmpty().forEach { match ->
@@ -81,7 +102,7 @@ val telegramAntiScreenshotPatch = bytecodePatch(
             }
         }
 
-        // ─── Часть 3: or-int/lit16 vX, vY, 0x2000 → 0x0 ───────────────────
+        // ─── Часть 3: or-int/lit16 vX, vY, 0x2000 → 0x0 ─────────────────────
         // Сканируем все классы. Заменяем ТОЛЬКО в методах, где после
         // or-int до конца метода есть LayoutParams;->flags:I, Window;-> или
         // setSecure(Z)V (настоящий FLAG_SECURE). В TLRPC-протокольных
@@ -112,6 +133,30 @@ val telegramAntiScreenshotPatch = bytecodePatch(
             }
         }
 
+        // ─── Часть 4: центральный переключатель cad.b(Z)V ─────────────────
+        // Носим вызовы setSecure (SurfaceView + gg7) и заменяем оставшиеся
+        // const 0x2000 на 0x0: addFlags(0x2000) → addFlags(0), а
+        // or-int/2addr p1, v1 на LayoutParams.flags |= 0x2000 → |= 0.
+        CadSecureSwitchFingerprint.methodOrNull?.apply {
+            val instructions = implementation?.instructions?.toList() ?: return@apply
+
+            instructions.indices.filter { index ->
+                val instr = instructions[index]
+                instr.opcode.name.startsWith("INVOKE_") &&
+                    (instr as? ReferenceInstruction)?.reference is MethodReference &&
+                    (instr.reference as MethodReference).name == "setSecure"
+            }.sortedDescending().forEach { index ->
+                replaceInstruction(index, "nop")
+            }
+
+            instructions.indices.filter { index ->
+                instructions[index].constLiteral() == 0x2000
+            }.sortedDescending().forEach { constIndex ->
+                val reg = instructions[constIndex].constRegister() ?: return@forEach
+                val opcode = instructions[constIndex].opcode
+                replaceInstruction(constIndex, constInstruction(opcode, reg, 0x0))
+            }
+        }
     }
 }
 
@@ -121,6 +166,8 @@ val telegramAntiScreenshotPatch = bytecodePatch(
 
 private val CONST_RE = Regex("""^const(?:/16|/high16)?\s+[vp](\d+),\s*(-?0x[0-9a-fA-F]+)""")
 private val ORINT_RE = Regex("""^or-int/lit16\s+[vp](\d+),\s*[vp](\d+),\s*(-?0x[0-9a-fA-F]+)""")
+private val INVOKE_RE = Regex("""^invoke-\w+(?:/\w+)?\s*\{([^}]*)\}""")
+private val REGISTER_RE = Regex("""[vp]\d+""")
 
 /** Литерал константной инструкции (const/const-16/const-high16), или null. */
 private fun Instruction.constLiteral(): Int? {
@@ -152,6 +199,14 @@ private fun Instruction.orIntRegisters(): Pair<Int, Int>? {
     return m.groupValues[1].toInt() to m.groupValues[2].toInt()
 }
 
+/** Регистры, передаваемые в аргументах invoke-* инструкции. */
+private fun invokeRegisters(instruction: Instruction): List<Int> {
+    val m = INVOKE_RE.find(instruction.toString()) ?: return emptyList()
+    return REGISTER_RE.findAll(m.groupValues[1])
+        .map { it.groupValues[0].drop(1).toInt() }
+        .toList()
+}
+
 /** Собирает smali-строку константной инструкции для замены, сохраняя опкод. */
 private fun constInstruction(opcode: Opcode, register: Int, literal: Int): String = when (opcode) {
     Opcode.CONST -> "const v$register, 0x${literal.toHex()}"
@@ -170,38 +225,6 @@ private fun parseHex(s: String): Int {
     val v = s.removePrefix("-").removePrefix("0x").toLong(16).toInt()
     return if (neg) -v else v
 }
-
-/**
- * Повторяет MT Manager-реглу части 1: от константы 0x2000 шаг вперёд,
- * пропуская if-* к :cond_, invoke-*, move-result-object/move-result, nop.
- * Возвращает true, если найден invoke-virtual Window.addFlags/setFlags.
- * Проверка Window-invoke идёт ПЕРВОЙ — иначе он схлопывается в общий invoke.
- */
-private fun findWindowFlagsInvoke(instructions: List<Instruction>, startIndex: Int): Boolean {
-    for (index in startIndex + 1 until instructions.size) {
-        val instr = instructions[index]
-        if (instr.opcode == Opcode.INVOKE_VIRTUAL) {
-            val ref = (instr as? ReferenceInstruction)?.reference as? MethodReference
-            if (ref?.definingClass == "Landroid/view/Window;" &&
-                (ref.name == "addFlags" || ref.name == "setFlags")
-            ) return true
-            continue // любой другой invoke пропускаем (регла allow invoke-*)
-        }
-        if (isConditionalBranch(instr.opcode) || instr.opcode.isInvoke() ||
-            instr.opcode == Opcode.MOVE_RESULT_OBJECT || instr.opcode == Opcode.MOVE_RESULT ||
-            instr.opcode == Opcode.NOP
-        ) continue
-        return false // дошли до чего-то лишнего — не наш паттерн
-    }
-    return false
-}
-
-private fun isConditionalBranch(opcode: Opcode): Boolean = opcode in setOf(
-    Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
-    Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
-)
-
-private fun Opcode.isInvoke(): Boolean = name.startsWith("INVOKE_")
 
 /**
  * Повторяет MT Manager-реглу части 3: после or-int/lit16 0x2000 до конца

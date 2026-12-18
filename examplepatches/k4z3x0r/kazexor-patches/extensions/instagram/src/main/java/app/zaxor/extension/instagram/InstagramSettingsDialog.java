@@ -538,6 +538,12 @@ public final class InstagramSettingsDialog {
             tiles.add(makeStudioTile(activity, vi ? "Giả lập GPS" : "GPS Spoofer",
                     InstagramSystemAndChatEngine.getSpoofedLabel(), dp, () -> InstagramSystemAndChatEngine.openGpsSpooferDialog(activity, vi)));
         }
+        if (InstagramSettings.isApplied(InstagramPatchFeature.CUSTOM_FONT_SCALE)
+                || InstagramSettings.isApplied(InstagramPatchFeature.CUSTOM_FONT_APPLE_EMOJI)) {
+            tiles.add(makeStudioTile(activity, vi ? "Font Tùy Chỉnh" : "Custom Fonts",
+                    InstagramFontManager.getActiveFontLabel() + " · " + InstagramSettings.getFontScalePercent() + "%",
+                    dp, () -> InstagramFontManager.openFontStudioDialog(activity, vi)));
+        }
         if (InstagramSettings.isApplied(InstagramPatchFeature.GRANULAR_SURFACE_HIDER)
                 || InstagramSettings.isApplied(InstagramPatchFeature.GRANULAR_BUTTON_SETTINGS_HIDER)) {
             tiles.add(makeStudioTile(activity, vi ? "Ẩn Thành Phần Lẻ" : "Granular Declutter",

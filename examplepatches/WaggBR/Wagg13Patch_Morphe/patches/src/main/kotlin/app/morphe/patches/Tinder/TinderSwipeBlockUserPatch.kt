@@ -1,170 +1,198 @@
-package app.morphe.patches.tinder
+package app.morphe.patches.tinder.swipe
 
-import app.morphe.patcher.Fingerprint
+import app.morphe.patches.tinder.TinderCompatibility
+import app.morphe.patches.tinder.signature.spoofSignaturePatch
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.patches.tinder.signature.spoofSignaturePatch
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
-private object StyleableButtonIconSetterFingerprint : Fingerprint(
-    definingClass = "Lvtc;",
-    name = "setIconDrawableRes",
-    returnType = "V",
-    parameters = listOf("Ljava/lang/Integer;"),
-)
+private const val BLOCK_BUTTON = "Lapp/morphe/extension/tinder/patches/TinderBlockButton;"
 
-private object StyleableButtonIconTintFingerprint : Fingerprint(
-    definingClass = "Lvtc;",
-    name = "setIconTint",
-    returnType = "V",
-    parameters = listOf("Ljava/lang/Integer;"),
-)
-
-private object FirstImpressionAccessibilityFingerprint : Fingerprint(
-    definingClass = "Lcom/tinder/gamepad/view/FirstImpressionButton;",
-    name = "p",
-    returnType = "V",
-    parameters = listOf("Ljava/lang/String;"),
-)
-
-private object SwipeGamepadListenerFingerprint : Fingerprint(
-    definingClass = "Lvii;",
-    name = "invoke",
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ljava/lang/Object;"),
-)
-
-private const val BLOCK_ICON = 0x7f080563
-private const val BLOCK_USER_DESCRIPTION = 0x7f141a2d
-
+/**
+ * Botão de bloquear no deck: reaproveita o botão "First Impression".
+ *
+ * 17.44.0 + 17.46.1 (descoberta dinâmica, âncoras do kazexor-patches):
+ *  1. `FirstImpressionButton` (nome preservado) → superclasse `StyleableButton`
+ *     expõe `setIconDrawableRes`/`setIconTint` (nomes preservados).
+ *  2. Método de acessibilidade `(String)V` que chama `setContentDescription`.
+ *  3. Listener `Function1` do `GamepadView.setListener(...)` — achado caminhando
+ *     para trás a partir da chamada, sem nome R8 fixo.
+ * A lógica de abertura do fluxo nativo fica na extensão (`TinderBlockButton`).
+ */
 @Suppress("unused")
 val tinderSwipeBlockUserPatch = bytecodePatch(
     name = "Tinder Block User Button",
-    description = "Puts a quick Block button on the swipe screen so you can block a profile right there.",
+    description = "Replaces the swipe screen's First Impression button with Tinder's block-user flow.",
     default = true,
 ) {
-    compatibleWith(TinderCompatibility.TINDER)
+    compatibleWith(TinderCompatibility.TINDER_BOTH)
     dependsOn(spoofSignaturePatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
-        // Style refreshes call this again; substitute the resource only for the swipe button.
-        StyleableButtonIconSetterFingerprint.method.apply {
-            val original = getInstruction(0)
-            addInstructionsWithLabels(
-                0,
-                """
-                    instance-of v0, p0, Lcom/tinder/gamepad/view/FirstImpressionButton;
-                    if-eqz v0, :morphe_keep_gamepad_icon
-                    const v0, $BLOCK_ICON
-                    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-                    move-result-object p1
-                """,
-                ExternalLabel("morphe_keep_gamepad_icon", original),
-            )
+        fun methodRef(insn: Instruction): MethodReference? =
+            (insn as? ReferenceInstruction)?.reference as? MethodReference
+
+        fun typeRef(insn: Instruction): TypeReference? =
+            (insn as? ReferenceInstruction)?.reference as? TypeReference
+
+        fun localRegisterCount(method: Method): Int {
+            val impl = method.implementation ?: return 0
+            val thisSlot = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
+            val paramWords = method.parameterTypes.sumOf { p ->
+                if (p.toString() == "J" || p.toString() == "D") 2 else 1
+            }
+            return (impl.registerCount - (thisSlot + paramWords)).coerceAtLeast(0)
         }
 
-        StyleableButtonIconTintFingerprint.method.apply {
-            val original = getInstruction(0)
-            addInstructionsWithLabels(
-                0,
-                """
-                    instance-of v0, p0, Lcom/tinder/gamepad/view/FirstImpressionButton;
-                    if-eqz v0, :morphe_keep_gamepad_tint
-                    const/4 v0, -0x1
-                    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-                    move-result-object p1
-                """,
-                ExternalLabel("morphe_keep_gamepad_tint", original),
-            )
+        fun resolveKotlinUnitField(): String {
+            val unitCls = classDefByOrNull("Lkotlin/Unit;")
+                ?: throw PatchException("Tinder: Lkotlin/Unit; class not found in DEX.")
+            return unitCls.staticFields.firstOrNull { it.type == "Lkotlin/Unit;" }?.name
+                ?: throw PatchException("Tinder: Could not resolve Lkotlin/Unit; singleton field.")
         }
 
-        // This method runs again when the button's counter changes.
-        FirstImpressionAccessibilityFingerprint.method.addInstructions(
+        // 1) Estilo do botão (superclasse StyleableButton de FirstImpressionButton)
+        val firstImpressionType = "Lcom/tinder/gamepad/view/FirstImpressionButton;"
+        val firstImpressionDef = classDefByOrNull(firstImpressionType)
+            ?: throw PatchException("Tinder Block User Button: FirstImpressionButton not found.")
+        val styleableSuperType = firstImpressionDef.superclass
+            ?: throw PatchException("Tinder Block User Button: FirstImpressionButton superclass not found.")
+        val styleableCls = mutableClassDefBy(styleableSuperType)
+
+        val iconSetter = styleableCls.methods.firstOrNull {
+            it.name == "setIconDrawableRes" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Integer;") &&
+                it.returnType == "V"
+        } ?: throw PatchException("Tinder Block User Button: $styleableSuperType missing setIconDrawableRes(Integer)V.")
+        iconSetter.addInstructions(
             0,
             """
-                invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
-                move-result-object v0
-                const v1, $BLOCK_USER_DESCRIPTION
-                invoke-virtual {v0, v1}, Landroid/content/Context;->getString(I)Ljava/lang/String;
-                move-result-object v0
-                invoke-virtual {p0, v0}, Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V
-                return-void
-            """
+                invoke-static/range { p0 .. p1 }, $BLOCK_BUTTON->overrideIconRes(Landroid/view/View;Ljava/lang/Integer;)Ljava/lang/Integer;
+                move-result-object p1
+            """.trimIndent(),
         )
 
-        SwipeGamepadListenerFingerprint.method.apply {
-            val original = getInstruction(0)
-            addInstructionsWithLabels(
+        val tintSetter = styleableCls.methods.firstOrNull {
+            it.name == "setIconTint" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Integer;") &&
+                it.returnType == "V"
+        } ?: throw PatchException("Tinder Block User Button: $styleableSuperType missing setIconTint(Integer)V.")
+        tintSetter.addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p1 }, $BLOCK_BUTTON->overrideIconTint(Landroid/view/View;Ljava/lang/Integer;)Ljava/lang/Integer;
+                move-result-object p1
+            """.trimIndent(),
+        )
+
+        // 2) Descrição de acessibilidade do FirstImpressionButton
+        val mutFirstImp = mutableClassDefBy(firstImpressionType)
+        val a11yMethod = mutFirstImp.methods.firstOrNull { m ->
+            m.returnType == "V" &&
+                m.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
+                m.implementation?.instructions?.any { insn ->
+                    methodRef(insn)?.name == "setContentDescription"
+                } == true
+        } ?: throw PatchException("Tinder Block User Button: FirstImpressionButton accessibility method not found.")
+        check(localRegisterCount(a11yMethod) >= 1) {
+            "Tinder Block User Button: accessibility method has no local register."
+        }
+        val origA11y = a11yMethod.implementation!!.instructions.first() as Instruction
+        a11yMethod.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p0 .. p0 }, $BLOCK_BUTTON->overrideContentDescription(Landroid/view/View;)Z
+                move-result v0
+                if-eqz v0, :morphe_keep_a11y
+                return-void
+            """.trimIndent(),
+            ExternalLabel("morphe_keep_a11y", origA11y),
+        )
+
+        // 3) Listener do GamepadView: intercepta OnFirstImpressionClick
+        var listenerType: String? = null
+        classDefForEach { cls ->
+            if (cls.type.startsWith("Lapp/morphe/extension/")) return@classDefForEach
+            for (m in cls.methods) {
+                val insns = m.implementation?.instructions?.toList() ?: continue
+                val setIdx = insns.indexOfFirst { insn ->
+                    val ref = methodRef(insn)
+                    ref?.definingClass == "Lcom/tinder/feature/mainrecscardstack/internal/view/GamepadView;" &&
+                        ref.name == "setListener"
+                }
+                if (setIdx < 0) continue
+                for (k in (setIdx - 1) downTo maxOf(0, setIdx - 8)) {
+                    if (insns[k].opcode == Opcode.NEW_INSTANCE) {
+                        val t = typeRef(insns[k])
+                        if (t != null) {
+                            listenerType = t.type
+                            break
+                        }
+                    }
+                }
+            }
+        }
+
+        val targetType = listenerType
+            ?: throw PatchException("Tinder Block User Button: Could not locate GamepadView.setListener(Function1) implementation class.")
+        val listenerCls = mutableClassDefBy(targetType)
+        val invokeMethod = listenerCls.methods.firstOrNull {
+            it.name == "invoke" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;") &&
+                it.returnType == "Ljava/lang/Object;" &&
+                it.implementation != null
+        } ?: throw PatchException("Tinder Block User Button: $targetType missing invoke(Object)Object")
+
+        val fragmentField = listenerCls.instanceFields.firstOrNull {
+            val ft = it.type
+            ft.startsWith("L") && ft != "Ljava/lang/Object;"
+        } ?: throw PatchException("Tinder Block User Button: $targetType missing Fragment field reference.")
+
+        val regCount = invokeMethod.implementation?.registerCount ?: 0
+        val localCount = localRegisterCount(invokeMethod)
+        val unitField = resolveKotlinUnitField()
+        val original = invokeMethod.implementation!!.instructions.first() as Instruction
+        if (regCount > 16) {
+            check(localCount >= 3) {
+                "Tinder Block User Button: $targetType->invoke requires >=3 locals when registerCount=$regCount."
+            }
+            invokeMethod.addInstructionsWithLabels(
                 0,
                 """
-                    iget v0, p0, Lvii;->a:I
-                    const/4 v1, 0x3
-                    if-ne v0, v1, :morphe_block_continue
-                    instance-of v0, p1, Lx4r;
-                    if-eqz v0, :morphe_block_continue
-
-                    iget-object p0, p0, Lvii;->b:Lcom/tinder/feature/mainrecscardstack/internal/view/fragment/MainCardStackRecsViewFragment;
-                    invoke-virtual {p0}, Lcom/tinder/feature/mainrecscardstack/internal/view/fragment/MainCardStackRecsViewFragment;->j1()Lcom/tinder/feature/mainrecscardstack/internal/viewmodel/c;
-                    move-result-object p0
-
-                    iget-object v0, p0, Lcom/tinder/feature/mainrecscardstack/internal/viewmodel/c;->C0:Lifq;
-                    iget-object v0, v0, Lifq;->a:Lbjv;
-                    invoke-interface {v0}, Lbjv;->getValue()Ljava/lang/Object;
-                    move-result-object v0
-                    check-cast v0, Lh7r;
-                    if-eqz v0, :morphe_block_no_state
-                    iget-object v1, v0, Lh7r;->l:Lihq;
-                    if-eqz v1, :morphe_block_no_rec
-                    instance-of v2, v1, Lgky;
-                    if-eqz v2, :morphe_block_wrong_rec
-                    check-cast v1, Lgky;
-                    invoke-interface {v1}, Lihq;->getId()Ljava/lang/String;
-                    move-result-object v2
-                    invoke-interface {v1}, Lgky;->getName()Ljava/lang/String;
-                    move-result-object v3
-                    if-eqz v3, :morphe_block_no_details
-
-                    new-instance v4, Le0h;
-                    sget-object v5, Lcom/tinder/userblocking/navigation/LaunchUserBlockingSource;->PROFILE:Lcom/tinder/userblocking/navigation/LaunchUserBlockingSource;
-                    sget-object p1, Lcom/tinder/userblocking/navigation/UserBlockingSourceEnteredFrom;->REC:Lcom/tinder/userblocking/navigation/UserBlockingSourceEnteredFrom;
-                    invoke-direct {v4, v3, v2, v5, p1}, Le0h;-><init>(Ljava/lang/String;Ljava/lang/String;Lcom/tinder/userblocking/navigation/LaunchUserBlockingSource;Lcom/tinder/userblocking/navigation/UserBlockingSourceEnteredFrom;)V
-
-                    new-instance v5, Lqhi;
-                    invoke-direct {v5, v4}, Lqhi;-><init>(Le0h;)V
-                    iget-object v0, p0, Lcom/tinder/feature/mainrecscardstack/internal/viewmodel/c;->v0:Lkotlinx/coroutines/flow/r;
-                    invoke-virtual {v0, v5}, Lkotlinx/coroutines/flow/r;->a(Ljava/lang/Object;)Z
-                    move-result v5
-
-                    new-instance p1, Lf1z;
-                    invoke-direct {p1, v2}, Lf1z;-><init>(Ljava/lang/String;)V
-                    iget-object v0, p0, Lcom/tinder/feature/mainrecscardstack/internal/viewmodel/c;->Z:Lu2z;
-                    invoke-virtual {v0, p1}, Lu2z;->e(Ls2z;)V
-
-                    if-eqz v5, :morphe_block_return
-                    iget-object v0, p0, Lcom/tinder/feature/mainrecscardstack/internal/viewmodel/c;->m0:Lkotlinx/coroutines/flow/v;
-                    const/4 p1, 0x0
-                    invoke-virtual {v0, p1}, Lkotlinx/coroutines/flow/v;->k(Ljava/lang/Object;)V
-                    goto :morphe_block_return
-
-                    :morphe_block_no_state
-                    goto :morphe_block_return
-
-                    :morphe_block_no_rec
-                    goto :morphe_block_return
-
-                    :morphe_block_wrong_rec
-                    goto :morphe_block_return
-
-                    :morphe_block_no_details
-                    goto :morphe_block_return
-
-                    :morphe_block_return
-                    sget-object p1, Lkotlin/Unit;->a:Lkotlin/Unit;
-                    return-object p1
-                """,
-                ExternalLabel("morphe_block_continue", original),
+                    move-object/from16 v0, p0
+                    iget-object v1, v0, ${fragmentField.definingClass}->${fragmentField.name}:${fragmentField.type}
+                    move-object/from16 v2, p1
+                    invoke-static { v0, v1, v2 }, $BLOCK_BUTTON->handleGamepadEvent(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z
+                    move-result v0
+                    if-eqz v0, :morphe_gamepad_continue
+                    sget-object v0, Lkotlin/Unit;->$unitField:Lkotlin/Unit;
+                    return-object v0
+                """.trimIndent(),
+                ExternalLabel("morphe_gamepad_continue", original),
+            )
+        } else {
+            check(localCount >= 1) { "Tinder Block User Button: $targetType->invoke lacks local register." }
+            invokeMethod.addInstructionsWithLabels(
+                0,
+                """
+                    iget-object v0, p0, ${fragmentField.definingClass}->${fragmentField.name}:${fragmentField.type}
+                    invoke-static { p0, v0, p1 }, $BLOCK_BUTTON->handleGamepadEvent(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z
+                    move-result v0
+                    if-eqz v0, :morphe_gamepad_continue
+                    sget-object v0, Lkotlin/Unit;->$unitField:Lkotlin/Unit;
+                    return-object v0
+                """.trimIndent(),
+                ExternalLabel("morphe_gamepad_continue", original),
             )
         }
     }

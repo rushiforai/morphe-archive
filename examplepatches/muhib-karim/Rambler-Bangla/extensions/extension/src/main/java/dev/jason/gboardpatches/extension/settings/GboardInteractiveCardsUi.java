@@ -24,6 +24,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import dev.jason.gboardpatches.extension.R;
+
 import java.util.List;
 
 /**
@@ -185,11 +187,12 @@ public final class GboardInteractiveCardsUi {
         LinearLayout searchBox = new LinearLayout(context);
         searchBox.setOrientation(LinearLayout.HORIZONTAL);
         searchBox.setGravity(Gravity.CENTER_VERTICAL);
-        searchBox.setMinimumHeight(dp(context, 46));
-        searchBox.setPadding(dp(context, 16), dp(context, 4), dp(context, 10), dp(context, 4));
+        searchBox.setMinimumHeight(dp(context, 48));
+        searchBox.setPaddingRelative(dp(context, 16), dp(context, 2), dp(context, 10), dp(context, 2));
         searchBox.setBackground(roundedBox(
                 palette.surface, palette.stroke, dp(context, 1), dp(context, 999)));
 
+        int minTouch = dp(context, 48);
         EditText searchInput = new EditText(context);
         searchInput.setBackground(null);
         searchInput.setSingleLine(true);
@@ -197,6 +200,9 @@ public final class GboardInteractiveCardsUi {
         searchInput.setHintTextColor(palette.secondaryText);
         searchInput.setTextColor(palette.primaryText);
         searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        searchInput.setMinHeight(minTouch);
+        searchInput.setMinimumHeight(minTouch);
+        searchInput.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         if (!TextUtils.isEmpty(initialQuery)) {
             searchInput.setText(initialQuery);
             searchInput.setSelection(initialQuery.length());
@@ -206,10 +212,17 @@ public final class GboardInteractiveCardsUi {
 
         TextView clearButton = new TextView(context);
         clearButton.setText("\u2715");
+        clearButton.setContentDescription(GboardSettingsText.get(context, R.string.gboard_patches_search_clear));
         clearButton.setTextColor(palette.secondaryText);
         clearButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         clearButton.setGravity(Gravity.CENTER);
-        clearButton.setPadding(dp(context, 8), dp(context, 6), dp(context, 8), dp(context, 6));
+        clearButton.setPaddingRelative(dp(context, 8), dp(context, 6), dp(context, 8), dp(context, 6));
+        clearButton.setMinWidth(minTouch);
+        clearButton.setMinimumWidth(minTouch);
+        clearButton.setMinHeight(minTouch);
+        clearButton.setMinimumHeight(minTouch);
+        clearButton.setClickable(true);
+        clearButton.setFocusable(true);
         clearButton.setVisibility(TextUtils.isEmpty(initialQuery) ? View.GONE : View.VISIBLE);
         clearButton.setOnClickListener(v -> searchInput.setText(""));
         searchBox.addView(clearButton, new LinearLayout.LayoutParams(
@@ -267,7 +280,14 @@ public final class GboardInteractiveCardsUi {
             chip.setSingleLine(true);
             chip.setGravity(Gravity.CENTER);
             chip.setTextColor(active ? palette.onAccentContainer : palette.secondaryText);
-            chip.setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
+            int minTouch = dp(context, 48);
+            chip.setPaddingRelative(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
+            chip.setMinHeight(minTouch);
+            chip.setMinimumHeight(minTouch);
+            chip.setMinWidth(minTouch);
+            chip.setMinimumWidth(minTouch);
+            chip.setClickable(true);
+            chip.setFocusable(true);
             chip.setBackground(rippleBox(
                     active ? palette.accentContainer : palette.surface,
                     active ? Color.TRANSPARENT : palette.stroke,
@@ -388,8 +408,14 @@ public final class GboardInteractiveCardsUi {
         pill.setEllipsize(TextUtils.TruncateAt.END);
         pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         pill.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        pill.setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
+        int minTouch = dp(context, 48);
+        pill.setPaddingRelative(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
+        pill.setMinHeight(minTouch);
+        pill.setMinimumHeight(minTouch);
+        pill.setMinWidth(minTouch);
+        pill.setMinimumWidth(minTouch);
         pill.setClickable(true);
+        pill.setFocusable(true);
         if (primary) {
             pill.setTextColor(palette.onAccentContainer);
             pill.setBackground(rippleBox(
@@ -410,7 +436,7 @@ public final class GboardInteractiveCardsUi {
             Palette palette,
             Runnable onClick) {
         TextView pill = buildActionPill(context, label, true, palette);
-        pill.setMinimumHeight(dp(context, 42));
+        pill.setMinimumHeight(dp(context, 48));
         pill.setOnClickListener(view -> {
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             if (onClick != null) {

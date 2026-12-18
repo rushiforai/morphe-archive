@@ -25,6 +25,7 @@ What broke since 2023.
 | [Fix slide show](patches/fix-slide-show.md) | The Slide Show View fits the screen again, and a long post text scrolls. |
 | [Fix Reddit links](patches/fix-reddit-links.md) | Share links, video links and other Reddit links open in BaconReader instead of its browser. |
 | [Fix Open in Browser and Share](patches/fix-open-in-browser-and-share.md) | "Open in Browser" and "Share" in BaconReader's browser use the page it shows, not the one it opened first. |
+| [Keep replies to blocked users](patches/keep-replies-to-blocked-users.md) | The replies to a blocked user's comment show, under a placeholder for the comment. |
 | [Save videos with sound](patches/save-videos-with-sound.md) | Reddit videos saved with "Save to device" keep their sound. |
 | [Save RedGIFs videos](patches/save-redgifs-videos.md) | RedGIFs videos save to the device with "Save", as GIFs and Reddit videos do. |
 | [Show request errors](patches/show-request-errors.md) | A failed Reddit request shows its real error instead of BaconReader's message that it stopped working in July 2023. |

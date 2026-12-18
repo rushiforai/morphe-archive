@@ -91,6 +91,7 @@ public final class GboardFeatureGroup implements GboardPatchesSettingsContract.F
                             new GboardPatchesSettingsContract.RowDecoration();
                     if (state.getMasterToggle() != null) {
                         decoration.entryToggle(state.getMasterToggle());
+                        decoration.entryHasSubSettings(state.hasSubSettings());
                     }
                     if (highlighted) {
                         decoration.highlightDot(true);

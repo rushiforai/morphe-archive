@@ -21,7 +21,7 @@ public class GboardLanguageModelSettingsFeatureTest {
                 GboardLanguageModelCatalog.PIXEL).commit();
         var feature = new GboardLanguageModelSettingsFeature(context);
         var screen = feature.buildScreen(null);
-        assertEquals("Dictionaries & Predictions", feature.getEntryTitle());
+        assertEquals("Dictionaries & Models", feature.getEntryTitle());
         assertEquals(6, screen.getSections().size());
         int[] expected = {4, 3, 2};
         for (int i = 0; i < expected.length; i++) {
@@ -52,7 +52,7 @@ public class GboardLanguageModelSettingsFeatureTest {
         config.setLocale(Locale.forLanguageTag("ru-RU"));
         Context context = app.createConfigurationContext(config);
         var feature = new GboardLanguageModelSettingsFeature(context);
-        assertEquals("Словари и подсказки", feature.getEntryTitle());
+        assertEquals("Словари и модели", feature.getEntryTitle());
         var screen = feature.buildScreen(null);
         var hmm = screen.getSections().get(2).getItems().get(0);
         assertEquals("HMM", hmm.getTitle());

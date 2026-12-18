@@ -4,9 +4,9 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
-import java.util.Base64
 import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
+import java.util.*
 
 private const val HELPER = "Lme/toidicakhia/extension/calc991/Calc991Helper;"
 private const val VM_STRINGS_RESOURCE = "calc991/vm-strings.tsv"

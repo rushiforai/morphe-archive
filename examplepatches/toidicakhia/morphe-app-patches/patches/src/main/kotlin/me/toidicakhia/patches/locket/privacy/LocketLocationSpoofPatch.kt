@@ -19,7 +19,7 @@ private object CurrentLocationFingerprint : Fingerprint(
         "Ljava/lang/String;",
         "Landroid/os/CancellationSignal;",
         "Ljava/util/concurrent/Executor;",
-        "Lrw;"
+        "Lsw;"
     ),
     returnType = "V"
 )
@@ -29,8 +29,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
 val locketLocationSpoofPatch = bytecodePatch(
-    name = "[Indev] Spoof location (weather)",
-    description = "[Indev] Reports custom coordinates to the weather/location overlays, so weather " +
+    name = "Spoof location (weather)",
+    description = "Reports custom coordinates to the weather/location overlays, so weather " +
         "and place names show for the spoofed location. Set coordinates in Locket Extra.",
     default = true
 ) {

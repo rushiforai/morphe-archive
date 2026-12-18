@@ -43,6 +43,7 @@ import java.util.Map;
 import java.util.TreeSet;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;
 
 final class LocketConfigEditorDialog {
@@ -177,7 +178,7 @@ final class LocketConfigEditorDialog {
                 .setMessage("Removes every edited config value. Stock values apply again after restart.")
                 .setPositiveButton("Clear", (d, which) -> {
                     LocketSettings.clearConfigOverrides(activity);
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     onEntryChanged.run();
                     Toast.makeText(activity, "Overrides cleared. Restart Locket to apply.",
                             Toast.LENGTH_SHORT).show();
@@ -318,7 +319,7 @@ final class LocketConfigEditorDialog {
         String message = snapshotValue == null
                 ? "Not present in the last snapshot; saving creates an override."
                 : "Stock value: " + configValuePreview(snapshotValue)
-                        + (overrides.containsKey(key) ? "\nCurrently overridden." : "");
+                + (overrides.containsKey(key) ? "\nCurrently overridden." : "");
 
         AlertDialog editorDialog = new AlertDialog.Builder(activity)
                 .setTitle(key)
@@ -327,7 +328,7 @@ final class LocketConfigEditorDialog {
                 .setPositiveButton("Save override", (d, which) -> {
                     LocketSettings.setConfigOverride(activity, key,
                             input.getText().toString());
-                    LocketSettings.flush(activity);
+                    LocketPreferences.flush(activity);
                     onChanged.run();
                     Toast.makeText(activity, "Saved. Restart Locket to apply.",
                             Toast.LENGTH_SHORT).show();
@@ -345,7 +346,7 @@ final class LocketConfigEditorDialog {
                 }
                 input.setText(flipped);
                 LocketSettings.setConfigOverride(activity, key, flipped);
-                LocketSettings.flush(activity);
+                LocketPreferences.flush(activity);
                 onChanged.run();
                 Toast.makeText(activity, key + " = " + flipped + " (applies after restart)",
                         Toast.LENGTH_SHORT).show();
@@ -358,7 +359,7 @@ final class LocketConfigEditorDialog {
             remove.setPadding(style.dp(8), style.dp(8), style.dp(20), style.dp(8));
             remove.setOnClickListener(view -> {
                 LocketSettings.setConfigOverride(activity, key, null);
-                LocketSettings.flush(activity);
+                LocketPreferences.flush(activity);
                 onChanged.run();
                 editorDialog.dismiss();
             });

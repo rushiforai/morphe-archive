@@ -6,8 +6,11 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityManager;
 
+import java.util.function.IntConsumer;
+
 final class GlassMiniTouch implements View.OnTouchListener {
     private final GlassSurfaceMotion motion;
+    private final IntConsumer onSwipe;
     private final int slop;
     private View owner;
     private float downX;
@@ -15,8 +18,9 @@ final class GlassMiniTouch implements View.OnTouchListener {
     private boolean dragging;
     private boolean cancelled;
 
-    GlassMiniTouch(View content, GlassSurfaceMotion motion) {
+    GlassMiniTouch(View content, GlassSurfaceMotion motion, IntConsumer onSwipe) {
         this.motion = motion;
+        this.onSwipe = onSwipe;
         slop = ViewConfiguration.get(content.getContext()).getScaledTouchSlop();
     }
 
@@ -62,6 +66,14 @@ final class GlassMiniTouch implements View.OnTouchListener {
                 motion.release();
                 return true;
             case MotionEvent.ACTION_UP:
+                if (dragging && !cancelled && onSwipe != null) {
+                    float travel = event.getRawX() - downX;
+                    float threshold = 40f * view.getResources().getDisplayMetrics().density;
+                    if (Math.abs(travel) > Math.max(threshold, Math.abs(event.getRawY() - downY))) {
+                        onSwipe.accept(travel < 0 ? 1 : -1);
+                    }
+                }
+                // Fall through to release the pressed surface.
             case MotionEvent.ACTION_CANCEL:
                 boolean consumed = dragging || cancelled;
                 cancel();

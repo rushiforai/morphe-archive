@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketQrScannerPatch = locketConfigTogglePatch(
     name = "QR code scanner",
     description = "Enables Locket's built-in QR scanner and profile QR share sheet. " +
-        "Scan a Locket invite QR from the camera to add that friend. Applies after restart.",
+            "Scan a Locket invite QR from the camera to add that friend. Applies after restart.",
     category = LocketCategories.FRIENDS,
     markMethod = "markQrScannerPatchApplied",
 )

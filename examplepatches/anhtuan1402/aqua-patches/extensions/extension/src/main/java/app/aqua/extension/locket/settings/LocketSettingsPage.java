@@ -175,10 +175,6 @@ public final class LocketSettingsPage {
                     LocketSettings.KEY_GRID_OVERLAY, false, entries,
                     v -> LocketCameraHud.refreshHud(activity));
                 addDivider(card, activity);
-                addToggle(card, activity, "Dùng phím Âm lượng để Zoom",
-                    "Nhấn Tăng/Giảm âm lượng để phóng to/thu nhỏ",
-                    LocketSettings.KEY_VOLUME_ZOOM, false, entries, null);
-                addDivider(card, activity);
                 addToggle(card, activity, "Tắt tiếng màn trập (Silent Shutter)",
                     "Tắt âm thanh chụp ảnh của hệ thống",
                     LocketSettings.KEY_SILENT_SHUTTER, false, entries, null);

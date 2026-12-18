@@ -129,6 +129,36 @@ public class GlideTrailSliderDialog {
             presets = new int[] { 0, 4, 8, 12, 16, 24, 36, 48 };
             presetLabels = new String[] { "+0dp (Auto)", "+4dp", "+8dp", "+12dp", "+16dp", "+24dp", "+36dp", "+48dp" };
             showTrailPreview = false;
+        } else if (GlideTrailPreferences.PREF_GLASS_BLUR_STRENGTH.equals(key)) {
+            title = "Blur Strength";
+            subtitle = "Live Gaussian blur radius behind the keyboard (1–100 maps to 1–160 px on Android 12+)";
+            unit = "";
+            min = 1;
+            max = 100;
+            defVal = 20;
+            presets = new int[] { 10, 20, 35, 50, 75, 100 };
+            presetLabels = new String[] { "10 (Subtle)", "20 (Default)", "35 (Medium)", "50 (Frosted)", "75 (Deep)", "100 (Max)" };
+            showTrailPreview = false;
+        } else if (GlideTrailPreferences.PREF_GLASS_BG_TRANSPARENCY.equals(key)) {
+            title = "Background Transparency";
+            subtitle = "How see-through the keyboard panel & toolbar are (higher % = more transparent glass)";
+            unit = "%";
+            min = 0;
+            max = 100;
+            defVal = 55;
+            presets = new int[] { 0, 20, 35, 55, 70, 85, 100 };
+            presetLabels = new String[] { "0% (Solid)", "20%", "35%", "55% (Default)", "70% (Airy)", "85% (Crystal)", "100% (Clear)" };
+            showTrailPreview = false;
+        } else if (GlideTrailPreferences.PREF_GLASS_KEY_TRANSPARENCY.equals(key)) {
+            title = "Keycap Transparency";
+            subtitle = "How see-through individual keycaps are while keeping letters & icons crisp at 100%";
+            unit = "%";
+            min = 0;
+            max = 100;
+            defVal = 40;
+            presets = new int[] { 0, 20, 40, 60, 80, 100 };
+            presetLabels = new String[] { "0% (Solid)", "20%", "40% (Default)", "60% (Airy)", "80% (Glass)", "100% (Borderless)" };
+            showTrailPreview = false;
         } else {
             return;
         }
@@ -332,6 +362,13 @@ public class GlideTrailSliderDialog {
         }
         if (GlideTrailPreferences.PREF_ROUNDED_EXTRA_TOP_DP.equals(key)) {
             return value == 0 ? "+0 dp (Auto only)" : "+" + value + " dp";
+        }
+        if (GlideTrailPreferences.PREF_GLASS_BLUR_STRENGTH.equals(key)) {
+            int radiusPx = dev.custom.gboardpatches.ui.frostedglass.GboardFrostedGlassSettingsRuntime.blurStrengthToRadiusPx(value);
+            return value + " (~" + radiusPx + " px)";
+        }
+        if (unit == null || unit.length() == 0) {
+            return String.valueOf(value);
         }
         if ("%".equals(unit)) {
             return value + "%";

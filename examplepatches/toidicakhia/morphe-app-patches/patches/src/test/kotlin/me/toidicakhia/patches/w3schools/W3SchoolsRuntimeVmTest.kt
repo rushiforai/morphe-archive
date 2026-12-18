@@ -235,8 +235,9 @@ class W3SchoolsRuntimeVmTest {
             ?: error("Missing patched StatusBar function in nav.js")
         val startTabChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}starttab.js")
         val energyChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}energy.js")
-        val topBarFn = Regex("""function TopBar\(\{orientation:m="row"\}\)\{.*?return"column"===m\?.*?:T\}""").find(energyChunk)?.value
-            ?: error("Missing patched TopBar function in energy.js")
+        val topBarFn =
+            Regex("""function TopBar\(\{orientation:m="row"\}\)\{.*?return"column"===m\?.*?:T\}""").find(energyChunk)?.value
+                ?: error("Missing patched TopBar function in energy.js")
 
         runNodeVmTest(
             """

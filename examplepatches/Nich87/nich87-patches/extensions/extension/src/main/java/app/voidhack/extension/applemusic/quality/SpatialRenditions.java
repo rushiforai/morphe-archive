@@ -24,6 +24,7 @@ public final class SpatialRenditions {
 
     public static synchronized void onCurrentItem(long id, int capabilities, String catalogId) {
         if (id == currentId && capabilities == traits && Objects.equals(catalogId, storeId)) return;
+        if (currentId != id) AudioQualityController.onQueueChanged(id);
         currentId = id;
         if (id != -1) hasSeenCurrentItem = true;
         traits = capabilities;
@@ -61,7 +62,7 @@ public final class SpatialRenditions {
 
     static synchronized boolean playingBinaural() {
         Boolean live = playingMix.get(currentId);
-        return live != null ? live : LastPlaybackQuality.restoredBinaural(currentId);
+        return live != null ? live : AudioQualityController.restoredBinaural(currentId);
     }
 
     static synchronized Boolean binauralAvailable() {
@@ -104,7 +105,7 @@ public final class SpatialRenditions {
 
     static synchronized boolean playingBinauralForBadge(long boundQueueId) {
         return currentId == -1 && !hasSeenCurrentItem
-                ? LastPlaybackQuality.restoredBinaural(boundQueueId) : playingBinaural();
+                ? AudioQualityController.restoredBinaural(boundQueueId) : playingBinaural();
     }
 
     static synchronized boolean matchesBadgeQueue(long boundQueueId) {

@@ -11,9 +11,14 @@ import dev.jason.gboardpatches.extension.autofill.GboardAutofillSettingsFeature;
 import dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointsSettingsFeature;
 import dev.jason.gboardpatches.extension.calculator.GboardCalculatorSettingsFeature;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardLongPressQuickActionsSettingsFeature;
+import dev.jason.gboardpatches.extension.longpressquickactions.GboardCircleToSearchEnterSettingsFeature;
+import dev.jason.gboardpatches.extension.hidelongpressaccents.GboardHideLongPressAccentsSettingsFeature;
+import dev.jason.gboardpatches.extension.toprownumberhints.GboardTopRowNumberHintsSettingsFeature;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardWhatsAppEnterSettingsFeature;
 import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoSettingsFeature;
 import dev.jason.gboardpatches.extension.ocr.GboardOcrSettingsFeature;
+import dev.jason.gboardpatches.extension.cursormagnifier.GboardCursorMagnifierSettingsFeature;
+import dev.jason.gboardpatches.extension.shiftcase.GboardShiftCaseSettingsFeature;
 import dev.jason.gboardpatches.extension.settings.GboardFeatureGroup;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -40,17 +45,25 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_group_keyboard_empty_summary),
                 Arrays.asList(
-                        new GboardManualIncognitoSettingsFeature(context),
+                        // 1. Typing & Input
+                        new GboardShiftCaseSettingsFeature(context),
+                        new GboardHideLongPressAccentsSettingsFeature(context),
+                        new GboardTopRowNumberHintsSettingsFeature(context),
+                        new GboardTextShortcutsSettingsFeature(context),
+                        new GboardCursorMagnifierSettingsFeature(context),
+                        new GboardKeypressHapticsSettingsFeature(context),
+                        // 2. Enter Key & Quick Actions
                         new GboardLongPressQuickActionsSettingsFeature(context),
-                        new GboardEditingAccessPointsSettingsFeature(context),
+                        new GboardWhatsAppEnterSettingsFeature(context),
+                        new GboardCircleToSearchEnterSettingsFeature(context),
+                        new GboardSwipeDismissSettingsFeature(context),
+                        // 3. Tools & Shortcuts
+                        new GboardAutofillSettingsFeature(context),
+                        new GboardOcrSettingsFeature(context),
                         new GboardFloatingWebSearchSettingsFeature(context),
                         new GboardCalculatorSettingsFeature(context),
-                        new GboardSwipeDismissSettingsFeature(context),
-                        new GboardKeypressHapticsSettingsFeature(context),
-                        new GboardTextShortcutsSettingsFeature(context),
-                        new GboardWhatsAppEnterSettingsFeature(context),
-                        new GboardAutofillSettingsFeature(context),
-                        new GboardOcrSettingsFeature(context)));
+                        new GboardEditingAccessPointsSettingsFeature(context),
+                        new GboardManualIncognitoSettingsFeature(context)));
     }
 
     @Override

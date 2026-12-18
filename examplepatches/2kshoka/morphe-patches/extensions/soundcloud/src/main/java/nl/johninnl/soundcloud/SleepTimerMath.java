@@ -1,7 +1,6 @@
 package nl.johninnl.soundcloud;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -18,8 +17,8 @@ final class SleepTimerMath {
     static final int MIN_MINUTES = 1;
     /** Technical upper bound (about 69 days) that only exists to keep the arithmetic safe. */
     static final int MAX_MINUTES = 99_999;
-    static final double MIN_DEGREES = MIN_MINUTES * DEGREES_PER_MINUTE;
-    static final double MAX_DEGREES = MAX_MINUTES * DEGREES_PER_MINUTE;
+    private static final double MIN_DEGREES = MIN_MINUTES * DEGREES_PER_MINUTE;
+    private static final double MAX_DEGREES = MAX_MINUTES * DEGREES_PER_MINUTE;
 
     static double positiveMod(double value, double modulus) {
         double r = value % modulus;
@@ -119,7 +118,7 @@ final class SleepTimerMath {
         double perSecond(long nowMs) {
             if (count < 2) return 0;
             int newest = (next - 1 + CAPACITY) % CAPACITY;
-            if (nowMs - times[newest] > STALE_MS) return 0; // the finger rested before lifting
+            if (nowMs - times[newest] > STALE_MS) return 0;
             int oldest = newest;
             for (int i = 1; i < count; i++) {
                 int idx = (newest - i + CAPACITY) % CAPACITY;
@@ -164,12 +163,18 @@ final class SleepTimerMath {
 
     // ---- text ----------------------------------------------------------------------------
 
-    /** "45 мин", "2 ч", "1 ч 45 мин". */
     static String formatMinutes(int minutes) {
-        if (minutes < 60) return minutes + " мин";
+        return formatMinutes(minutes, true);
+    }
+
+    static String formatMinutes(int minutes, boolean ru) {
+        if (minutes < 60) return minutes + (ru ? " мин" : " min");
         int hours = minutes / 60;
         int rest = minutes % 60;
-        return rest == 0 ? hours + " ч" : hours + " ч " + rest + " мин";
+        if (ru) {
+            return rest == 0 ? hours + " ч" : hours + " ч " + rest + " мин";
+        }
+        return rest == 0 ? hours + " h" : hours + " h " + rest + " min";
     }
 
     /** Countdown clock: "05:03" or "1:05:03". Rounds up so it never shows 00:00 while running. */
@@ -183,21 +188,21 @@ final class SleepTimerMath {
             : String.format(Locale.ROOT, "%02d:%02d", m, s);
     }
 
-    // ---- favourites ------------------------------------------------------------------------
+    // ---- favourites (ordered by time added) ----------------------------------------------
 
-    /** Stored form is a comma separated list; bad or out-of-range entries are dropped. */
     static List<Integer> parseFavorites(String raw) {
         List<Integer> result = new ArrayList<>();
         if (raw == null || raw.isEmpty()) return result;
         for (String part : raw.split(",")) {
             try {
                 int value = Integer.parseInt(part.trim());
-                if (value >= MIN_MINUTES && value <= MAX_MINUTES && !result.contains(value)) result.add(value);
+                if (value >= MIN_MINUTES && value <= MAX_MINUTES && !result.contains(value)) {
+                    result.add(value);
+                }
             } catch (NumberFormatException ignored) {
                 // skip garbage
             }
         }
-        Collections.sort(result);
         return result;
     }
 
@@ -210,11 +215,10 @@ final class SleepTimerMath {
         return sb.toString();
     }
 
-    /** Adds in ascending order. Returns false for a duplicate or an invalid value. */
+    /** Appends to the end in addition order. Returns false for a duplicate or an invalid value. */
     static boolean addFavorite(List<Integer> favorites, int minutes) {
         if (minutes < MIN_MINUTES || minutes > MAX_MINUTES || favorites.contains(minutes)) return false;
         favorites.add(minutes);
-        Collections.sort(favorites);
         return true;
     }
 

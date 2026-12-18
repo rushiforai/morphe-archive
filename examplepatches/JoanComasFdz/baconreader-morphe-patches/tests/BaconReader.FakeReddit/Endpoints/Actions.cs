@@ -22,7 +22,7 @@ internal static class Actions
     [
         "report", "unread_message", "store_visits", "sendreplies", "marknsfw",
         "unmarknsfw", "lock", "unlock", "approve", "remove", "distinguish", "set_subreddit_sticky", "ignore_reports",
-        "unignore_reports", "block", "block_user", "unfriend", "selectflair",
+        "unignore_reports", "block", "unfriend", "selectflair",
     ];
 
     public static void Map(WebApplication app, RedditWorld world)
@@ -32,6 +32,7 @@ internal static class Actions
         Act(app, world, "save", (account, form) => Mark(world, form, account, saved: true));
         Act(app, world, "unsave", (account, form) => Mark(world, form, account, saved: false));
         Act(app, world, "hide", (account, form) => Hide(world, form, account, hidden: true));
+        Act(app, world, "block_user", (account, form) => Block(account, form));
         Act(app, world, "unhide", (account, form) => Hide(world, form, account, hidden: false));
         Act(app, world, "subscribe", (account, form) => Subscribe(world, account, form));
         Act(app, world, "comment", (account, form) => Comment(world, things, account, form));
@@ -120,6 +121,17 @@ internal static class Actions
         else
         {
             savedBy?.Remove(account.Name);
+        }
+
+        return Answers.Json(new { });
+    }
+
+    // "Block User": the account blocks the user its "name" says, whose comments Reddit then marks author_is_blocked for it.
+    private static IResult Block(Account account, ImmutableDictionary<string, string> form)
+    {
+        if (form.GetValueOrDefault("name") is { Length: > 0 } name)
+        {
+            account.Blocked.Add(name);
         }
 
         return Answers.Json(new { });

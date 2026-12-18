@@ -1,5 +1,5 @@
 #!/bin/sh
-# Quick check after a UI edit, before committing (a few seconds; scripts/build.py runs the full gates):
+# Quick check after a UI edit, before committing (a few seconds; ./gradlew build runs the full gates):
 # the runtime still parses, and every tr()/pl() text is in every language with its {placeholders}.
 cd "$(dirname "$0")/../.."
 mkdir -p work

@@ -1,0 +1,165 @@
+package hooman.morphe.patches.swiftkey.voice
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.smali.ExternalLabel
+import hooman.morphe.patches.swiftkey.swiftKeyCompatibility
+import java.io.File
+
+private const val HOOK_CLASS = "Lhooman/morphe/extension/swiftkey/gigaam/GigaAmVoiceHook;"
+private const val SERVICE_CLASS = "hooman.morphe.extension.swiftkey.gigaam.GigaAmRecognitionService"
+private const val SETTINGS_CLASS = "hooman.morphe.extension.swiftkey.gigaam.GigaAmSettingsActivity"
+
+private val gigaAmVoiceResourcesPatch = resourcePatch(
+    description = "Регистрирует службу распознавания GigaAM, экран настроек GigaAM и добавляет библиотеки sherpa-onnx для arm64-v8a.",
+) {
+    compatibleWith(swiftKeyCompatibility)
+
+    execute {
+        val packageName = document("AndroidManifest.xml").use { it.documentElement.getAttribute("package") }
+        document("AndroidManifest.xml").use { doc ->
+            val app = doc.getElementsByTagName("application").item(0)
+                ?: error("Missing <application> in AndroidManifest.xml")
+            // Morphe compresses newly added .so files when patching on-device;
+            // stock SwiftKey sets extractNativeLibs="false", which causes
+            // INSTALL_FAILED_INVALID_APK (res=-2) in mobile Morphe Manager.
+            (app as org.w3c.dom.Element).setAttribute("android:extractNativeLibs", "true")
+
+            val service = doc.createElement("service")
+            service.setAttribute("android:name", SERVICE_CLASS)
+            service.setAttribute("android:exported", "false")
+            val intentFilter = doc.createElement("intent-filter")
+            val action = doc.createElement("action")
+            action.setAttribute("android:name", "android.speech.RecognitionService")
+            intentFilter.appendChild(action)
+            service.appendChild(intentFilter)
+            app.appendChild(service)
+
+            val activity = doc.createElement("activity")
+            activity.setAttribute("android:name", SETTINGS_CLASS)
+            activity.setAttribute("android:exported", "true")
+            activity.setAttribute("android:label", "Голосовой ввод GigaAM")
+            app.appendChild(activity)
+        }
+
+        document("res/xml/prefsx_home_screen.xml").use { doc ->
+            val screen = doc.documentElement
+            val pref = doc.createElement("Preference")
+            pref.setAttribute("android:key", "gigaam_voice_settings")
+            pref.setAttribute("android:title", "Голосовой ввод GigaAM (ONNX / GGUF)")
+            pref.setAttribute("android:summary", "Офлайн-диктовка, модели и режим работы")
+            val intent = doc.createElement("intent")
+            intent.setAttribute("android:targetPackage", packageName)
+            intent.setAttribute("android:targetClass", SETTINGS_CLASS)
+            pref.appendChild(intent)
+            val firstChild = screen.firstChild
+            if (firstChild != null) {
+                screen.insertBefore(pref, firstChild)
+            } else {
+                screen.appendChild(pref)
+            }
+        }
+
+        val libs = listOf(
+            "libonnxruntime.so",
+            "libsherpa-onnx-c-api.so",
+            "libsherpa-onnx-cxx-api.so",
+            "libsherpa-onnx-jni.so",
+            "libc++_shared.so",
+            "libggml-base.so",
+            "libggml-cpu.so",
+            "libggml.so",
+            "libtranscribe.so",
+            "libtranscribe_jni.so",
+        )
+        val cl = object {}.javaClass.classLoader
+        for (lib in libs) {
+            val stream = cl.getResourceAsStream("gigaam/lib/arm64-v8a/$lib")
+                ?: error("Missing bundled native library: gigaam/lib/arm64-v8a/$lib")
+            val outFile: File = get("lib/arm64-v8a/$lib", copy = false)
+            outFile.parentFile?.mkdirs()
+            stream.use { input -> outFile.outputStream().use { output -> input.copyTo(output) } }
+        }
+
+        // Remove Microsoft's stock 153 MB Whisper small model from 9.13.21.4+
+        // so the patched APK stays compact when using GigaAM offline voice.
+        if (listApkEntries("assets/").any { it == "assets/ggml-small-q4_1.bin" }) {
+            delete("assets/ggml-small-q4_1.bin")
+        }
+    }
+}
+
+@Suppress("unused")
+val gigaAmVoiceInputPatch = bytecodePatch(
+    name = "Голосовой ввод GigaAM v4 без сети",
+    description = "Добавляет офлайн-голосовой ввод GigaAM v4 (sherpa-onnx) в SwiftKey с переключателем между GigaAM и штатным системным голосовым вводом.",
+    default = true,
+) {
+    compatibleWith(swiftKeyCompatibility)
+    dependsOn(gigaAmVoiceResourcesPatch)
+    extendWith("extensions/swiftkey.mpe")
+
+    execute {
+        // The stock voice resolver's R8 name changes every release (Lw50/p0; in
+        // 9.13.19.3, Lx50/l0; in 9.13.21.4). Its shape a(PackageManager)ComponentName
+        // is unique across the dex set (Intent.resolveActivity has another name).
+        val resolvers = mutableListOf<Pair<String, String>>()
+        classDefForEach { cls ->
+            cls.methods.filter {
+                it.name == "a" &&
+                    it.returnType == "Landroid/content/ComponentName;" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/pm/PackageManager;")
+            }.forEach { resolvers += cls.type to it.toString() }
+        }
+        val (resolverType, resolverSignature) = resolvers.singleOrNull()
+            ?: error("SwiftKey voice resolver a(PackageManager)ComponentName was not unique (${resolvers.size} found)")
+        val method = mutableClassDefBy(resolverType).methods.single { it.toString() == resolverSignature }
+
+        val firstInsn = requireNotNull(method.implementation).instructions.first()
+        method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p1}, $HOOK_CLASS->resolveRecognitionService(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
+                move-result-object v0
+                if-eqz v0, :stock_voice_resolver
+                return-object v0
+            """.trimIndent(),
+            ExternalLabel("stock_voice_resolver", firstInsn),
+        )
+        val kbClass = mutableClassDefBy("Lcom/touchtype/KeyboardService;")
+        val imsMethod = kbClass.methods.firstOrNull { it.name == "onStartInputView" }
+            ?: kbClass.methods.firstOrNull { it.name == "onCreate" }
+            ?: error("Missing onStartInputView/onCreate in com.touchtype.KeyboardService")
+        imsMethod.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0}, $HOOK_CLASS->setInputMethodService(Landroid/inputmethodservice/InputMethodService;)V
+            """.trimIndent(),
+        )
+
+        // The toolbar mic in 9.13.21.4 opens VoiceInputHelperActivity, which
+        // delegates to an external recognizer activity via RecognizerIntent
+        // and never consults the resolver above. Intercept it here: when a
+        // custom engine is selected and ready, drive our own service through
+        // SpeechRecognizer instead of falling through to the system chooser.
+        val helperClass = mutableClassDefBy("Lcom/swiftkey/voice/VoiceInputHelperActivity;")
+        val helperOnCreate = helperClass.methods.single {
+            it.name == "onCreate" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;")
+        }
+        // Insert AFTER the stock super.onCreate() call (index 1): returning
+        // before it crashes with SuperNotCalledException.
+        val secondHelperInsn = requireNotNull(helperOnCreate.implementation).instructions[1]
+        helperOnCreate.addInstructionsWithLabels(
+            1,
+            """
+                invoke-static {p0}, $HOOK_CLASS->tryStartCustom(Landroid/app/Activity;)Z
+                move-result v0
+                if-eqz v0, :stock_voice_helper
+                return-void
+            """.trimIndent(),
+            ExternalLabel("stock_voice_helper", secondHelperInsn),
+        )
+    }
+}

@@ -16,20 +16,24 @@ import app.morphe.patches.tinder.signature.spoofSignaturePatch
  * É apenas uma otimização de latência (pré-aquecer conexões), então pular não muda
  * nenhum comportamento visível. É o único chamador de `Profile.preconnect` no app.
  */
+/**
+ * 17.44.0: `Lads_mobile_sdk/w74;->invokeSuspend`. 17.46.1: `Lads_mobile_sdk/l74;` (nome muda a cada build).
+ * Achado pela string de config do Google Ads que ele lê antes de chamar `ProfileBoundaryInterface.preconnect`.
+ */
 private object AdsWebViewPreconnectFingerprint : Fingerprint(
-    definingClass = "Lads_mobile_sdk/im3;",
     name = "invokeSuspend",
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;"),
+    strings = listOf("gads:webview_preconnect_domain_list"),
 )
 
 @Suppress("unused")
 val tinderDisableWebViewPreconnectPatch = bytecodePatch(
     name = "Tinder Disable WebView Preconnect",
-    description = "Stops Tinder crashing on startup on some phones.",
+    description = "Prevents a startup crash on some devices caused by the Google Ads component.",
     default = true,
 ) {
-    compatibleWith(TinderCompatibility.TINDER)
+    compatibleWith(TinderCompatibility.TINDER_17_46_1)
     dependsOn(spoofSignaturePatch)
 
     execute {

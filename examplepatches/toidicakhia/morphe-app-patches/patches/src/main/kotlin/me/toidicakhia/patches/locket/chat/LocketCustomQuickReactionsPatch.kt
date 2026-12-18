@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketCustomQuickReactionsPatch = locketConfigTogglePatch(
     name = "Custom quick reactions",
     description = "Replaces the quick-reaction row with your own emojis, chosen in " +
-        "Locket Extra. Applies after restart.",
+            "Locket Extra. Applies after restart.",
     category = LocketCategories.CHAT,
     markMethod = "markCustomQuickReactionsPatchApplied",
     default = false,

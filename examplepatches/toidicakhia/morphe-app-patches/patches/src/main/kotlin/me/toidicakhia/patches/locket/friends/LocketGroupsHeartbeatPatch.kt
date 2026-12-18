@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketGroupsHeartbeatPatch = locketConfigTogglePatch(
     name = "Groups heartbeat (data saver)",
     description = "Sets the Groups websocket heartbeat to 5 minutes instead of " +
-        "30 seconds, saving data and battery. Applies after restart.",
+            "30 seconds, saving data and battery. Applies after restart.",
     category = LocketCategories.FRIENDS,
     markMethod = "markGroupsHeartbeatPatchApplied",
 )

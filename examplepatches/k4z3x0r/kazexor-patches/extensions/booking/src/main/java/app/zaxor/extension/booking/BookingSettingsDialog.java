@@ -152,6 +152,32 @@ public final class BookingSettingsDialog {
                     1, v -> BookingPropertyIntel.showPropertyInspector(activity)));
         }
 
+        if (BookingSettings.isApplied(BookingPatchFeature.GEO_PRICING_SHIELD)) {
+            final String[] codes = {"sg", "vn", "th", "jp", "my", "de", "gb", "us"};
+            final String[] labels = {
+                    "SG — Singapore", "VN — Việt Nam", "TH — Thailand", "JP — Japan",
+                    "MY — Malaysia", "DE — Germany", "GB — United Kingdom", "US — United States"
+            };
+            String cur = BookingSettings.getSpoofCountryCode().toUpperCase(java.util.Locale.US);
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode,
+                            "🌍 Geo-Pricing Spoof Country: " + cur,
+                            "🌍 Chọn Quốc Gia Ẩn Danh: " + cur),
+                    1, v -> new android.app.AlertDialog.Builder(activity)
+                            .setTitle(AuroraI18n.localize(langMode, "Select Spoofed Country Code", "Chọn Mã Quốc Gia Giả Lập"))
+                            .setItems(labels, (d, idx) -> {
+                                BookingSettings.setSpoofCountryCode(codes[idx]);
+                                Toast.makeText(activity,
+                                        AuroraI18n.localize(langMode,
+                                                "Geo-Pricing country set to " + codes[idx].toUpperCase(java.util.Locale.US),
+                                                "Đã đặt quốc gia ẩn danh: " + codes[idx].toUpperCase(java.util.Locale.US)),
+                                        Toast.LENGTH_SHORT).show();
+                                dialog.dismiss();
+                                show(activity, onDismiss);
+                            })
+                            .show()));
+        }
+
         content.addView(AuroraComponents.makeButton(activity, p,
                 AuroraI18n.localize(langMode, "🧪 Open Hidden Booking Search Debug Lab", "🧪 Mở Menu Ẩn Booking Search Debug Lab"),
                 1, v -> {

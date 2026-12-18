@@ -179,8 +179,7 @@ public final class FacebookMediaDownloader {
             || name.contains("ViewVideo")
             || name.contains("StoryViewer")
             || name.contains("Immersive")
-            || name.contains("PhotoSet")
-            || name.contains("FbMainTabActivity");
+            || name.contains("PhotoSet");
     }
 
     private static boolean hasDownloadableMedia() {
@@ -218,23 +217,38 @@ public final class FacebookMediaDownloader {
             return;
         }
 
-        if (!DOWNLOADING.compareAndSet(false, true)) {
-            Toast.makeText(
-                activity,
-                vi ? "Đang tải một tệp khác..." : "Another download is in progress...",
+        downloadDirect(activity, url, isVideo);
+    }
+
+    public static void downloadDirect(Context context, String url, boolean isVideo) {
+        Context appCtx = context != null ? context.getApplicationContext() : FacebookEnv.appContext();
+        if (appCtx == null) return;
+        boolean vi = FacebookEnv.isVietnamese(appCtx);
+        if (url == null || url.isEmpty()) {
+            MAIN.post(() -> Toast.makeText(
+                appCtx,
+                vi ? "Chưa phát hiện video/ảnh để tải" : "No media detected yet",
                 Toast.LENGTH_SHORT
-            ).show();
+            ).show());
             return;
         }
 
-        Toast.makeText(
-            activity,
+        if (!DOWNLOADING.compareAndSet(false, true)) {
+            MAIN.post(() -> Toast.makeText(
+                appCtx,
+                vi ? "Đang tải một tệp khác..." : "Another download is in progress...",
+                Toast.LENGTH_SHORT
+            ).show());
+            return;
+        }
+
+        MAIN.post(() -> Toast.makeText(
+            appCtx,
             vi ? (isVideo ? "Đang tải video HD..." : "Đang tải ảnh gốc...")
                 : (isVideo ? "Downloading HD video..." : "Downloading photo..."),
             Toast.LENGTH_SHORT
-        ).show();
+        ).show());
 
-        Context appCtx = activity.getApplicationContext();
         Thread worker = new Thread(() -> {
             try {
                 boolean ok = downloadToGallery(appCtx, url, isVideo);

@@ -25,8 +25,8 @@ import me.toidicakhia.patches.locket.locketActivityHookPatch
 
 @Suppress("unused")
 val locketCameraTimerPatch = locketActivityHookPatch(
-    name = "[Indev] Camera timer",
-    description = "[Indev] Adds a countdown timer button in the preview's bottom-right corner. " +
+    name = "Camera timer",
+    description = "Adds a countdown timer button in the preview's bottom-right corner. " +
         "Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped " +
         "for you. Controlled by a Locket Extra switch (off by default).",
     category = LocketCategories.CAMERA,

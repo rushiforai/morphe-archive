@@ -46,6 +46,16 @@ public final class GboardFrostedGlassSettingsFeature
     private final String keyTransparencySummary;
     private final String keyOpacityTitle;
     private final String keyOpacitySummary;
+    private final String dayOverrideTitle;
+    private final String dayOverrideSummary;
+    private final String dayTransparencyTitle;
+    private final String dayTransparencySummary;
+    private final String dayOpacityTitle;
+    private final String dayOpacitySummary;
+    private final String dayKeyTransparencyTitle;
+    private final String dayKeyTransparencySummary;
+    private final String dayKeyOpacityTitle;
+    private final String dayKeyOpacitySummary;
     private final String seamlessTitle;
     private final String seamlessSummary;
     private final String faqSection;
@@ -77,6 +87,16 @@ public final class GboardFrostedGlassSettingsFeature
         keyTransparencySummary = text(context, R.string.gboard_patches_frosted_glass_key_transparency_summary);
         keyOpacityTitle = text(context, R.string.gboard_patches_frosted_glass_key_opacity_title);
         keyOpacitySummary = text(context, R.string.gboard_patches_frosted_glass_key_opacity_summary);
+        dayOverrideTitle = text(context, R.string.gboard_patches_frosted_glass_day_override_title);
+        dayOverrideSummary = text(context, R.string.gboard_patches_frosted_glass_day_override_summary);
+        dayTransparencyTitle = text(context, R.string.gboard_patches_frosted_glass_day_transparency_title);
+        dayTransparencySummary = text(context, R.string.gboard_patches_frosted_glass_day_transparency_summary);
+        dayOpacityTitle = text(context, R.string.gboard_patches_frosted_glass_day_opacity_title);
+        dayOpacitySummary = text(context, R.string.gboard_patches_frosted_glass_day_opacity_summary);
+        dayKeyTransparencyTitle = text(context, R.string.gboard_patches_frosted_glass_day_key_transparency_title);
+        dayKeyTransparencySummary = text(context, R.string.gboard_patches_frosted_glass_day_key_transparency_summary);
+        dayKeyOpacityTitle = text(context, R.string.gboard_patches_frosted_glass_day_key_opacity_title);
+        dayKeyOpacitySummary = text(context, R.string.gboard_patches_frosted_glass_day_key_opacity_summary);
         seamlessTitle = text(context, R.string.gboard_patches_frosted_glass_seamless_nav_bar_title);
         seamlessSummary = text(context, R.string.gboard_patches_frosted_glass_seamless_nav_bar_summary);
         faqSection = text(context, R.string.gboard_patches_frosted_glass_faq_section);
@@ -149,6 +169,22 @@ public final class GboardFrostedGlassSettingsFeature
             addTransparencyRows(rows, host, context, enabled, true,
                     GboardFrostedGlassSettings.readKeyTransparencyMode(preferences),
                     GboardFrostedGlassSettings.readKeyCustomOpacity(preferences));
+            boolean dayOverrideEnabled = GboardFrostedGlassSettings.readDayOverrideEnabled(preferences);
+            rows.add(new GboardPatchesSettingsContract.ToggleRow(
+                    dayOverrideTitle, dayOverrideSummary, enabled, dayOverrideEnabled, value -> {
+                        if (!GboardFrostedGlassSettings.writeDayOverrideEnabled(context, value)) {
+                            Log.w(TAG, "Failed to persist frosted glass day override state");
+                        }
+                        GboardPatchesSettingsContract.refresh(host);
+                    }));
+            if (dayOverrideEnabled) {
+                addDayTransparencyRows(rows, host, context, enabled, false,
+                        GboardFrostedGlassSettings.readDayTransparencyMode(preferences),
+                        GboardFrostedGlassSettings.readDayCustomOpacity(preferences));
+                addDayTransparencyRows(rows, host, context, enabled, true,
+                        GboardFrostedGlassSettings.readDayKeyTransparencyMode(preferences),
+                        GboardFrostedGlassSettings.readDayKeyCustomOpacity(preferences));
+            }
             rows.add(new GboardPatchesSettingsContract.ToggleRow(
                     seamlessTitle, seamlessSummary, enabled,
                     GboardFrostedGlassSettings.readSeamlessNavBarEnabled(preferences), value -> {
@@ -199,10 +235,47 @@ public final class GboardFrostedGlassSettingsFeature
     private void addTransparencyRows(java.util.List<GboardPatchesSettingsContract.Row> rows,
             GboardPatchesSettingsContract.FeatureHost host, Context context, boolean enabled,
             boolean keys, String mode, int opacity) {
-        String title = keys ? keyTransparencyTitle : transparencyTitle;
-        String customTitle = keys ? keyOpacityTitle : opacityTitle;
+        addOpacitySelectorRows(rows, host, context, enabled, mode, opacity,
+                keys ? keyTransparencyTitle : transparencyTitle,
+                keys ? keyTransparencySummary : transparencySummary,
+                keys ? keyOpacityTitle : opacityTitle,
+                keys ? keyOpacitySummary : opacitySummary,
+                value -> {
+                    if (keys) GboardFrostedGlassSettings.writeKeyTransparencyMode(context, value);
+                    else GboardFrostedGlassSettings.writeTransparencyMode(context, value);
+                },
+                parsed -> {
+                    if (keys) GboardFrostedGlassSettings.writeKeyCustomOpacity(context, parsed);
+                    else GboardFrostedGlassSettings.writeCustomOpacity(context, parsed);
+                });
+    }
+
+    private void addDayTransparencyRows(java.util.List<GboardPatchesSettingsContract.Row> rows,
+            GboardPatchesSettingsContract.FeatureHost host, Context context, boolean enabled,
+            boolean keys, String mode, int opacity) {
+        addOpacitySelectorRows(rows, host, context, enabled, mode, opacity,
+                keys ? dayKeyTransparencyTitle : dayTransparencyTitle,
+                keys ? dayKeyTransparencySummary : dayTransparencySummary,
+                keys ? dayKeyOpacityTitle : dayOpacityTitle,
+                keys ? dayKeyOpacitySummary : dayOpacitySummary,
+                value -> {
+                    if (keys) GboardFrostedGlassSettings.writeDayKeyTransparencyMode(context, value);
+                    else GboardFrostedGlassSettings.writeDayTransparencyMode(context, value);
+                },
+                parsed -> {
+                    if (keys) GboardFrostedGlassSettings.writeDayKeyCustomOpacity(context, parsed);
+                    else GboardFrostedGlassSettings.writeDayCustomOpacity(context, parsed);
+                });
+    }
+
+    private void addOpacitySelectorRows(java.util.List<GboardPatchesSettingsContract.Row> rows,
+            GboardPatchesSettingsContract.FeatureHost host, Context context, boolean enabled,
+            String mode, int opacity, String title, String summary,
+            String customTitle, String customSummary,
+            GboardPatchesSettingsContract.StringValueConsumer writeMode,
+            GboardPatchesSettingsContract.IntValueConsumer writeOpacity) {
         rows.add(new GboardPatchesSettingsContract.SelectorRow(
-                title, keys ? keyTransparencySummary : transparencySummary,
+                title, summary,
                 GboardFrostedGlassSettings.TRANSPARENCY_MODE_CUSTOM.equals(mode)
                         ? transparencyCustom : transparencyTheme,
                 enabled, () -> GboardPatchesSettingsContract.showChoiceDialog(host, title,
@@ -210,19 +283,17 @@ public final class GboardFrostedGlassSettingsFeature
                         new String[]{GboardFrostedGlassSettings.TRANSPARENCY_MODE_THEME,
                                 GboardFrostedGlassSettings.TRANSPARENCY_MODE_CUSTOM},
                         mode, "", () -> { }, value -> {
-                            if (keys) GboardFrostedGlassSettings.writeKeyTransparencyMode(context, value);
-                            else GboardFrostedGlassSettings.writeTransparencyMode(context, value);
+                            writeMode.accept(value);
                             GboardPatchesSettingsContract.refresh(host);
                         })));
         if (GboardFrostedGlassSettings.TRANSPARENCY_MODE_CUSTOM.equals(mode)) {
             rows.add(new GboardPatchesSettingsContract.SelectorRow(
-                    customTitle, keys ? keyOpacitySummary : opacitySummary, opacity + "%", enabled,
+                    customTitle, customSummary, opacity + "%", enabled,
                     () -> GboardPatchesSettingsContract.showTextInputDialog(host, customTitle,
                             opacityHint, Integer.toString(opacity), value -> {
                                 try {
                                     int parsed = Integer.parseInt(value.trim());
-                                    if (keys) GboardFrostedGlassSettings.writeKeyCustomOpacity(context, parsed);
-                                    else GboardFrostedGlassSettings.writeCustomOpacity(context, parsed);
+                                    writeOpacity.accept(parsed);
                                     GboardPatchesSettingsContract.refresh(host);
                                 } catch (NumberFormatException invalid) {
                                     GboardPatchesSettingsContract.showMessage(host, opacityHint);

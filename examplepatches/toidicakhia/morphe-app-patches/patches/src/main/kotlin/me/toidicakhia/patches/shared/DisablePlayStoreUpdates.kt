@@ -7,14 +7,7 @@ package me.toidicakhia.patches.shared
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatch
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.Compatibility
-import app.morphe.patcher.patch.Patch
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatch
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -122,9 +115,9 @@ internal fun injectVersionSpoofHelperIfAbsent(
 ) {
     val exists = mainActivityClass.methods.any { m ->
         m.name == name &&
-            m.parameterTypes.size == 1 &&
-            m.parameterTypes[0].toString() == PACKAGE_INFO_TYPE &&
-            m.returnType == returnType
+                m.parameterTypes.size == 1 &&
+                m.parameterTypes[0].toString() == PACKAGE_INFO_TYPE &&
+                m.returnType == returnType
     }
     if (exists) return
 
@@ -201,7 +194,7 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
     val spoofVersionCodeLongMethod = "${helperMethodPrefix}SpoofVersionCodeLong"
     fun isSpoofHelper(classType: String, methodName: String): Boolean =
         classType == mainActivityType &&
-            (methodName == spoofVersionCodeMethod || methodName == spoofVersionCodeLongMethod)
+                (methodName == spoofVersionCodeMethod || methodName == spoofVersionCodeLongMethod)
 
     val versionCodeHex = "0x%x".format(capturedVersionCode)
     val mainActivityClass = mutableClassDefBy(mainActivityType)
@@ -228,14 +221,16 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
                     Opcode.IGET -> {
                         val f = (ins as? ReferenceInstruction)?.reference as? FieldReference
                         f != null && f.definingClass == PACKAGE_INFO_TYPE &&
-                            f.name == "versionCode" && f.type == "I"
+                                f.name == "versionCode" && f.type == "I"
                     }
+
                     Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE -> {
                         val mr = (ins as? ReferenceInstruction)?.reference as? MethodReference
                         mr != null && mr.definingClass == PACKAGE_INFO_TYPE &&
-                            mr.name == "getLongVersionCode" &&
-                            mr.parameterTypes.isEmpty() && mr.returnType == "J"
+                                mr.name == "getLongVersionCode" &&
+                                mr.parameterTypes.isEmpty() && mr.returnType == "J"
                     }
+
                     else -> false
                 }
             }
@@ -270,7 +265,7 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
                         method.replaceInstruction(
                             idx,
                             "invoke-static/range {v$objReg .. v$objReg}, " +
-                                "$mainActivityType->$spoofVersionCodeMethod($PACKAGE_INFO_TYPE)I",
+                                    "$mainActivityType->$spoofVersionCodeMethod($PACKAGE_INFO_TYPE)I",
                         )
                         rewrittenSites++
                     }
@@ -290,7 +285,7 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
                             method.replaceInstruction(
                                 idx,
                                 "invoke-static/range {v$objReg .. v$objReg}, " +
-                                    "$mainActivityType->$spoofVersionCodeLongMethod($PACKAGE_INFO_TYPE)J",
+                                        "$mainActivityType->$spoofVersionCodeLongMethod($PACKAGE_INFO_TYPE)J",
                             )
                             rewrittenSites++
                         }

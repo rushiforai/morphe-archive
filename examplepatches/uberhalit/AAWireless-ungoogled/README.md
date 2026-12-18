@@ -26,9 +26,28 @@ https://github.com/uberhalit/AAWireless-ungoogled
 - **Supported version:** `8.11.2858` (`8112858`), APKM bundle from APKMirror
 - **Default:** enabled
 
+**What it does**
+
+The patch targets a single setup gate/check function for `com.google.android.projection.gearhead` 
+and replaces its return value with the `INSTALLED` enum constant so it passes no matter what.
+
 **Limitations**
 
 The patch only bypasses the app-side installation check. Features that actually start or communicate with AA still require Android Auto or AARE to be present at runtime.
+
+### Prevent Play Store updates
+
+- **App:** AAWireless (`app.aawireless`)
+- **Supported version:** `8.11.2858` (`8112858`), APKM bundle from APKMirror
+- **Default:** enabled
+
+**What it does**
+
+Raises `android:versionCode` in `AndroidManifest.xml` to `2147483647` (the maximum Android version code). Google Play then treats the installed patched app as newer than any available store release and will never automatically update it.
+
+**Limitations**
+
+This prevents Play Store updates only while the patched version remains installed. The patched app cannot be updated through the Play Store afterwards; install a newer patched build manually to update.
 
 ## Building locally
 
@@ -69,9 +88,7 @@ java -jar morphe-desktop-*-all.jar patch --validate \
 - Compatibility metadata: `patches/src/main/kotlin/app/aawireless/patches/shared/Constants.kt`
 - Fingerprint: `patches/src/main/kotlin/app/aawireless/patches/Fingerprints.kt`
 
-The patch targets `defpackage.f34.n(Landroid/content/Context;)Lq;` in `classes.dex`
-and replaces its return value with the `INSTALLED` enum constant `Lq;->c`. See the
-`libs.versions.toml` file for the Morphe Patcher version used by this project.
+
 
 ## License
 

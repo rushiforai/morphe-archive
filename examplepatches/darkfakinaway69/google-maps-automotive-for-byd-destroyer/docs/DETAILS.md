@@ -197,19 +197,22 @@ aside) is Now playing's, so selecting this patch applies that one too. Without a
   a litre.
 - Tyre pressure is in psi with two decimals; the car sends whole kPa. Tyre temperature (°C) shows under it when the car
   reports it. This needs BYD Destroyer Services 1.1.0 or newer (`tyre_temps`, API 6); 1.1.1 or newer puts them on the right tyres.
-- Doors, tyre pressure and the left front window are confirmed on a BYD Destroyer 05, which doesn't report its other
-  windows. A tile is left out when the car reports nothing for it.
+- Doors, tyre pressure and the driver window are confirmed on a BYD Destroyer 05, which doesn't report its other windows.
+  Doors and windows are named by seat, for a left-hand drive car. Only what the car reports is named, and "All windows
+  closed" needs all four. A tile is left out when the car reports nothing for it.
 - On a BYD Destroyer 05 the open doors, hood and trunk are shown on the drawing (they swing open, with an orange edge),
-  not in text. The drawing's shape follows the car's own top view in its instrument cluster. With the doors closed the
+  and in text too. The drawing's shape follows the car's own top view in its instrument cluster. With the doors closed the
   middle and rear pillars are black (the front ones are in the paint); they take the paint colour around a side's open
   doors. An open door shows the seats, goes under the car at its hinge, and the mirror turns with the front one.
+  The sunroof is drawn when BYD Destroyer Services (1.3.0 or newer) says the trim has one (the Premium), unless the
+  switch on the settings page was used.
   The wheels are blue, as in the instrument cluster. The drawing keeps room for its open doors and is made smaller rather
-  than reach the tyres' texts. Its tile is a shade darker than the others, so that the car and its light stand out. When
-  the drawing is turned off or has no tyre readings, they are listed in text as on other cars.
-- The drawing's headlights follow the car (parking lights: the strip of the driving light; low or high beam: the light in front too). This
+  than reach the tyres' texts. Its tile is a shade darker than the others, so that the car and its light stand out.
+- The drawing's headlights follow the car (parking lights: the strip of the driving light; low beam: the light in front too, and the green
+  low beam sign beside the title; high beam: more light, and the blue sign). This
   needs BYD Destroyer Services 1.1.0 or newer (`lights`, API 5); without a reading they are drawn off. Not
-  confirmed on a car yet. The drawing can flash the turn signals too, with a moving arrow beside the nose (`lights`, 4th and 5th value), but BYD Destroyer
-  Services doesn't send them yet: whether the car reports them isn't known.
+  confirmed on a car yet. The drawing can flash the turn signals too, with a moving arrow beside the nose (`lights`, 4th and 5th value), from BYD
+  Destroyer Services 1.3.0 (API 7). Not confirmed on a car yet either.
 - The font is the one Maps' own text uses, as on the music card.
 - It is drawn with Jetpack Compose (Material 3 1.5.0). Compose can't be merged into Maps like the other code: Maps has
   its own, renamed copy, and Compose needs its own resources. So `prebuilt/livecards/` is a small package of its own.
@@ -340,6 +343,8 @@ patch the `.apkm` it saves in Morphe Manager.
 
 While on, it records everything the app writes to Android's log (including the patches' own messages and crashes)
 into the app's storage, up to about 4 MB (the oldest part is dropped). Nothing is recorded while it is off.
+
+"Last crash" on its screen shows only the newest crash (`LastCrash`), short enough for one photo.
 
 ## Releasing (developer)
 

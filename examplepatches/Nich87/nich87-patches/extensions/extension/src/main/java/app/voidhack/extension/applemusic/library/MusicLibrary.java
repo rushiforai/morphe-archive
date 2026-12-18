@@ -1,6 +1,7 @@
 package app.voidhack.extension.applemusic.library;
 
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,6 +16,7 @@ import static app.voidhack.extension.applemusic.library.MusicReflection.invoke;
 
 public final class MusicLibrary {
     private static final String NATIVE = "com.apple.android.medialibrary.javanative.medialibrary.";
+    static final String ENTITY_CONVERTER = binding("C6.a", "C6.a", "u7i", "p9i");
     final Object library;
     final Object pointer;
     final Object nativeLibrary;
@@ -46,6 +48,32 @@ public final class MusicLibrary {
         return query("queryItemsFromLibrary", null, false);
     }
 
+    interface HistoryVisitor {
+        void accept(Object song) throws ReflectiveOperationException;
+    }
+
+    void forEachHistorySong(HistoryVisitor visitor) throws ReflectiveOperationException {
+        checkCancelled();
+        try (MusicReflection.Handle results = new MusicReflection.Handle(
+                call(nativeLibrary, "queryItemsFromHistoryPlaylist"))) {
+            Object result = results.get();
+            int count = (Integer) call(result, "numOfItems");
+            for (int i = 0; i < count; i++) {
+                checkCancelled();
+                try (MusicReflection.Handle entity = new MusicReflection.Handle(call(result, "getItemAtIdx", i))) {
+                    try {
+                        Object song = invoke(ENTITY_CONVERTER, "g", entity.value);
+                        if (song != null && "com.apple.android.music.model.Song".equals(song.getClass().getName())) {
+                            visitor.accept(song);
+                        }
+                    } catch (InvocationTargetException ignored) {
+                        // Apple's converter rejects invalid and unsupported media entities.
+                    }
+                }
+            }
+        }
+    }
+
     List<Object> playlists() throws ReflectiveOperationException {
         return query("queryPlaylistsFromLibrary", null, true);
     }
@@ -63,10 +91,13 @@ public final class MusicLibrary {
 
     private List<Object> query(String method, Object item, boolean playlists) throws ReflectiveOperationException {
         checkCancelled();
-        Object builder = create(playlists ? binding("N6.i$a", "ocg$a") : binding("N6.f$a", "z0a$a"));
+        Object builder = create(playlists
+                ? binding("N6.i$a", "N6.i$a", "ocg$a", "vcg$a")
+                : binding("N6.f$a", "N6.f$a", "z0a$a", "d2a$a"));
         Object params = call(builder, "a");
         if (item != null) {
-            Object sort = invoke(binding("N6.l", "b5k"), "a", Class.forName(binding("N6.l$a", "b5k$a")).getField("NONE").get(null));
+            String sortType = binding("N6.l", "N6.l", "b5k", "k6k");
+            Object sort = invoke(sortType, "a", Class.forName(sortType + "$a").getField("NONE").get(null));
             call(params, binding("d", "f"), sort);
         }
         try (MusicReflection.Handle nativeParams = new MusicReflection.Handle(call(params, "i"))) {
@@ -79,7 +110,7 @@ public final class MusicLibrary {
                 for (int i = 0; i < count; i++) {
                     checkCancelled();
                     try (MusicReflection.Handle entity = new MusicReflection.Handle(call(result, "getItemAtIdx", i))) {
-                        items.add(invoke(binding("C6.a", "u7i"), playlists ? "i" : "g", entity.value));
+                        items.add(invoke(ENTITY_CONVERTER, playlists ? "i" : "g", entity.value));
                     }
                 }
                 return items;

@@ -46,7 +46,7 @@ public final class FontSizePopup {
         int muted = dark ? 0xFF8E8E9E : 0xFF6B6B7A;
         int wellBg = dark ? 0x1EFFFFFF : 0x0D000000;
         int wellBorder = dark ? 0x2AFFFFFF : 0x1A000000;
-        int accent = dark ? 0xFF9B51E0 : 0xFF7719AA;
+        int accent = BetterTheme.accent(dark);
 
         float initial = parsePoints(BetterPageBridge.getFontSize(), DEFAULT_SIZE);
         final float[] currentSize = {initial};

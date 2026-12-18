@@ -74,6 +74,14 @@ public final class YouTubeTransparentStatusBarHelper {
     private static final int MAX_ENTRY_NAME_CACHE = 512;
     private static final int MAX_CONSECUTIVE_PREDRAW_SKIPS = 3;
     private static final long DEFERRED_ANIM_SETTLE_MS = 220L;
+    private static volatile String lastTsbDebugSignature = "";
+
+    private static void logTsbDebugOnce(String sig, String msg) {
+        if (!sig.equals(lastTsbDebugSignature)) {
+            lastTsbDebugSignature = sig;
+            Logger.printDebug(() -> "[TSB] " + msg);
+        }
+    }
 
     private static volatile boolean shortsModeActive = false;
 
@@ -1587,13 +1595,22 @@ public final class YouTubeTransparentStatusBarHelper {
                                     } else if (anchorContentTop < desiredTopForGuard - tol2dpForGuard) {
                                         if ((!curHero || collapsingHdr != null)
                                                 && !curColored
-                                                && bar.getPaddingTop() == 0
-                                                && curFirst.getPaddingTop() == 0) {
+                                                && bar.getPaddingTop() < minSbForGuard
+                                                && curFirst.getPaddingTop() < minSbForGuard) {
                                             if (setIdempotentTopMargin(curFirst, desiredTopForGuard)) {
                                                 frameMutated = true;
                                             }
                                         } else if (curHero) {
                                             state.tsbLayoutDirty = true;
+                                        } else {
+                                            logTsbDebugOnce("skip_collide_" + anchorContentTop + "_" + bar.getPaddingTop() + "_" + curFirst.getPaddingTop(),
+                                                    "Toolbar behind status bar skipped: anchorTop=" + anchorContentTop
+                                                            + " desired=" + desiredTopForGuard
+                                                            + " barPad=" + bar.getPaddingTop()
+                                                            + " firstPad=" + curFirst.getPaddingTop()
+                                                            + " hero=" + curHero
+                                                            + " colored=" + curColored
+                                                            + " bar=" + getViewEntryNameLower(bar));
                                         }
                                     } else if (!curHero && !curColored) {
                                         if (stripInternalToolbarStatusBarPadding(curFirst, minSbForGuard, maxSbForGuard)) {
@@ -4046,6 +4063,13 @@ public final class YouTubeTransparentStatusBarHelper {
             trackedAppBars.add(appBar);
             if (state != null) {
                 state.trackedAppBarRef = new WeakReference<>(appBar);
+                if (YouTubeFullscreenFilter.homeScrollToolbarEnabled
+                        && YouTubeAddonSettings.SCROLL_TOOLBAR_ENABLED.get()) {
+                    Activity act = YouTubeFullscreenFilter.currentActivityRef.get();
+                    if (act != null && !state.hookedAppBars.containsKey(appBar)) {
+                        YouTubeScrollToolbarHelper.syncDiscoveredAppBar(act, state, appBar);
+                    }
+                }
             }
             collapsingHeader = findVisibleCollapsingHeaderContainer(appBar, statusBarH);
             View resolved = findFirstVisibleNonSpacerChild(appBar, statusBarH);

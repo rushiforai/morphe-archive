@@ -635,6 +635,11 @@ public final class RamblerTextPipeline {
                 RamblerVoiceCommandRuntime.recordDictationCommit(editorInfo, result.text);
             }
             RamblerDictationStats.onDictationCommitted(ctx, result.text);
+            if (RamblerBanglaAiSettings.readStyleLearningEnabled(ctx)
+                    && !isNumericOrPhoneField(editorInfo)
+                    && result.text != null && !result.text.trim().isEmpty()) {
+                RamblerWritingStyleStore.observeTextAsync(ctx, editorInfo, result.text);
+            }
             RamblerLearnedFixesTracker.onDictationCommitted(ctx, pcn, editorInfo, text, result.text);
             if (RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS && RamblerAtMentionStore.isEnabled(ctx)) {
                 RamblerAtMentionStore.recordTokensFromText(ctx, result.text);
@@ -647,11 +652,16 @@ public final class RamblerTextPipeline {
 
             if (result.imeActionToTrigger != 0 && pcn != null) {
                 dispatchImeAction(pcn, result.imeActionToTrigger);
-            } else if (pcn != null && result.imeActionToTrigger == 0
-                    && RamblerEnhancementsSettings.readByokCleanupEnabled(ctx)
-                    && result.text != null && result.text.length() >= 6) {
+            } else if (pcn != null && result.imeActionToTrigger == 0 && result.text != null) {
                 InputMethodService liveIms = RamblerVoiceOrbRuntime.getActiveInputMethodService();
-                if (liveIms != null) {
+                boolean translated = liveIms != null
+                        && RamblerVoiceTranslateSettings.snapshot(ctx).enabled
+                        && RamblerVoiceTranslateRuntime.schedulePostCommitTranslate(
+                                ctx, liveIms, editorInfo, result.text);
+                if (!translated
+                        && RamblerEnhancementsSettings.readByokCleanupEnabled(ctx)
+                        && result.text.length() >= 6
+                        && liveIms != null) {
                     RamblerByokCleanupEngine.schedulePostCommitRefine(ctx, liveIms, editorInfo, result.text,
                             GboardRamblerScriptFix.currentLayout3(), RamblerEnhancementsSettings.buildByokCleanupConfig(ctx));
                 }
@@ -679,6 +689,12 @@ public final class RamblerTextPipeline {
                     || var == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
         }
         return cls == InputType.TYPE_CLASS_NUMBER && var == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+
+    private static boolean isNumericOrPhoneField(EditorInfo editorInfo) {
+        if (editorInfo == null) return false;
+        int cls = editorInfo.inputType & InputType.TYPE_MASK_CLASS;
+        return cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE;
     }
 
     private static String applyAutoPunctuationSafely(Context ctx, String text) {

@@ -188,6 +188,38 @@ public final class GboardSwiftKeyRuntime {
             boolean doubleTap = "DOUBLE_TAP".equals(action);
             boolean longPress = "LONG_PRESS".equals(action);
 
+            // Track Shift hold/release independently of strip casing so Shift chords never trigger
+            // Backspace suggestion undo or Spacebar quick-predict, even when strip-case is OFF.
+            if (code == ShiftDeleteSession.SHIFT_DOWN && "DOWN".equals(action)) {
+                shiftDownDepth++;
+                if (shiftDownDepth == 1) {
+                    chordUsedDuringShift = false;
+                    sawShiftActionInHold = false;
+                }
+                return false;
+            }
+            if (code == ShiftDeleteSession.SHIFT_UP && "UP".equals(action)) {
+                boolean cleanTapWithoutAction = shiftDownDepth == 1
+                        && !chordUsedDuringShift
+                        && !sawShiftActionInHold;
+                if (chordUsedDuringShift) {
+                    lastShiftChordUpMs = nowMs;
+                }
+                shiftDownDepth = Math.max(0, shiftDownDepth - 1);
+                if (shiftDownDepth == 0) {
+                    chordUsedDuringShift = false;
+                    sawShiftActionInHold = false;
+                }
+                if (cleanTapWithoutAction && cfg.stripCaseEnabled) {
+                    onShiftTap(ims, nowMs);
+                }
+                return false;
+            }
+            if (!isShiftKeyCode(code) && shiftDownDepth > 0) {
+                // Shift+Backspace, Shift+letter chords: not a Shift tap.
+                chordUsedDuringShift = true;
+            }
+
             // 1. Typing Stats (fail-closed in sensitive fields).
             if (cfg.statsEnabled && press && !isShiftKeyCode(code)) {
                 recordTypingStats(ims, code, payload);
@@ -263,14 +295,6 @@ public final class GboardSwiftKeyRuntime {
                 }
                 return false;
             }
-            if (code == ShiftDeleteSession.SHIFT_DOWN && "DOWN".equals(action)) {
-                shiftDownDepth++;
-                if (shiftDownDepth == 1) {
-                    chordUsedDuringShift = false;
-                    sawShiftActionInHold = false;
-                }
-                return false;
-            }
             if (isShiftPressCode(code) && (press || doubleTap || longPress)) {
                 if (press && (code == KeyEvent.KEYCODE_SHIFT_LEFT || code == KeyEvent.KEYCODE_SHIFT_RIGHT)
                         && shiftDownDepth == 0 && lastShiftChordUpMs >= 0L
@@ -298,39 +322,16 @@ public final class GboardSwiftKeyRuntime {
                 }
                 return false;
             }
-            if (code == ShiftDeleteSession.SHIFT_UP && "UP".equals(action)) {
-                boolean cleanTapWithoutAction = shiftDownDepth == 1
-                        && !chordUsedDuringShift
-                        && !sawShiftActionInHold;
-                if (chordUsedDuringShift) {
-                    lastShiftChordUpMs = nowMs;
-                }
-                shiftDownDepth = Math.max(0, shiftDownDepth - 1);
-                if (shiftDownDepth == 0) {
-                    chordUsedDuringShift = false;
-                    sawShiftActionInHold = false;
-                }
-                if (cleanTapWithoutAction) {
-                    onShiftTap(ims, nowMs);
-                }
-                return false;
-            }
-            if (!isShiftKeyCode(code)) {
-                if (shiftDownDepth > 0) {
-                    // Shift+Backspace, Shift+letter chords: not a Shift tap.
-                    chordUsedDuringShift = true;
-                }
-                if (press) {
-                    lastShiftPressMs = 0L;
-                    lastShiftChordUpMs = -1L;
-                    notifyNonShiftKeyViaBridge(ims, code);
-                    // One-shot Shift / explicit lowercase releases after any other key; Caps Lock
-                    // stays on unless Gboard emits lowercase text or user switches keyboard mode.
-                    if (caseMode == CASE_TITLE
-                            || caseMode == CASE_LOWER
-                            || (caseMode == CASE_UPPER && (isLowercaseTextPayload(payload) || code < 0))) {
-                        setCaseMode(ims, CASE_NONE, false);
-                    }
+            if (!isShiftKeyCode(code) && press) {
+                lastShiftPressMs = 0L;
+                lastShiftChordUpMs = -1L;
+                notifyNonShiftKeyViaBridge(ims, code);
+                // One-shot Shift / explicit lowercase releases after any other key; Caps Lock
+                // stays on unless Gboard emits lowercase text or user switches keyboard mode.
+                if (caseMode == CASE_TITLE
+                        || caseMode == CASE_LOWER
+                        || (caseMode == CASE_UPPER && (isLowercaseTextPayload(payload) || code < 0))) {
+                    setCaseMode(ims, CASE_NONE, false);
                 }
             }
             return false;
@@ -340,11 +341,13 @@ public final class GboardSwiftKeyRuntime {
     }
 
     public static void onTouch(int actionMasked) {
-        if (actionMasked == MotionEvent.ACTION_CANCEL) {
+        if (actionMasked == MotionEvent.ACTION_DOWN || actionMasked == MotionEvent.ACTION_CANCEL) {
             shiftDownDepth = 0;
             chordUsedDuringShift = false;
             sawShiftActionInHold = false;
-            lastShiftChordUpMs = -1L;
+            if (actionMasked == MotionEvent.ACTION_CANCEL) {
+                lastShiftChordUpMs = -1L;
+            }
         }
     }
 
@@ -364,6 +367,14 @@ public final class GboardSwiftKeyRuntime {
     /** Current strip case mode (for tests and diagnostics). */
     public static int currentCaseMode() {
         return caseMode;
+    }
+
+    static int shiftDownDepthForTesting() {
+        return shiftDownDepth;
+    }
+
+    static boolean chordUsedDuringShiftForTesting() {
+        return chordUsedDuringShift;
     }
 
     /**

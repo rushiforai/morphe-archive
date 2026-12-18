@@ -3,15 +3,10 @@ package me.toidicakhia.patches.w3schools.learning
 
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.CssWorkspace
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private val QUIZ_FOOTER_PRE_SUBMIT_REGEX = Regex(
     """(function $IDENT\(\{state:($IDENT)="disabled",label:$IDENT,onClick:$IDENT,onLearnWhy:($IDENT),showLearnWhy:($IDENT)=!0,onShowAnswer:($IDENT),onSkipTask:$IDENT,canSkipTask:$IDENT=!1,isSubmitting:$IDENT=!1,isAnswerRevealed:$IDENT=!1,onToggleCode:$IDENT,isCodeShown:$IDENT=!1\}\)\{[\s\S]{0,650}?\(0,($IDENT)\.jsxs\)\("div",\{[\s\S]{0,650}?children:\[[\s\S]{0,650}?)(\("correct"===\2\|\|"wrong"===\2\)&&)""",
@@ -54,13 +49,13 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
 
                 val preSubmitBar =
                     "$enabledCheck&&(\"disabled\"===$stateArg||\"enabled\"===$stateArg)&&($showAnswerArg||$showLearnWhyArg&&$learnWhyArg)&&" +
-                        "(0,$jsxMod.jsxs)(\"div\",{className:\"flex w-full items-center justify-end gap-1\"," +
-                        "children:[" +
-                        "$showAnswerArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$showAnswerArg,className:\"akira-target akira-focus rounded-sm bg-transparent px-3 py-1\"," +
-                        "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Fill answer\"})})," +
-                        "$showLearnWhyArg&&$learnWhyArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$learnWhyArg,className:\"akira-target akira-focus rounded-sm bg-transparent px-3 py-1\"," +
-                        "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Learn why\"})})" +
-                        "]}),"
+                            "(0,$jsxMod.jsxs)(\"div\",{className:\"flex w-full items-center justify-end gap-1\"," +
+                            "children:[" +
+                            "$showAnswerArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$showAnswerArg,className:\"akira-target akira-focus rounded-sm bg-transparent px-3 py-1\"," +
+                            "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Fill answer\"})})," +
+                            "$showLearnWhyArg&&$learnWhyArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$learnWhyArg,className:\"akira-target akira-focus rounded-sm bg-transparent px-3 py-1\"," +
+                            "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Learn why\"})})" +
+                            "]}),"
                 "$prefix$preSubmitBar$postSubmitBlock"
             },
         ),
@@ -76,12 +71,12 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
                 val setBlanks = match.groupValues[9]
 
                 "$orig,__akiraFill=(__q,__iI)=>{" +
-                    "if(\"fill-in-blank\"===__q.type)return $setBlanks(__iI(__q)),!0;" +
-                    "if(\"multiple-choice\"===__q.type)return __q.correctAnswers?$setMulti([...__q.correctAnswers]):$setSingle(__q.correctAnswer),!0;" +
-                    "if(\"locate-error-line\"===__q.type)return $setSingle(__q.correctAnswer),!0;" +
-                    "if(\"spot-the-error\"===__q.type)return $setSingle(__q.correctTokenIndex),!0;" +
-                    "if(\"put-in-order\"===__q.type)return $setOrder([...__q.correctOrder]),!0;" +
-                    "return!1}"
+                        "if(\"fill-in-blank\"===__q.type)return $setBlanks(__iI(__q)),!0;" +
+                        "if(\"multiple-choice\"===__q.type)return __q.correctAnswers?$setMulti([...__q.correctAnswers]):$setSingle(__q.correctAnswer),!0;" +
+                        "if(\"locate-error-line\"===__q.type)return $setSingle(__q.correctAnswer),!0;" +
+                        "if(\"spot-the-error\"===__q.type)return $setSingle(__q.correctTokenIndex),!0;" +
+                        "if(\"put-in-order\"===__q.type)return $setOrder([...__q.correctOrder]),!0;" +
+                        "return!1}"
             },
         ),
         ChunkRule(
@@ -104,11 +99,11 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
                 // Pre-submit (!hasChecked) fills state without setting isAnswerRevealed so Check evaluates normally.
                 val helperHandler =
                     "\"lesson\"!==$qVar.type?()=>{" +
-                        "if(!$hasCheckedVar){__akiraFill($qVar,$fillBlanksFn);return}" +
-                        "if(\"fill-in-blank\"===$qVar.type){if($revealedVar){$setBlanksFn($draftRef.current),$setRevealedFn(!1);return}$draftRef.current=$blanksVar,$setBlanksFn($fillBlanksFn($qVar)),$setRevealedFn(!0);return}" +
-                        "if($revealedVar){$resetWrongFn(),$setRevealedFn(!1);return}" +
-                        "__akiraFill($qVar,$fillBlanksFn),$setRevealedFn(!0)" +
-                        "}:void 0"
+                            "if(!$hasCheckedVar){__akiraFill($qVar,$fillBlanksFn);return}" +
+                            "if(\"fill-in-blank\"===$qVar.type){if($revealedVar){$setBlanksFn($draftRef.current),$setRevealedFn(!1);return}$draftRef.current=$blanksVar,$setBlanksFn($fillBlanksFn($qVar)),$setRevealedFn(!0);return}" +
+                            "if($revealedVar){$resetWrongFn(),$setRevealedFn(!1);return}" +
+                            "__akiraFill($qVar,$fillBlanksFn),$setRevealedFn(!0)" +
+                            "}:void 0"
                 "$prefix($enabledCheck?$helperHandler:($stockExpr))"
             },
         ),

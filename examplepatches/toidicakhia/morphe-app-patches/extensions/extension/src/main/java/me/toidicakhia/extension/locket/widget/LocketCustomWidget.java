@@ -20,7 +20,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Customizes Locket 2.5.1 home-screen widget presentation & images.
+// Customizes Locket 2.5.2 home-screen widget presentation & images.
 
 package me.toidicakhia.extension.locket.widget;
 
@@ -41,10 +41,11 @@ import java.util.Map;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
- * Transforms Locket 2.5.1 widget models ({@code Ljqg;} / {@code Lctg;} / {@code Lxpg;})
- * at widget renderer entry ({@code Lerg;->j}) to hide captions, sender avatar, badges/streak,
+ * Transforms Locket 2.5.2 widget models ({@code Lzqg;} / {@code Lttg;} / {@code Lnqg;})
+ * at widget renderer entry ({@code Lurg;->j}) to hide captions, sender avatar, badges/streak,
  * or decorative frames, and optionally apply a frosted privacy blur to the widget photo.
  *
  * <p>Adapted from {@code RyuuseiAkira/locket-patches} / {@code k4z3x0r/kazexor-patches} (GPL-3.0).
@@ -64,8 +65,8 @@ public final class LocketCustomWidget {
     }
 
     /**
-     * Clones and masks {@code Ljqg;} ({@code WidgetPresentation}) and its nested
-     * {@code Lctg;} ({@code WidgetView}) according to the active custom widget settings.
+     * Clones and masks {@code Lzqg;} ({@code WidgetPresentation}) and its nested
+     * {@code Lttg;} ({@code WidgetView}) according to the active custom widget settings.
      * Fails open by returning {@code presentation} unchanged on any error or when inactive.
      */
     public static Object transformPresentation(Context context, Object presentation) {
@@ -73,17 +74,17 @@ public final class LocketCustomWidget {
             return null;
         }
         if (context != null) {
-            LocketSettings.init(context);
+            LocketPreferences.init(context);
         }
-        if (LocketSettings.isPaused() || !LocketSettings.isCustomWidgetPatchApplied()) {
+        if (LocketSettings.isPaused() || !LocketSettings.CUSTOM_WIDGET.isApplied()) {
             return presentation;
         }
 
-        boolean blur = LocketSettings.isWidgetPrivacyBlur();
-        boolean hideCaptions = blur || LocketSettings.isWidgetHideCaptions();
-        boolean hideAvatar = blur || LocketSettings.isWidgetHideSenderAvatar();
-        boolean hideBadges = LocketSettings.isWidgetHideBadges();
-        boolean hideFrame = LocketSettings.isWidgetHideFrame();
+        boolean blur = LocketSettings.WIDGET_PRIVACY_BLUR.get();
+        boolean hideCaptions = blur || LocketSettings.WIDGET_HIDE_CAPTIONS.get();
+        boolean hideAvatar = blur || LocketSettings.WIDGET_HIDE_SENDER_AVATAR.get();
+        boolean hideBadges = LocketSettings.WIDGET_HIDE_BADGES.get();
+        boolean hideFrame = LocketSettings.WIDGET_HIDE_FRAME.get();
         if (!blur && !hideCaptions && !hideAvatar && !hideBadges && !hideFrame) {
             return presentation;
         }
@@ -138,7 +139,7 @@ public final class LocketCustomWidget {
     }
 
     /**
-     * Clones and transforms {@code Lxpg;} ({@code WidgetImages}): blurs the main photo when
+     * Clones and transforms {@code Lnqg;} ({@code WidgetImages}): blurs the main photo when
      * privacy blur is enabled and clears avatar, caption graphics, or campaign bitmaps per
      * user settings. Never recycles incoming bitmaps and fails open on any error.
      */
@@ -147,16 +148,16 @@ public final class LocketCustomWidget {
             return null;
         }
         if (context != null) {
-            LocketSettings.init(context);
+            LocketPreferences.init(context);
         }
-        if (LocketSettings.isPaused() || !LocketSettings.isCustomWidgetPatchApplied()) {
+        if (LocketSettings.isPaused() || !LocketSettings.CUSTOM_WIDGET.isApplied()) {
             return images;
         }
 
-        boolean blur = LocketSettings.isWidgetPrivacyBlur();
-        boolean hideCaptions = blur || LocketSettings.isWidgetHideCaptions();
-        boolean hideAvatar = blur || LocketSettings.isWidgetHideSenderAvatar();
-        boolean hideFrame = LocketSettings.isWidgetHideFrame();
+        boolean blur = LocketSettings.WIDGET_PRIVACY_BLUR.get();
+        boolean hideCaptions = blur || LocketSettings.WIDGET_HIDE_CAPTIONS.get();
+        boolean hideAvatar = blur || LocketSettings.WIDGET_HIDE_SENDER_AVATAR.get();
+        boolean hideFrame = LocketSettings.WIDGET_HIDE_FRAME.get();
         if (!blur && !hideCaptions && !hideAvatar && !hideFrame) {
             return images;
         }
@@ -171,7 +172,7 @@ public final class LocketCustomWidget {
 
             Bitmap newPhoto = origPhoto;
             if (blur && origPhoto != null && !origPhoto.isRecycled()) {
-                Bitmap blurred = blurBitmapForWidget(origPhoto, LocketSettings.getWidgetBlurStrength());
+                Bitmap blurred = blurBitmapForWidget(origPhoto, LocketSettings.WIDGET_BLUR_STRENGTH.get());
                 if (blurred != null) {
                     newPhoto = blurred;
                 }
@@ -201,7 +202,7 @@ public final class LocketCustomWidget {
      * {@code com.locket.Locket.Widget}).
      */
     public static void requestWidgetRefresh(Context context) {
-        if (context == null || !LocketSettings.isCustomWidgetPatchApplied()) {
+        if (context == null || !LocketSettings.CUSTOM_WIDGET.isApplied()) {
             return;
         }
         try {
@@ -256,7 +257,7 @@ public final class LocketCustomWidget {
         int workMaxDim = clamped >= 90 ? 72 : (clamped >= 60 ? 96 : 128);
         int radius = clamped >= 90 ? 10 : (clamped >= 60 ? 7 : 4);
         int scrimAlpha = 48 + Math.round((clamped / 100.0f) * 64.0f);
-        return new int[] {workMaxDim, radius, scrimAlpha};
+        return new int[]{workMaxDim, radius, scrimAlpha};
     }
 
     /**

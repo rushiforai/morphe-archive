@@ -47,6 +47,7 @@ final class ArchivedThreadImporter {
                     + "([a-zA-Z0-9_-]+)/(\\d{9,10})(?:/.*)?$",
             Pattern.CASE_INSENSITIVE
     );
+    private static final Pattern IMPORT_POST_ID = Pattern.compile("[1-9][0-9]*");
     private static final Pattern TALK_THREAD_URL = Pattern.compile(
             "^https?://(?:(?:www\\.)?talk\\.jp|(?:classic\\.)?talk-platform\\.com)/"
                     + "(?:(?:boards|test/read\\.cgi)/)?"
@@ -622,7 +623,7 @@ final class ArchivedThreadImporter {
             // nested links/images do not truncate a response or include site chrome.
             org.jsoup.nodes.Document document = org.jsoup.Jsoup.parse(html);
             for (org.jsoup.nodes.Element post : document.select("div.post[id]")) {
-                if (!post.id().matches("[1-9][0-9]*")) continue;
+                if (!IMPORT_POST_ID.matcher(post.id()).matches()) continue;
                 org.jsoup.nodes.Element name = post.selectFirst(".postusername"),
                         date = post.selectFirst(".date"), body = post.selectFirst(".post-content"),
                         uid = post.selectFirst(".uid");

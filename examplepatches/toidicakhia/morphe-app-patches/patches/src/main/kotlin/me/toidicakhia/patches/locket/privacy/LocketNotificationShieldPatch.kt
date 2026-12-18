@@ -24,7 +24,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketWidgetPushHandlerFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -34,8 +36,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketNotificationShieldPatch = bytecodePatch(
     name = "Notification privacy shield",
     description = "Silences push notifications (no sender or message previews) " +
-        "while on; widget updates pause too. Controlled by a Locket Extra " +
-        "switch (off by default).",
+            "while on; widget updates pause too. Controlled by a Locket Extra " +
+            "switch (off by default).",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -44,7 +46,7 @@ val locketNotificationShieldPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 notification-shield-patch-49ded6
+        // 🐉 notification-shield-patch-49ded6
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markNotificationShieldPatchApplied()V")

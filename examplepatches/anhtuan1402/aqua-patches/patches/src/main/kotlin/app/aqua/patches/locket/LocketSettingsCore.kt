@@ -13,8 +13,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private const val SETTINGS_ROW_METHOD =
-    "Lwzf;->c(Lzyf;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
-        "Ljava/lang/String;JZZLtl6;II)V"
+    "Lv7g;->c(Lq6g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
+        "Ljava/lang/String;JZZLgo6;II)V"
 
 internal fun registerLocketSetting(flagMethodName: String) {
     val settingsClass = mutableClassDefBy(LOCKET_SETTINGS)
@@ -28,14 +28,14 @@ internal fun registerLocketSetting(flagMethodName: String) {
 }
 
 /**
- * Core Locket 2.4.1 foundation patch:
+ * Core Locket 2.5.2 foundation patch:
  * 1. Initializes LocketSettings in LocketApplication.onCreate()
  * 2. Wires MainActivity lifecycle for Aqua Settings & Camera HUD overlays
- * 3. Hooks native feature-configuration snapshot (Lq85.<init>) via LocketConfigBridge
+ * 3. Hooks native feature-configuration snapshot (Lx95.<init>) via LocketConfigBridge
  * 4. Adds "Aqua Settings" row in Profile -> Support section
  */
 internal val locketSettingsCorePatch = bytecodePatch(
-    description = "Core Locket 2.4.1 Aqua Settings hub and native Remote Config bridge.",
+    description = "Core Locket 2.5.2 Aqua Settings hub and native Remote Config bridge.",
 ) {
     extendWith("extensions/extension.mpe")
 
@@ -85,7 +85,7 @@ internal val locketSettingsCorePatch = bytecodePatch(
             onNewIntent.addInstruction(0, "invoke-static {p0, p1}, $newIntentCall")
         }
 
-        // Hook native Remote Config snapshot before Lq85.<init>(J, Map)
+        // Hook native Remote Config snapshot before Lx95.<init>(J, Map)
         val configMethod = LocketConfigSnapshotFingerprint.matchSingle().method
         val bridgeCall = "$LOCKET_CONFIG_BRIDGE->applyConfigConstants(Ljava/util/Map;)V"
         if (configMethod.instructions.none {
@@ -97,14 +97,14 @@ internal val locketSettingsCorePatch = bytecodePatch(
             var mapRegister = -1
             for ((index, insn) in insns.withIndex()) {
                 val ref = (insn as? ReferenceInstruction)?.reference?.toString() ?: continue
-                if (ref.contains("Lq85;-><init>(JLjava/util/Map;)V")) {
+                if (ref.contains("Lx95;-><init>(JLjava/util/Map;)V")) {
                     constructorIndex = index
                     mapRegister = (insn as FiveRegisterInstruction).registerF
                     break
                 }
             }
             if (constructorIndex < 0) {
-                throw PatchException("Could not locate Lq85.<init>(J, Map) in config snapshot.")
+                throw PatchException("Could not locate Lx95.<init>(J, Map) in config snapshot.")
             }
             configMethod.addInstruction(
                 constructorIndex,
@@ -129,7 +129,7 @@ internal val locketSettingsCorePatch = bytecodePatch(
             supportMethod.addInstructions(
                 rowCall + 1,
                 """
-                    sget-object v8, Lzyf;->H0:Lzyf;
+                    sget-object v8, Lq6g;->H0:Lq6g;
                     const v9, 0x7f070180
                     const v10, 0x41a347ae
                     const v11, 0x41a347ae
@@ -142,8 +142,8 @@ internal val locketSettingsCorePatch = bytecodePatch(
                     const/16 v18, 0x0
                     move-object/from16 v19, v0
                     const/16 v20, 0xd86
-                    const/16 v21, 0x3a0
-                    invoke-static/range {v8 .. v21}, Lwzf;->c(Lzyf;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLtl6;II)V
+                    const/16 v21, 0x3e0
+                    invoke-static/range {v8 .. v21}, Lv7g;->c(Lq6g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLgo6;II)V
                 """.trimIndent(),
             )
         }

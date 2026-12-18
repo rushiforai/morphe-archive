@@ -62,7 +62,7 @@ public final class YouTubeTabletWatchLayout {
     private static final int TABLET_MIN_WIDTH_DP = 600;
     private static final int SYNC_DEBOUNCE_MS = 160;
     private static final int AUTO_OPEN_DELAY_MS = 320;
-    private static final int MAX_TREE_DEPTH = 14;
+    private static final int MAX_TREE_DEPTH = 24;
     private static final int MIN_DOCK_HEIGHT_DP = 140;
     private static final int DEFAULT_DARK_SURFACE = 0xFF0F0F0F;
     private static final int DEFAULT_LIGHT_SURFACE = 0xFFFFFFFF;
@@ -73,7 +73,15 @@ public final class YouTubeTabletWatchLayout {
 
     private static volatile boolean patchIncluded;
     private static volatile boolean lifecycleRegistered;
+    private static volatile String lastDebugSignature = "";
     private static WeakReference<Activity> activeActivityRef = new WeakReference<>(null);
+
+    private static void logDebugOnce(String signature, String message) {
+        if (!signature.equals(lastDebugSignature)) {
+            lastDebugSignature = signature;
+            Logger.printDebug(() -> "[TabletWatch] " + message);
+        }
+    }
 
     private static final class ActivityWatchState {
         final WeakReference<Activity> activityRef;
@@ -178,6 +186,9 @@ public final class YouTubeTabletWatchLayout {
             }
             activeActivityRef = new WeakReference<>(activity);
             ensureLifecycleCallbacks(activity);
+            Logger.printDebug(() -> "[TabletWatch] Hooked MainActivity.onCreate enabled="
+                    + YouTubeAddonSettings.TABLET_WATCH_ENABLED.get()
+                    + " tabletLandscape=" + isTabletLandscape(activity));
             if (!YouTubeAddonSettings.TABLET_WATCH_ENABLED.get()) {
                 return;
             }
@@ -380,6 +391,7 @@ public final class YouTubeTabletWatchLayout {
         }
 
         if (!isTabletLandscape(activity)) {
+            logDebugOnce("skip_not_tab_land", "Skipped: not tablet landscape");
             undockEverything(state);
             removeDockContainer(state);
             return;
@@ -398,6 +410,11 @@ public final class YouTubeTabletWatchLayout {
             return;
         }
 
+        logDebugOnce("columns_" + columns.leftScreenBounds.toShortString()
+                        + "_" + columns.rightScreenBounds.toShortString(),
+                "Watch columns matched left=" + columns.leftScreenBounds.toShortString()
+                        + " right=" + columns.rightScreenBounds.toShortString());
+
         ViewGroup leftWatchRv = columns.leftWatchRv;
         attachLeftRvScrollListener(state, leftWatchRv);
 
@@ -414,6 +431,8 @@ public final class YouTubeTabletWatchLayout {
         // Check if YouTube currently has a non-Comments engagement panel open on the right.
         RightPanelMatch rightPanel = findRightEngagementPanel(decor, columns);
         if (rightPanel != null && !rightPanel.isComments && !rightPanel.isReplies) {
+            logDebugOnce("right_other_" + getResourceEntryNameSafe(rightPanel.panelRoot),
+                    "Native non-comments panel active: " + getResourceEntryNameSafe(rightPanel.panelRoot));
             // Description, Chapters, Transcript, Ask, etc. is open -> let it render natively.
             undockEverything(state);
             hideDockContainer(state);
@@ -473,9 +492,14 @@ public final class YouTubeTabletWatchLayout {
         }
         View teaser = findCommentsTeaserChild(leftWatchRv);
         if (teaser == null) {
+            logDebugOnce("auto_open_no_teaser_" + leftWatchRv.getChildCount(),
+                    "Auto-open skipped: comments teaser not found in leftWatchRv children="
+                            + leftWatchRv.getChildCount());
             return;
         }
         state.autoOpenAttemptedForVideo = true;
+        logDebugOnce("auto_open_click_" + state.lastVideoSignature.hashCode(),
+                "Clicking comments teaser child: " + teaser.getClass().getSimpleName());
         clickViewCleanly(teaser);
         scheduleSync(state, 240);
     }
@@ -492,6 +516,7 @@ public final class YouTubeTabletWatchLayout {
     ) {
         YouTubeTabletWatchViews.CommentsDockContainer dock = ensureDockContainer(activity, state, leftWatchRv);
         if (dock == null) {
+            logDebugOnce("dock_no_parent", "Skipped docking: findSiblingOverlayParent returned null");
             return;
         }
 
@@ -538,6 +563,11 @@ public final class YouTubeTabletWatchLayout {
         attachPanelHierarchyObserver(state, origParent);
         applyCommentsPolish(state, panelRoot);
         updateDockGeometryAndControls(activity, state, leftWatchRv);
+        logDebugOnce("docked_" + getResourceEntryNameSafe(panelRoot),
+                "Docked comments panel=" + panelRoot.getClass().getSimpleName()
+                        + "(" + getResourceEntryNameSafe(panelRoot) + ") into parent="
+                        + (state.dockParentRef.get() != null
+                        ? state.dockParentRef.get().getClass().getSimpleName() : "null"));
     }
 
     private static void dockRepliesPanel(ActivityWatchState state, RightPanelMatch match) {
@@ -820,6 +850,21 @@ public final class YouTubeTabletWatchLayout {
         if (changed) {
             dock.setLayoutParams(lp);
         }
+        if (dock.getWidth() > 0 && (dock.getLeft() != dockLeft || dock.getTop() != dockTop)) {
+            dock.setTranslationX(dockLeft - dock.getLeft());
+            dock.setTranslationY(dockTop - dock.getTop());
+        } else {
+            if (dock.getTranslationX() != 0f) dock.setTranslationX(0f);
+            if (dock.getTranslationY() != 0f) dock.setTranslationY(0f);
+        }
+        if (changed && !(dockParent instanceof FrameLayout)) {
+            dock.post(() -> {
+                if (dock.isAttachedToWindow()) {
+                    dock.setTranslationX(dockLeft - dock.getLeft());
+                    dock.setTranslationY(dockTop - dock.getTop());
+                }
+            });
+        }
 
         final boolean dark = isDarkTheme(activity);
         final int surfaceColor = resolveSurfaceColor(leftWatchRv, dark);
@@ -1099,6 +1144,9 @@ public final class YouTubeTabletWatchLayout {
         }
 
         if (bestLeft == null || bestLeftBounds == null) {
+            logDebugOnce("no_left_col_" + rvs.size() + "_" + screenW + "x" + screenH,
+                    "No left watch column in decor=" + screenW + "x" + screenH
+                            + " rvs=" + describeRecyclerViews(rvs));
             return null;
         }
 
@@ -1120,6 +1168,9 @@ public final class YouTubeTabletWatchLayout {
         }
 
         if (bestRight == null || bestRightBounds == null) {
+            logDebugOnce("no_right_col_" + rvs.size() + "_" + bestLeftBounds.toShortString(),
+                    "Found left=" + bestLeftBounds.toShortString()
+                            + " but no right watch column; rvs=" + describeRecyclerViews(rvs));
             return null;
         }
         return new WatchColumns(bestLeft, bestRight, bestLeftBounds, bestRightBounds);
@@ -1282,8 +1333,14 @@ public final class YouTubeTabletWatchLayout {
     }
 
     private static PanelClassification classifyPanelView(View panel) {
+        View header = findCommentsTitleHeader(panel);
+        String headerText = header != null ? collectVisibleText(header, 4).toLowerCase(Locale.US) : "";
         String text = collectVisibleText(panel, 6).toLowerCase(Locale.US);
-        if (text.contains("replies") || text.contains("replying to")) {
+        if (headerText.contains("replies") || headerText.contains("replying to")) {
+            return PanelClassification.REPLIES;
+        }
+        if (text.contains("replying to")
+                || (text.contains("back to comments") && !headerText.contains("comments"))) {
             return PanelClassification.REPLIES;
         }
         if (text.contains("description") || text.contains("chapters") || text.contains("transcript")
@@ -1294,6 +1351,9 @@ public final class YouTubeTabletWatchLayout {
         if (text.contains("comments") || text.contains("add a comment")
                 || (text.contains("top") && text.contains("newest"))) {
             return PanelClassification.COMMENTS;
+        }
+        if (text.contains("replies")) {
+            return PanelClassification.REPLIES;
         }
         return PanelClassification.OTHER;
     }
@@ -1317,7 +1377,7 @@ public final class YouTubeTabletWatchLayout {
 
     @Nullable
     private static View findCommentsTeaserChild(ViewGroup leftWatchRv) {
-        final int limit = Math.min(leftWatchRv.getChildCount(), 6);
+        final int limit = Math.min(leftWatchRv.getChildCount(), 10);
         for (int i = 1; i < limit; i++) {
             View child = leftWatchRv.getChildAt(i);
             if (child == null || child.getVisibility() != View.VISIBLE) {
@@ -1576,5 +1636,21 @@ public final class YouTubeTabletWatchLayout {
             return dp * 2;
         }
         return Math.round(dp * res.getDisplayMetrics().density);
+    }
+
+    private static String describeRecyclerViews(List<ViewGroup> rvs) {
+        StringBuilder sb = new StringBuilder("[");
+        int limit = Math.min(rvs.size(), 8);
+        for (int i = 0; i < limit; i++) {
+            if (i > 0) sb.append(", ");
+            ViewGroup rv = rvs.get(i);
+            Rect b = getScreenBounds(rv);
+            sb.append(getResourceEntryNameSafe(rv))
+                    .append('(').append(b.left).append(',').append(b.top)
+                    .append('-').append(b.right).append(',').append(b.bottom)
+                    .append(" ch=").append(rv.getChildCount()).append(')');
+        }
+        sb.append(']');
+        return sb.toString();
     }
 }

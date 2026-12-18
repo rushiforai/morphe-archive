@@ -56,6 +56,7 @@ val pvzFreeInfiniteSunPatch = rawResourcePatch(
     ) { it != null && it in 1..Int.MAX_VALUE }
 
     compatibleWith(PVZ_FREE_COMPATIBILITY)
+    dependsOn(pvzFreeFixNotificationPatch)
 
     execute {
         val amount = sunAmount!!

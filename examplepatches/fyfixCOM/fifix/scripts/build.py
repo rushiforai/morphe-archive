@@ -493,6 +493,9 @@ function lazySettingsUi(code) {
         }
     }
     mainVars.set('global', 'param');
+    // Metro's eager define sentinel lives only in the header, not in the lazy core.
+    // UI locals named `existing` must never make it an argument to the UI factory.
+    mainVars.delete('existing');
 
     const neededMain = new Set();
     for (const idx of pageSet) {
@@ -1226,11 +1229,14 @@ def check_runtime_registration():
     the hooked-module list. This is the one test that asks "did anything happen?".
     """
     import subprocess
-    result = subprocess.run(["node", str(ROOT / "tests/runtime_registration.cjs")], cwd=ROOT,
-                            text=True, capture_output=True)
-    if result.returncode != 0:
-        raise SystemExit(result.stdout + result.stderr)
-    print(result.stdout.strip(), flush=True)
+    for label, runtime in (("source", ROOT / "patches/src/main/resources/fifix/bootstrap.js"),
+                           ("compacted", BUILD / "bootstrap.js")):
+        env = dict(os.environ, FIFIX_BOOTSTRAP=str(runtime))
+        result = subprocess.run(["node", str(ROOT / "tests/runtime_registration.cjs")], cwd=ROOT,
+                                env=env, text=True, capture_output=True)
+        if result.returncode != 0:
+            raise SystemExit(label + " runtime: " + result.stdout + result.stderr)
+        print(label + ": " + result.stdout.strip(), flush=True)
 
 
 def check_runtime_ids():

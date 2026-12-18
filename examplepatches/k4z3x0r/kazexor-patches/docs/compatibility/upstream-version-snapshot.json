@@ -4,136 +4,129 @@
   "entries": [
     {
       "packageName": "com.booking",
-      "version": "71.8",
-      "updatedMs": 1797367770214,
+      "version": "71.8.1",
+      "updatedMs": 1797506761636,
       "available": true,
-      "sourceFingerprint": "a2366e7d337bb63b"
+      "sourceFingerprint": "dedad017d76f47c8"
     },
     {
       "packageName": "com.cloudflare.onedotonedotonedotone",
       "version": "6.38.12",
-      "updatedMs": 1797367770214,
+      "updatedMs": 1797506761636,
       "available": true,
       "sourceFingerprint": "605a432c2bfb0d35"
     },
     {
       "packageName": "com.duolingo",
-      "version": "6.108.3",
-      "updatedMs": 1797367770214,
+      "version": "6.109.5",
+      "updatedMs": 1797506761636,
       "available": true,
-      "sourceFingerprint": "2bffd094fdbcfaa8"
+      "sourceFingerprint": "ec74bcd8ed790412"
     },
     {
       "packageName": "com.facebook.katana",
-      "version": "590.1.0.55.111",
-      "updatedMs": 1797367770214,
+      "version": "591.1.0.61.56",
+      "updatedMs": 1797506761636,
       "available": true,
-      "sourceFingerprint": "18739b87227485ff"
+      "sourceFingerprint": "38f2410c730f8209"
     },
     {
       "packageName": "com.facebook.lite",
-      "version": "542.0.0.7.103",
-      "updatedMs": 1797367770214,
+      "version": "543.0.0.6.108",
+      "updatedMs": 1797506761636,
       "available": true,
-      "sourceFingerprint": "ba68aa25f2b36c6e"
+      "sourceFingerprint": "1a9a02e0250dec0c"
     },
     {
       "packageName": "com.facebook.orca",
       "version": "590.0.0.61.199",
-      "updatedMs": 1797367770214,
+      "updatedMs": 1797506761636,
       "available": true,
       "sourceFingerprint": "332b80b0de078f2c"
     },
     {
       "packageName": "com.google.android.apps.maps",
-      "version": "26.49.00.1032234246",
-      "updatedMs": 1797367770214,
+      "version": "26.50.01.1037654286",
+      "updatedMs": 1797506761636,
       "available": true,
-      "sourceFingerprint": "6a1d9904b7bf92ba"
+      "sourceFingerprint": "f61d515e55a79324"
     },
     {
       "packageName": "com.google.android.apps.photos",
       "version": "8.4.0.1038368332",
-      "updatedMs": 1797367770214,
+      "updatedMs": 1797506761636,
       "available": true,
       "sourceFingerprint": "1771d384d9ec1e61"
     },
     {
       "packageName": "com.instagram.android",
       "version": "459.0.0.47.68",
-      "updatedMs": 1797367770214,
+      "updatedMs": 1797506761636,
       "available": true,
       "sourceFingerprint": "d12d15e633ce9d76"
     },
     {
       "packageName": "com.instagram.barcelona",
       "version": "459.0.0.50.69",
-      "updatedMs": 1797367770214,
+      "updatedMs": 1797506761636,
       "available": true,
       "sourceFingerprint": "d1c09211960cda32"
     },
     {
-      "packageName": "com.lemon.lvoverseas",
-      "version": "20.6.0",
-      "updatedMs": 1797367770214,
-      "available": true,
-      "sourceFingerprint": "9cad12ba2dafbeea"
-    },
-    {
       "packageName": "com.locket.Locket",
-      "version": "2.5.0",
-      "updatedMs": 1797367770214,
+      "version": "2.5.2",
+      "updatedMs": 1797506761636,
       "available": true,
-      "sourceFingerprint": "15192388f032542b"
+      "sourceFingerprint": "0e167db820440d93"
     },
     {
       "packageName": "com.netflix.mediaclient",
-      "version": "9.95.0 build 3 74836",
-      "updatedMs": 1797367770214,
+      "version": "9.96.1 build 16 74920",
+      "updatedMs": 1797506761636,
       "available": true,
-      "sourceFingerprint": "d81a052df2e7451a"
+      "sourceFingerprint": "f0511d591cec4b66"
     },
     {
       "packageName": "com.reddit.frontpage",
       "version": "2026.50.0",
-      "updatedMs": 1797367770214,
+      "updatedMs": 1797506761636,
       "available": true,
-      "sourceFingerprint": "862256ef1e56d192"
+      "sourceFingerprint": "d604207047ffb72a"
     },
     {
       "packageName": "com.soundcloud.android",
       "version": "2026.12.04-release",
-      "updatedMs": 1797367770214,
+      "updatedMs": 1797506761636,
       "available": true,
       "sourceFingerprint": "d9796092210f847b"
     },
     {
       "packageName": "com.spotify.music",
       "version": "9.2.8.2987",
-      "updatedMs": 1797367770214,
+      "updatedMs": 1797506761636,
       "available": true,
       "sourceFingerprint": "dd1f38d118910fce"
     },
     {
       "packageName": "com.tinder",
       "version": "17.47.0",
-      "updatedMs": 1797367770214,
+      "updatedMs": 1797506761636,
       "available": true,
       "sourceFingerprint": "264b4d8503c8f6c3"
     },
     {
       "packageName": "com.waze",
       "version": "5.30.0.0",
-      "updatedMs": 1797367770214,
+      "updatedMs": 1797506761636,
       "available": true,
       "sourceFingerprint": "3036155ecbab6c8c"
     },
     {
       "packageName": "com.zing.zalo",
-      "version": "26.12.01",
-      "updatedMs": 1797367770214,
+      "version": "26.12.02",
+      "updatedMs": 1797506761636,
       "available": true,
-      "sourceFingerprint": "ed05c24edb0fc3ce"
+      "sourceFingerprint": "ec910259f89f1aa1"
     }
   ]
 }

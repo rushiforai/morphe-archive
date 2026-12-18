@@ -21,8 +21,8 @@
 package me.toidicakhia.extension.locket.privacy;
 
 import android.content.Context;
-
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketTelemetry {
@@ -31,7 +31,7 @@ public final class LocketTelemetry {
     }
 
     public static void apply(Context context) {
-        LocketSettings.init(context);
+        LocketPreferences.init(context);
         boolean enabled = !LocketSettings.isTelemetryBlocked();
         setFirebaseAnalytics(context, enabled);
         setCrashlytics(enabled);

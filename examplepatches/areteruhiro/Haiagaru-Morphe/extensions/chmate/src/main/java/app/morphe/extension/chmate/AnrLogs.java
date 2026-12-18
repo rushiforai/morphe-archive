@@ -62,9 +62,12 @@ final class AnrLogs {
                 } catch (IOException | RuntimeException unavailable) {
                     trace = "";
                 }
-                AnrMainThreadSampler.Sample sample = context.getPackageName().equals(exit.getProcessName())
+                String main = mainSection(trace, exit.getPid());
+                boolean hasJavaFrames = hasJavaFrames(main);
+                AnrMainThreadSampler.Sample sample = !hasJavaFrames
+                        && context.getPackageName().equals(exit.getProcessName())
                         ? AnrMainThreadSampler.forExit(context, exit.getPid(), exit.getTimestamp()) : null;
-                appendTrace(report, trace, exit.getPid(), sample);
+                appendTrace(report, trace, main, hasJavaFrames, sample);
                 Haiagaru.writeReportLog(context, "ANR", exit.getTimestamp(),
                         "chmate-anr-" + exit.getTimestamp() + "-" + exit.getPid() + ".txt", report.toString());
                 done.add(key);
@@ -96,7 +99,15 @@ final class AnrLogs {
 
     static void appendTrace(StringBuilder report, String trace, int pid, AnrMainThreadSampler.Sample sample) {
         String main = mainSection(trace, pid);
-        boolean hasJavaFrames = JAVA_FRAME.matcher(main).find();
+        appendTrace(report, trace, main, hasJavaFrames(main), sample);
+    }
+
+    private static boolean hasJavaFrames(String main) {
+        return !main.isEmpty() && JAVA_FRAME.matcher(main).find();
+    }
+
+    private static void appendTrace(StringBuilder report, String trace, String main,
+                                    boolean hasJavaFrames, AnrMainThreadSampler.Sample sample) {
         if (!main.isEmpty()) {
             report.append("Main-thread stack (Android ANR trace):\n").append(main).append("\n\n");
         }

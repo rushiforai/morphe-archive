@@ -34,11 +34,11 @@ internal object DuolingoConstants {
     val COMPATIBILITY = Compatibility(
         name = "Duolingo",
         packageName = PACKAGE_NAME,
-        description = "Duolingo with KazeXor 12-patch clean-room Aurora suite: Pangle & Multi-Network Ad Blocker, Ramp-Up Timer & Session-End Studio, Linear Non-Rive Progress Bar, League & Video Call Declutter, Static Icon & Screenshot Shield, OLED Pure Black, 120Hz, and Aurora v6.0 Control Hub.",
+        description = "Duolingo with KazeXor 13-patch clean-room Aurora suite: Super & Max Tier Unlocker, Pangle & Multi-Network Ad Blocker, Ramp-Up Timer & Session-End Studio, Linear Non-Rive Progress Bar, League & Video Call Declutter, Static Icon & Screenshot Shield, OLED Pure Black, 120Hz, and Aurora v6.0 Control Hub.",
         appIconColor = 0x58CC02,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(
-            AppTarget(version = "6.108.3", minSdk = 32),
+            AppTarget(version = "6.109.5", minSdk = 32),
         ),
     )
 }
@@ -101,4 +101,18 @@ internal object DuolingoFeatureId {
     const val REMOVE_VIDEO_CALL_PATH_NODES = "dl_remove_video_call_path_nodes"
     const val REMOVE_VIDEO_CALLS = "dl_remove_video_calls"
     const val PREVENT_SCREENSHOT_DETECTION = "dl_prevent_screenshot_detection"
+    const val DISABLE_LOGIN_INTEGRITY = "dl_disable_login_integrity"
+    const val UNLOCK_SUPER_MAX = "dl_unlock_super_max"
+    const val HIDDEN_LAB_HUB = "dl_hidden_lab_hub"
+    const val DUOWORLD_3D_FAB = "dl_duoworld_3d_fab"
+    const val PATH_LEVEL_DEBUG_NAMES = "dl_path_level_debug_names"
+    const val STORIES_KEEP_CONTINUE = "dl_stories_keep_continue"
+    const val FOCUS_MODE_APP_BLOCKER = "dl_focus_mode_app_blocker"
+    const val STREAK_ALARM_CLOCK = "dl_streak_alarm_clock"
+    const val CHESS_HIDDEN_MODES = "dl_chess_hidden_modes"
+    const val MATH_CALCULATOR_SANDBOX = "dl_math_calculator_sandbox"
+    const val MUSIC_SANDBOXES_SUITE = "dl_music_sandboxes_suite"
+    const val EXPERIMENT_FLAGS_LAB = "dl_experiment_flags_lab"
+    const val SHARD_EVENTS_AVATAR_LAB = "dl_shard_events_avatar_lab"
+    const val CUSTOM_LAUNCHER_ICON_PICKER = "dl_custom_launcher_icon_picker"
 }

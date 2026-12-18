@@ -1,0 +1,13 @@
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+  categories:
+    - title: Tính năng mới
+      labels: [enhancement, feature]
+    - title: Sửa lỗi
+      labels: [bug, fix]
+    - title: Tài liệu
+      labels: [documentation, docs]
+    - title: Thay đổi khác
+      labels: ['*']

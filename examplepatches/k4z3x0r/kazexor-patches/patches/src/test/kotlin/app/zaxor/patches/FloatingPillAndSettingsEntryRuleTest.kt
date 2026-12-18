@@ -99,6 +99,8 @@ class FloatingPillAndSettingsEntryRuleTest {
 
         // 8–17. All 10 newer Aurora Hub extensions default KEY_FLOATING_PILL to false and mount AuroraExclusiveSettingsEntry
         val modernSuiteApps = listOf(
+            "amazonmusic" to "AmazonMusic",
+            "filemanager" to "FileManager",
             "booking" to "Booking",
             "duolingo" to "Duolingo",
             "facebook" to "Facebook",
@@ -121,5 +123,28 @@ class FloatingPillAndSettingsEntryRuleTest {
                 "$prefix must mount AuroraExclusiveSettingsEntry in host Settings",
             )
         }
+    }
+
+    @Test
+    fun `Android 16 Safer Intents shortcut resolution and Compose-Bloks Settings detection are enforced`() {
+        val root = locateRepoRoot()
+        val igHub = File(root, "patches/src/main/kotlin/app/zaxor/patches/instagram/settings/InstagramSettingsHubPatch.kt").readText()
+        assertTrue(
+            igHub.contains("android.intent.category.BROWSABLE"),
+            "InstagramSettingsHubPatch must declare CATEGORY_BROWSABLE for Android 12–16 launcher deep-link shortcuts",
+        )
+        val entrySrc = File(root, "shared-ui/src/main/java/app/zaxor/aurora/AuroraExclusiveSettingsEntry.java").readText()
+        assertTrue(entrySrc.contains("EXTRA_OPEN_HUB"), "AuroraExclusiveSettingsEntry must define EXTRA_OPEN_HUB fallback")
+        assertTrue(entrySrc.contains("buildSafeShortcutIntent("), "AuroraExclusiveSettingsEntry must resolve explicit ComponentName + fallback launch intent")
+        assertTrue(entrySrc.contains("consumeOpenHubIntent("), "AuroraExclusiveSettingsEntry must expose consumeOpenHubIntent")
+        assertTrue(entrySrc.contains("matchesComposeOrVirtualSettingsHeader("), "AuroraExclusiveSettingsEntry must detect Compose/Bloks Settings headers")
+
+        val igRt = File(root, "extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramRuntime.java").readText()
+        assertTrue(igRt.contains("InstagramSettingsActivity.class.getName()"), "InstagramRuntime must pass explicit SettingsActivity class to ensureLauncherShortcut")
+        assertTrue(igRt.contains("consumeOpenHubIntent(activity)"), "InstagramRuntime must handle EXTRA_OPEN_HUB fallback intent")
+
+        val spRt = File(root, "extensions/spotify/src/main/java/app/zaxor/extension/spotify/SpotifyRuntime.java").readText()
+        assertTrue(spRt.contains("SpotifySettingsActivity.class.getName()"), "SpotifyRuntime must pass explicit SettingsActivity class to ensureLauncherShortcut")
+        assertTrue(spRt.contains("consumeOpenHubIntent(activity)"), "SpotifyRuntime must handle EXTRA_OPEN_HUB fallback intent")
     }
 }

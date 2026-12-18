@@ -88,7 +88,7 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
     private int activeColor;
     private int keyColorResId = -1;
 
-    private GlassTopNav(View blur, ViewGroup tabsView, View target, LiquidGlass.Backdrop backdrop) {
+    GlassTopNav(View blur, ViewGroup tabsView, View target, LiquidGlass.Backdrop backdrop) {
         this.blur = blur;
         this.tabsView = tabsView;
         this.target = target;
@@ -107,15 +107,25 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
         touchTarget.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         touchTarget.setVisibility(View.GONE);
         touchTarget.setOnTouchListener(this);
+    }
 
-        if (pendingTabs != null) {
-            tabs.addAll(pendingTabs);
-        }
-        clicker = pendingClicker;
-        selectedTab = pendingSelectedTab;
-        if (pendingRowCoords instanceof GlassRowLayout layout) {
-            rowCoords = layout;
-        }
+    void bindRow(GlassRowLayout layout, List<?> items, GlassTabClicker onClick) {
+        rowCoords = layout;
+        tabs.clear();
+        if (items != null) tabs.addAll(items);
+        clicker = onClick;
+        layoutDirty = true;
+        blur.invalidate();
+    }
+
+    void selectTab(Object tab) {
+        selectedTab = tab;
+        syncSelectedIndex();
+    }
+
+    void useAsBackground() {
+        blur.setBackground(material);
+        blur.addOnAttachStateChangeListener(this);
     }
 
     static void install(View blur, ViewGroup tabsView, View target) {
@@ -136,6 +146,9 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
         }
 
         GlassTopNav controller = new GlassTopNav(blur, tabsView, target, backdrop);
+        controller.bindRow(pendingRowCoords instanceof GlassRowLayout layout ? layout : null,
+                pendingTabs, pendingClicker);
+        controller.selectedTab = pendingSelectedTab;
         blur.setTag(blur.getId(), controller);
         activeRef = new WeakReference<>(controller);
         blur.addOnAttachStateChangeListener(controller);
@@ -207,12 +220,8 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
         pendingClicker = clicker;
         GlassTopNav nav = activeRef.get();
         if (nav != null) {
-            nav.tabs.clear();
-            if (copy != null) nav.tabs.addAll(copy);
-            nav.clicker = clicker;
-            nav.layoutDirty = true;
+            nav.bindRow(nav.rowCoords, copy, clicker);
             nav.syncSelectedIndex();
-            nav.blur.invalidate();
         }
     }
 
@@ -221,10 +230,7 @@ public final class GlassTopNav implements View.OnAttachStateChangeListener,
         if (Build.VERSION.SDK_INT < 33 || !selected || tab == null) return;
         pendingSelectedTab = tab;
         GlassTopNav nav = activeRef.get();
-        if (nav != null) {
-            nav.selectedTab = tab;
-            nav.syncSelectedIndex();
-        }
+        if (nav != null) nav.selectTab(tab);
     }
 
     @SuppressWarnings("unused")

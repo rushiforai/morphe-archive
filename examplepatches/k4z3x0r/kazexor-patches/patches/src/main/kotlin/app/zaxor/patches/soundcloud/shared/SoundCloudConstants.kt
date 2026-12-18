@@ -48,9 +48,6 @@ internal object SoundCloudConstants {
     const val TITLE_INBOX_ACTION_PROVIDER_CLASS = "Lcom/soundcloud/android/messages/inbox/titlebar/TitleInboxActionProvider;"
     const val MEDIA_BROWSER_CATALOG_CLASS = "Lcom/soundcloud/android/playback/mediabrowser/impl/DefaultMediaBrowserCatalog;"
     const val MEDIA_BROWSER_ROOT_CLASS = "Lcom/soundcloud/android/playback/mediabrowser/Catalog\$Root;"
-    const val WAVEFORM_CANVAS_CLASS = "Lcom/soundcloud/android/player/progress/waveform/WaveformCanvas;"
-    const val BOTTOM_TAB_BAR_CLASS = "Lcom/soundcloud/android/ui/components/navigations/BottomTabBar;"
-    const val BOTTOM_TAB_BAR_RESTYLE_CLASS = "Lcom/soundcloud/android/ui/components/navigations/BottomTabBarRestyle;"
 
     const val CERT_1 = "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d"
     const val CERT_2 = "aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2"
@@ -119,11 +116,4 @@ internal object SoundCloudFeatureId {
     const val HIDE_CAST_ICON = "sc_hide_cast_icon"
     const val HIDE_MESSAGE_ICON = "sc_hide_message_icon"
     const val ANDROID_AUTO_HOME = "sc_android_auto_home"
-    const val MATERIAL_YOU_THEME = "sc_material_you_theme"
-    const val CUSTOM_ACCENT_COLOR = "sc_custom_accent_color"
-    const val SMOOTH_WAVEFORM = "sc_smooth_waveform"
-    const val LIQUID_GLASS_TAB_BAR = "sc_liquid_glass_tab_bar"
-    const val GLASS_PLAYER_WIDGET = "sc_glass_player_widget"
-    const val REALTIME_VISUALIZER = "sc_realtime_visualizer"
-    const val SYNCED_LYRICS_OVERLAY = "sc_synced_lyrics_overlay"
 }

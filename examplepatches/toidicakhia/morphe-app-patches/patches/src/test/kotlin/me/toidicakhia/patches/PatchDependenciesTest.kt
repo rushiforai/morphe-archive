@@ -2,6 +2,15 @@ package me.toidicakhia.patches
 
 import me.toidicakhia.patches.calc991.disableAppLovinCrashReporterPatch
 import me.toidicakhia.patches.calc991.pairIpBypassPatch
+import me.toidicakhia.patches.gnav.account.gnavDisableForcedSignOutPatch
+import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
+import me.toidicakhia.patches.gnav.misc.gnavDisableUpdatePromptsPatch
+import me.toidicakhia.patches.gnav.misc.gnavNavigationUxTweaksPatch
+import me.toidicakhia.patches.gnav.premium.gnavUnlockPremiumPatch
+import me.toidicakhia.patches.gnav.privacy.gnavDisableTelemetryPatch
+import me.toidicakhia.patches.gnav.system.gnavMicroGSupportPatch
+import me.toidicakhia.patches.gnav.watch.gnavUnlockHuaweiHealthPatch
+import me.toidicakhia.patches.gnav.watch.gnavUnlockMiFitnessPatch
 import me.toidicakhia.patches.locket.camera.*
 import me.toidicakhia.patches.locket.debug.locketUploadSizePatch
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
@@ -50,5 +59,17 @@ class PatchDependenciesTest {
             .sorted()
             .toList()
         assertEquals(listOf("LocketSharedPatches.kt"), hookFiles)
+    }
+
+    @Test
+    fun `gnav patches declare integrity bypass dependency`() {
+        assertTrue(gnavBypassIntegrityPatch in gnavUnlockPremiumPatch.dependencies)
+        assertTrue(gnavBypassIntegrityPatch in gnavMicroGSupportPatch.dependencies)
+        assertTrue(gnavBypassIntegrityPatch in gnavUnlockMiFitnessPatch.dependencies)
+        assertTrue(gnavBypassIntegrityPatch in gnavUnlockHuaweiHealthPatch.dependencies)
+        assertTrue(gnavBypassIntegrityPatch in gnavDisableUpdatePromptsPatch.dependencies)
+        assertTrue(gnavBypassIntegrityPatch in gnavDisableTelemetryPatch.dependencies)
+        assertTrue(gnavBypassIntegrityPatch in gnavDisableForcedSignOutPatch.dependencies)
+        assertTrue(gnavBypassIntegrityPatch in gnavNavigationUxTweaksPatch.dependencies)
     }
 }

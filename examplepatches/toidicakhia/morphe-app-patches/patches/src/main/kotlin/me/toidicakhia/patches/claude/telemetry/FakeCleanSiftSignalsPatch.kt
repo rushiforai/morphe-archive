@@ -90,8 +90,8 @@ private fun fakeBooleanReturnSmali(owner: String, case: Int, value: Boolean, lab
 val claudeFakeCleanSiftSignalsPatch = bytecodePatch(
     name = "Fake clean Sift device signals",
     description = "Reports clean values for Sift's risk signals (no root evidence, " +
-        "no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) " +
-        "while keeping the real device identity in Sift events.",
+            "no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) " +
+            "while keeping the real device identity in Sift events.",
     default = false
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)

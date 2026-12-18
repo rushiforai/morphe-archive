@@ -36,6 +36,8 @@ public final class GboardLongPressQuickActionsSettingsFeature
     private final String disableEnterOneHandedSummary;
     private final String whatsappEnterTitle;
     private final String whatsappEnterSummary;
+    private final String allLayoutsTitle;
+    private final String allLayoutsSummary;
     private final String featureSectionTitle;
     private final String mappingsSectionTitle;
     private final String[] actionLabels;
@@ -72,6 +74,10 @@ public final class GboardLongPressQuickActionsSettingsFeature
                         R.string.gboard_patches_whatsapp_enter_title),
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_whatsapp_enter_summary),
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_long_press_quick_actions_all_layouts_title),
+                GboardSettingsText.get(context,
+                        R.string.gboard_patches_long_press_quick_actions_all_layouts_summary),
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_long_press_quick_actions_section_feature),
                 GboardSettingsText.get(context,
@@ -116,6 +122,8 @@ public final class GboardLongPressQuickActionsSettingsFeature
                 selectAllSummary, disableEnterOneHandedTitle, disableEnterOneHandedSummary,
                 "Enter key instead of Send in WhatsApp",
                 "Show the Enter key for line breaks instead of Send in WhatsApp chats.",
+                "Work in all layouts",
+                "Also enable shortcuts on Russian and other QWERTY layouts.",
                 featureSectionTitle, mappingsSectionTitle, actionLabels);
     }
 
@@ -125,6 +133,7 @@ public final class GboardLongPressQuickActionsSettingsFeature
             String selectAllTitle, String selectAllSummary,
             String disableEnterOneHandedTitle, String disableEnterOneHandedSummary,
             String whatsappEnterTitle, String whatsappEnterSummary,
+            String allLayoutsTitle, String allLayoutsSummary,
             String featureSectionTitle, String mappingsSectionTitle, String[] actionLabels) {
         this.entryTitle = entryTitle;
         this.entrySummary = entrySummary;
@@ -141,6 +150,8 @@ public final class GboardLongPressQuickActionsSettingsFeature
         this.disableEnterOneHandedSummary = disableEnterOneHandedSummary;
         this.whatsappEnterTitle = whatsappEnterTitle;
         this.whatsappEnterSummary = whatsappEnterSummary;
+        this.allLayoutsTitle = allLayoutsTitle;
+        this.allLayoutsSummary = allLayoutsSummary;
         this.featureSectionTitle = featureSectionTitle;
         this.mappingsSectionTitle = mappingsSectionTitle;
         this.actionLabels = actionLabels == null ? new String[0] : actionLabels.clone();
@@ -190,7 +201,9 @@ public final class GboardLongPressQuickActionsSettingsFeature
                     GboardNewSettingsHighlight.isItemHighlighted(
                             context,
                             GboardNewSettingsHighlight.ITEM_WHATSAPP_ENTER_KEY);
-            return buildScreenForState(
+            boolean allLayouts =
+                    GboardLongPressQuickActionsSettings.readAllLayouts(preferences);
+            return buildScreenForStateWithAllLayouts(
                     enabled,
                     globeDragEnabled,
                     selectAllWhenUnselected,
@@ -198,6 +211,7 @@ public final class GboardLongPressQuickActionsSettingsFeature
                     highlightDisableEnterOneHanded,
                     whatsappEnterEnabled,
                     highlightWhatsAppEnter,
+                    allLayouts,
                     value -> GboardLongPressQuickActionsSettings.writeEnabled(context, value),
                     value -> GboardLongPressQuickActionsSettings.writeGlobeDragEnabled(
                             context, value),
@@ -215,7 +229,8 @@ public final class GboardLongPressQuickActionsSettingsFeature
                                 context,
                                 GboardNewSettingsHighlight.ITEM_WHATSAPP_ENTER_KEY);
                         GboardLongPressQuickActionsSettings.writeWhatsAppEnterKey(context, value);
-                    });
+                    },
+                    value -> GboardLongPressQuickActionsSettings.writeAllLayouts(context, value));
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to render long-press quick action settings", throwable);
             return buildErrorScreen();
@@ -328,6 +343,46 @@ public final class GboardLongPressQuickActionsSettingsFeature
                                                 "Y", labels[5], true)))),
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
                 GboardPatchesSettingsContract.PanelStyle.FLAT);
+    }
+
+    GboardPatchesSettingsContract.Screen buildScreenForStateWithAllLayouts(boolean enabled,
+            boolean globeDragEnabled,
+            boolean selectAllWhenUnselected,
+            boolean disableEnterOneHanded,
+            boolean highlightDisableEnterOneHanded,
+            boolean whatsappEnterEnabled,
+            boolean highlightWhatsAppEnter,
+            boolean allLayouts,
+            GboardPatchesSettingsContract.ToggleAction toggleAction,
+            GboardPatchesSettingsContract.ToggleAction globeDragToggleAction,
+            GboardPatchesSettingsContract.ToggleAction selectAllToggleAction,
+            GboardPatchesSettingsContract.ToggleAction disableEnterOneHandedToggleAction,
+            GboardPatchesSettingsContract.ToggleAction whatsappEnterToggleAction,
+            GboardPatchesSettingsContract.ToggleAction allLayoutsToggleAction) {
+        GboardPatchesSettingsContract.Screen base = buildScreenForState(
+                enabled, globeDragEnabled, selectAllWhenUnselected, disableEnterOneHanded,
+                highlightDisableEnterOneHanded, whatsappEnterEnabled, highlightWhatsAppEnter,
+                toggleAction, globeDragToggleAction, selectAllToggleAction,
+                disableEnterOneHandedToggleAction, whatsappEnterToggleAction);
+        java.util.List<GboardPatchesSettingsContract.Row> items =
+                new java.util.ArrayList<>(base.getSections().get(0).getItems());
+        items.add(new GboardPatchesSettingsContract.SwitchRow(
+                allLayoutsTitle,
+                allLayoutsSummary,
+                enabled,
+                allLayouts,
+                allLayoutsToggleAction));
+        return new GboardPatchesSettingsContract.Screen(
+                base.getToolbarTitle(),
+                base.getHeaderBadge(),
+                base.getHeaderTitle(),
+                base.getHeaderSummary(),
+                base.getStatusBlocks(),
+                Arrays.asList(
+                        new GboardPatchesSettingsContract.Section(featureSectionTitle, items),
+                        base.getSections().get(1)),
+                base.getRefreshPolicy(),
+                base.getPanelStyle());
     }
 
     private GboardPatchesSettingsContract.PreviewSpec buildEnabledPreview() {

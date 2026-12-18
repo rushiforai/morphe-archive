@@ -1,3 +1,11 @@
+## 3.10.1 (2026-12-17)
+
+### Fixes
+- **Gboard:** Clipboard history patches again with Morphe patcher 2.9 (#26).
+- Sign in with Google works through MicroG-RE on Android 14 and newer (#29).
+
+**87 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.10.0 (2026-12-15)
 
 ### New Features

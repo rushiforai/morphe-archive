@@ -479,30 +479,20 @@ public final class MapsLiveHud {
         return CARDINALS[idx] + " " + rounded + "\u00B0";
     }
 
-    private static void showCoordinateActions(final Activity activity) {
+    /** Opens the 1-touch GPS Toolkit, Coordinates, Parked-Car & Navigation Tools dialog (reachable from both Main Hub Pill and Live GPS HUD). */
+    public static void showCoordinateActions(final Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || MapsAppLock.isLockedOrUnauthenticated(activity)) return;
-        Location loc = lastLocation;
-        if (MapsVirtualLocation.isActive()) {
-            if (loc == null) {
-                loc = MapsVirtualLocation.synthesizeTeleportLocation();
-            } else if (!lastLocationTransformed) {
-                loc = MapsVirtualLocation.transform(loc);
-            }
-        }
-        if (loc == null) {
-            Toast.makeText(activity, MapsI18n.t(activity, "Chưa có tín hiệu GPS", "Waiting for GPS fix"), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final Location activeLoc = loc;
-        final double lat = activeLoc.getLatitude();
-        final double lng = activeLoc.getLongitude();
-        final String coords = String.format(Locale.US, "%.6f, %.6f", lat, lng);
-        final String dms = MapsCoordToolkit.formatDms(lat, lng);
-        final String plusCode = MapsCoordToolkit.encodePlusCode(lat, lng);
-        final String gmaps = String.format(Locale.US, "https://maps.google.com/?q=%.6f,%.6f", lat, lng);
-        final String osm = MapsCoordToolkit.buildOsmUrl(lat, lng);
-        final String geo = MapsCoordToolkit.buildGeoUri(lat, lng);
+        final Location activeLoc = resolveBestKnownLocation(activity);
+        final boolean hasLoc = activeLoc != null;
+        final double lat = hasLoc ? activeLoc.getLatitude() : 0.0;
+        final double lng = hasLoc ? activeLoc.getLongitude() : 0.0;
+        final String coords = hasLoc ? String.format(Locale.US, "%.6f, %.6f", lat, lng) : "";
+        final String dms = hasLoc ? MapsCoordToolkit.formatDms(lat, lng) : "";
+        final String plusCode = hasLoc ? MapsCoordToolkit.encodePlusCode(lat, lng) : "";
+        final String gmaps = hasLoc ? String.format(Locale.US, "https://maps.google.com/?q=%.6f,%.6f", lat, lng) : "";
+        final String osm = hasLoc ? MapsCoordToolkit.buildOsmUrl(lat, lng) : "";
+        final String geo = hasLoc ? MapsCoordToolkit.buildGeoUri(lat, lng) : "";
         final boolean gpxPatched = ZaxorMapsPrefs.gpxRecorderPatched();
         final boolean rec = MapsGpxRecorder.isRecording();
         final boolean parkPatched = ZaxorMapsPrefs.parkingSpotPatched() && !ZaxorMapsPrefs.isMasterPaused();
@@ -512,40 +502,48 @@ public final class MapsLiveHud {
 
         java.util.List<String> items = new java.util.ArrayList<>();
         java.util.List<Runnable> actions = new java.util.ArrayList<>();
-        items.add(MapsI18n.t(activity, "Sao chép tọa độ (" + coords + ")", "Copy coordinates (" + coords + ")"));
-        actions.add(() -> copy(activity, coords));
-        items.add(MapsI18n.t(activity, "Sao chép DMS (" + dms + ")", "Copy DMS (" + dms + ")"));
-        actions.add(() -> copy(activity, dms));
-        items.add(MapsI18n.t(activity, "Sao chép Plus Code (" + plusCode + ")", "Copy Plus Code (" + plusCode + ")"));
-        actions.add(() -> copy(activity, plusCode));
-        items.add(MapsI18n.t(activity, "Sao chép link Google Maps sạch", "Copy clean Google Maps link"));
-        actions.add(() -> copy(activity, gmaps));
-        items.add(MapsI18n.t(activity, "Sao chép link OpenStreetMap", "Copy OpenStreetMap link"));
-        actions.add(() -> copy(activity, osm));
-        items.add(MapsI18n.t(activity, "Mở bằng ứng dụng bản đồ khác (OsmAnd/Organic/Waze)", "Open in external map app (OsmAnd/Organic/Waze)"));
-        actions.add(() -> MapsCoordToolkit.openExternalNavChooser(activity, lat, lng));
-        items.add(MapsI18n.t(activity, "Chia sẻ tọa độ / geo: URI", "Share coordinates / geo: URI"));
-        actions.add(() -> {
-            try {
-                Intent send = new Intent(Intent.ACTION_SEND);
-                send.setType("text/plain");
-                send.putExtra(Intent.EXTRA_TEXT, coords + "\n" + plusCode + "\n" + gmaps + "\n" + geo);
-                activity.startActivity(Intent.createChooser(send, "Share location"));
-            } catch (Throwable ignored) {}
-        });
+        if (hasLoc) {
+            items.add(MapsI18n.t(activity, "Sao chép tọa độ (" + coords + ")", "Copy coordinates (" + coords + ")"));
+            actions.add(() -> copy(activity, coords));
+            items.add(MapsI18n.t(activity, "Sao chép DMS (" + dms + ")", "Copy DMS (" + dms + ")"));
+            actions.add(() -> copy(activity, dms));
+            items.add(MapsI18n.t(activity, "Sao chép Plus Code (" + plusCode + ")", "Copy Plus Code (" + plusCode + ")"));
+            actions.add(() -> copy(activity, plusCode));
+            items.add(MapsI18n.t(activity, "Sao chép link Google Maps sạch", "Copy clean Google Maps link"));
+            actions.add(() -> copy(activity, gmaps));
+            items.add(MapsI18n.t(activity, "Sao chép link OpenStreetMap", "Copy OpenStreetMap link"));
+            actions.add(() -> copy(activity, osm));
+            items.add(MapsI18n.t(activity, "Mở bằng ứng dụng bản đồ khác (OsmAnd/Organic/Waze)", "Open in external map app (OsmAnd/Organic/Waze)"));
+            actions.add(() -> MapsCoordToolkit.openExternalNavChooser(activity, lat, lng));
+            items.add(MapsI18n.t(activity, "Chia sẻ tọa độ / geo: URI", "Share coordinates / geo: URI"));
+            actions.add(() -> {
+                try {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT, coords + "\n" + plusCode + "\n" + gmaps + "\n" + geo);
+                    activity.startActivity(Intent.createChooser(send, "Share location"));
+                } catch (Throwable ignored) {}
+            });
+        }
         items.add(MapsI18n.t(activity, "Đổi đơn vị (km/h ↔ mph)", "Switch speed unit (km/h ↔ mph)"));
         actions.add(() -> {
             ZaxorMapsPrefs.setBool(activity, ZaxorMapsPrefs.KEY_HUD_IMPERIAL, !ZaxorMapsPrefs.HUD_IMPERIAL);
             refreshUi(activeLoc);
         });
         if (parkPatched) {
-            items.add(MapsI18n.t(activity, "Lưu vị trí đỗ xe tại đây (60 phút)", "Save parked car here (60m timer)"));
+            items.add(MapsI18n.t(activity, "Lưu vị trí đỗ xe tại đây (Chọn thời gian / Không giới hạn)",
+                    "Save parked car here (Choose timer / Unlimited)"));
             actions.add(() -> {
-                MapsParkingSpot.saveSpot(activity, lat, lng, "", 60);
-                Toast.makeText(activity, MapsI18n.t(activity, "Đã lưu vị trí đỗ xe!", "Parking spot saved!"), Toast.LENGTH_SHORT).show();
-                refreshUi(activeLoc);
+                if (!hasLoc) {
+                    Toast.makeText(activity, MapsI18n.t(activity, "Chưa có tín hiệu GPS", "Waiting for GPS fix"), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                MapsParkingSpot.showSaveSpotTimerDialog(activity, lat, lng, () -> refreshUi(activeLoc));
             });
             if (hasParked) {
+                items.add(MapsI18n.t(activity, "Sửa thời gian đồng hồ đỗ xe (" + MapsParkingSpot.hudBadge(activity) + ")",
+                        "Edit parked car timer (" + MapsParkingSpot.hudBadge(activity) + ")"));
+                actions.add(() -> MapsParkingSpot.showEditTimerDialog(activity, () -> refreshUi(activeLoc)));
                 items.add(MapsI18n.t(activity, "Dẫn đường quay lại xe đã đỗ", "Walk back to parked car"));
                 actions.add(() -> MapsParkingSpot.navigateBack(activity));
                 items.add(MapsI18n.t(activity, "Xóa vị trí đỗ xe đã lưu", "Clear saved parking spot"));
@@ -557,7 +555,7 @@ public final class MapsLiveHud {
         }
         if (ZaxorMapsPrefs.compassRadarPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
             items.add(MapsI18n.t(activity, "La bàn số & Radar tìm xe đỗ", "Digital Compass & Parked-Car Radar"));
-            actions.add(() -> MapsCompassRadar.showDialog(activity, lat, lng, activeLoc != null));
+            actions.add(() -> MapsCompassRadar.showDialog(activity, lat, lng, hasLoc));
         }
         if (ZaxorMapsPrefs.gpxWaypointImporterPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
             items.add(MapsI18n.t(activity, "Nhập điểm tọa độ GPX ngoại tuyến", "Import GPX Waypoints (Offline)"));
@@ -595,12 +593,14 @@ public final class MapsLiveHud {
             actions.add(() -> MapsSosCard.show(activity, activeLoc));
         }
         if (MapsQuickNotes.isEnabled()) {
-            items.add(MapsI18n.t(activity, "Lưu điểm đánh dấu ngoại tuyến tại đây", "Save offline waypoint note here"));
-            actions.add(() -> MapsQuickNotes.showAddDialog(activity, lat, lng, null));
+            if (hasLoc) {
+                items.add(MapsI18n.t(activity, "Lưu điểm đánh dấu ngoại tuyến tại đây", "Save offline waypoint note here"));
+                actions.add(() -> MapsQuickNotes.showAddDialog(activity, lat, lng, null));
+            }
             int noteCount = MapsQuickNotes.count(activity);
             if (noteCount > 0) {
                 items.add(MapsI18n.t(activity, "Mở sổ điểm đánh dấu (" + noteCount + ")", "Open offline waypoints (" + noteCount + ")"));
-                actions.add(() -> MapsQuickNotes.showVaultDialog(activity, new double[] {lat, lng}, null));
+                actions.add(() -> MapsQuickNotes.showVaultDialog(activity, hasLoc ? new double[] {lat, lng} : null, null));
             }
         }
         if (ZaxorMapsPrefs.windshieldHudPatched() && !ZaxorMapsPrefs.isMasterPaused()) {

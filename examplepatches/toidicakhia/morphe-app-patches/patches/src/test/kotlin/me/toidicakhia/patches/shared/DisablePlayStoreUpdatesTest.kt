@@ -8,18 +8,13 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.fixes.locketDisablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.vtvgo.vtvgoDisablePlayStoreAutoUpdatesPatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.misc.update.disablePlayStoreUpdatesPatch as w3schoolsDisablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
-import javax.xml.parsers.DocumentBuilderFactory
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.concurrent.thread
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
+import me.toidicakhia.patches.w3schools.misc.update.disablePlayStoreUpdatesPatch as w3schoolsDisablePlayStoreUpdatesPatch
 
 class DisablePlayStoreUpdatesTest {
     @Test

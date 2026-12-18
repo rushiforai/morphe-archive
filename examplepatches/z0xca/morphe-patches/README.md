@@ -17,3 +17,4 @@
 | 1 | [**Omnivox**](PATCHES.md#omnivox-comskytechomnivoxmobile) | 1 | `3.8.9` | [`com.skytech.omnivoxmobile`](https://play.google.com/store/apps/details?id=com.skytech.omnivoxmobile) |
 <!-- PATCHES_END -->
 
+iOS tweak: [z0xca/omnivox-dark-ios](https://github.com/z0xca/omnivox-dark-ios)

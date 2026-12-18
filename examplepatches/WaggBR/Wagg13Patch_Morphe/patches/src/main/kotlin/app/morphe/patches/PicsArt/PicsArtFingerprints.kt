@@ -1,4 +1,4 @@
-package app.template.patches.picsart
+package app.morphe.patches.picsart
 
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -58,12 +58,14 @@ internal object AppSignatureHashHelperFingerprint : Fingerprint(
 )
 
 /**
- * ResolveCorrectSubsBadgeUseCase.shouldShowBadge(tab) — the use case behind the
- * "Try PRO" pill in the home toolbar (badge_home) and the create tab.
- *
- * Obfuscation renames the outer class (com.picsart.subscription.trypro.domain.a in
- * 30.9.5) and the method, but the Kotlin coroutine continuation keeps its original
- * name, so we anchor on the `instance-of` check against that continuation type.
+ * Subs-badge tab gate behind the "Try PRO" pill in the home toolbar (badge_home)
+ * and the create tab. In 30.9.5 this was
+ * ResolveCorrectSubsBadgeUseCase.shouldShowBadge(tab) anchored on its generated
+ * continuation type; that name is gone in 31.2.6. The successor method is
+ * Lmyobfuscated/ge0/b;->a(Ljava/lang/String;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;
+ * (classes.dex), whose generated continuation is Lmyobfuscated/ge0/a;, so we
+ * anchor on the `instance-of` check against that continuation type (exactly one
+ * `instanceof Lmyobfuscated/ge0/a;` in the whole APK — T2b Q1).
  */
 internal object ShouldShowSubsBadgeFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
@@ -75,7 +77,7 @@ internal object ShouldShowSubsBadgeFingerprint : Fingerprint(
         method.implementation?.instructions?.any { instruction ->
             val reference = (instruction as? ReferenceInstruction)?.reference
             (reference as? TypeReference)?.type ==
-                "Lcom/picsart/subscription/trypro/domain/ResolveCorrectSubsBadgeUseCase\$shouldShowBadge\$1;"
+                "Lmyobfuscated/ge0/a;"
         } == true
     },
 )
@@ -98,4 +100,15 @@ internal object MapNightModeFingerprint : Fingerprint(
     strings = listOf(
         "Unknown value set for night mode. Please use one of the MODE_NIGHT values from AppCompatDelegate.",
     ),
+)
+
+/**
+ * invokeSuspend of the launch-order decision lambda (myobfuscated/dI/a in 31.2.6).
+ * One branch reads the "pref_disable_launch_order" pref; returning true there
+ * makes dI/d.a() skip LaunchOrderActivity (login + onboarding) entirely.
+ */
+internal object DisableLaunchOrderPrefFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    strings = listOf("pref_disable_launch_order"),
 )

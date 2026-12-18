@@ -1,6 +1,5 @@
-package app.template.patches.buzzcast
+package app.morphe.patches.buzzcast
 
-// Patches BuzzCast 3.3.02 (base: rushiranpise/morphe-patches, commit 7d640be). NÃO TESTADO em dispositivo.
 //
 // REGRA IMPORTANTE (erro real visto no log: VerifyError "target dex pc 0x2a is not at instruction start"):
 // addInstructions(índice, smali) NÃO recalcula labels locais do trecho inserido. Labels (:cont, :skip...) só
@@ -1089,8 +1088,8 @@ val buzzCastHideLiveGamesPatch = bytecodePatch(
     }
 }
 
-// Os dois patches abaixo são baseados em "Remove screenshot restriction" e "Prevent screenshot detection" do repositório
-// Ri-Vanced Universal Morphe Patches (GPL-3.0). Aqui estão reescritos sem a extensão .mpe: a máscara de FLAG_SECURE é
+// Os dois patches abaixo reimplementam "Remove screenshot restriction" e "Prevent screenshot detection"
+// sem a extensão .mpe: a máscara de FLAG_SECURE é
 // feita inline (and-int/lit16), então não precisam de classe auxiliar no APK.
 private const val FLAG_SECURE_MASK = "-0x2001" // ~0x2000
 
@@ -1110,7 +1109,7 @@ private fun Instruction.isLayoutParamsFlagsPut(): Boolean {
 
 val buzzCastRemoveScreenshotRestrictionPatch = bytecodePatch(
     name = "Remove screenshot restriction",
-    description = "Allows screenshots and screen recording in the app. Based on Ri-Vanced Universal Morphe Patches.",
+    description = "Allows screenshots and screen recording in the app.",
 ) {
     compatibleWith(BUZZCAST_COMPATIBILITY)
     dependsOn(buzzCastBrandingPatch)
@@ -1158,7 +1157,7 @@ val buzzCastRemoveScreenshotRestrictionPatch = bytecodePatch(
 
 val buzzCastPreventScreenshotDetectionPatch = bytecodePatch(
     name = "Prevent screenshot detection",
-    description = "Stops the app noticing when you take a screenshot or record the screen. Based on Ri-Vanced Universal Morphe Patches.",
+    description = "Stops the app noticing when you take a screenshot or record the screen.",
 ) {
     compatibleWith(BUZZCAST_COMPATIBILITY)
     dependsOn(buzzCastBrandingPatch)
@@ -1174,8 +1173,8 @@ val buzzCastPreventScreenshotDetectionPatch = bytecodePatch(
             .also { check(it.size == 1) { "ScreenshotsUtils: método que registra o DisplayListener não encontrado/ambíguo (versão do app diferente?)" } }
             .forEach { it.addInstructions(0, "return-void") }
 
-        // 2) Qualquer Activity.registerScreenCaptureCallback / unregisterScreenCaptureCallback vira nop (como no
-        //    original do Ri-Vanced, mas sem remover instrução). Se não houver nenhuma, nada é feito.
+        // 2) Qualquer Activity.registerScreenCaptureCallback / unregisterScreenCaptureCallback vira nop
+        //    (sem remover instrução). Se não houver nenhuma, nada é feito.
         val callers = mutableListOf<Pair<String, Method>>()
         classDefForEach { cd ->
             cd.methods.forEach { m ->

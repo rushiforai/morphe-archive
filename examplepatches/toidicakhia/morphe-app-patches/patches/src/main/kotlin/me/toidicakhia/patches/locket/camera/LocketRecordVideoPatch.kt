@@ -83,8 +83,8 @@ private fun MutableMethod.applyExtraRecordingDuration(register: Int) {
 val locketRecordVideoPatch = bytecodePatch(
     name = "Record video",
     description = "Shows Locket's video camera mode and records clips with audio without " +
-        "Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, " +
-        "default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
+            "Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, " +
+            "default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -123,11 +123,11 @@ val locketRecordVideoPatch = bytecodePatch(
         val captureRegisters = captureStateInit.implementation?.registerCount
             ?: throw PatchException("CaptureState constructor has no body.")
         val captureWidths = captureStateInit.parameters.map {
-        // 🐉 record-video-patch-baafaf
+            // 🐉 record-video-patch-baafaf
             if (it.type == "J" || it.type == "D") 2 else 1
         }
         val durationRegister = captureRegisters - captureWidths.sum() - 1 +
-            captureWidths.subList(0, captureWidths.lastIndex - 1).sum() + 1
+                captureWidths.subList(0, captureWidths.lastIndex - 1).sum() + 1
         captureStateInit.applyExtraRecordingDuration(durationRegister)
 
         var patchedBounds = 0
@@ -136,7 +136,7 @@ val locketRecordVideoPatch = bytecodePatch(
             val body = method.instructions.toList()
             val setsDuration = body.any { instruction ->
                 (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Lc98;->E(J)V") == true
+                    ?.contains("Ll98;->E(J)V") == true
             }
             if (!setsDuration) {
                 continue
@@ -184,7 +184,7 @@ val locketRecordVideoPatch = bytecodePatch(
             if (it.type == "J" || it.type == "D") 2 else 1
         }
         val standardRegister = paramRegisters - goldWidths.sum() - 1 +
-            goldWidths.subList(0, 4).sum() + 1
+                goldWidths.subList(0, 4).sum() + 1
         val goldRegister = standardRegister + goldWidths[4]
         goldAccessInit.applyExtraRecordingDuration(standardRegister)
         goldAccessInit.applyExtraRecordingDuration(goldRegister)
@@ -202,7 +202,7 @@ val locketRecordVideoPatch = bytecodePatch(
                 """
                     invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->extendDurations(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
-                    check-cast v$register, Ljr6;
+                    check-cast v$register, Lrr6;
                 """.trimIndent()
             )
         }

@@ -225,6 +225,22 @@ public final class GboardSecondToolbarRuntime {
         toolbarHost = host;
     }
 
+    public static void requestLiveRefresh() {
+        runSafely(() -> {
+            InputMethodService service;
+            EditorInfo editor;
+            long generation;
+            synchronized (LOCK) {
+                service = activeService.get();
+                editor = activeEditor.get();
+                generation = sessionGeneration;
+            }
+            if (service != null && editor != null && isAttached()) {
+                postToMain(() -> attachIfReady(service, editor, generation, 0), 0L);
+            }
+        });
+    }
+
     public static void onInputViewStarted(Object receiver) {
         runSafely(() -> {
             long generation;
@@ -2024,7 +2040,9 @@ public final class GboardSecondToolbarRuntime {
             container.addView(iconView, iconParams);
         } else {
             TextView fallback = new TextView(context);
-            fallback.setText(shortFallbackLabel(button.label));
+            String fallbackText = "rambler_bangla_ai".equals(button.token)
+                    ? "AI" : shortFallbackLabel(button.label);
+            fallback.setText(fallbackText);
             fallback.setSingleLine(true);
             fallback.setEllipsize(TextUtils.TruncateAt.END);
             fallback.setGravity(Gravity.CENTER);
@@ -2036,6 +2054,40 @@ public final class GboardSecondToolbarRuntime {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.CENTER);
             container.addView(fallback, labelParams);
+        }
+
+        if ("rambler_voice_translate".equals(button.token)) {
+            String badge = readTranslateBadgeReflective(context);
+            if (badge != null) {
+                TextView pill = new TextView(context);
+                pill.setText(badge);
+                pill.setSingleLine(true);
+                pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f);
+                pill.setTypeface(Typeface.DEFAULT_BOLD);
+                pill.setTextColor(palette.iconTint);
+                FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                pillLp.bottomMargin = dp(context, 1);
+                container.addView(pill, pillLp);
+            }
+        } else if ("rambler_bangla_ai".equals(button.token)) {
+            String badge = readBanglaAiBadgeReflective(context);
+            if (badge != null) {
+                TextView pill = new TextView(context);
+                pill.setText(badge);
+                pill.setSingleLine(true);
+                pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f);
+                pill.setTypeface(Typeface.DEFAULT_BOLD);
+                pill.setTextColor(palette.iconTint);
+                FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                pillLp.bottomMargin = dp(context, 1);
+                container.addView(pill, pillLp);
+            }
         }
 
         container.setOnClickListener(view -> {
@@ -2071,6 +2123,36 @@ public final class GboardSecondToolbarRuntime {
         });
 
         return container;
+    }
+
+    private static String readTranslateBadgeReflective(Context context) {
+        if (context == null) return null;
+        try {
+            Class<?> cls = Class.forName(
+                    "dev.abotmaker.ramblerenhancements.RamblerVoiceTranslateSettings");
+            Object snap = cls.getMethod("snapshot", Context.class).invoke(null, context);
+            if (snap == null) return null;
+            boolean enabled = snap.getClass().getField("enabled").getBoolean(snap);
+            if (!enabled) return null;
+            Object badge = cls.getMethod("formatCompactBadge", Context.class).invoke(null, context);
+            return badge instanceof String s ? s : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String readBanglaAiBadgeReflective(Context context) {
+        if (context == null) return null;
+        try {
+            Class<?> cls = Class.forName(
+                    "dev.abotmaker.ramblerenhancements.RamblerBanglaAiSettings");
+            Object snap = cls.getMethod("snapshot", Context.class).invoke(null, context);
+            if (snap == null) return null;
+            Object any = snap.getClass().getMethod("anyEnabled").invoke(snap);
+            return Boolean.TRUE.equals(any) ? "\u0985\u00B7AI" : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static String shortFallbackLabel(String label) {

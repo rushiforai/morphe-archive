@@ -1,0 +1,295 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Complete offline mode",
+      "description": "Removes Google Play Games, Play Store licensing, and network permissions/components so the game runs 100% offline with zero startup delay.",
+      "default": true,
+      "category": "Startup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.humble.SlayTheSpire",
+          "name": "Slay the Spire",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.1",
+              "versionCodes": {
+                "ARM64_V8A": 2057
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Slay the Spire v2.6.1 ARM64-v8a"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "strip-network-permissions",
+          "title": "Remove network & Play Store permissions",
+          "description": "Strips INTERNET, network/Wi-Fi state, CHECK_LICENSE, and GMS/Play Store manifest queries.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom save file location",
+      "description": "Redirects saves, preferences, and run history to a user-accessible folder (default: Documents/SlayTheSpire) instead of restricted Android/data storage.",
+      "default": true,
+      "category": "Storage & Saves",
+      "compatiblePackages": [
+        {
+          "packageName": "com.humble.SlayTheSpire",
+          "name": "Slay the Spire",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.1",
+              "versionCodes": {
+                "ARM64_V8A": 2057
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Slay the Spire v2.6.1 ARM64-v8a"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "save-path",
+          "title": "Save folder path",
+          "description": "Relative path under shared storage (e.g. Documents/SlayTheSpire), absolute path starting with '/', 'media' for Android/media/<pkg> (zero extra permissions), or 'internal'.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Documents/SlayTheSpire",
+          "values": null
+        },
+        {
+          "key": "migrate-existing",
+          "title": "Migrate existing saves automatically",
+          "description": "Copies existing saves from Android/data/com.humble.SlayTheSpire/files if the custom folder has no saves yet.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "prompt-on-launch",
+          "title": "Always show folder dialog on launch",
+          "description": "Shows the system save folder dialog every launch instead of only when storage permission is missing.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "decode-pc-saves",
+          "title": "Auto-decode PC saves",
+          "description": "Automatically converts PC Base64/XOR .autosave files to plain JSON on launch so mid-run PC saves resume cleanly.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Enable split-screen / multi-window",
+      "description": "Enables android:resizeableActivity in the manifest and stops Dialog.disableMultiWin() from turning off system multi-window.",
+      "default": true,
+      "category": "Display & Input",
+      "compatiblePackages": [
+        {
+          "packageName": "com.humble.SlayTheSpire",
+          "name": "Slay the Spire",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.1",
+              "versionCodes": {
+                "ARM64_V8A": 2057
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Slay the Spire v2.6.1 ARM64-v8a"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "allow-any-orientation",
+          "title": "Unlock screen orientation",
+          "description": "Changes android:screenOrientation from userLandscape to unspecified so split-screen works in portrait too.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Extend text & seed input length",
+      "description": "Raises the 32-character cap on Android text entry dialogs (for longer seeds or save names).",
+      "default": true,
+      "category": "Display & Input",
+      "compatiblePackages": [
+        {
+          "packageName": "com.humble.SlayTheSpire",
+          "name": "Slay the Spire",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.1",
+              "versionCodes": {
+                "ARM64_V8A": 2057
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Slay the Spire v2.6.1 ARM64-v8a"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "max-length",
+          "title": "Max character limit",
+          "description": "Maximum characters allowed in the text dialog (1 to 1024).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 128,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Forward BetaLog to Logcat",
+      "description": "Routes BetaLogging.BetaLog(tag, message) to android.util.Log.d so Java-side diagnostics appear in adb logcat.",
+      "default": false,
+      "category": "Debug",
+      "compatiblePackages": [
+        {
+          "packageName": "com.humble.SlayTheSpire",
+          "name": "Slay the Spire",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.1",
+              "versionCodes": {
+                "ARM64_V8A": 2057
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Slay the Spire v2.6.1 ARM64-v8a"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline Daily Climb",
+      "description": "Fixes Daily Climb offline by using the device UTC clock (or an optional spoofed date) instead of querying AWS.",
+      "default": true,
+      "category": "Gameplay",
+      "compatiblePackages": [
+        {
+          "packageName": "com.humble.SlayTheSpire",
+          "name": "Slay the Spire",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.1",
+              "versionCodes": {
+                "ARM64_V8A": 2057
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Slay the Spire v2.6.1 ARM64-v8a"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "always-use-device-time",
+          "title": "Always use device clock",
+          "description": "Skip the AWS time request and always return current device UTC time.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "custom-date-utc",
+          "title": "Spoof Daily Climb date (YYYY-MM-DD)",
+          "description": "Optional UTC date override (e.g. 2025-01-15) to replay a specific Daily Climb seed. Leave blank for current time.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remove PDALIFE bloat",
+      "description": "Deletes unused PDALIFE native library, asset payloads, and com.android.support mod-menu classes.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.humble.SlayTheSpire",
+          "name": "Slay the Spire",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.1",
+              "versionCodes": {
+                "ARM64_V8A": 2057
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Slay the Spire v2.6.1 ARM64-v8a"
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

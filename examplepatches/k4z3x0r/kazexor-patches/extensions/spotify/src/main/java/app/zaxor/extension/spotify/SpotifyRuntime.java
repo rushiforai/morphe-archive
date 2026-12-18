@@ -97,38 +97,36 @@ public final class SpotifyRuntime {
     public static void onApplicationCreate(Context context) {
         if (context == null || !INITIALIZED.compareAndSet(false, true)) return;
         SpotifySettings.init(context);
-        PodcastSponsors.sync();
-        SpotifyProAudioSuite.refreshAccentCache();
         SpotifyLogger.init(context);
         SpotifyLogger.installCrashHandler(context.getApplicationContext());
-        SpotifyAudioGuard.init(context.getApplicationContext());
-        SpotifyProAudioSuite.applyVinylReverbFromSettings();
-        SpotifyAudiophileApexSuite.init(context.getApplicationContext());
-        SpotifyProxyRouter.applyFromSettings();
+        boolean masterPaused = SpotifySettings.isMasterPaused();
+        if (!masterPaused) {
+            PodcastSponsors.sync();
+            SpotifyProAudioSuite.refreshAccentCache();
+            SpotifyAudioGuard.init(context.getApplicationContext());
+            SpotifyProAudioSuite.applyVinylReverbFromSettings();
+            SpotifyAudiophileApexSuite.init(context.getApplicationContext());
+            SpotifyProxyRouter.applyFromSettings();
+        }
         if (context instanceof Application) {
             registerLifecycle((Application) context);
         }
         registerDynamicShortcut(context);
         SpotifyLogger.info("Spotify Aurora ready v" + BuildConfig.BUNDLE_VERSION
                 + " applied=" + SpotifySettings.getAppliedCount()
+                + " paused=" + masterPaused
                 + " pkg=" + context.getPackageName());
     }
 
     private static void registerDynamicShortcut(Context ctx) {
-        try {
-            ShortcutManager sm = ctx.getSystemService(ShortcutManager.class);
-            if (sm == null) return;
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(DEEP_LINK_SCHEME + "://" + DEEP_LINK_HOST));
-            intent.setPackage(ctx.getPackageName());
-            ShortcutInfo info = new ShortcutInfo.Builder(ctx, SHORTCUT_ID)
-                    .setShortLabel("Spotify Aurora")
-                    .setLongLabel("Spotify Aurora Settings Hub")
-                    .setIcon(Icon.createWithResource(ctx, android.R.drawable.ic_menu_preferences))
-                    .setIntent(intent)
-                    .build();
-            sm.addDynamicShortcuts(Collections.singletonList(info));
-        } catch (Throwable ignored) {
-        }
+        app.zaxor.aurora.AuroraExclusiveSettingsEntry.ensureLauncherShortcut(
+                ctx,
+                SHORTCUT_ID,
+                "Spotify Aurora",
+                "Spotify Aurora Settings Hub",
+                DEEP_LINK_SCHEME + "://" + DEEP_LINK_HOST,
+                SpotifySettingsActivity.class.getName()
+        );
     }
 
     private static void registerLifecycle(Application app) {
@@ -148,6 +146,16 @@ public final class SpotifyRuntime {
             public void onActivityResumed(final Activity activity) {
                 topActivityRef = new WeakReference<>(activity);
                 if (activity instanceof SpotifySettingsActivity) return;
+                if (SpotifySettings.isMasterPaused()) {
+                    registerDynamicShortcut(activity);
+                    handleDeepLinkIfPresent(activity);
+                    syncExclusiveSettingsEntry(activity);
+                    if (activity.getWindow() != null) {
+                        activity.getWindow().getDecorView().postDelayed(
+                                () -> syncExclusiveSettingsEntry(activity), 650L);
+                    }
+                    return;
+                }
                 SpotifyAppLock.applyWindowSecurity(activity.getWindow());
                 SpotifyAppLock.ensureUnlocked(activity, new Runnable() {
                     @Override
@@ -155,6 +163,8 @@ public final class SpotifyRuntime {
                         attachWindowCallback(activity);
                         applyWindowEnhancements(activity);
                         SpotifyProAudioSuite.applyAccentThemeToActivity(activity);
+                        registerDynamicShortcut(activity);
+                        handleDeepLinkIfPresent(activity);
                         syncExclusiveSettingsEntry(activity);
                         installSettingsFragmentWatcher(activity);
                         maybeShowFirstHubDiscoveryHint(activity);
@@ -190,6 +200,10 @@ public final class SpotifyRuntime {
 
     private static void handleDeepLinkIfPresent(Activity activity) {
         try {
+            if (app.zaxor.aurora.AuroraExclusiveSettingsEntry.consumeOpenHubIntent(activity)) {
+                MAIN.post(() -> openSettingsHub(activity));
+                return;
+            }
             Intent intent = activity.getIntent();
             Uri data = intent != null ? intent.getData() : null;
             if (data != null && DEEP_LINK_SCHEME.equals(data.getScheme()) && DEEP_LINK_HOST.equals(data.getHost())) {
@@ -543,19 +557,19 @@ public final class SpotifyRuntime {
 
     private static boolean hasVisibleSettingsHeader(View root, int depth, int maxY) {
         if (root == null || depth > 18 || root.getVisibility() != View.VISIBLE) return false;
-        if (root instanceof android.widget.TextView) {
-            CharSequence cs = ((android.widget.TextView) root).getText();
-            if (cs != null) {
-                String t = cs.toString().trim();
-                if ("Settings".equalsIgnoreCase(t)
-                        || "Cài đặt".equalsIgnoreCase(t)
-                        || "Settings and privacy".equalsIgnoreCase(t)
-                        || "Cài đặt và quyền riêng tư".equalsIgnoreCase(t)
-                        || "Preferences".equalsIgnoreCase(t)) {
-                    int[] loc = new int[2];
-                    root.getLocationInWindow(loc);
-                    if (loc[1] >= 0 && loc[1] <= maxY) return true;
-                }
+        CharSequence label = (root instanceof android.widget.TextView)
+                ? ((android.widget.TextView) root).getText()
+                : root.getContentDescription();
+        if (label != null) {
+            String t = label.toString().trim();
+            if ("Settings".equalsIgnoreCase(t)
+                    || "Cài đặt".equalsIgnoreCase(t)
+                    || "Settings and privacy".equalsIgnoreCase(t)
+                    || "Cài đặt và quyền riêng tư".equalsIgnoreCase(t)
+                    || "Preferences".equalsIgnoreCase(t)) {
+                int[] loc = new int[2];
+                root.getLocationInWindow(loc);
+                if (loc[1] >= 0 && loc[1] <= maxY) return true;
             }
         }
         if (root instanceof ViewGroup) {
@@ -788,7 +802,70 @@ public final class SpotifyRuntime {
 
         private float npDownX = 0f;
         private float npDownY = 0f;
+        private boolean npDownInNowPlaying = false;
         private boolean npBlockingVertical = false;
+
+        private static boolean isNowPlayingScreenActive(Activity act) {
+            if (act == null || act.isFinishing() || act.isDestroyed()) return false;
+            String actName = act.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            if (actName.contains("nowplaying") || actName.contains("npv") || actName.contains("playeractivity")) {
+                return true;
+            }
+            Window w = act.getWindow();
+            View decor = w != null ? w.getDecorView() : null;
+            if (decor == null) return false;
+            int screenW = decor.getWidth();
+            int screenH = decor.getHeight();
+            if (screenW <= 0 || screenH <= 0) return false;
+
+            // Single-Activity Spotify (9.x): Now Playing covers the entire viewport (hiding bottom nav)
+            // and exposes a visible SeekBar or Now Playing / NPV view ID.
+            boolean[] found = new boolean[2]; // [0]=hasNowPlayingMarker, [1]=hasVisibleBottomNav
+            int[] visited = new int[1];
+            scanForNowPlayingMarkers(decor, screenW, screenH, found, visited);
+            return found[0] && !found[1];
+        }
+
+        private static void scanForNowPlayingMarkers(
+                View node, int screenW, int screenH, boolean[] found, int[] visited) {
+            if (node == null || !node.isShown() || visited[0] >= 260) return;
+            visited[0]++;
+
+            if (node instanceof android.widget.SeekBar && node.getWidth() >= screenW / 2) {
+                found[0] = true;
+            }
+            int id = node.getId();
+            if (id != View.NO_ID && id > 0) {
+                try {
+                    String entry = node.getResources().getResourceEntryName(id);
+                    if (entry != null) {
+                        String low = entry.toLowerCase(java.util.Locale.ROOT);
+                        if (low.contains("now_playing") || low.contains("nowplaying")
+                                || low.startsWith("npv_") || low.contains("npv_container")
+                                || low.contains("playback_controls") || low.contains("seekbar_container")) {
+                            found[0] = true;
+                        } else if ((low.contains("bottom_navigation") || low.contains("navigation_bar")
+                                || low.equals("tab_bar") || low.contains("main_nav_bar"))
+                                && node.getHeight() > 0 && node.getWidth() >= screenW / 2) {
+                            int[] loc = new int[2];
+                            node.getLocationOnScreen(loc);
+                            if (loc[1] >= screenH * 2 / 3) {
+                                found[1] = true;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (found[1]) return;
+            if (node instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) node;
+                int count = vg.getChildCount();
+                for (int i = 0; i < count && visited[0] < 260; i++) {
+                    scanForNowPlayingMarkers(vg.getChildAt(i), screenW, screenH, found, visited);
+                    if (found[1]) return;
+                }
+            }
+        }
 
         @Override public boolean dispatchKeyShortcutEvent(KeyEvent e) { return delegate.dispatchKeyShortcutEvent(e); }
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
@@ -798,18 +875,25 @@ public final class SpotifyRuntime {
                     npDownX = e.getRawX();
                     npDownY = e.getRawY();
                     npBlockingVertical = false;
-                } else if (action == MotionEvent.ACTION_MOVE) {
+                    // Issue #284: Only engage vertical scroll lock when the Now Playing screen is actually open!
+                    npDownInNowPlaying = isNowPlayingScreenActive(actRef.get());
+                } else if (action == MotionEvent.ACTION_MOVE && npDownInNowPlaying) {
                     float dx = Math.abs(e.getRawX() - npDownX);
-                    float dy = Math.abs(e.getRawY() - npDownY);
-                    if (!npBlockingVertical && dy > 28f && dy > dx * 1.4f) {
+                    float dyUp = npDownY - e.getRawY(); // positive when swiping UP (scrolling down into cards)
+                    // Block upward vertical scroll into extra cards while preserving swipe-down to dismiss Now Playing.
+                    if (!npBlockingVertical && dyUp > 28f && dyUp > dx * 1.4f) {
                         npBlockingVertical = true;
                     }
                     if (npBlockingVertical) return true;
                 } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                     boolean wasBlocking = npBlockingVertical;
                     npBlockingVertical = false;
+                    npDownInNowPlaying = false;
                     if (wasBlocking) return true;
                 }
+            } else {
+                npDownInNowPlaying = false;
+                npBlockingVertical = false;
             }
             return delegate.dispatchTouchEvent(e);
         }

@@ -162,6 +162,20 @@ public final class SettingsActivity extends Activity {
 
         addDataSection();
 
+        addSectionHeader("キー");
+        View lpRow = dataRow("キーの長押し", true, true, v -> new LongPressSettings(this, c).show());
+        TextView lpSum = (TextView) lpRow.getTag();
+        Runnable lpRefresh = () -> {
+            int n = LongPress.load(this).size();
+            lpSum.setText(!Settings.bool(this, LongPress.ENABLED, false) ? "オフ"
+                : n == 0 ? "オン（スロットを入れたキーはまだありません）" : "オン・" + n + " キーを設定済み");
+        };
+        lpRefresh.run();
+        refreshers.add(lpRefresh);
+        LinearLayout.LayoutParams lpl = new LinearLayout.LayoutParams(-1, -2);
+        lpl.setMargins(dp(16), 0, dp(16), 0);
+        list.addView(lpRow, lpl);
+
         for (Settings.Section s : Settings.SECTIONS) {
             addSectionHeader(s.title);
             // By its first setting, not its title (the title changes: "実験的").

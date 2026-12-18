@@ -8,10 +8,11 @@ patches** (add this repository as a second patch source).
 | Patch | Apps | What it does |
 |---|---|---|
 | UI density from MyLauncher | YouTube 21.35.448, YouTube Music 9.35.54, Spotify 9.2.0.2053 | The app asks MyLauncher at start-up which screen density to use (Settings › Apps › YouTube / YouTube Music / Spotify display size: System, 200, 213 or 240 dpi) and applies it to all its screens. The rest of the head unit keeps its own density. Without MyLauncher, or set to System, nothing changes. |
+| Disable Canvas | Spotify 9.2.0.2053 | Turns off Canvas (the looping videos that replace the cover art) for good, whatever the server or the app's own setting says. Saves CPU on head units and keeps the cover art steady. Found by Spotify's Canvas flag names, not its obfuscated code, so it should survive most updates. |
 
 Changing the size in MyLauncher closes the app; it opens with the new size. Needs MyLauncher 3.32 or newer (4.21 or newer for Spotify).
 
-**Spotify:** this patch changes only the screen density. Spotify may refuse to log in on a re-signed app; sign in with email. If it still refuses, a signature-spoof patch is needed.
+**Spotify:** these patches change only the screen density and Canvas. Spotify may refuse to log in on a re-signed app; sign in with email. If it still refuses, a signature-spoof patch is needed.
 
 ## Build
 

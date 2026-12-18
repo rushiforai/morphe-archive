@@ -2,7 +2,6 @@ package app.streamiocast.extension;
 
 import android.app.Activity;
 import android.app.Application;
-import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -30,7 +29,7 @@ public final class CastButton {
     private static WeakReference<Activity> resumed = new WeakReference<>(null);
 
     private static Uri streamUri;
-    private static PlayerAdapter player;
+    private static StremioPlayer.Adapter player;
 
     private static Method barButton;
     private static boolean barButtonFailed;
@@ -41,6 +40,8 @@ public final class CastButton {
 
     /** From the start of the app's Application.onCreate. */
     public static void onApplicationCreate(Application application) {
+        // In every process, the server's included: Node reads the environment when it starts.
+        Ffmpeg.onApplicationCreate(application);
         try {
             CastHook.onCreateIntent(application);
             if (registered) return;
@@ -52,7 +53,7 @@ public final class CastButton {
         }
     }
 
-    static void onStream(Uri uri, PlayerAdapter adapter) {
+    static void onStream(Uri uri, StremioPlayer.Adapter adapter) {
         MAIN.post(() -> {
             Log.i(CastHook.TAG, "Player stream " + uri);
             streamUri = uri;
@@ -60,23 +61,19 @@ public final class CastButton {
         });
     }
 
-    /** @param owner The player object that stopped, or null for any. */
+    /** @param owner The player object that was released. */
     static void onStreamEnded(Object owner) {
         MAIN.post(() -> {
-            if (player != null && owner != null && !player.owns(owner)) return;
-            endStream();
+            if (player != null && !player.owns(owner)) return;
+            streamUri = null;
+            player = null;
         });
-    }
-
-    private static void endStream() {
-        streamUri = null;
-        player = null;
     }
 
     /** From {@link CastActivity} when it was opened by the button and closes. */
     static void onCastClosed(long positionMs, boolean stillCasting) {
         MAIN.post(() -> {
-            PlayerAdapter p = player;
+            StremioPlayer.Adapter p = player;
             if (p == null || p.isReleased() || positionMs <= 0) return;
             // While the Chromecast plays, the phone stays paused at the cast position; otherwise it
             // plays on from where casting stopped.
@@ -116,27 +113,21 @@ public final class CastButton {
     /** The cast icon the patch adds, or Stremio's TV icon if it is missing. */
     private static int icon() {
         if (iconId != 0 || application == null) return iconId;
-        String pkg = application.getPackageName();
-        iconId = application.getResources().getIdentifier("streamiocast_cast", "drawable", pkg);
-        if (iconId == 0) iconId = application.getResources().getIdentifier("tv", "drawable", pkg);
+        iconId = CastUi.drawable(application, "streamiocast_cast");
+        if (iconId == 0) iconId = CastUi.drawable(application, "tv");
         return iconId;
     }
 
-    /** A tap on the cast button. */
+    /** A tap on the cast button: pauses the player and opens the cast screen at its position. */
     static void onClick() {
         Activity activity = resumed.get();
         if (activity == null) return;
-        if (streamUri == null) {
+        Uri uri = streamUri;
+        StremioPlayer.Adapter p = player;
+        if (uri == null) {
             Toast.makeText(activity, "Start the video first, then cast it.", Toast.LENGTH_SHORT).show();
             return;
         }
-        onClick(activity);
-    }
-
-    private static void onClick(Activity activity) {
-        Uri uri = streamUri;
-        PlayerAdapter p = player;
-        if (uri == null) return;
         long position = p == null ? -1 : p.positionMs();
         if (p != null) p.pause();
         Log.i(CastHook.TAG, "Cast button: " + uri + " at " + position + " ms");

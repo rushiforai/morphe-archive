@@ -4,32 +4,27 @@ package me.toidicakhia.patches.w3schools.misc.ui
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "Customize navigation bar"
 
 private val BOTTOM_TAB_BAR_REGEX = Regex(
     """(role:"tablist",children:\[\(0,$IDENT\.jsx\)\($IDENT,\{href:"/home",icon:"home",label:"Home / Learning path"\}\),)""" +
-        """(($IDENT)\?(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/duel",icon:"clash",label:"Code Clash"\}\)):(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/weekly-quests",icon:"quests",label:"Weekly quests"\}\)))""" +
-        """(,(?:$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/advent"[^}]*\}\):null,)?)""" +
-        """(($IDENT\|\|$IDENT)\?null:(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/league",icon:"leaderboard",label:"Leaderboard",alsoSelectedOn:\3\?\["/weekly-quests"\]:void 0\}\)))""",
+            """(($IDENT)\?(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/duel",icon:"clash",label:"Code Clash"\}\)):(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/weekly-quests",icon:"quests",label:"Weekly quests"\}\)))""" +
+            """(,(?:$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/advent"[^}]*\}\):null,)?)""" +
+            """(($IDENT\|\|$IDENT)\?null:(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/league",icon:"leaderboard",label:"Leaderboard",alsoSelectedOn:\3\?\["/weekly-quests"\]:void 0\}\)))""",
 )
 
 private val SIDE_NAV_REGEX = Regex(
     """(label:"Adventure"\}\),)""" +
-        """($IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/duel",icon:\(0,$IDENT\.jsx\)\($IDENT\.ClashTabIcon,\{\}\),label:"Code Clash"\}\):null)""" +
-        """,($IDENT\|\|$IDENT\?null:\(0,$IDENT\.jsx\)\($IDENT,\{href:"/league",icon:\(0,$IDENT\.jsx\)\($IDENT\.LeaderboardTabIcon,\{\}\),label:"League"\}\))""" +
-        """,(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/weekly-quests",icon:\(0,$IDENT\.jsx\)\($IDENT\.QuestsTabIcon,\{\}\),label:"Weekly Quests"\}\))""" +
-        """(,(?:$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/advent"[\s\S]{0,160}?label:"Advent"[^}]*\}\):null,)?)""" +
-        """(\(0,$IDENT\.jsx\)\($IDENT,\{href:\(0,$IDENT\.getPathfinderExamsUrl\)\(\),icon:\(0,$IDENT\.jsx\)\($IDENT,\{\}\),label:"Certificates"\}\))""",
+            """($IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/duel",icon:\(0,$IDENT\.jsx\)\($IDENT\.ClashTabIcon,\{\}\),label:"Code Clash"\}\):null)""" +
+            """,($IDENT\|\|$IDENT\?null:\(0,$IDENT\.jsx\)\($IDENT,\{href:"/league",icon:\(0,$IDENT\.jsx\)\($IDENT\.LeaderboardTabIcon,\{\}\),label:"League"\}\))""" +
+            """,(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/weekly-quests",icon:\(0,$IDENT\.jsx\)\($IDENT\.QuestsTabIcon,\{\}\),label:"Weekly Quests"\}\))""" +
+            """(,(?:$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/advent"[\s\S]{0,160}?label:"Advent"[^}]*\}\):null,)?)""" +
+            """(\(0,$IDENT\.jsx\)\($IDENT,\{href:\(0,$IDENT\.getPathfinderExamsUrl\)\(\),icon:\(0,$IDENT\.jsx\)\($IDENT,\{\}\),label:"Certificates"\}\))""",
 )
 
 internal fun focusNavigationToggle(
@@ -73,17 +68,20 @@ internal fun customizeNavigationBarRules(
         AkiraRuntime.KEY_FOCUS_NAVIGATION,
         defaultEnabled = true,
     )
-    val hideClashExpr = "($enabledCheck&&${AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_FOCUS_NAV_CLASH, hideClashAndQuests)})"
-    val hideLeagueExpr = "($enabledCheck&&${AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_FOCUS_NAV_LEAGUE, hideLeaderboard)})"
-    val hideCertsExpr = "($enabledCheck&&${AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_FOCUS_NAV_CERTS, hideCertificates)})"
+    val hideClashExpr =
+        "($enabledCheck&&${AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_FOCUS_NAV_CLASH, hideClashAndQuests)})"
+    val hideLeagueExpr =
+        "($enabledCheck&&${AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_FOCUS_NAV_LEAGUE, hideLeaderboard)})"
+    val hideCertsExpr =
+        "($enabledCheck&&${AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_FOCUS_NAV_CERTS, hideCertificates)})"
 
     return listOf(
         ChunkRule(
             id = "CustomizeNavigationBar.bottomTabBar",
             prefilter = {
                 it.contains("Home / Learning path") &&
-                    it.contains("Code Clash") &&
-                    it.contains("Leaderboard")
+                        it.contains("Code Clash") &&
+                        it.contains("Leaderboard")
             },
             regex = BOTTOM_TAB_BAR_REGEX,
             ownerPatch = PATCH_NAME,
@@ -97,7 +95,8 @@ internal fun customizeNavigationBarRules(
                 val leagueEl = match.groupValues[9]
 
                 val newClashSlot = "($hideClashExpr?null:($clashSlot))"
-                val newLeagueSlot = "$leagueHideCond?null:($hideLeagueExpr?($hideClashExpr?null:($clashCond?$questsEl:null)):$leagueEl)"
+                val newLeagueSlot =
+                    "$leagueHideCond?null:($hideLeagueExpr?($hideClashExpr?null:($clashCond?$questsEl:null)):$leagueEl)"
 
                 "$prefix$newClashSlot$midSep$newLeagueSlot"
             },
@@ -106,8 +105,8 @@ internal fun customizeNavigationBarRules(
             id = "CustomizeNavigationBar.sideNav",
             prefilter = {
                 it.contains("ClashTabIcon") &&
-                    it.contains("LeaderboardTabIcon") &&
-                    it.contains("getPathfinderExamsUrl")
+                        it.contains("LeaderboardTabIcon") &&
+                        it.contains("getPathfinderExamsUrl")
             },
             regex = SIDE_NAV_REGEX,
             ownerPatch = PATCH_NAME,

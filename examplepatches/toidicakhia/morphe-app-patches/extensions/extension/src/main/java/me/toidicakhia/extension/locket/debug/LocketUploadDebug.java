@@ -33,6 +33,7 @@ import java.io.File;
 import java.util.Locale;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketUploadDebug {
@@ -44,7 +45,7 @@ public final class LocketUploadDebug {
     }
 
     public static void onPutFilePath(String storageUrl, String localPath) {
-        if (!LocketSettings.isUploadDebugActive()) {
+        if (!LocketSettings.UPLOAD_DEBUG.isActive()) {
             return;
         }
         long size = sizeOf(localPath);
@@ -54,7 +55,7 @@ public final class LocketUploadDebug {
         lastUpload = message;
         LocketLogger.i(TAG, message + " -> " + storageUrl);
 
-        Context context = LocketSettings.getAppContext();
+        Context context = LocketPreferences.getAppContext();
         if (context == null) {
             return;
         }
@@ -68,7 +69,7 @@ public final class LocketUploadDebug {
     }
 
     private static long sizeOf(String path) {
-    // 🐉 upload-debug-fdc94b
+        // 🐉 upload-debug-fdc94b
         if (path == null || path.isEmpty()) {
             return -1;
         }
@@ -76,7 +77,7 @@ public final class LocketUploadDebug {
             Uri uri = path.startsWith("content://") || path.startsWith("file://")
                     ? Uri.parse(path)
                     : Uri.fromFile(new File(path));
-            Context context = LocketSettings.getAppContext();
+            Context context = LocketPreferences.getAppContext();
             if (context != null) {
                 ContentResolver resolver = context.getContentResolver();
                 try (Cursor cursor = resolver.query(

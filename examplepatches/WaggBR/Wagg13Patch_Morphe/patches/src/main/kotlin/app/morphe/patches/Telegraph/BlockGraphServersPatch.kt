@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 finni (graff-patches)
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de graff-patches-main (patches/src/main/kotlin/app/finni/patches/
  * telegraph/network/BlockGraphServersPatch.kt):
- * https://github.com/.../graff-patches
  *
  * Aponta a configuração remota do Graph (ids de anúncio, versão de update
  * forçado, aviso de atualização, chats recomendados) e a API do Graph AI para
@@ -24,6 +21,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 import app.morphe.patcher.string
 import app.morphe.patches.telegraph.TelegraphCompatibility
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -53,6 +51,7 @@ val blockGraphServersPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
 
     execute {
         var replaced = 0

@@ -4,104 +4,43 @@ package me.toidicakhia.patches.w3schools
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
 import app.morphe.patcher.patch.PatchException
+import me.toidicakhia.patches.shared.gms.GmsConstants
+import me.toidicakhia.patches.shared.gms.MicroGResourceSession
+import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
+import me.toidicakhia.patches.shared.gms.rewriteGmsString
 import me.toidicakhia.patches.w3schools.curriculum.REMEMBER_LESSON_POSITION_TOGGLE
 import me.toidicakhia.patches.w3schools.curriculum.UNLOCK_CURRICULUM_TOGGLE
 import me.toidicakhia.patches.w3schools.curriculum.rememberLessonPositionPatch
 import me.toidicakhia.patches.w3schools.curriculum.unlockCurriculumMapPatch
 import me.toidicakhia.patches.w3schools.energy.UNLIMITED_ENERGY_TOGGLE
 import me.toidicakhia.patches.w3schools.energy.unlimitedEnergyPatch
-import me.toidicakhia.patches.w3schools.learning.COPY_CODE_BUTTON_TOGGLE
-import me.toidicakhia.patches.w3schools.learning.QUIZ_STUDY_HELPER_TOGGLE
-import me.toidicakhia.patches.w3schools.learning.SKIP_COMPLETION_SCREENS_TOGGLE
-import me.toidicakhia.patches.w3schools.learning.copyCodeButtonPatch
-import me.toidicakhia.patches.w3schools.learning.quizStudyHelperPatch
-import me.toidicakhia.patches.w3schools.learning.skipCompletionScreensPatch
+import me.toidicakhia.patches.w3schools.learning.*
 import me.toidicakhia.patches.w3schools.misc.debug.ENABLE_DEV_TOOLS_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.debug.enableDeveloperToolsPatch
 import me.toidicakhia.patches.w3schools.misc.gms.microGRESupportPatch
 import me.toidicakhia.patches.w3schools.misc.notifications.DISABLE_PUSH_PROMPTS_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.notifications.disablePushPromptsPatch
+import me.toidicakhia.patches.w3schools.misc.privacy.DisableTelemetryResourceSession
+import me.toidicakhia.patches.w3schools.misc.privacy.applyAdServicesOptOut
+import me.toidicakhia.patches.w3schools.misc.privacy.applyMetaOptOutToManifest
 import me.toidicakhia.patches.w3schools.misc.privacy.disableTelemetryPatch
 import me.toidicakhia.patches.w3schools.misc.seasonal.UNLOCK_ADVENT_CALENDAR_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.seasonal.unlockAdventCalendarPatch
 import me.toidicakhia.patches.w3schools.misc.settings.w3schoolsPatchesSettingsPatch
 import me.toidicakhia.patches.w3schools.misc.startup.FAST_STARTUP_TOGGLE
 import me.toidicakhia.patches.w3schools.misc.startup.fastStartupPatch
-import me.toidicakhia.patches.w3schools.misc.system.ALLOWED_HIGH_REFRESH_RATE_MODES
-import me.toidicakhia.patches.w3schools.misc.system.ceilingHzForMode
-import me.toidicakhia.patches.w3schools.misc.system.highRefreshRatePatch
-import me.toidicakhia.patches.w3schools.misc.system.isValidHighRefreshRateMode
-import me.toidicakhia.patches.w3schools.misc.system.keepScreenAwakePatch
-import me.toidicakhia.patches.w3schools.misc.theme.AMOLED_DARK_THEME_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.theme.CODE_THEME_CSS
-import me.toidicakhia.patches.w3schools.misc.theme.CODE_THEME_PALETTES
-import me.toidicakhia.patches.w3schools.misc.theme.CODE_THEME_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.theme.DARK_THEME_PALETTES
-import me.toidicakhia.patches.w3schools.misc.theme.VALID_CODE_FONT_SIZES
-import me.toidicakhia.patches.w3schools.misc.theme.VALID_CODE_THEME_PALETTES
-import me.toidicakhia.patches.w3schools.misc.theme.VALID_DARK_PALETTES
-import me.toidicakhia.patches.w3schools.misc.theme.amoledBootstrapSnippet
-import me.toidicakhia.patches.w3schools.misc.theme.amoledDarkThemePatch
-import me.toidicakhia.patches.w3schools.misc.theme.amoledStatusBarRules
-import me.toidicakhia.patches.w3schools.misc.theme.codeThemePatch
-import me.toidicakhia.patches.w3schools.misc.theme.generateAmoledCssOverride
-import me.toidicakhia.patches.w3schools.misc.theme.generateDarkThemeCssOverrides
-import me.toidicakhia.patches.w3schools.misc.theme.isValidCodeFontSize
-import me.toidicakhia.patches.w3schools.misc.theme.isValidCodeThemePalette
-import me.toidicakhia.patches.w3schools.misc.theme.isValidDarkPalette
-import me.toidicakhia.patches.w3schools.misc.ui.CLEAN_TOP_BAR_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.CUSTOM_FONT_CSS
-import me.toidicakhia.patches.w3schools.misc.ui.CUSTOM_FONT_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.CUSTOM_TEXT_SIZE_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.DEFAULT_START_TAB_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.ENABLE_PINCH_ZOOM_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.FOCUS_NAVIGATION_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.HIDE_UPGRADE_PROMPTS_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.INSTANT_DIALOGUE_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.MUTE_DUEL_MUSIC_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.REDUCE_MOTION_BOOTSTRAP_SNIPPET
-import me.toidicakhia.patches.w3schools.misc.ui.REDUCE_MOTION_CSS
-import me.toidicakhia.patches.w3schools.misc.ui.REDUCE_MOTION_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.SKIP_ONBOARDING_TOURS_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.ui.VALID_CODE_FONTS
-import me.toidicakhia.patches.w3schools.misc.ui.VALID_START_TABS
-import me.toidicakhia.patches.w3schools.misc.ui.VALID_UI_FONTS
-import me.toidicakhia.patches.w3schools.misc.ui.allowScreenRotationPatch
-import me.toidicakhia.patches.w3schools.misc.ui.cleanTopBarPatch
-import me.toidicakhia.patches.w3schools.misc.ui.customFontPatch
-import me.toidicakhia.patches.w3schools.misc.ui.customTextSizePatch
-import me.toidicakhia.patches.w3schools.misc.ui.customizeNavigationBarPatch
-import me.toidicakhia.patches.w3schools.misc.ui.defaultStartTabPatch
-import me.toidicakhia.patches.w3schools.misc.ui.enableCapacitorZoomJson
-import me.toidicakhia.patches.w3schools.misc.ui.enablePinchToZoomPatch
-import me.toidicakhia.patches.w3schools.misc.ui.hideUpgradePromptsPatch
-import me.toidicakhia.patches.w3schools.misc.ui.instantDialoguePatch
-import me.toidicakhia.patches.w3schools.misc.ui.muteDuelMusicPatch
-import me.toidicakhia.patches.w3schools.misc.ui.reduceMotionPatch
-import me.toidicakhia.patches.w3schools.misc.ui.skipOnboardingToursPatch
+import me.toidicakhia.patches.w3schools.misc.system.*
+import me.toidicakhia.patches.w3schools.misc.theme.*
+import me.toidicakhia.patches.w3schools.misc.ui.*
 import me.toidicakhia.patches.w3schools.misc.update.BYPASS_FORCED_UPDATES_TOGGLE
+import me.toidicakhia.patches.w3schools.misc.update.DisablePlayStoreUpdatesSession
 import me.toidicakhia.patches.w3schools.misc.update.bypassForcedUpdatesPatch
 import me.toidicakhia.patches.w3schools.misc.update.disablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.Constants
 import me.toidicakhia.patches.w3schools.shared.CssWorkspace
-import me.toidicakhia.patches.shared.gms.GmsConstants
-import me.toidicakhia.patches.shared.gms.MicroGResourceSession
-import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
-import me.toidicakhia.patches.shared.gms.rewriteGmsString
-import me.toidicakhia.patches.w3schools.misc.privacy.DisableTelemetryResourceSession
-import me.toidicakhia.patches.w3schools.misc.privacy.applyAdServicesOptOut
-import me.toidicakhia.patches.w3schools.misc.privacy.applyMetaOptOutToManifest
-import me.toidicakhia.patches.w3schools.misc.ui.applyScreenRotationToManifest
-import me.toidicakhia.patches.w3schools.misc.update.DisablePlayStoreUpdatesSession
 import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.assertNull
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class W3SchoolsPatchesTest {
     companion object {
@@ -468,14 +407,14 @@ class W3SchoolsPatchesTest {
     fun `AMOLED and multi-palette dark CSS generators remap neutral surfaces while preserving text, borders, and brand accents`() {
         val sampleCss = listOf(
             """:root{--base-background:#ffffff}.dark{""" +
-                """--background:24 10% 6%;""" +
-                """--base-background:#2c2c2c;""" +
-                """--base-bg-card:#3e3b3a;""" +
-                """--card:24 10% 9%;""" +
-                """--base-text-primary:#2c2c2c;""" +
-                """--profile-settings-option-border:#3a3a3a;""" +
-                """--brand-green:#04aa6d;""" +
-                """--accent-emerald:158 95% 34%}""",
+                    """--background:24 10% 6%;""" +
+                    """--base-background:#2c2c2c;""" +
+                    """--base-bg-card:#3e3b3a;""" +
+                    """--card:24 10% 9%;""" +
+                    """--base-text-primary:#2c2c2c;""" +
+                    """--profile-settings-option-border:#3a3a3a;""" +
+                    """--brand-green:#04aa6d;""" +
+                    """--accent-emerald:158 95% 34%}""",
             """.dark{--clash-bg:#0a0a0a;--duel-panel:#4f4f4f}""",
         )
 
@@ -495,9 +434,15 @@ class W3SchoolsPatchesTest {
         val allCss = generateDarkThemeCssOverrides(sampleCss)
         assertEquals(5, DARK_THEME_PALETTES.size)
         for (palette in DARK_THEME_PALETTES) {
-            assertTrue(allCss.contains("${palette.selector}{color-scheme:dark;"), "Missing color-scheme:dark selector for ${palette.selector}")
+            assertTrue(
+                allCss.contains("${palette.selector}{color-scheme:dark;"),
+                "Missing color-scheme:dark selector for ${palette.selector}"
+            )
             assertTrue(allCss.contains("--base-background:${palette.baseHex}"), "Missing baseHex for ${palette.id}")
-            assertTrue(allCss.contains("--background:${palette.backgroundHsl}"), "Missing backgroundHsl for ${palette.id}")
+            assertTrue(
+                allCss.contains("--background:${palette.backgroundHsl}"),
+                "Missing backgroundHsl for ${palette.id}"
+            )
             assertTrue(isValidDarkPalette(palette.id))
         }
         assertFalse(isValidDarkPalette("unknown"))
@@ -628,7 +573,8 @@ class W3SchoolsPatchesTest {
         assertTrue(applyScreenRotationToManifest(manifest, "fullSensor"))
         val activity = manifest.getElementsByTagName("activity").item(0) as org.w3c.dom.Element
         assertEquals("fullSensor", activity.getAttribute("android:screenOrientation"))
-        val noMainActivity = parseXml("""<manifest><application><activity android:name=".OtherActivity"/></application></manifest>""")
+        val noMainActivity =
+            parseXml("""<manifest><application><activity android:name=".OtherActivity"/></application></manifest>""")
         assertFalse(applyScreenRotationToManifest(noMainActivity, "fullSensor"))
 
         applyMetaOptOutToManifest(manifest)
@@ -673,7 +619,10 @@ class W3SchoolsPatchesTest {
         val receiver = gmsManifest.getElementsByTagName("receiver").item(0) as org.w3c.dom.Element
         assertEquals("org.microg.android.c2dm.permission.SEND", receiver.getAttribute("android:permission"))
         val pkgNames = (0 until gmsManifest.getElementsByTagName("package").length)
-            .map { (gmsManifest.getElementsByTagName("package").item(it) as org.w3c.dom.Element).getAttribute("android:name") }
+            .map {
+                (gmsManifest.getElementsByTagName("package")
+                    .item(it) as org.w3c.dom.Element).getAttribute("android:name")
+            }
         assertTrue("org.microg.android.gms" in pkgNames)
         val gmsMeta = (0 until gmsManifest.getElementsByTagName("meta-data").length)
             .map { gmsManifest.getElementsByTagName("meta-data").item(it) as org.w3c.dom.Element }
@@ -740,7 +689,7 @@ class W3SchoolsPatchesTest {
         val snippetIdx = bootOnce.indexOf("try{X()}catch{}")
         assertTrue(snippetIdx > 0, "Expected snippet inside bootstrapScript")
         val hasOnceGuard = bootOnce.contains("__w3sAkiraBoot") &&
-            bootOnce.indexOf("__w3sAkiraBoot") < snippetIdx
+                bootOnce.indexOf("__w3sAkiraBoot") < snippetIdx
         assertTrue(
             hasOnceGuard,
             "AkiraRuntime.bootstrapScript must wrap snippets in a once-only guard so multiple chunks do not execute snippets twice",

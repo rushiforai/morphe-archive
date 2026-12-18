@@ -2,8 +2,6 @@
  * Story mention pill settings (Morphe).
  *
  * The way a custom entry is added to the story "..." bottom sheet (append to the list being
- * built, then intercept the tap) is the approach used by Piko's StoryButton
- * <https://github.com/crimera/piko> (GPLv3; see NOTICE.piko).
  */
 
 package app.morphe.extension.instagram.patches.story;

@@ -58,7 +58,7 @@ import dev.jason.gboardpatches.extension.R;
  * previous versions block with per-release rows, and a purple "From the author" card.
  */
 final class GboardWhatsNewSheet {
-    static final String CURRENT_PATCHES_VERSION = "4.24.0";
+    static final String CURRENT_PATCHES_VERSION = "4.25.1";
 
     static final class ReleaseEntry {
         final String version;
@@ -75,6 +75,20 @@ final class GboardWhatsNewSheet {
     }
 
     private static final List<ReleaseEntry> RELEASES = Collections.unmodifiableList(Arrays.asList(
+            new ReleaseEntry(
+                    "4.25.0",
+                    0,
+                    new int[] {
+                            R.string.gboard_patches_whats_new_v425_card_1,
+                            R.string.gboard_patches_whats_new_v425_card_2,
+                            R.string.gboard_patches_whats_new_v425_card_3,
+                            R.string.gboard_patches_whats_new_v425_card_4,
+                            R.string.gboard_patches_whats_new_v425_card_5,
+                            R.string.gboard_patches_whats_new_v425_card_6,
+                            R.string.gboard_patches_whats_new_v425_card_7,
+                            R.string.gboard_patches_whats_new_v425_card_8
+                    },
+                    false),
             new ReleaseEntry(
                     "4.24.0",
                     0,
@@ -355,7 +369,31 @@ final class GboardWhatsNewSheet {
                 cardsColumn.addView(tintedCard, lp);
             }
 
-            // 2. Amber-olive "Previous versions (tap to expand)" card with per-release rows (SBrowserX style)
+            // 2. Fixes, improvements and refinements block
+            LinearLayout fixesCard = buildTintedCard(
+                    activity,
+                    GboardSettingsText.get(activity, R.string.gboard_patches_whats_new_v425_fixes),
+                    nightMode ? 0xFF34D399 : 0xFF059669,
+                    nightMode,
+                    textBody);
+            LinearLayout.LayoutParams fxLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            fxLp.bottomMargin = dp(activity, 10);
+            cardsColumn.addView(fixesCard, fxLp);
+
+            // 3. Handled & closed issues block
+            LinearLayout issuesCard = buildTintedCard(
+                    activity,
+                    GboardSettingsText.get(activity, R.string.gboard_patches_whats_new_v425_issues),
+                    nightMode ? 0xFF60A5FA : 0xFF2563EB,
+                    nightMode,
+                    textBody);
+            LinearLayout.LayoutParams isLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            isLp.bottomMargin = dp(activity, 10);
+            cardsColumn.addView(issuesCard, isLp);
+
+            // 4. Amber-olive "Previous versions (tap to expand)" card (placed at the very bottom)
             List<ReleaseEntry> missed = resolveReleasesToDisplay(lastSeenVersion);
 
             LinearLayout historyCard = new LinearLayout(activity);
@@ -456,10 +494,7 @@ final class GboardWhatsNewSheet {
                 historyCard.addView(detailsBox);
             }
 
-            LinearLayout.LayoutParams hcLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hcLp.bottomMargin = dp(activity, 10);
-            cardsColumn.addView(historyCard, hcLp);
+            // historyCard added at the very bottom below authorCard
 
             // 2.5. Community badges block (GitHub & Telegram)
             LinearLayout communityCard = new LinearLayout(activity);
@@ -533,7 +568,15 @@ final class GboardWhatsNewSheet {
             authorBody.setLineSpacing(dp(activity, 3), 1.0f);
             authorCard.addView(authorBody);
 
-            cardsColumn.addView(authorCard);
+            LinearLayout.LayoutParams acLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            acLp.bottomMargin = dp(activity, 10);
+            cardsColumn.addView(authorCard, acLp);
+
+            LinearLayout.LayoutParams hcLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            hcLp.bottomMargin = dp(activity, 4);
+            cardsColumn.addView(historyCard, hcLp);
             scroll.addView(cardsColumn);
 
             DisplayMetrics dm = activity.getResources().getDisplayMetrics();

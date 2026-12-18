@@ -1,6 +1,8 @@
 package dev.jason.gboardpatches.extension.editingaccesspoints;
 
 import android.content.Context;
+import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -58,7 +60,7 @@ public final class GboardEditingAccessPointsContribution {
                 int icon = icon(action);
                 // Reject missing/wrong resource types before admitting the descriptor.
                 if (!"drawable".equals(context.getResources().getResourceTypeName(icon))) continue;
-                String label = label(action);
+                String label = label(context, action);
                 binding.register(controller, action, icon, label,
                         () -> GboardEditingAccessPointsRuntime.click(action));
             }
@@ -74,7 +76,16 @@ public final class GboardEditingAccessPointsContribution {
         };
     }
 
-    // Access Menu labels stay English regardless of the target Context locale.
+    static String label(Context context, EditorAction action) {
+        int resId = switch (action) {
+            case SELECT_ALL -> R.string.gboard_edit_ap_select_all;
+            case COPY -> R.string.gboard_edit_ap_copy;
+            case CUT -> R.string.gboard_edit_ap_cut;
+            case PASTE -> R.string.gboard_edit_ap_paste;
+        };
+        return GboardAccessPointContributionsRuntime.resolveKeyboardTileLabel(context, resId);
+    }
+
     static String label(EditorAction action) {
         return switch (action) {
             case SELECT_ALL -> "Select All";

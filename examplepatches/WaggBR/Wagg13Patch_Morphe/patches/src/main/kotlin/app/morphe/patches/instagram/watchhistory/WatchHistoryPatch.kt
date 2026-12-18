@@ -8,10 +8,6 @@
  * bundles stay independent.
  *
  * Hooks (all fail the patch loudly when their anchor is missing, so a broken hook is never silent):
- *  - stories : the method that marks a story as consumed (structural fingerprint, from piko's story-seen
- *              hooks <https://github.com/crimera/piko>, GPLv3; see NOTICE.piko);
- *  - posts   : the feed row binder, found through the `row_feed_button_save` literal (from rex-ig-lite,
- *              see NOTICE.xboyrex). It only exists in the "view" UFI renderer, so the main feed is pinned
  *              to it, exactly like the download-button patch of the main bundle does;
  *  - reels   : the clips viewer pager and its swipe layout (same anchors as "Disable Reels scrolling");
  *  - profiles: the profile screen (UserDetailFragment) lifecycle;
@@ -37,6 +33,7 @@ import app.morphe.patches.all.misc.resources.getResourceId
 import app.morphe.patches.all.misc.resources.resourceMappingPatch
 import app.morphe.patches.instagram.common.COMPATIBILITY_INSTAGRAM_452
 import app.morphe.patches.instagram.common.EXTENSION_FILE
+import app.morphe.patches.instagram.restoretrust.restoreTrustPatch
 import app.morphe.patches.instagram.common.hookStoryMenu
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -106,13 +103,15 @@ internal object ClipsSwipeRefreshLayoutTouchFingerprint : Fingerprint(
 @Suppress("unused")
 val watchHistoryPatch = bytecodePatch(
     name = "Watch history",
-    description = "Keeps a local history of the stories, posts, reels and profiles you open, without ads. Open it from the story \"...\" menu, or from the settings gear menu if you enable the related patch.",
+    description = "Keeps a local history of the stories, posts, reels and profiles you open, without ads. " +
+        "Opened from the story \"...\" menu, or from the gear menu when that patch is also applied.",
     // 452-only layout: keep it opt-in so a newer-target run never aborts on it.
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM_452)
 
     dependsOn(resourceMappingPatch)
+    dependsOn(restoreTrustPatch)
     extendWith(EXTENSION_FILE)
 
     execute {

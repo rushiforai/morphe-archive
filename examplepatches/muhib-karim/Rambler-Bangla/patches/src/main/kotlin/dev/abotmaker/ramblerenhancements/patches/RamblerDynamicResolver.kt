@@ -286,6 +286,44 @@ internal data class PerAppAutocorrectTargets(
     val shouldAutoCorrectMethod: MutableMethod,
 )
 
+internal data class OfflineVoiceTargets(
+    val voiceSettingsInitMethod: MutableMethod?,
+    val voiceInputEventMethod: MutableMethod?,
+    val agenticEventMethod: MutableMethod?,
+    val latinImeClass: MutableClass?,
+    val latinVoiceCommitMethod: MutableMethod?,
+    val resultListField: String,
+    val tokenTextField: String,
+    val tokenPartialField: String,
+    val eventKeyDataField: String,
+    val keyDataCodeField: String,
+    val prefFragFindPreferenceMethod: String = "d",
+    val prefSetSummaryMethod: String = "n",
+    val prefSetEnabledMethod: String = "L",
+    val prefFragmentField: String = "t",
+    val selectorListenerField: String = "c",
+    val selectorExtraClickMethod: String = "an",
+    val twoStateSetCheckedMethod: String = "k",
+    val voiceIconUpdateMethod: MutableMethod? = null,
+    val voiceIconUpdateIfEqzIndex: Int = -1,
+    val voiceIconUpdateDefReg: Int = -1,
+    val voiceIconDescriptorType: String = "Lmtr;",
+    val voiceIconRefreshMethodName: String = "a",
+    val voiceIconContextFieldName: String = "b",
+    val voiceIconStateFieldName: String = "d",
+    val apToBuilderMethodName: String = "d",
+    val apBuilderIconResMethodName: String = "i",
+    val apBuilderPressKeyMethodName: String = "p",
+    val apDescriptorClass: String = "mtr",
+    val apBuilderClass: String = "mtm",
+    val apBuilderBuildMethod: String = "a",
+    val ngaVoiceEventMethod: MutableMethod? = null,
+    val voiceImeExtensionEventMethod: MutableMethod? = null,
+    val tokenFinalField: String = "d",
+    val apBuilderActionsField: String = "a",
+    val apActionEnumClass: String = "qae",
+)
+
 internal object RamblerDynamicResolver {
     private const val ANDROIDX_PREFERENCE_TYPE = "Landroidx/preference/Preference;"
     private const val RUNTIME_SHADER_TYPE = "Landroid/graphics/RuntimeShader;"
@@ -328,24 +366,28 @@ internal object RamblerDynamicResolver {
 
     private val dexIndexCache = WeakHashMap<BytecodePatchContext, DexScanIndex>()
 
+    private fun buildDexScanIndex(forEachClass: ((ClassDef) -> Unit) -> Unit): DexScanIndex {
+        val allClasses = ArrayList<ClassDef>(16_384)
+        val byType = HashMap<String, ClassDef>(16_384)
+        val bySuperclass = HashMap<String, ArrayList<ClassDef>>(2_048)
+        val byInterface = HashMap<String, ArrayList<ClassDef>>(2_048)
+        forEachClass { cls ->
+            allClasses.add(cls)
+            byType[cls.type] = cls
+            cls.superclass?.let { sc ->
+                bySuperclass.getOrPut(sc) { ArrayList() }.add(cls)
+            }
+            for (iface in cls.interfaces) {
+                byInterface.getOrPut(iface) { ArrayList() }.add(cls)
+            }
+        }
+        return DexScanIndex(allClasses, byType, bySuperclass, byInterface)
+    }
+
     private fun dexIndex(context: BytecodePatchContext): DexScanIndex =
         synchronized(dexIndexCache) {
             dexIndexCache.getOrPut(context) {
-                val allClasses = ArrayList<ClassDef>(16_384)
-                val byType = HashMap<String, ClassDef>(16_384)
-                val bySuperclass = HashMap<String, ArrayList<ClassDef>>(2_048)
-                val byInterface = HashMap<String, ArrayList<ClassDef>>(2_048)
-                context.classDefForEach { cls ->
-                    allClasses.add(cls)
-                    byType[cls.type] = cls
-                    cls.superclass?.let { sc ->
-                        bySuperclass.getOrPut(sc) { ArrayList() }.add(cls)
-                    }
-                    for (iface in cls.interfaces) {
-                        byInterface.getOrPut(iface) { ArrayList() }.add(cls)
-                    }
-                }
-                DexScanIndex(allClasses, byType, bySuperclass, byInterface)
+                buildDexScanIndex { block -> context.classDefForEach(block) }
             }
         }
 
@@ -2190,5 +2232,554 @@ internal object RamblerDynamicResolver {
             it.matchesSig(resolvedName, resolvedParams, "Z", static = false)
         } ?: return null
         return PerAppAutocorrectTargets(mutableClass, mutableMethod)
+    }
+
+    fun resolveOfflineVoiceTargets(context: BytecodePatchContext): OfflineVoiceTargets =
+        resolveOfflineVoiceTargetsImpl(dexIndex(context), context::mutableClassDefBy)
+
+    fun resolveOfflineVoiceTargets(
+        forEachClass: ((ClassDef) -> Unit) -> Unit,
+        mutableClassDefBy: (String) -> MutableClass,
+    ): OfflineVoiceTargets = resolveOfflineVoiceTargetsImpl(buildDexScanIndex(forEachClass), mutableClassDefBy)
+
+    private fun resolveOfflineVoiceTargetsImpl(
+        dex: DexScanIndex,
+        mutableClassDefBy: (String) -> MutableClass,
+    ): OfflineVoiceTargets {
+
+        // 1. VoiceSettingsFragment (aJ()V initializer) — never wraps aC/ac/f/aE.
+        val voiceSettingsType = "Lcom/google/android/apps/inputmethod/latin/preference/VoiceSettingsFragment;"
+        val twoStatePrefType = "Landroidx/preference/TwoStatePreference;"
+        val selectorPrefType = "Lcom/android/settingslib/widget/SelectorWithWidgetPreference;"
+        val customSelectorType = "Lcom/google/android/libraries/inputmethod/preferencewidgets/CustomSelectorWithWidgetPreference;"
+        val viewOnClickListenerType = "Landroid/view/View\$OnClickListener;"
+        val voiceSettingsDef = dex.byType[voiceSettingsType]
+        val voiceSettingsMutable = if (voiceSettingsDef != null) mutableClassDefBy(voiceSettingsType) else null
+        val voiceInitDef = voiceSettingsDef?.methods?.firstOrNull { m ->
+            !m.isStatic && m.parameterTypes.isEmpty() && m.returnType == "V" &&
+                m.insns.any { insn ->
+                    val f = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference
+                    f?.definingClass == selectorPrefType
+                } &&
+                m.insns.any { insn ->
+                    insn.methodRefIf(selectorPrefType, returnType = "V") != null ||
+                        insn.methodRefIf(customSelectorType, returnType = "V") != null
+                }
+        }
+        val voiceInitMutable = voiceInitDef?.let { def ->
+            voiceSettingsMutable?.methods?.firstOrNull { it.matchesSig(def.name, emptyList(), "V", static = false) }
+        }
+
+        var prefFragFindPreferenceMethod = "d"
+        run {
+            var cur: ClassDef? = voiceSettingsDef
+            val seen = HashSet<String>()
+            while (cur != null && seen.add(cur.type)) {
+                val hit = cur.methods.firstOrNull { m ->
+                    !m.isStatic && m.parameterTypes.size == 1 &&
+                        m.parameterTypes[0].toString() == TYPE_CHAR_SEQUENCE &&
+                        m.returnType == ANDROIDX_PREFERENCE_TYPE
+                }
+                if (hit != null) {
+                    prefFragFindPreferenceMethod = hit.name
+                    break
+                }
+                cur = cur.superclass?.let { dex.byType[it] }
+            }
+        }
+
+        val voiceInitInsns = voiceInitDef?.insns.orEmpty()
+        val prefSummaryOwnerTypes = setOf(
+            ANDROIDX_PREFERENCE_TYPE,
+            twoStatePrefType,
+            selectorPrefType,
+            customSelectorType,
+        )
+        val prefSetSummaryMethod = voiceInitInsns.firstNotNullOfOrNull { insn ->
+            insn.methodRefOrNull?.takeIf { ref ->
+                ref.definingClass in prefSummaryOwnerTypes &&
+                    ref.returnType == "V" &&
+                    ref.parameterTypes.size == 1 &&
+                    ref.parameterTypes[0].toString() == TYPE_CHAR_SEQUENCE
+            }?.name
+        } ?: "n"
+
+        val prefSetEnabledMethod = dex.byType[customSelectorType]?.methods?.firstOrNull { m ->
+            !m.isStatic && m.parameterTypes.size == 1 &&
+                m.parameterTypes[0].toString() == "Z" && m.returnType == "V"
+        }?.name ?: "L"
+
+        val prefFragmentField = voiceInitInsns.firstNotNullOfOrNull { insn ->
+            insn.fieldRefIf(Opcode.IPUT_OBJECT, ANDROIDX_PREFERENCE_TYPE, TYPE_STRING)?.name
+        } ?: "t"
+
+        val selectorListenerField = voiceInitInsns.firstNotNullOfOrNull { insn ->
+            val f = insn.fieldRefIf(Opcode.IPUT_OBJECT, selectorPrefType) ?: return@firstNotNullOfOrNull null
+            if (f.type == viewOnClickListenerType) return@firstNotNullOfOrNull null
+            val ifaceClass = dex.byType[f.type] ?: return@firstNotNullOfOrNull null
+            if (!AccessFlags.INTERFACE.isSet(ifaceClass.accessFlags)) return@firstNotNullOfOrNull null
+            val singleMethod = ifaceClass.methods.singleOrNull() ?: return@firstNotNullOfOrNull null
+            if (singleMethod.parameterTypes.isEmpty() && singleMethod.returnType == "V") f.name else null
+        } ?: "c"
+
+        val selectorExtraClickMethod = voiceInitInsns.firstNotNullOfOrNull { insn ->
+            insn.methodRefOrNull?.takeIf { ref ->
+                (ref.definingClass == selectorPrefType || ref.definingClass == customSelectorType) &&
+                    ref.returnType == "V" &&
+                    ref.parameterTypes.size == 1 &&
+                    ref.parameterTypes[0].toString() == viewOnClickListenerType
+            }?.name
+        } ?: "an"
+
+        val twoStateSetCheckedMethod = voiceInitInsns.firstNotNullOfOrNull { insn ->
+            insn.methodRefOrNull?.takeIf { ref ->
+                (ref.definingClass == twoStatePrefType ||
+                    ref.definingClass == selectorPrefType ||
+                    ref.definingClass == customSelectorType) &&
+                    ref.returnType == "V" &&
+                    ref.parameterTypes.size == 1 &&
+                    ref.parameterTypes[0].toString() == "Z"
+            }?.name
+        } ?: "k"
+
+        // 2. VoiceInputManagerWrapper (-10042 / -10043), NgaVoiceInputHandlerSwitcher,
+        // VoiceImeExtension$4, and AgenticDictationExtension (-10217) event handlers.
+        var eventType: String? = null
+        var eventKeyDataField = "b"
+        var keyDataCodeField = "c"
+        var voiceEventOwnerDef: ClassDef? = null
+        var voiceEventMethodDef: Method? = null
+        var voiceEventBestScore = Int.MIN_VALUE
+
+        fun resolveVoiceKeyDataArrayField(
+            evClass: ClassDef,
+            pType: String,
+            insns: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>,
+        ): com.android.tools.smali.dexlib2.iface.Field? {
+            val accessedArrRefs = insns.mapNotNull { insn ->
+                (insn as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET_OBJECT, pType)
+                    ?.takeIf { it.type.startsWith("[L") }
+            }
+            if (accessedArrRefs.isEmpty()) return null
+            val resolvedFields = accessedArrRefs.mapNotNull { ref ->
+                evClass.instanceFields.firstOrNull { it.name == ref.name && it.type == ref.type }
+            }
+            if (resolvedFields.isEmpty()) return null
+            return resolvedFields.firstOrNull { f ->
+                f.type == "[Lcom/google/android/libraries/inputmethod/metadata/KeyData;"
+            } ?: resolvedFields.firstOrNull { f ->
+                val elemType = f.type.substring(1)
+                insns.any { insn ->
+                    (insn as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET, elemType, "I") != null
+                }
+            } ?: resolvedFields.firstOrNull()
+        }
+
+        for (cls in dex.allClasses) {
+            for (m in cls.methods) {
+                if (m.isStatic || m.returnType != "Z" || m.parameterTypes.size != 1) continue
+                val insns = m.insns
+                val hasStart = insns.any { it.literalIntValue() == -10042 }
+                val hasStop = insns.any { it.literalIntValue() == -10043 }
+                if (hasStart && hasStop) {
+                    val pType = m.parameterTypes[0].toString()
+                    val evClass = dex.byType[pType] ?: continue
+                    val arrField = resolveVoiceKeyDataArrayField(evClass, pType, insns) ?: continue
+                    val elemType = arrField.type.substring(1)
+                    val elemClass = dex.byType[elemType]
+                    val insnCodeField = insns.firstNotNullOfOrNull { insn ->
+                        (insn as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET, elemType, "I")?.name
+                    }
+                    val resolvedCodeField = insnCodeField
+                        ?: elemClass?.instanceFields?.firstOrNull { it.type == "I" }?.name
+                    var score = 0
+                    if (insnCodeField != null) score += 10
+                    if (cls.containsClassString("VoiceInputHandler") || cls.containsClassString("VoiceInputManagerWrapper")) {
+                        score += 50
+                    }
+                    if (arrField.type == "[Lcom/google/android/libraries/inputmethod/metadata/KeyData;") {
+                        score += 20
+                    }
+                    if (voiceEventMethodDef == null || score > voiceEventBestScore) {
+                        voiceEventBestScore = score
+                        eventKeyDataField = arrField.name
+                        if (resolvedCodeField != null) keyDataCodeField = resolvedCodeField
+                        eventType = pType
+                        voiceEventOwnerDef = cls
+                        voiceEventMethodDef = m
+                    }
+                }
+            }
+        }
+        val voiceInputEventMethod = if (voiceEventOwnerDef != null && voiceEventMethodDef != null && eventType != null) {
+            mutableClassDefBy(voiceEventOwnerDef.type).methods.firstOrNull {
+                it.matchesSig(voiceEventMethodDef.name, listOf(eventType), "Z", static = false)
+            }
+        } else null
+
+        var agenticOwnerDef: ClassDef? = null
+        var agenticMethodDef: Method? = null
+        var ngaOwnerDef: ClassDef? = null
+        var ngaMethodDef: Method? = null
+        var voiceImeExtOwnerDef: ClassDef? = null
+        var voiceImeExtMethodDef: Method? = null
+        if (eventType != null) {
+            val resolvedEv = eventType
+            for (cls in dex.allClasses) {
+                for (m in cls.methods) {
+                    if (m.isStatic || m.returnType != "Z" ||
+                        m.parameterTypes.size != 1 || m.parameterTypes[0].toString() != resolvedEv
+                    ) continue
+                    val insns = m.insns
+                    if (agenticMethodDef == null && insns.any { it.literalIntValue() == -10217 }) {
+                        agenticOwnerDef = cls
+                        agenticMethodDef = m
+                    }
+                    val hasStart = insns.any { it.literalIntValue() == -10042 }
+                    if (hasStart) {
+                        val isNga = cls.containsAnyClassString { it.contains("NgaVoiceInputHandlerSwitcher") } ||
+                            m.hasInstruction { it.stringRefOrNull?.contains("NgaVoiceInputHandlerSwitcher") == true }
+                        if (ngaMethodDef == null && isNga) {
+                            ngaOwnerDef = cls
+                            ngaMethodDef = m
+                        }
+                        if (voiceImeExtMethodDef == null && !isNga &&
+                            (cls.containsAnyClassString { it.contains("VoiceImeExtension") } ||
+                                m.hasInstruction { insn ->
+                                    val s = insn.stringRefOrNull
+                                    s != null && (s.contains("VoiceImeExtension") || s.contains("LAUNCH_VOICE_IME"))
+                                })
+                        ) {
+                            voiceImeExtOwnerDef = cls
+                            voiceImeExtMethodDef = m
+                        }
+                    }
+                }
+            }
+        }
+        fun toMutableEventMethod(owner: ClassDef?, def: Method?): MutableMethod? =
+            if (owner != null && def != null && eventType != null) {
+                mutableClassDefBy(owner.type).methods.firstOrNull {
+                    it.matchesSig(def.name, listOf(eventType), "Z", static = false)
+                }
+            } else null
+
+        val agenticEventMethod = toMutableEventMethod(agenticOwnerDef, agenticMethodDef)
+        val ngaVoiceEventMethod = toMutableEventMethod(ngaOwnerDef, ngaMethodDef)
+        val voiceImeExtensionEventMethod = toMutableEventMethod(voiceImeExtOwnerDef, voiceImeExtMethodDef)
+
+        // 3. LatinIme voice result commit handler (Laaru; Lsgm; Ljava/lang/String;)V.
+        val latinImeType = "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;"
+        val latinImeDef = dex.byType[latinImeType]
+        var latinCommitMethodDef: Method? = null
+        var resultListField = "b"
+        var tokenTextField = "c"
+        var tokenFinalField = "d"
+        var tokenPartialField = "e"
+        if (latinImeDef != null) {
+            latinCommitMethodDef = latinImeDef.methods.firstOrNull { m ->
+                !m.isStatic && m.returnType == "V" && m.parameterTypes.size == 3 &&
+                    m.parameterTypes[2].toString() == TYPE_STRING &&
+                    m.insns.any { it.methodRefIf("Ljava/lang/StringBuilder;", "toString", returnType = TYPE_STRING) != null } &&
+                    dex.byType[m.parameterTypes[0].toString()]?.instanceFields?.any {
+                        val fClass = dex.byType[it.type]
+                        fClass != null && "Ljava/util/List;" in fClass.interfaces
+                    } == true
+            }
+            if (latinCommitMethodDef != null) {
+                val resClass = dex.byType[latinCommitMethodDef.parameterTypes[0].toString()]
+                resClass?.instanceFields?.firstOrNull {
+                    val fc = dex.byType[it.type]
+                    fc != null && "Ljava/util/List;" in fc.interfaces
+                }?.let { resultListField = it.name }
+
+                val insns = latinCommitMethodDef.insns
+                val strGet = insns.firstNotNullOfOrNull { insn ->
+                    val tw = insn as? TwoRegisterInstruction ?: return@firstNotNullOfOrNull null
+                    val f = (tw as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference ?: return@firstNotNullOfOrNull null
+                    if (tw.opcode == Opcode.IGET_OBJECT && f.type == TYPE_STRING) f else null
+                }
+                if (strGet != null) {
+                    tokenTextField = strGet.name
+                    val tokType = strGet.definingClass
+                    val tokDef = dex.byType[tokType]
+
+                    fun resolvePredicateTokenBoolField(range: IntRange): String? {
+                        for (idx in range) {
+                            val insn = insns.getOrNull(idx) ?: continue
+                            if (insn.opcode != Opcode.NEW_INSTANCE) continue
+                            val predType = insn.typeRefOrNull ?: continue
+                            val predDef = dex.byType[predType] ?: continue
+                            for (pm in predDef.methods) {
+                                if (pm.isStatic || pm.returnType != "Z" || pm.parameterTypes.size != 1) continue
+                                val hit = pm.insns.firstNotNullOfOrNull { pi ->
+                                    (pi as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET_BOOLEAN, tokType, "Z")?.name
+                                }
+                                if (hit != null) return hit
+                            }
+                        }
+                        return null
+                    }
+
+                    val toStringIdx = insns.indexOfFirst {
+                        it.methodRefIf("Ljava/lang/StringBuilder;", "toString", returnType = TYPE_STRING) != null
+                    }
+                    if (toStringIdx >= 0) {
+                        resolvePredicateTokenBoolField(0 until toStringIdx)?.let { tokenPartialField = it }
+                        resolvePredicateTokenBoolField((toStringIdx + 1)..insns.lastIndex)?.let { tokenFinalField = it }
+                    }
+                    if (tokenFinalField == "d") {
+                        tokDef?.instanceFields?.firstOrNull { it.type == "Z" && it.name == "d" }
+                            ?.let { tokenFinalField = it.name }
+                    }
+                    if (tokenPartialField == "e") {
+                        tokDef?.instanceFields?.firstOrNull { it.type == "Z" && it.name == "e" }
+                            ?.let { tokenPartialField = it.name }
+                    }
+                }
+            }
+        }
+        val latinMutableClass = if (latinCommitMethodDef != null) mutableClassDefBy(latinImeType) else null
+        val latinVoiceCommitMethod = latinCommitMethodDef?.let { def ->
+            latinMutableClass?.methods?.firstOrNull {
+                it.matchesSig(def.name, def.parameterTypes.map { p -> p.toString() }, "V", static = false)
+            }
+        }
+
+        // 4. VoiceIconAccessPointProviderModule (Lfhc;) & AccessPointDef / Builder icon rewrite bindings.
+        val voiceIconLogTag = "com/google/android/apps/inputmethod/latin/voiceicon/VoiceIconAccessPointProviderModule"
+        val voiceIconModuleDef = dex.allClasses.firstOrNull { cls ->
+            cls.containsClassString(voiceIconLogTag) &&
+                cls.methods.any { !it.isStatic && it.parameterTypes.size == 1 && it.parameterTypes[0].toString() == "I" && it.returnType == "V" }
+        }
+        val updateCandidates = voiceIconModuleDef?.methods?.filter {
+            !it.isStatic && it.parameterTypes.size == 1 && it.parameterTypes[0].toString() == "I" && it.returnType == "V"
+        }.orEmpty()
+        val voiceIconUpdateDef = updateCandidates.singleOrNull()
+            ?: updateCandidates.firstOrNull { m ->
+                m.hasInstruction { insn ->
+                    insn.isInvokeStatic() && insn.methodRefOrNull?.let { ref ->
+                        ref.returnType == "V" && ref.parameterTypes.size == 3 &&
+                            ref.parameterTypes[0].toString().startsWith("L") &&
+                            ref.parameterTypes[1].toString() == "Z" &&
+                            ref.parameterTypes[2].toString() == "[I"
+                    } == true
+                }
+            }
+        val voiceIconMutable = voiceIconModuleDef?.let { mutableClassDefBy(it.type) }
+        val voiceIconUpdateMethod = voiceIconUpdateDef?.let { def ->
+            voiceIconMutable?.methods?.firstOrNull { it.matchesSig(def.name, listOf("I"), "V", static = false) }
+        }
+        val updateInsns = voiceIconUpdateMethod?.insns.orEmpty()
+        val addApCallIdx = updateInsns.indexOfFirst { insn ->
+            insn.isInvokeStatic() && insn.methodRefOrNull?.let { ref ->
+                ref.returnType == "V" && ref.parameterTypes.size == 3 &&
+                    ref.parameterTypes[0].toString().startsWith("L") &&
+                    ref.parameterTypes[1].toString() == "Z" &&
+                    ref.parameterTypes[2].toString() == "[I" &&
+                    dex.byType[ref.definingClass]?.let { owner ->
+                        owner.containsClassString("AddAccessPointNotification.notifyInternal->NotificationCenter.notify") ||
+                            owner.methods.any { it.containsString("AddAccessPointNotification") }
+                    } != false
+            } == true
+        }.takeIf { it >= 0 } ?: updateInsns.indexOfFirst { insn ->
+            insn.isInvokeStatic() && insn.methodRefOrNull?.let { ref ->
+                ref.returnType == "V" && ref.parameterTypes.size == 3 &&
+                    ref.parameterTypes[0].toString().startsWith("L") &&
+                    ref.parameterTypes[1].toString() == "Z" &&
+                    ref.parameterTypes[2].toString() == "[I"
+            } == true
+        }
+        var voiceIconUpdateIfEqzIndex = -1
+        var voiceIconUpdateDefReg = -1
+        var voiceIconDescriptorType = "Lmtr;"
+        if (addApCallIdx >= 0) {
+            val addApInsn = updateInsns[addApCallIdx]
+            val arg0Reg = addApInsn.invokeArgRegister(0)
+            val descType = addApInsn.methodRefOrNull?.parameterTypes?.getOrNull(0)?.toString()
+            if (arg0Reg != null && descType != null) {
+                val eqzIdx = (addApCallIdx - 1 downTo 0).firstOrNull { idx ->
+                    updateInsns[idx].opcode == Opcode.IF_EQZ &&
+                        (updateInsns[idx] as? OneRegisterInstruction)?.registerA == arg0Reg
+                }
+                if (eqzIdx != null) {
+                    voiceIconUpdateIfEqzIndex = eqzIdx
+                    voiceIconUpdateDefReg = arg0Reg
+                    voiceIconDescriptorType = descType
+                }
+            }
+        }
+        val voiceIconRefreshMethodName = if (voiceIconModuleDef != null && voiceIconUpdateDef != null) {
+            voiceIconModuleDef.methods.firstOrNull { m ->
+                !m.isStatic && m.parameterTypes.isEmpty() && m.returnType == "V" &&
+                    m.hasInstruction {
+                        it.methodRefIf(voiceIconModuleDef.type, voiceIconUpdateDef.name, listOf("I"), "V") != null
+                    }
+            }?.name ?: "a"
+        } else {
+            "a"
+        }
+        val voiceIconContextFieldName = voiceIconModuleDef?.instanceFields
+            ?.singleOrNull { it.type == TYPE_CONTEXT }?.name ?: "b"
+        val voiceIconStateFieldName = voiceIconModuleDef?.instanceFields
+            ?.singleOrNull { it.type == "I" }?.name ?: "d"
+
+        val buildCallRef = updateInsns.firstNotNullOfOrNull { insn ->
+            if (!insn.isInvokeVirtual()) return@firstNotNullOfOrNull null
+            insn.methodRefIf(params = emptyList(), returnType = voiceIconDescriptorType)
+        }
+        val descriptorDef = dex.byType[voiceIconDescriptorType]
+        val apBuilderType = buildCallRef?.definingClass ?: descriptorDef?.methods?.firstNotNullOfOrNull { m ->
+            if (!m.isStatic && m.parameterTypes.isEmpty() && m.returnType.startsWith("L")) {
+                val candidateBuilder = dex.byType[m.returnType]
+                if (candidateBuilder?.methods?.any { bm ->
+                        !bm.isStatic && bm.parameterTypes.isEmpty() && bm.returnType == voiceIconDescriptorType
+                    } == true
+                ) {
+                    m.returnType
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+        } ?: "Lmtm;"
+        val apBuilderDef = dex.byType[apBuilderType]
+        val apBuilderBuildMethod = buildCallRef?.name
+            ?: apBuilderDef?.methods?.firstOrNull {
+                !it.isStatic && it.parameterTypes.isEmpty() && it.returnType == voiceIconDescriptorType
+            }?.name ?: "a"
+        val apToBuilderMethodName = descriptorDef?.methods?.singleOrNull {
+            !it.isStatic && it.parameterTypes.isEmpty() && it.returnType == apBuilderType
+        }?.name ?: "d"
+
+        fun findBuilderIntMethodForConst(targetConst: Int?, maskPrefix: Int? = null): String? {
+            for (i in updateInsns.indices) {
+                val lit = updateInsns[i].literalIntValue() ?: continue
+                val matches = if (targetConst != null) {
+                    lit == targetConst
+                } else if (maskPrefix != null) {
+                    (lit and -0x10000) == maskPrefix
+                } else {
+                    false
+                }
+                if (!matches) continue
+                val constReg = (updateInsns[i] as? OneRegisterInstruction)?.registerA ?: continue
+                for (j in (i + 1)..minOf(updateInsns.lastIndex, i + 6)) {
+                    val insn = updateInsns[j]
+                    if (insn.isInvokeVirtual()) {
+                        val ref = insn.methodRefIf(owner = apBuilderType, params = listOf("I"), returnType = "V")
+                        if (ref != null && insn.invokeArgRegister(1) == constReg) {
+                            return ref.name
+                        }
+                    }
+                    if (insn.writesRegister(constReg)) break
+                }
+            }
+            return null
+        }
+
+        val apBuilderIconResMethodName = findBuilderIntMethodForConst(targetConst = 0x7f0805ec)
+            ?: findBuilderIntMethodForConst(targetConst = null, maskPrefix = 0x7f080000)
+            ?: apBuilderDef?.methods?.firstOrNull { m ->
+                !m.isStatic && m.returnType == "V" && m.paramTypeList == listOf("I") &&
+                    m.hasInstruction { insn -> insn.opcode == Opcode.OR_INT_LIT8 && insn.literalIntValue() == 0x1 }
+            }?.name ?: "i"
+
+        var resolvedPressKeyMethod: String? = null
+        for (i in updateInsns.indices) {
+            if (updateInsns[i].literalIntValue() != -10042) continue
+            val keyReg = (updateInsns[i] as? OneRegisterInstruction)?.registerA ?: continue
+            for (j in (i + 1)..minOf(updateInsns.lastIndex, i + 6)) {
+                val insn = updateInsns[j]
+                if (insn.isInvokeVirtual()) {
+                    val ref = insn.methodRefIf(owner = apBuilderType, params = listOf("I", TYPE_OBJECT), returnType = "V")
+                    if (ref != null && insn.invokeArgRegister(1) == keyReg) {
+                        resolvedPressKeyMethod = ref.name
+                        break
+                    }
+                }
+                if (insn.writesRegister(keyReg)) break
+            }
+            if (resolvedPressKeyMethod != null) break
+        }
+        val apBuilderPressKeyMethodName = resolvedPressKeyMethod
+            ?: apBuilderDef?.methods?.singleOrNull {
+                !it.isStatic && it.returnType == "V" && it.paramTypeList == listOf("I", TYPE_OBJECT)
+            }?.name ?: "p"
+
+        val apDescriptorClass = if (voiceIconDescriptorType.startsWith("L") && voiceIconDescriptorType.endsWith(";")) {
+            descriptorToJavaName(voiceIconDescriptorType)
+        } else {
+            "mtr"
+        }
+        val apBuilderClass = if (apBuilderType.startsWith("L") && apBuilderType.endsWith(";")) {
+            descriptorToJavaName(apBuilderType)
+        } else {
+            "mtm"
+        }
+
+        var apBuilderActionsField = "a"
+        var apActionEnumClass = "qae"
+        val addActionMethod = apBuilderDef?.methods?.firstOrNull { m ->
+            !m.isStatic && m.returnType == "V" && m.paramTypeList.size == 1 &&
+                m.paramTypeList[0].startsWith("L") &&
+                m.insns.any { insn ->
+                    (insn as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET_OBJECT, apBuilderType) != null
+                } &&
+                m.insns.any { insn ->
+                    val actionParam = m.paramTypeList[0]
+                    val fRef = (insn as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET_OBJECT, actionParam)
+                    fRef != null && dex.byType[fRef.type]?.superclass == TYPE_ENUM
+                }
+        }
+        if (addActionMethod != null) {
+            val actionParam = addActionMethod.paramTypeList[0]
+            addActionMethod.insns.firstNotNullOfOrNull { insn ->
+                (insn as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET_OBJECT, apBuilderType)?.name
+            }?.let { apBuilderActionsField = it }
+            addActionMethod.insns.firstNotNullOfOrNull { insn ->
+                val fRef = (insn as? TwoRegisterInstruction)?.fieldRefIf(Opcode.IGET_OBJECT, actionParam)
+                if (fRef != null && dex.byType[fRef.type]?.superclass == TYPE_ENUM) fRef.type else null
+            }?.let { apActionEnumClass = descriptorToJavaName(it) }
+        }
+
+        return OfflineVoiceTargets(
+            voiceSettingsInitMethod = voiceInitMutable,
+            voiceInputEventMethod = voiceInputEventMethod,
+            agenticEventMethod = agenticEventMethod,
+            latinImeClass = latinMutableClass,
+            latinVoiceCommitMethod = latinVoiceCommitMethod,
+            resultListField = resultListField,
+            tokenTextField = tokenTextField,
+            tokenPartialField = tokenPartialField,
+            eventKeyDataField = eventKeyDataField,
+            keyDataCodeField = keyDataCodeField,
+            prefFragFindPreferenceMethod = prefFragFindPreferenceMethod,
+            prefSetSummaryMethod = prefSetSummaryMethod,
+            prefSetEnabledMethod = prefSetEnabledMethod,
+            prefFragmentField = prefFragmentField,
+            selectorListenerField = selectorListenerField,
+            selectorExtraClickMethod = selectorExtraClickMethod,
+            twoStateSetCheckedMethod = twoStateSetCheckedMethod,
+            voiceIconUpdateMethod = voiceIconUpdateMethod,
+            voiceIconUpdateIfEqzIndex = voiceIconUpdateIfEqzIndex,
+            voiceIconUpdateDefReg = voiceIconUpdateDefReg,
+            voiceIconDescriptorType = voiceIconDescriptorType,
+            voiceIconRefreshMethodName = voiceIconRefreshMethodName,
+            voiceIconContextFieldName = voiceIconContextFieldName,
+            voiceIconStateFieldName = voiceIconStateFieldName,
+            apToBuilderMethodName = apToBuilderMethodName,
+            apBuilderIconResMethodName = apBuilderIconResMethodName,
+            apBuilderPressKeyMethodName = apBuilderPressKeyMethodName,
+            apDescriptorClass = apDescriptorClass,
+            apBuilderClass = apBuilderClass,
+            apBuilderBuildMethod = apBuilderBuildMethod,
+            ngaVoiceEventMethod = ngaVoiceEventMethod,
+            voiceImeExtensionEventMethod = voiceImeExtensionEventMethod,
+            tokenFinalField = tokenFinalField,
+            apBuilderActionsField = apBuilderActionsField,
+            apActionEnumClass = apActionEnumClass,
+        )
     }
 }

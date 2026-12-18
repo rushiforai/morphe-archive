@@ -1,6 +1,10 @@
 {
   "branches": [
-    "main"
+    "main",
+    {
+      "name": "dev",
+      "prerelease": true
+    }
   ],
   "plugins": [
     [
@@ -84,7 +88,7 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "./gradlew generatePatchesList            && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json            && python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md && if [ \"${nextRelease.version}\" = \"0.0.1\" ]; then test ! -f patches/build/libs/patches-0.0.1.mpp.asc && cp \"$RUNNER_TEMP/tested-bundle/patches-0.0.1.mpp\" patches/build/libs/patches-0.0.1.mpp && echo '216efe46e2a0d2ff0f605e9858a3c5941332b7d09051543948e66db19831fdcb  patches/build/libs/patches-0.0.1.mpp' | sha256sum -c -; fi"
+        "prepareCmd": "./gradlew generatePatchesList  && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json  && python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md && ./gradlew :patches:buildAndroid --no-daemon && python3 tests/verify_release_bundle.py ${nextRelease.version}"
       }
     ],
     [
@@ -108,16 +112,13 @@
             "path": "patches/build/libs/patches-!(*sources*|*javadoc*).mpp?(.asc)"
           }
         ],
-        "successCommentCondition": "false",
-        "releasedLabels": false,
-        "failCommentCondition": "false",
-        "failTitle": false
+        "successComment": false
       }
     ],
     [
       "@semantic-release/exec",
       {
-        "successCmd": "git add patches-bundle.json            && git commit -m \"chore: Publish v${nextRelease.version} in patches-bundle.json [skip ci]\"            && git pull --rebase --autostash origin ${branch.name}            && git push origin HEAD:${branch.name}"
+        "successCmd": "git add patches-bundle.json  && git commit -m \"chore: Publish v${nextRelease.version} in patches-bundle.json [skip ci]\"  && git pull --rebase --autostash origin ${branch.name}  && git push origin HEAD:${branch.name}"
       }
     ]
   ]

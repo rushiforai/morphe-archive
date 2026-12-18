@@ -35,6 +35,15 @@ public class UnlockTest {
             + "CODECS=\"hev1.1.6.L150\"\nhttps://b.playlist.ttvnw.net/v1/1440.m3u8\n");
 
     @Test
+    public void aPreviewTakenOverIsDecidedOnlyWhileItIsTheStreamWatched() {
+        assertTrue(QualityUnlock.stillTheOne("a", "a", null, null));
+        assertTrue(QualityUnlock.stillTheOne("a", "a", "before", "before"));
+        assertFalse("left", QualityUnlock.stillTheOne("a", null, null, null));
+        assertFalse("another stream is watched", QualityUnlock.stillTheOne("a", "b", null, null));
+        assertFalse("another stream was just decided", QualityUnlock.stillTheOne("a", "a", null, "b"));
+    }
+
+    @Test
     public void readsQualitiesAndWhatOnlyTheVpnOffers() {
         assertEquals(Arrays.asList("1080p60", "720p60"), UnlockFetcher.qualities(DIRECT));
         List<String> unlocked = UnlockFetcher.qualities(UNLOCKED);

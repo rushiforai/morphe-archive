@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "description": "Pinned third-party tools for the Laftel patch workspace. Managed by scripts/setup-tools.ps1. sha256 = SHA-256 of the downloaded artifact (jar/zip/tgz); null means not recorded yet and is filled in on first download (trust on first use), then verified on every later run. publishedSha1/publishedSha256 are vendor-published digests that are always verified when present. Paths are relative to the repository root.",
+  "tools": {
+    "morphe-desktop": {
+      "version": "2.7.0",
+      "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.7.0/morphe-desktop-2.7.0-all.jar",
+      "file": "morphe-desktop-2.7.0-all.jar",
+      "download": "tools/morphe-desktop/morphe-desktop-2.7.0-all.jar",
+      "path": "tools/morphe-desktop/morphe-desktop-2.7.0-all.jar",
+      "sha256": "7d6a28a58bd772f80646f6c4aa3bf5fae7836ded0702705750a5bd5d6144b583",
+      "required": true,
+      "notes": "Morphe Desktop (GUI + CLI). Needs Java 21+. Bundles morphe-patcher 2.9.0. No checksum is published upstream, so the SHA-256 is recorded on first download. morphe-data/ (morphe.keystore, logs, tmp) is created next to the jar."
+    },
+    "jadx": {
+      "version": "1.5.7",
+      "url": "https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip",
+      "file": "jadx-1.5.7.zip",
+      "download": "tools/_downloads/jadx-1.5.7.zip",
+      "archive": "zip",
+      "extractTo": "tools/jadx/1.5.7",
+      "path": "tools/jadx/1.5.7/bin/jadx.bat",
+      "sha256": "1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3",
+      "publishedSha256": "1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3",
+      "setupFlag": "",
+      "required": false,
+      "notes": "jadx CLI+GUI without bundled JRE (latest stable on 2026-12-15). publishedSha256 is the GitHub release asset digest shown on the v1.5.7 release page."
+    },
+    "hermesc": {
+      "version": "250829098.0.16",
+      "url": "https://registry.npmjs.org/hermes-compiler/-/hermes-compiler-250829098.0.16.tgz",
+      "file": "hermes-compiler-250829098.0.16.tgz",
+      "download": "tools/_downloads/hermes-compiler-250829098.0.16.tgz",
+      "archive": "tgz",
+      "extractTo": "tools/hermesc/250829098.0.16",
+      "path": "tools/hermesc/250829098.0.16/package/hermesc/win64-bin/hermesc.exe",
+      "sha256": "51586c83f09a07fafb4d83bf0f4c9b59c2f135bad66f22a1a64d40c84e85e734",
+      "publishedSha1": "10ace3a47c1f0068c55bf75ddef3501fcd3e5fb0",
+      "setupFlag": "",
+      "required": false,
+      "notes": "Official Hermes compiler matching react-native 0.86.2 (HBC bytecode version 98). Used only for 'hermesc -b -dump-bytecode'. It cannot assemble an edited .hasm. publishedSha1 is the npm registry dist.shasum."
+    },
+    "apkeditor": {
+      "version": "1.4.9",
+      "url": "https://github.com/REAndroid/APKEditor/releases/download/V1.4.9/APKEditor-1.4.9.jar",
+      "file": "APKEditor-1.4.9.jar",
+      "download": "tools/apkeditor/APKEditor-1.4.9.jar",
+      "path": "tools/apkeditor/APKEditor-1.4.9.jar",
+      "sha256": null,
+      "setupFlag": "-WithApkEditor",
+      "required": false,
+      "notes": "Optional. Merges the .apks into work/<ver>/merged.apk for analysis only (prepare-apk.ps1 -Merge). Morphe merges splits itself when patching."
+    },
+    "hermes-dec": {
+      "version": "0.1.8",
+      "pip": "hermes-dec==0.1.8",
+      "venv": "tools/hermes-dec/venv",
+      "path": "tools/hermes-dec/venv/Scripts/hbc-decompiler.exe",
+      "sha256": null,
+      "setupFlag": "-WithHermesDec",
+      "required": false,
+      "notes": "Optional. PyPI package installed into a private venv; not hash-pinned. hbc-decompiler gives read-only pseudo-JS for HBC 98 ('not formally supported' warning is expected). hbc-file-parser crashes on a v98 regex opcode."
+    },
+    "android-cmdline-tools": {
+      "version": "24.0 (17093898)",
+      "url": "https://dl.google.com/android/repository/commandlinetools-win-17093898_latest.zip",
+      "file": "commandlinetools-win-17093898_latest.zip",
+      "download": "tools/_downloads/commandlinetools-win-17093898_latest.zip",
+      "archive": "zip",
+      "installTo": "%LOCALAPPDATA%/Android/Sdk/cmdline-tools/latest",
+      "path": null,
+      "sha256": "38b020bc7228564ced7ca5657410569f2528e1a64d4987d9a3eb5ca19c2fdf4a",
+      "publishedSha1": "967ec3b35648fec8bb5720e2745b04073767a1ce",
+      "setupFlag": "-InstallAndroidSdk",
+      "required": false,
+      "notes": "Only used by setup-tools.ps1 -InstallAndroidSdk. publishedSha1 is from dl.google.com repository2-3.xml. Packages installed afterwards: platforms;android-37.0, build-tools;36.0.0, platform-tools."
+    }
+  }
+}

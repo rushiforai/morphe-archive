@@ -4,20 +4,14 @@ package me.toidicakhia.patches.w3schools.misc.settings
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.textOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkPostProcessor
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_ORDER
 import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.CssWorkspace
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "W3Schools patches menu"
 private const val MAX_MENU_TITLE_LENGTH = 32
@@ -76,7 +70,11 @@ private fun buildGroupedSectionsJs(specs: List<AkiraToggleSpec>): String {
                 val defJs = if (spec.defaultEnabled) "!0" else "!1"
                 val reloadJs = if (spec.requiresReload) "!0" else "!1"
                 val subsJs = buildSubOptionsJs(spec.subOptions)
-                """{key:"${AkiraRuntime.jsEscape(spec.key)}",title:"${AkiraRuntime.jsEscape(spec.title)}",desc:"${AkiraRuntime.jsEscape(spec.description)}",def:$defJs,reload:$reloadJs,subs:$subsJs}"""
+                """{key:"${AkiraRuntime.jsEscape(spec.key)}",title:"${AkiraRuntime.jsEscape(spec.title)}",desc:"${
+                    AkiraRuntime.jsEscape(
+                        spec.description
+                    )
+                }",def:$defJs,reload:$reloadJs,subs:$subsJs}"""
             }
             """{cat:"${AkiraRuntime.jsEscape(cat)}",items:$itemsJs}"""
         }
@@ -92,8 +90,8 @@ internal fun w3schoolsSettingsModalPostProcessor(
 ): ChunkPostProcessor = ChunkPostProcessor { chunks, modifiedKeys, registeredToggles, hitsByRule ->
     val targetEntry = chunks.entries.firstOrNull { (_, text) ->
         text.contains("redirectWebToPathfinderBilling") &&
-            text.contains("FullPageModal") &&
-            SETTINGS_HEADER_REGEX.containsMatchIn(text)
+                text.contains("FullPageModal") &&
+                SETTINGS_HEADER_REGEX.containsMatchIn(text)
     }?.key ?: throw PatchException("Could not find Profile Settings chunk in $CHUNKS_PREFIX.")
 
     var content = chunks.getValue(targetEntry)
@@ -111,37 +109,37 @@ internal fun w3schoolsSettingsModalPostProcessor(
 
     val stateHookCode =
         """let __akiraFbRef=(0,$reactMod.useRef)(null);__akiraFbRef.current||(__akiraFbRef.current={e:{},g:(k,f)=>f,v:(k,f)=>f,s:()=>{},r:()=>{},snap:()=>__akiraFbRef.current.e,sub:()=>()=>{},def:()=>!0});""" +
-            """let __akiraRt=globalThis.${AkiraRuntime.HELPER_GLOBAL}||__akiraFbRef.current,""" +
-            """[__akiraOpen,__setAkiraOpen]=(0,$reactMod.useState)(!1),""" +
-            """__akiraOpenRef=(0,$reactMod.useRef)(!1),""" +
-            """__akiraCopyIdRef=(0,$reactMod.useRef)(0),""" +
-            """[__akiraDirty,__setAkiraDirty]=(0,$reactMod.useState)(!1),""" +
-            """[__akiraNeedsReload,__setAkiraNeedsReload]=(0,$reactMod.useState)(!1),""" +
-            """[__akiraMsg,__setAkiraMsg]=(0,$reactMod.useState)(""),""" +
-            """[__akiraImp,__setAkiraImp]=(0,$reactMod.useState)(!1),""" +
-            """[__akiraTxt,__setAkiraTxt]=(0,$reactMod.useState)(""),""" +
-            """[__akiraQ,__setAkiraQ]=(0,$reactMod.useState)(""),""" +
-            """[__akiraCat,__setAkiraCat]=(0,$reactMod.useState)("All"),""" +
-            """[__akiraConfirmReset,__setAkiraConfirmReset]=(0,$reactMod.useState)(!1),""" +
-            """__akiraCfg=(0,$reactMod.useSyncExternalStore)(__akiraRt.sub,__akiraRt.snap,__akiraRt.snap),""" +
-            """__akiraMaster="boolean"==typeof __akiraCfg.__enabled?__akiraCfg.__enabled:__akiraRt.def(),""" +
-            """__akiraSecs=${buildGroupedSectionsJs(registeredToggles)},""" +
-            """__akiraTotal=__akiraSecs.reduce((__n,__s)=>__n+__s.items.length,0),""" +
-            """__akiraActive=__akiraMaster?__akiraSecs.reduce((__n,__s)=>__n+__s.items.filter(__p=>"boolean"==typeof __akiraCfg[__p.key]?__akiraCfg[__p.key]:__p.def).length,0):0,""" +
-            """__akiraHasReload=__akiraSecs.some(__s=>__s.items.some(__p=>__p.reload)),""" +
-            """__akiraCats=["All","Active",...__akiraSecs.map(__s=>__s.cat)],""" +
-            """__akiraNormQ=__akiraQ.trim().toLowerCase(),""" +
-            """__akiraFiltered=__akiraSecs.map(__sec=>{if("All"!==__akiraCat&&"Active"!==__akiraCat&&__sec.cat!==__akiraCat)return null;let __items=__sec.items.filter(__p=>{let __pOn="boolean"==typeof __akiraCfg[__p.key]?__akiraCfg[__p.key]:__p.def;if("Active"===__akiraCat&&(!__akiraMaster||!__pOn))return!1;if(!__akiraNormQ)return!0;let __hay=(__p.title+" "+__p.desc+" "+__sec.cat+" "+__p.subs.map(__s=>__s.title).join(" ")).toLowerCase();return __hay.includes(__akiraNormQ)});return __items.length?{cat:__sec.cat,items:__items}:null}).filter(Boolean),""" +
-            """__akiraShown=__akiraFiltered.reduce((__n,__s)=>__n+__s.items.length,0),""" +
-            """__akiraAnn=(__m)=>__setAkiraMsg(__p=>__m&&__p===__m?__m+"\u00A0":__m),""" +
-            """__akiraSave=(__next,__reload)=>{__akiraRt.s(__next),__setAkiraDirty(!0),__reload&&__setAkiraNeedsReload(!0),__setAkiraConfirmReset(!1);try{(0,$hapticsMod.getHapticsEnabled)()&&(0,$hapticsMod.selectionHaptic)()}catch{}},""" +
-            """__akiraClose=()=>{__akiraOpenRef.current=!1,__akiraCopyIdRef.current++,__setAkiraOpen(!1),__setAkiraMsg(""),__setAkiraConfirmReset(!1),__setAkiraImp(!1),__setAkiraTxt("")},""" +
-            """__akiraReset=()=>{Object.keys(__akiraCfg).length>0?__setAkiraConfirmReset(!0):__akiraAnn("Already at build defaults.")},""" +
-            """__akiraDoReset=()=>{__akiraSave({},!0),__akiraAnn("Reset to build defaults.")},""" +
-            """__akiraCopy=(__t,__okMsg)=>{let __id=++__akiraCopyIdRef.current;${AkiraRuntime.copyCall("__t")}.then(__ok=>{__akiraOpenRef.current&&__akiraCopyIdRef.current===__id&&__akiraAnn(__ok?__okMsg:"Clipboard unavailable.")},()=>{__akiraOpenRef.current&&__akiraCopyIdRef.current===__id&&__akiraAnn("Clipboard unavailable.")})},""" +
-            """__akiraExport=()=>__akiraCopy(JSON.stringify(__akiraCfg,null,2),"Copied settings JSON to clipboard."),""" +
-            """__akiraDebug=()=>__akiraCopy(JSON.stringify({bundle:"morphe-app-patches",toggles:${registeredToggles.size},active:__akiraActive,master:__akiraMaster,overrides:__akiraCfg,path:globalThis.location?.pathname||"",ua:globalThis.navigator?.userAgent||""},null,2),"Copied debug info to clipboard."),""" +
-            """__akiraDoImp=()=>{try{let __raw=JSON.parse(__akiraTxt);if(!__raw||"object"!=typeof __raw||Array.isArray(__raw))throw 0;let __spec=Object.create(null);for(let __sec of __akiraSecs)for(let __p of __sec.items){__spec[__p.key]="bool";for(let __s of __p.subs)__spec[__s.key]="bool"===__s.kind?"bool":__s.opts.map(__o=>__o.v)}let __out=Object.create(null),__ign=0;for(let __k of Object.keys(__raw)){if("__proto__"===__k||"constructor"===__k||"prototype"===__k){__ign++;continue}let __v=__raw[__k],__t="__enabled"===__k?"bool":Object.prototype.hasOwnProperty.call(__spec,__k)?__spec[__k]:void 0;if("bool"===__t&&"boolean"==typeof __v||Array.isArray(__t)&&"string"==typeof __v&&__t.includes(__v))__out[__k]=__v;else __ign++}let __cnt=Object.keys(__out).length;if(!__cnt&&__ign){__akiraAnn("No valid settings found in JSON ("+__ign+" ignored).");return}__akiraSave(__out,!0),__setAkiraImp(!1),__setAkiraTxt(""),__akiraAnn("Imported "+__cnt+" setting(s)"+(__ign?" ("+__ign+" ignored)":"")+". Tap Apply & reload.")}catch{__akiraAnn("Invalid settings JSON.")}};__akiraOpenRef.current=__akiraOpen;"""
+                """let __akiraRt=globalThis.${AkiraRuntime.HELPER_GLOBAL}||__akiraFbRef.current,""" +
+                """[__akiraOpen,__setAkiraOpen]=(0,$reactMod.useState)(!1),""" +
+                """__akiraOpenRef=(0,$reactMod.useRef)(!1),""" +
+                """__akiraCopyIdRef=(0,$reactMod.useRef)(0),""" +
+                """[__akiraDirty,__setAkiraDirty]=(0,$reactMod.useState)(!1),""" +
+                """[__akiraNeedsReload,__setAkiraNeedsReload]=(0,$reactMod.useState)(!1),""" +
+                """[__akiraMsg,__setAkiraMsg]=(0,$reactMod.useState)(""),""" +
+                """[__akiraImp,__setAkiraImp]=(0,$reactMod.useState)(!1),""" +
+                """[__akiraTxt,__setAkiraTxt]=(0,$reactMod.useState)(""),""" +
+                """[__akiraQ,__setAkiraQ]=(0,$reactMod.useState)(""),""" +
+                """[__akiraCat,__setAkiraCat]=(0,$reactMod.useState)("All"),""" +
+                """[__akiraConfirmReset,__setAkiraConfirmReset]=(0,$reactMod.useState)(!1),""" +
+                """__akiraCfg=(0,$reactMod.useSyncExternalStore)(__akiraRt.sub,__akiraRt.snap,__akiraRt.snap),""" +
+                """__akiraMaster="boolean"==typeof __akiraCfg.__enabled?__akiraCfg.__enabled:__akiraRt.def(),""" +
+                """__akiraSecs=${buildGroupedSectionsJs(registeredToggles)},""" +
+                """__akiraTotal=__akiraSecs.reduce((__n,__s)=>__n+__s.items.length,0),""" +
+                """__akiraActive=__akiraMaster?__akiraSecs.reduce((__n,__s)=>__n+__s.items.filter(__p=>"boolean"==typeof __akiraCfg[__p.key]?__akiraCfg[__p.key]:__p.def).length,0):0,""" +
+                """__akiraHasReload=__akiraSecs.some(__s=>__s.items.some(__p=>__p.reload)),""" +
+                """__akiraCats=["All","Active",...__akiraSecs.map(__s=>__s.cat)],""" +
+                """__akiraNormQ=__akiraQ.trim().toLowerCase(),""" +
+                """__akiraFiltered=__akiraSecs.map(__sec=>{if("All"!==__akiraCat&&"Active"!==__akiraCat&&__sec.cat!==__akiraCat)return null;let __items=__sec.items.filter(__p=>{let __pOn="boolean"==typeof __akiraCfg[__p.key]?__akiraCfg[__p.key]:__p.def;if("Active"===__akiraCat&&(!__akiraMaster||!__pOn))return!1;if(!__akiraNormQ)return!0;let __hay=(__p.title+" "+__p.desc+" "+__sec.cat+" "+__p.subs.map(__s=>__s.title).join(" ")).toLowerCase();return __hay.includes(__akiraNormQ)});return __items.length?{cat:__sec.cat,items:__items}:null}).filter(Boolean),""" +
+                """__akiraShown=__akiraFiltered.reduce((__n,__s)=>__n+__s.items.length,0),""" +
+                """__akiraAnn=(__m)=>__setAkiraMsg(__p=>__m&&__p===__m?__m+"\u00A0":__m),""" +
+                """__akiraSave=(__next,__reload)=>{__akiraRt.s(__next),__setAkiraDirty(!0),__reload&&__setAkiraNeedsReload(!0),__setAkiraConfirmReset(!1);try{(0,$hapticsMod.getHapticsEnabled)()&&(0,$hapticsMod.selectionHaptic)()}catch{}},""" +
+                """__akiraClose=()=>{__akiraOpenRef.current=!1,__akiraCopyIdRef.current++,__setAkiraOpen(!1),__setAkiraMsg(""),__setAkiraConfirmReset(!1),__setAkiraImp(!1),__setAkiraTxt("")},""" +
+                """__akiraReset=()=>{Object.keys(__akiraCfg).length>0?__setAkiraConfirmReset(!0):__akiraAnn("Already at build defaults.")},""" +
+                """__akiraDoReset=()=>{__akiraSave({},!0),__akiraAnn("Reset to build defaults.")},""" +
+                """__akiraCopy=(__t,__okMsg)=>{let __id=++__akiraCopyIdRef.current;${AkiraRuntime.copyCall("__t")}.then(__ok=>{__akiraOpenRef.current&&__akiraCopyIdRef.current===__id&&__akiraAnn(__ok?__okMsg:"Clipboard unavailable.")},()=>{__akiraOpenRef.current&&__akiraCopyIdRef.current===__id&&__akiraAnn("Clipboard unavailable.")})},""" +
+                """__akiraExport=()=>__akiraCopy(JSON.stringify(__akiraCfg,null,2),"Copied settings JSON to clipboard."),""" +
+                """__akiraDebug=()=>__akiraCopy(JSON.stringify({bundle:"morphe-app-patches",toggles:${registeredToggles.size},active:__akiraActive,master:__akiraMaster,overrides:__akiraCfg,path:globalThis.location?.pathname||"",ua:globalThis.navigator?.userAgent||""},null,2),"Copied debug info to clipboard."),""" +
+                """__akiraDoImp=()=>{try{let __raw=JSON.parse(__akiraTxt);if(!__raw||"object"!=typeof __raw||Array.isArray(__raw))throw 0;let __spec=Object.create(null);for(let __sec of __akiraSecs)for(let __p of __sec.items){__spec[__p.key]="bool";for(let __s of __p.subs)__spec[__s.key]="bool"===__s.kind?"bool":__s.opts.map(__o=>__o.v)}let __out=Object.create(null),__ign=0;for(let __k of Object.keys(__raw)){if("__proto__"===__k||"constructor"===__k||"prototype"===__k){__ign++;continue}let __v=__raw[__k],__t="__enabled"===__k?"bool":Object.prototype.hasOwnProperty.call(__spec,__k)?__spec[__k]:void 0;if("bool"===__t&&"boolean"==typeof __v||Array.isArray(__t)&&"string"==typeof __v&&__t.includes(__v))__out[__k]=__v;else __ign++}let __cnt=Object.keys(__out).length;if(!__cnt&&__ign){__akiraAnn("No valid settings found in JSON ("+__ign+" ignored).");return}__akiraSave(__out,!0),__setAkiraImp(!1),__setAkiraTxt(""),__akiraAnn("Imported "+__cnt+" setting(s)"+(__ign?" ("+__ign+" ignored)":"")+". Tap Apply & reload.")}catch{__akiraAnn("Invalid settings JSON.")}};__akiraOpenRef.current=__akiraOpen;"""
 
     content = content.replaceRange(
         headerMatch.range,
@@ -167,7 +165,8 @@ internal fun w3schoolsSettingsModalPostProcessor(
     val footerMatch = VERSION_FOOTER_REGEX.find(content)
         ?: throw PatchException("Could not find Settings version footer in $targetEntry.")
 
-    val helperClass = "akira-helper max-w-[275px] font-mono text-sm font-normal text-[color:var(--profile-settings-helper-text)]"
+    val helperClass =
+        "akira-helper max-w-[275px] font-mono text-sm font-normal text-[color:var(--profile-settings-helper-text)]"
     val subRowRenderJs =
         """__p.subs.length>0&&__akiraMaster&&__pOn&&(0,$jsxMod.jsx)("div",{className:"akira-sublist mt-1 flex flex-col gap-3",children:__p.subs.map(__s=>"bool"===__s.kind?(0,$jsxMod.jsxs)("div",{className:"flex w-full items-center justify-between gap-3",children:[(0,$jsxMod.jsx)("span",{className:"font-mono text-xs text-[color:var(--base-text-primary)]",children:__s.title}),(0,$jsxMod.jsx)($switchFn,{checked:"boolean"==typeof __akiraCfg[__s.key]?__akiraCfg[__s.key]:__s.def,onCheckedChange:__v=>__akiraSave({...__akiraCfg,[__s.key]:__v},__p.reload),ariaLabel:__s.title})]},__s.key):(0,$jsxMod.jsxs)("div",{className:"flex w-full flex-col gap-2",children:[(0,$jsxMod.jsx)("span",{className:"font-mono text-xs text-[color:var(--profile-settings-helper-text)]",children:__s.title}),(0,$jsxMod.jsx)("div",{role:"group","aria-label":__s.title,className:"flex flex-wrap gap-2",children:__s.opts.map(__o=>{let __cur="string"==typeof __akiraCfg[__s.key]?__akiraCfg[__s.key]:__s.def,__act=__cur===__o.v;return(0,$jsxMod.jsx)("button",{type:"button","aria-pressed":__act,onClick:()=>__akiraSave({...__akiraCfg,[__s.key]:__o.v},__p.reload),className:"akira-btn-md akira-focus akira-px-lbl border-2 border-[color:var(--profile-settings-option-border)] px-3 font-pixel uppercase "+(__act?"bg-[color:var(--base-text-primary)] text-[color:var(--base-bg-card)]":"bg-[color:var(--base-bg-card)] text-[color:var(--base-text-primary)]"),children:__o.l},__o.v)})})]},__s.key))})"""
 
@@ -215,11 +214,12 @@ val w3schoolsPatchesSettingsPatch = rawResourcePatch(
         description = "Initial state of the master switch on first launch. Set to false to boot with runtime patches disabled until turned on inside Settings.",
     )
 
-    val menuTitle by stringOption(
+    val menuTitle by textOption(
         key = "menuTitle",
         default = "W3Schools patches",
         title = "Menu title",
         description = "Label displayed on the Settings row and modal header (1-32 characters).",
+        fallback = "W3Schools patches",
         validator = { isValidMenuTitle(it) },
     )
 
@@ -227,7 +227,7 @@ val w3schoolsPatchesSettingsPatch = rawResourcePatch(
 
     execute {
         val initialMaster = startEnabled ?: true
-        val resolvedTitle = menuTitle?.trim()?.takeIf { it.isNotEmpty() } ?: "W3Schools patches"
+        val resolvedTitle = menuTitle
 
         CssWorkspace.ensureAkiraUiStyles(this)
         JsChunkWorkspace.configureRuntime(startEnabled = initialMaster)

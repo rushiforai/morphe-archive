@@ -1,9 +1,11 @@
 package app.morphe.extension.chmate;
 
-import java.io.IOException;import java.net.URI;import java.util.*;import org.jsoup.Jsoup;import org.jsoup.nodes.*;
+import java.io.IOException;import java.net.URI;import java.util.*;import java.util.regex.Pattern;import org.jsoup.Jsoup;import org.jsoup.nodes.*;
 
 /** Catalogues omit/truncate text. Resolve OP titles from bounded normal index pages. */
 final class FutabaCatalogue {
+    private static final Pattern THREAD_NUMBER=Pattern.compile("[1-9][0-9]{0,11}");
+    private static final Pattern INDEX_PAGE=Pattern.compile("(?:[0-9]{1,2}|futaba)\\.htm");
     private static final Map<String,String> TITLES=Collections.synchronizedMap(new LinkedHashMap<String,String>(128,.75f,true){
         @Override protected boolean removeEldestEntry(Map.Entry<String,String> entry){return size()>2048;}
     });
@@ -45,7 +47,7 @@ final class FutabaCatalogue {
             final String html;try{html=fetch.get(url);}catch(IOException unavailable){continue;}
             Document doc=Jsoup.parse(html,url);
             for(Element thread:doc.select(".thre[data-res]")) {
-                String id=thread.attr("data-res");if(!id.matches("[1-9][0-9]{0,11}"))continue;
+                String id=thread.attr("data-res");if(!THREAD_NUMBER.matcher(id).matches())continue;
                 Element opening=thread.clone();opening.select("table").remove();
                 Element date=opening.selectFirst(".cnw");long created=date==null?0:SiteThreadDates.parse(date.text());
                 if(created>0)DATES.put(board.url+id,created);
@@ -60,7 +62,7 @@ final class FutabaCatalogue {
                 String next=SiteBoardProtocol.resolve(url,link.attr(link.tagName().equals("form")?"action":"href"));
                 if(next==null||!next.startsWith(board.url))continue;
                 String suffix=next.substring(board.url.length());
-                if(suffix.matches("(?:[0-9]{1,2}|futaba)\\.htm")&&!visited.contains(next)&&!pending.contains(next))pending.add(next);
+                if(INDEX_PAGE.matcher(suffix).matches()&&!visited.contains(next)&&!pending.contains(next))pending.add(next);
             }
         }
         ArrayList<SiteBoardProtocol.Topic> resolved=new ArrayList<>();

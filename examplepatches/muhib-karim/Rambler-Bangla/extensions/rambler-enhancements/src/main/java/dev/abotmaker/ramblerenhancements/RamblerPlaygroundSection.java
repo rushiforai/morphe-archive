@@ -116,6 +116,9 @@ final class RamblerPlaygroundSection {
         TextView modePureBtn = pillButton(activity, "Pure Bangla", pal, state.layoutMode == LAYOUT_PURE_BANGLA);
         TextView modeMixedBtn = pillButton(activity, "Mixed abc→বাংলা", pal, state.layoutMode == LAYOUT_MIXED_BANGLA);
         TextView modeEnBtn = pillButton(activity, "English (US)", pal, state.layoutMode == LAYOUT_ENGLISH);
+        modePureBtn.setContentDescription("Keyboard mode: Pure Bangla");
+        modeMixedBtn.setContentDescription("Keyboard mode: Mixed abc→বাংলা");
+        modeEnBtn.setContentDescription("Keyboard mode: English (US)");
         modeRow.addView(modePureBtn, RamblerUiFactory.weight1(activity, 0, 3));
         modeRow.addView(modeMixedBtn, RamblerUiFactory.weight1(activity, 3, 3));
         modeRow.addView(modeEnBtn, RamblerUiFactory.weight1(activity, 3, 0));
@@ -345,6 +348,7 @@ final class RamblerPlaygroundSection {
         }
         traceHeader.setText(String.format(Locale.US, "Pipeline stages (%d changed / %d total)", changedCount, steps.size()));
 
+        boolean rtl = activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         for (int i = 0; i < steps.size(); i++) {
             RamblerTextPipeline.StageStep step = steps.get(i);
             if (step == null) continue;
@@ -371,7 +375,7 @@ final class RamblerPlaygroundSection {
                     RamblerUiFactory.weight1());
             topRow.addView(RamblerUiFactory.text(activity, formatMicros(step.durationUs), 11f, pal.secondary, false),
                     RamblerUiFactory.wrap(activity, 6, 6));
-            TextView chevron = RamblerUiFactory.text(activity, expanded[0] ? "▾" : "▸", 13f, pal.secondary, false);
+            TextView chevron = RamblerUiFactory.text(activity, expanded[0] ? "▾" : (rtl ? "◂" : "▸"), 13f, pal.secondary, false);
             topRow.addView(chevron);
             card.addView(topRow);
 
@@ -394,7 +398,7 @@ final class RamblerPlaygroundSection {
                 if (expanded[0] == defaultExpanded) state.manuallyToggledStages.remove(stageKey);
                 else state.manuallyToggledStages.add(stageKey);
                 diffBox.setVisibility(expanded[0] ? View.VISIBLE : View.GONE);
-                chevron.setText(expanded[0] ? "▾" : "▸");
+                chevron.setText(expanded[0] ? "▾" : (rtl ? "◂" : "▸"));
             });
             stagesContainer.addView(card, RamblerUiFactory.matchWrap(activity, 0, 7));
         }

@@ -214,6 +214,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 7880 | `modules/user_settings/UserGuildSettingsManager.tsx` | default | UserGuildSettingsManager (Collapse categories) |
 | 7881 | `stores/CategoryCollapseStore.tsx` | CategoryCollapseStore, CATEGORY_COLLAPSE_ALL | CategoryCollapseStore (Collapse categories) |
 | 7883 | `actions/NotificationSettingsModalActionCreators.tsx` | ChannelNotificationSettingsFlags | NotificationSettingsModalActionCreators |
+| 7893 | `modules/guild_settings/GuildRoleMemberActionCreators.tsx` | fetchMemberCounts, requestMembersForRole | Read-only role member request (server settings viewer) |
 | 7894 | `modules/emojis/native/Emoji.tsx` | default | Emoji |
 | 7897 | `design/components/Icon/native/redesign/generated/CheckmarkSmallIcon.tsx` | CheckmarkSmallIcon | CheckmarkSmallIcon |
 | 7913 | `design/components/Sheet/native/BottomSheetTitleHeader.native.tsx` | BottomSheetTitleHeader | BottomSheetTitleHeader |
@@ -407,6 +408,9 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 11340 | `modules/gif_picker/GifProvider.tsx` | GIF_PROVIDER, GIF_PROVIDER_EMBED_NAME, getSearchPlaceholder | GifProvider (Bring back Tenor GIFs) |
 | 11341 | `utils/GIFPickerUtils.tsx` | shouldUseAnimatedWebPThumbnail | GIFPickerUtils |
 | 11342 | `modules/gif_picker/native/GIFPickerUtils.tsx` | GIF_HEADER_HEIGHT, useFavoriteGIFsMobile, GIF_PICKER_ITEM_ESIMTATED_HEIGHT | useFavoriteGIFsMobile |
+| 11344 | `modules/gif_picker/GifPickerUtils.tsx` | filterFavoriteGIFsByQuery | Favorite GIF search |
+| 11348 | `modules/gif_picker/native/GIFPickerNoResults.tsx` | default | GIF search empty and failure state |
+| 11351 | `modules/gif_picker/native/GIFPickerItemActionSheet.tsx` | default | GIF tag editor |
 | 11357 | `modules/stickers/StickersHooks.tsx` | useFavoriteStickers | StickersHooks |
 | 11358 | `modules/stickers/StickersActionCreators.tsx` | createGuildSticker | StickersActionCreators (Clone emojis and stickers) |
 | 11375 | `modules/stickers/native/StickerDetailActionSheet.tsx` | default | StickerDetailActionSheet (Clone emojis and stickers) |
@@ -692,6 +696,7 @@ The supported Discord version and bundle hash live in `DiscordPatches.kt` and `H
 | 20117 | `modules/voice_panel/native/controls/VoicePanelVoiceControlsButtons.tsx` | DeafenSwitch | VoicePanelVoiceControlsButtons (Fake deafen) |
 | 20170 | `modules/friend_invites/native/FriendInviteUtils.tsx` | revokeAllFriendInvites | FriendInviteUtils (Direct friend invite links) |
 | 20182 | `modules/app_icons/native/AppIconPremiumManager.tsx` | default | AppIconPremiumManager |
+| 20437 | `modules/guild_settings/native/GuildSettingsModal.tsx` | default | Native settings modal (experimental server viewer lifecycle) |
 | 20438 | `modules/guild_settings/native/GuildSettingsModalLanding.tsx` | default | GuildSettingsModalLanding (Edit servers locally: imports the real GuildStore) |
 | 20439 | `design/components/Icon/native/redesign/generated/ChannelListIcon.tsx` | ChannelListIcon | ChannelListIcon (Fast delete channels) |
 | 20505 | `design/components/Icon/native/redesign/generated/HomeIcon.tsx` | HomeIcon | HomeIcon (HypeSquad) |

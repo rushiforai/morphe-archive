@@ -3,7 +3,7 @@ group = "app.patches.screenshot"
 patches {
     about {
         name = "Pakon Patches"
-        description = "Personal Morphe patches. Universal: removes screenshot restrictions from any app."
+        description = "Personal Morphe patches: remove screenshot restrictions from any app; Instagram shared posts in chats (swipe between, remember position)."
         source = "https://github.com/Pa-kon/morphe-screenshot-patches"
         author = "Pa-kon"
         contact = ""

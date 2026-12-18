@@ -1,3 +1,15 @@
+## [1.36.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.35.0...v1.36.0) (2026-12-17)
+
+### ✨ New Features
+
+* **Instagram:** Support 459.1.0.56.68 ([5244163](https://github.com/ahmedyarub/morphe-patches/commit/524416370eb379e03fc26850a21715570b10eacd))
+
+## [1.36.0-dev.1](https://github.com/ahmedyarub/morphe-patches/compare/v1.35.0...v1.36.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* **Instagram:** Support 459.1.0.56.68 ([5244163](https://github.com/ahmedyarub/morphe-patches/commit/524416370eb379e03fc26850a21715570b10eacd))
+
 ## [1.35.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.34.0...v1.35.0) (2026-12-16)
 
 ### ✨ New Features

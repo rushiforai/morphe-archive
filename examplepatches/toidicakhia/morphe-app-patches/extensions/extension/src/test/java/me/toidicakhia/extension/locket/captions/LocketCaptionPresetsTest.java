@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
@@ -24,6 +23,7 @@ import java.util.Set;
 
 import me.toidicakhia.extension.locket.LocketRuntime;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketCaptionPresetsTest {
 
@@ -192,7 +192,7 @@ class LocketCaptionPresetsTest {
         // Verify LocketRuntime.addOverlayItemsConfigConstant idempotency on repeated calls
         LocketSettings.markCustomCaptionsStudioPatchApplied();
         LocketSettings.markPresetCaptionsPatchApplied();
-        prefs.edit().putString(LocketSettings.KEY_CUSTOM_CAPTIONS_SPEC, threeStopSpec).apply();
+        prefs.edit().putString(LocketSettings.CUSTOM_CAPTIONS_SPEC.key(), threeStopSpec).apply();
 
         Map<String, String> values = new HashMap<>();
         values.put("overlay_items", "[{\"section\":\"General\",\"items\":[]}]");
@@ -219,7 +219,7 @@ class LocketCaptionPresetsTest {
         assertEquals(1, customCount);
 
         // Verify disabled studio strips stale custom section when another caption patch runs
-        prefs.edit().putBoolean(LocketSettings.KEY_CUSTOM_CAPTIONS_STUDIO, false).apply();
+        prefs.edit().putBoolean(LocketSettings.CUSTOM_CAPTIONS_STUDIO.key(), false).apply();
         LocketRuntime.addOverlayItemsConfigConstant(values);
         JSONArray afterDisable = new JSONArray(values.get("overlay_items"));
         int customAfterDisable = 0;
@@ -233,8 +233,8 @@ class LocketCaptionPresetsTest {
 
         // Verify pause mode leaves overlay_items completely untouched
         prefs.edit()
-                .putBoolean(LocketSettings.KEY_CUSTOM_CAPTIONS_STUDIO, true)
-                .putBoolean(LocketSettings.KEY_PAUSED, true)
+                .putBoolean(LocketSettings.CUSTOM_CAPTIONS_STUDIO.key(), true)
+                .putBoolean(LocketSettings.PAUSED.key(), true)
                 .apply();
         Map<String, String> pausedValues = new HashMap<>();
         pausedValues.put("overlay_items", "[{\"section\":\"General\",\"items\":[]}]");
@@ -246,13 +246,13 @@ class LocketCaptionPresetsTest {
         LocketCaptionPresets.setPatchCustomPresets("");
         setStaticField("appContext", null);
         setStaticField("cachedPreferences", mockPrefs);
-        setStaticField("presetCaptionsPatchApplied", false);
-        setStaticField("keepHolidayCaptionsPatchApplied", false);
-        setStaticField("customCaptionsStudioPatchApplied", false);
+        LocketSettings.unmarkApplied("presetCaptions");
+        LocketSettings.unmarkApplied("keepHolidayCaptions");
+        LocketSettings.unmarkApplied("customCaptionsStudio");
     }
 
     private static void setStaticField(String name, Object value) throws Exception {
-        Field field = LocketSettings.class.getDeclaredField(name);
+        Field field = LocketPreferences.class.getDeclaredField(name);
         field.setAccessible(true);
         field.set(null, value);
     }

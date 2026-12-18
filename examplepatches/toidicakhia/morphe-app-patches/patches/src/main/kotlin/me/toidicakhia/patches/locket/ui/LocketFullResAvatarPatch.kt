@@ -27,11 +27,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
-import me.toidicakhia.patches.locket.LocketAvatarComposableFingerprint
-import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
-import me.toidicakhia.patches.locket.LocketRemoteImageComposableFingerprint
+import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -57,7 +53,7 @@ private fun requireLocalRegisters(method: Method, minLocals: Int, label: String)
 val locketFullResAvatarPatch = bytecodePatch(
     name = "Full-res avatar viewer & save",
     description = "Long-press any profile avatar to preview it in full resolution, save it to " +
-        "Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",
+            "Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -76,9 +72,9 @@ val locketFullResAvatarPatch = bytecodePatch(
             "invoke-static {p0}, $AVATAR_HOOK->onActivityResumed(Landroid/app/Activity;)V"
         )
 
-        // Lud7;->k: regCount=94, paramRegs=15 (p0=r79 url, p4=r83 Modifier, p14=r93 $default), locals=79.
+        // Lce7;->k: regCount=94, paramRegs=15 (p0=r79 url, p4=r83 Modifier, p14=r93 $default), locals=79.
         // Because p0/p4/p14 are >= 16, copy into low locals v0..v2 before 4-bit invoke-static.
-        // If caller omitted modifier (p4 == null, p14 & 8 != 0), pass Modifier.Companion (Lj3a;->a)
+        // If caller omitted modifier (p4 == null, p14 & 8 != 0), pass Modifier.Companion (Lr3a;->a)
         // and clear default bit 3 of p14 only when wrapAvatarModifier returns a wrapped Modifier.
         val avatarMethod = LocketAvatarComposableFingerprint.matchSingle().method
         requireLocalRegisters(avatarMethod, 3, "avatar composable (ud7.k)")
@@ -88,11 +84,11 @@ val locketFullResAvatarPatch = bytecodePatch(
                 move-object/from16 v0, p0
                 move-object/from16 v1, p4
                 if-nez v1, :locket_avatar_wrap
-                sget-object v1, Lj3a;->a:Lj3a;
+                sget-object v1, Lr3a;->a:Lr3a;
                 :locket_avatar_wrap
                 invoke-static {v0, v1}, $AVATAR_HOOK->wrapAvatarModifier(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v2
-                check-cast v2, Lm3a;
+                check-cast v2, Lu3a;
                 if-eq v2, v1, :locket_avatar_done
                 move-object/16 p4, v2
                 move/from16 v0, p14
@@ -103,7 +99,7 @@ val locketFullResAvatarPatch = bytecodePatch(
             """.trimIndent()
         )
 
-        // Lxu9;->e: regCount=48, paramRegs=16 (p0=r32 url, p1=r33 tag, p2=r34 required Modifier), locals=32.
+        // Lgv9;->e: regCount=48, paramRegs=16 (p0=r32 url, p1=r33 tag, p2=r34 required Modifier), locals=32.
         val remoteImageMethod = LocketRemoteImageComposableFingerprint.matchSingle().method
         requireLocalRegisters(remoteImageMethod, 3, "remote image composable (xu9.e)")
         remoteImageMethod.addInstructions(
@@ -114,7 +110,7 @@ val locketFullResAvatarPatch = bytecodePatch(
                 move-object/from16 v2, p2
                 invoke-static {v0, v1, v2}, $AVATAR_HOOK->wrapTaggedImageModifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v2
-                check-cast v2, Lm3a;
+                check-cast v2, Lu3a;
                 move-object/16 p2, v2
             """.trimIndent()
         )

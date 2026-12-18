@@ -85,9 +85,11 @@ Names syncing, Cursor-Aware Editing, and App Context:
 ## 4. Hex by Anomaly (`anomalyco/hex`)
 
 The **Hex Dot Scope** (`DotScopeSimulation` + `DotScopeShader` Strip trace & iOS halo looks),
-**Hex Android Wave** (`VoiceVisualizer` 7-row scrolling sine dot wave), and **Processing**
-(`Flow`, `Pulse`, `Sweep`) waveform animations were ported to Android Canvas from **Hex by
-Anomaly** (via `abotmaker/gboard-rambler-enhancements`):
+**Hex Android Wave** (`VoiceVisualizer` 7-row scrolling sine dot wave), **Processing**
+(`Flow`, `Pulse`, `Sweep`) waveform animations, and **Android Offline Dictation UX & Post-Processing**
+(`HexOfflineVoiceBarView`, `HexInlineMenuView`, `HexSpokenCleanup`, `HexSpokenText`, `.hexwords`
+vocabulary import/export, and 2-strike learned fixes) were ported/adapted from **Hex by
+Anomaly**:
 
 - **Repository:** https://github.com/anomalyco/hex
 - **License:** **MIT License**
@@ -273,5 +275,11 @@ limitations under the License.
 
 > **License & binary-blob confirmation:** All upstream licenses (GNU GPL v3.0, Apache-2.0, MIT,
 > MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD) are 100% compatible with Rambler Bangla's GNU GPL v3.0
-> distribution. The shipped `rambler-enhancements.rve` extension is 100% pure Java with zero
-> third-party native binary blobs or pretrained model weights.
+> distribution. Additional Apache-2.0 / MIT runtime components and inspirations incorporated in
+> `Offline Voice Studio` include `muhib-karim/humming-keyboard` (Apache-2.0), `muhib-karim/shobdo`
+> (Apache-2.0), `k2-fsa/sherpa-onnx` (`v1.13.8`, Apache-2.0), `microsoft/onnxruntime` (`v1.28.2`
+> C/C++ runtime + `onnxruntime_c_api.h`, MIT), `jbzip2` (`org.itadaki:bzip2:0.9.1`, MIT),
+> user-downloaded speech model packs (`snakers4/silero-vad` MIT; NVIDIA Parakeet TDT CC-BY-4.0;
+> FunAudioLLM SenseVoice Apache-2.0; OpenAI Whisper MIT), and INT8 ONNX offline translation packs
+> exported from Helsinki-NLP OPUS-MT (`opus-mt-bn-en`, `opus-mt-mul-en`, `opus-mt-en-mul`) and
+> `shhossain/opus-mt-en-to-bn` (Apache-2.0); ZERO code is copied from non-GPL-compatible sources.

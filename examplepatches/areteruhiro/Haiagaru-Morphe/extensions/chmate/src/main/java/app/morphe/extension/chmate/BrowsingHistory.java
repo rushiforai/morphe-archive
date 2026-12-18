@@ -259,7 +259,7 @@ public final class BrowsingHistory {
         if(HiddenDroppedThreads.historyMode(mode))input=withoutRecentlyDeleted(input);
         input=HiddenDroppedThreads.filter(input,mode);
         if (search) return HomeThreadOrder.applyModernSearch(input, mode);
-        if (UnreadThreadVisibility.active(mode)) input = UnreadThreadVisibility.filter(input, mode);
+        input = UnreadThreadVisibility.filter(input, mode);
         // Native HOME IDs: 101 = unread, 103 = browsing history, 104 = posted.
         // Never override unread sorting (including its native board-sort option).
         if (input == null || Math.abs(mode) != 103 || !enabled()) return HomeThreadOrder.apply(input,mode,batch);
@@ -494,8 +494,7 @@ public final class BrowsingHistory {
                 if(!group){
                     ordered=withoutArchivedThreads(GlobalSearchHome.rows(ordered),mode,true);
                     if(HiddenDroppedThreads.historyMode(mode))ordered=withoutRecentlyDeleted(ordered);
-                    if (UnreadThreadVisibility.active(mode))
-                        ordered = UnreadThreadVisibility.filter(ordered, mode);
+                    ordered = UnreadThreadVisibility.filter(ordered, mode);
                     ordered=HomeThreadOrder.apply(ordered,mode,batch);
                 }
                 List<?> expanded=HomeThreadOrder.expandedForDisplay();

@@ -1,4 +1,4 @@
-package app.wagg.patches.pinterest.ads
+package app.morphe.patches.pinterest.ads
 
 // ATENÇÃO: ajuste os imports/DSL à versão do Morphe patcher usada no seu repo.
 import app.morphe.patcher.Fingerprint
@@ -32,7 +32,7 @@ val pinterestRemovePromotedPatch = bytecodePatch(
     name = "Remove promoted pins",
     description = "Removes ads from your feed, search results and boards.",
 ) {
-    compatibleWith("com.pinterest"("14.39.0", "14.40.0", "14.41.0", "14.44.0", "14.45.0", "14.46.0"))
+    compatibleWith("com.pinterest"("14.39.0", "14.40.0", "14.41.0", "14.44.0", "14.45.0", "14.46.0", "14.47.0"))
 
     // OBRIGATÓRIO: leva a classe RemovePromoted para o APK (mesmo caminho do outro patch).
     extendWith("extensions/extension.mpe")

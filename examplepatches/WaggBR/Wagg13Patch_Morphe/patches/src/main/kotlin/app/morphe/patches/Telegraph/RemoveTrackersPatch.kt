@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 
 // Neutraliza o AppMetrica (activate + putErrorEnvironmentValue), os únicos pontos do código
 // do app que o acionam (Application.onCreate — l0 na 13.0.2.0 — e ActionBarLayout).
@@ -16,6 +17,7 @@ val removeTrackersPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
     dependsOn(disableAnalyticsManifestPatch)
 
     val appMetricaCallFingerprint = Fingerprint(

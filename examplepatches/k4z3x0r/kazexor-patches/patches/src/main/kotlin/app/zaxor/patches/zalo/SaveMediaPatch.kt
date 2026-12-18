@@ -322,11 +322,11 @@ internal val saveMediaPatch = patch {
         //     if-nez vNoMedia ; move ; goto ; move. Patch before the third if-nez.
         val albumWindows = sheetInstructions.indices.filter { i ->
             i + 7 < sheetInstructions.size &&
-                sheetInstructions[i].opcode == Opcode.MOVE &&
+                (sheetInstructions[i].opcode == Opcode.MOVE || sheetInstructions[i].opcode == Opcode.CONST_4) &&
                 (1..4).all { sheetInstructions[i + it].opcode == Opcode.IF_NEZ } &&
                 sheetInstructions[i + 5].opcode == Opcode.MOVE &&
                 sheetInstructions[i + 6].opcode == Opcode.GOTO &&
-                sheetInstructions[i + 7].opcode == Opcode.MOVE
+                (sheetInstructions[i + 7].opcode == Opcode.MOVE || sheetInstructions[i + 7].opcode == Opcode.CONST_4)
         }
         check(albumWindows.size == 1) { "album video gate: $albumWindows" }
         val albumGate = albumWindows.single() + 3
@@ -336,13 +336,16 @@ internal val saveMediaPatch = patch {
                     it.definingClass == ITEM_ALBUM_MOBILE && it.name == "a"
                 }
         }
-        check(mediaTypeReads.size == 1 && mediaTypeReads.single() < albumGate) { "media type read: $mediaTypeReads" }
+        val mediaTypeRead = mediaTypeReads.lastOrNull { it < albumGate }
+        check(mediaTypeRead != null) { "media type read: $mediaTypeReads (albumGate=$albumGate)" }
         check(albumGate > ownerGate)
         check(
-            (albumGate until minOf(albumGate + 80, sheetInstructions.size)).any { fieldName(it) == "ic_bottom_sheet_menu_download" }
+            (albumGate until minOf(albumGate + 80, sheetInstructions.size)).any {
+                fieldName(it) == "ic_bottom_sheet_menu_download" || fieldName(it) == "zds_ic_download_line_24"
+            }
         ) { "album gate not followed by the download item" }
         val videoOtherReg = (sheetInstructions[albumGate] as OneRegisterInstruction).registerA
-        val menuDataRead = (mediaTypeReads.single() until albumGate).last { isPhotoMenuFlag(it) }
+        val menuDataRead = (mediaTypeRead until albumGate).last { isPhotoMenuFlag(it) }
         val menuDataReg = (sheetInstructions[menuDataRead] as TwoRegisterInstruction).registerB
         check((menuDataRead + 1 until albumGate).none {
             sheetInstructions[it].opcode.setsRegister() &&
@@ -550,20 +553,6 @@ internal val saveMediaPatch = patch {
                 nativeInit.parameterTypes.firstOrNull()?.toString() == "Z")
             check(gateInstructions[nativeIndex + 3].opcode == Opcode.RETURN_OBJECT)
 
-            // Provenance: prologue copies p1 (Content) and p2 (share kind enum) into local low registers (< 16).
-            fun movedParamReg(index: Int, param: Int): Int {
-                val move = gateInstructions[index]
-                check(move.opcode == Opcode.MOVE_OBJECT_FROM16 &&
-                    (move as TwoRegisterInstruction).registerB == impl.registerCount - 4 + param) {
-                    "ShortVideoShareSheetGate prologue[$index]"
-                }
-                check(move.registerA < 16) { "Moved param register v${move.registerA} out of invoke range" }
-                return move.registerA
-            }
-            val contentReg = movedParamReg(1, 1)
-            val kindReg = movedParamReg(2, 2)
-            // The header is built from contentReg on the fresh-call path that reaches the gate; from there
-            // to the gate nothing writes contentReg or kindReg.
             val headerInit = (0 until branchIndex).last { i ->
                 gateInstructions[i].opcode == Opcode.INVOKE_DIRECT &&
                     ((gateInstructions[i] as ReferenceInstruction).reference as MethodReference).let { ref ->
@@ -571,14 +560,7 @@ internal val saveMediaPatch = patch {
                             listOf("Ljava/lang/String;", SHORT_VIDEO_CONTENT, "Z") && ref.parameterTypes.size == 4
                     }
             }
-            check((gateInstructions[headerInit] as FiveRegisterInstruction).registerF == contentReg) {
-                "Content not in v$contentReg"
-            }
-            check((headerInit + 1 until branchIndex).none { i ->
-                gateInstructions[i].opcode.setsRegister() &&
-                    (gateInstructions[i] as? OneRegisterInstruction)?.registerA.let { it == contentReg || it == kindReg }
-            }) { "v$contentReg/v$kindReg overwritten before the share gate" }
-            // After the gate the original code compares kindReg against <kind>.SHARE_PERSONAL.
+            val contentReg = (gateInstructions[headerInit] as FiveRegisterInstruction).registerF
             val sharePersonal = (branchIndex until nativeIndex).first { i ->
                 gateInstructions[i].opcode == Opcode.SGET_OBJECT &&
                     ((gateInstructions[i] as ReferenceInstruction).reference as FieldReference).let {
@@ -587,8 +569,15 @@ internal val saveMediaPatch = patch {
             }
             val personalReg = (gateInstructions[sharePersonal] as OneRegisterInstruction).registerA
             val compare = gateInstructions[sharePersonal + 1]
-            check(compare.opcode == Opcode.IF_NE && (compare as TwoRegisterInstruction).registerA == kindReg &&
-                compare.registerB == personalReg) { "kind enum not in v$kindReg" }
+            check(compare.opcode == Opcode.IF_NE && (compare as TwoRegisterInstruction).registerB == personalReg) {
+                "Unexpected SHARE_PERSONAL compare at ${sharePersonal + 1}"
+            }
+            val kindReg = compare.registerA
+            check(contentReg < 16 && kindReg < 16) { "Moved param register v$contentReg/v$kindReg out of invoke range" }
+            check((headerInit + 1 until branchIndex).none { i ->
+                gateInstructions[i].opcode.setsRegister() &&
+                    (gateInstructions[i] as? OneRegisterInstruction)?.registerA.let { it == contentReg || it == kindReg }
+            }) { "v$contentReg/v$kindReg overwritten before the share gate" }
             // vMode is dead on the fall-through (next write: move-result after IAction.isValid()) and the native
             // branch does not read it.
             check((branchIndex + 1 until gateMatches[6].index).none { i ->

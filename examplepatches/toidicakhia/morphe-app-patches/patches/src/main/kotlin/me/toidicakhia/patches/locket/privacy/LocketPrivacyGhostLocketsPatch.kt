@@ -28,8 +28,11 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketMarkMomentViewedFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -38,8 +41,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketPrivacyGhostLocketsPatch = bytecodePatch(
     name = "Ghost mode for Lockets",
     description = "Stops Locket from reporting that you viewed a friend's Locket. " +
-        "The sender will not see a new view. Off by default; enable it in Locket Extra. " +
-        "Applies after restart.",
+            "The sender will not see a new view. Off by default; enable it in Locket Extra. " +
+            "Applies after restart.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -49,7 +52,7 @@ val locketPrivacyGhostLocketsPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 privacy-ghost-lockets-269c43
+        // 🐉 privacy-ghost-lockets-269c43
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markGhostLocketsPatchApplied()V")

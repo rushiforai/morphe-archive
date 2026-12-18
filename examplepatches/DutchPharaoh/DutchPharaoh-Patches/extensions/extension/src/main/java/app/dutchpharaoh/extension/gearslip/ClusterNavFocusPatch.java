@@ -52,12 +52,21 @@ public final class ClusterNavFocusPatch {
             Class<?> type = clusterNav.getClass();
             if (!type.getField("running").getBoolean(clusterNav)) return;
             if (type.getField("updatesRequested").getBoolean(clusterNav)) return;
-            Object current = Class.forName("app.seb3thehacker.gearslip.car.NavTurn$Companion")
-                    .getMethod("current").invoke(null);
+            Object current = currentTurn();
             if (current == null) return;
             requestFocus(clusterNav, true);
         } catch (Throwable t) {
             Log.e("DutchPharaoh", "beforeTick", t);
+        }
+    }
+
+    /** NavTurn.current(): current(boolean routeOnly) since Gearslip 0.5, current() before. */
+    private static Object currentTurn() throws Exception {
+        Class<?> companion = Class.forName("app.seb3thehacker.gearslip.car.NavTurn$Companion");
+        try {
+            return companion.getMethod("current", boolean.class).invoke(null, false);
+        } catch (NoSuchMethodException e) {
+            return companion.getMethod("current").invoke(null);
         }
     }
 

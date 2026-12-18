@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 import app.morphe.patches.telegraph.ads.SponsoredMessagesReadParamsFingerprint
 import app.morphe.patches.telegraph.ads.SponsoredPeersReadParamsFingerprint
 
@@ -23,6 +24,7 @@ val removeAdsPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
 
     // MessageObject.isSponsored(): nome preservado (sl na 13.0.2.0) e único no app.
     val isSponsoredFingerprint = Fingerprint(

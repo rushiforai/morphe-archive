@@ -319,7 +319,12 @@ public enum Patch {
     HIDE_QUICK_MEDIA_BUTTONS("hide-quick-media-buttons", "chat.MinimalMediaButtons"),
     HIDDEN_ZALO_FEATURES("hidden-zalo-features", "extras.ZaloRemoteConfig"),
     IMPROVE_CAMERA_CAPTURE_QUALITY("improve-camera-capture-quality", "media.CameraQualityEngine"),
-    DELETE_ALL_CHAT_MEDIA("delete-all-chat-media", "media.ChatMediaPurger");
+    DELETE_ALL_CHAT_MEDIA("delete-all-chat-media", "media.ChatMediaPurger"),
+    SCHEDULED_MESSAGES("scheduled-messages", "chat.ZaloScheduledMessages"),
+    CALL_AUTOMATION("call-automation", "call.ZaloCallAutomation"),
+    VOICE_NOTE_DSP("voice-note-dsp", "voice.ZaloVoiceDspStudio"),
+    MEDIA_AUTO_PURGE("media-auto-purge", "media.ZaloMediaAutoPurge"),
+    HIDDEN_CHAT_SHIELD("hidden-chat-shield", "passcode.ZaloHiddenChatShield");
 
     static final String EXTENSION_PACKAGE = "app.zaxor.extension.zalo.";
 

@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-12-18T00:18:00",
+  "page_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.7.11-gigaam-mods",
+  "description": "Офлайн-голосовой ввод GigaAM (ONNX, GGUF и GigaAM Ukrainian с автопереключением по раскладке) и моды SwiftKey 9.13.21.4: 25 патчей, исправлена лишняя русская раскладка (RUSSIAN_WIN) при свайпе по пробелу с кастомными раскладками, плотная чёрно-глянцевая тема Black Glossy Tight (всего 67 доп. тем), вырезана стоковая 153 МБ модель Whisper Microsoft (APK ~100 МБ), 29 кастомных раскладок из мода Tanh / 4PDA (Kirhe и 15 вариантов со стрелками < > у пробела), тумблер цифровой панели 123 (типографика, ударение, BB-коды) и звук клавиш iOS.",
+  "download_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/download/v0.7.11-gigaam-mods/swiftkey-clipboard-patches-0.7.11.mpp",
+  "signature_download_url": "",
+  "version": "0.7.11"
+}

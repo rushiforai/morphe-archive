@@ -30,29 +30,19 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Future;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import app.aqua.extension.locket.settings.LocketSettings;
 import app.aqua.extension.locket.settings.LocketSettingsPage;
 
 /**
- * iOS-inspired Camera HUD for Locket 2.4.1:
+ * iOS-inspired Camera HUD for Locket 2.5.2:
  * - Mounted on android.R.id.content aligned to PreviewView's live window bounds so
  *   Locket's Compose UI layers never cover or wipe out custom HUD controls.
  * - Top-center Timer pill (Off / 3s / 5s / 10s)
- * - Top-right circular Lens / Zoom tap-to-cycle button (0.5x / 1x / 2x / 3x / 5x)
  * - Bottom-right compact floating filter button (matches Photo/Video toggle)
  * - Expandable inline retro camera-icon carousel (✕ | [cameras...] | 🎞)
  * - Dark Bottom Sheet drawer ("Kho Filter & Photobooth") with visual frame thumbnails
@@ -60,46 +50,33 @@ import app.aqua.extension.locket.settings.LocketSettingsPage;
 @SuppressWarnings("unused")
 public final class LocketCameraHud {
 
+    private static final float VIEWFINDER_CORNER_RATIO = 0.135f;
+    private static final ViewOutlineProvider VIEWFINDER_OUTLINE_PROVIDER = new ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, Outline outline) {
+            int w = view.getWidth();
+            int h = view.getHeight();
+            if (w <= 0 || h <= 0) return;
+            float rad = Math.min(w, h) * VIEWFINDER_CORNER_RATIO;
+            outline.setRoundRect(0, 0, w, h, rad);
+        }
+    };
+
     private static final Object HUD_ROOT_TAG = new Object();
     private static final Object HUD_TAG = new Object();
     private static final Object TIMER_TAG = new Object();
-    private static final Object ZOOM_TAG = new Object();
     private static final Object COUNTDOWN_TAG = new Object();
     private static final Object GRID_TAG = new Object();
     private static final Object TINT_TAG = new Object();
     private static final Object FRAME_OVERLAY_TAG = new Object();
     private static final int OBSERVER_TAG_KEY = 0x51A07E01;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    // 1x -> 0.5x -> 2x -> 3x -> 5x so 0.5x ultrawide is 1 tap away from 1x!
-    private static final float[] ZOOM_STOPS = { 1.0f, 0.5f, 2.0f, 3.0f, 5.0f };
-    private static final int MAX_TRACKED_ZOOM = 16;
-    private static final Pattern ZOOM_RANGE_PATTERN =
-        Pattern.compile("\\[\\s*([0-9]+(?:\\.[0-9]+)?)\\s*,\\s*([0-9]+(?:\\.[0-9]+)?)\\s*]");
-    private static final Pattern MIN_ZOOM_TEXT_PATTERN =
-        Pattern.compile("min(?:imum)?[^0-9]*([0-9]+(?:\\.[0-9]+)?)", Pattern.CASE_INSENSITIVE);
-    private static final Map<Class<?>, Method> ZOOM_SETTERS = new ConcurrentHashMap<>();
-    private static final ThreadLocal<Boolean> APPLYING_ZOOM = new ThreadLocal<>();
-    private static final List<ZoomEntry> TRACKED_ZOOM = new ArrayList<>();
 
     // Zero-allocation scratch buffers for 120fps OnPreDraw HUD position tracking
     private static final int[] TMP_CONTENT_LOC = new int[2];
     private static final int[] TMP_PV_LOC = new int[2];
     private static final Rect TMP_VIS_RECT = new Rect();
     private static final Rect TMP_CLIP_RECT = new Rect();
-
-    private static final class ZoomEntry {
-        final WeakReference<Object> ref;
-        volatile float minZoom = Float.NaN;
-        volatile float maxZoom = Float.NaN;
-
-        ZoomEntry(Object controller) {
-            this.ref = new WeakReference<>(controller);
-        }
-
-        Object get() {
-            return ref.get();
-        }
-    }
 
     private static final class ButtonMetrics {
         int topBtnSize;
@@ -113,15 +90,11 @@ public final class LocketCameraHud {
 
     private static final ButtonMetrics METRICS = new ButtonMetrics();
     private static WeakReference<Activity> installedActivity = new WeakReference<>(null);
-    private static volatile ZoomEntry activeZoomEntry;
-    private static volatile ZoomEntry lastZoomEntry;
     private static boolean carouselExpanded;
     private static boolean refreshScheduled;
     private static int savedCarouselScrollX;
     private static int savedSheetScrollY;
-    private static float activeZoomRatio = 1.0f;
     private static String lastTimerState;
-    private static String lastZoomState;
     private static String lastHudState;
     private static String lastFrameOverlayState;
 
@@ -184,57 +157,10 @@ public final class LocketCameraHud {
         lastHudState = null;
     }
 
-    public static void registerZoomController(Object controller) {
-        rememberZoomController(controller, false);
-    }
-
-    public static void onZoomRatioSet(Object controller, float ratio) {
-        if (controller == null || Boolean.TRUE.equals(APPLYING_ZOOM.get())) {
-            return;
-        }
-        rememberZoomController(controller, true);
-        if (!Float.isNaN(ratio) && !Float.isInfinite(ratio) && ratio >= 0.3f && ratio <= 100f) {
-            if (Math.abs(activeZoomRatio - ratio) >= 0.04f) {
-                activeZoomRatio = ratio;
-                lastZoomState = null;
-                Activity act = installedActivity.get();
-                if (act != null && !act.isFinishing() && !act.isDestroyed()) {
-                    MAIN.post(() -> refreshHud(act));
-                }
-            }
-        }
-    }
-
-    private static void rememberZoomController(Object controller, boolean markActive) {
-        if (controller == null) return;
-        ZoomEntry entry = null;
-        synchronized (TRACKED_ZOOM) {
-            for (int i = TRACKED_ZOOM.size() - 1; i >= 0; i--) {
-                ZoomEntry existing = TRACKED_ZOOM.get(i);
-                Object inst = existing.get();
-                if (inst == null) {
-                    TRACKED_ZOOM.remove(i);
-                    if (activeZoomEntry == existing) activeZoomEntry = null;
-                    if (lastZoomEntry == existing) lastZoomEntry = null;
-                    continue;
-                }
-                if (inst == controller) {
-                    entry = existing;
-                    break;
-                }
-            }
-            if (entry == null) {
-                if (TRACKED_ZOOM.size() >= MAX_TRACKED_ZOOM) {
-                    TRACKED_ZOOM.remove(0);
-                }
-                entry = new ZoomEntry(controller);
-                TRACKED_ZOOM.add(entry);
-            }
-        }
-        lastZoomEntry = entry;
-        if (markActive) {
-            activeZoomEntry = entry;
-        }
+    static void clipToViewfinderCorners(View view) {
+        if (view == null) return;
+        view.setClipToOutline(true);
+        view.setOutlineProvider(VIEWFINDER_OUTLINE_PROVIDER);
     }
 
     private static void attachObserver(Activity activity) {
@@ -394,7 +320,6 @@ public final class LocketCameraHud {
             ensureLiveFrameOverlay(activity, hudRoot, pbActive);
             ensureGridOverlay(hudRoot);
             ensureTimerPill(activity, hudRoot, pbActive);
-            ensureZoomPill(activity, hudRoot, pbActive, pbDeveloping, pvW);
             ensureHudControl(activity, hudRoot, pbActive);
             if (pbActive) {
                 LocketPhotobooth.syncOverlayWithPreview(activity, preview);
@@ -403,7 +328,7 @@ public final class LocketCameraHud {
     }
 
     /**
-     * Dynamically aligns our Zoom, Timer, and Filter buttons to Locket's native top-left Flash
+     * Dynamically aligns our Timer and Filter buttons to Locket's native top-left Flash
      * and bottom-left Photo/Video buttons (reading Compose Semantics bounds when available,
      * falling back to symmetric 44dp/16dp concentric defaults).
      */
@@ -502,7 +427,6 @@ public final class LocketCameraHud {
                 METRICS.bottomSideMargin = sm;
             }
             lastTimerState = null;
-            lastZoomState = null;
             lastHudState = null;
         } catch (Throwable ignored) {
         }
@@ -549,7 +473,6 @@ public final class LocketCameraHud {
         lp.gravity = Gravity.TOP | Gravity.START;
         content.addView(hudRoot, lp);
         lastTimerState = null;
-        lastZoomState = null;
         lastHudState = null;
         lastFrameOverlayState = null;
         return hudRoot;
@@ -621,13 +544,22 @@ public final class LocketCameraHud {
             existing.setTag(TINT_TAG);
             existing.setClickable(false);
             existing.setFocusable(false);
+            clipToViewfinderCorners(existing);
             hudRoot.addView(existing, 0, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         LocketFilmStyle.Preset preset = LocketFilmStyle.presetFor(activeId);
         int[] rgb = LocketFilmStyle.applyToPixel(preset, 200, 180, 160, 50, 50, 100, 100);
         int alpha = preset.saturation <= 0.01 ? 0x36 : 0x24;
-        existing.setBackgroundColor(Color.argb(alpha, rgb[0], rgb[1], rgb[2]));
+        float cornerRad = Math.min(preview.getWidth(), preview.getHeight()) * VIEWFINDER_CORNER_RATIO;
+        GradientDrawable tintBg = existing.getBackground() instanceof GradientDrawable
+            ? (GradientDrawable) existing.getBackground()
+            : new GradientDrawable();
+        tintBg.setColor(Color.argb(alpha, rgb[0], rgb[1], rgb[2]));
+        tintBg.setCornerRadius(cornerRad);
+        if (existing.getBackground() != tintBg) {
+            existing.setBackground(tintBg);
+        }
         existing.setVisibility(View.VISIBLE);
     }
 
@@ -660,14 +592,7 @@ public final class LocketCameraHud {
             iv.setClickable(false);
             iv.setFocusable(false);
             iv.setScaleType(ImageView.ScaleType.FIT_XY);
-            iv.setClipToOutline(true);
-            iv.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    float rad = Math.min(view.getWidth(), view.getHeight()) * 0.135f;
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), rad);
-                }
-            });
+            clipToViewfinderCorners(iv);
             int insertIdx = findByTag(hudRoot, TINT_TAG) != null ? 1 : 0;
             hudRoot.addView(iv, Math.min(insertIdx, hudRoot.getChildCount()),
                 new FrameLayout.LayoutParams(
@@ -697,6 +622,7 @@ public final class LocketCameraHud {
             grid.setTag(GRID_TAG);
             grid.setClickable(false);
             grid.setFocusable(false);
+            clipToViewfinderCorners(grid);
             container.addView(grid, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } else {
@@ -705,7 +631,7 @@ public final class LocketCameraHud {
     }
 
     /**
-     * Top-center Timer button aligned dead-level with Flash (top-left) and Zoom (top-right).
+     * Top-center Timer button aligned dead-level with Locket's top-left Flash button.
      */
     private static void ensureTimerPill(Activity activity, ViewGroup container, boolean pbActive) {
         View existing = findByTag(container, TIMER_TAG);
@@ -757,517 +683,6 @@ public final class LocketCameraHud {
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         lp.topMargin = topM;
         container.addView(pill, lp);
-    }
-
-    /**
-     * Top-right circular Lens / Zoom button matching Flash button size & margins on top-left.
-     * Single tap cycles 1x -> 0.5x -> 2x -> 3x -> 5x; long-press resets directly to 1x.
-     */
-    private static void ensureZoomPill(
-        Activity activity,
-        ViewGroup container,
-        boolean pbActive,
-        boolean pbDeveloping,
-        int previewWidth
-    ) {
-        View existing = findByTag(container, ZOOM_TAG);
-        if (pbDeveloping || !LocketSettings.isZoomPickerEnabled()) {
-            if (existing != null) container.removeView(existing);
-            lastZoomState = null;
-            return;
-        }
-
-        int btnSize = METRICS.topBtnSize > 0 ? METRICS.topBtnSize : dp(activity, 44);
-        int topM = METRICS.topMargin > 0 ? METRICS.topMargin : dp(activity, 16);
-        int sideM = METRICS.topSideMargin > 0 ? METRICS.topSideMargin : dp(activity, 16);
-        int roundedTenth = Math.round(activeZoomRatio * 10f);
-        String state = "circle:" + roundedTenth + ":" + btnSize + ":" + topM + ":" + sideM;
-        if (existing != null && state.equals(lastZoomState)) {
-            return;
-        }
-        lastZoomState = state;
-        if (existing != null) container.removeView(existing);
-
-        boolean zoomed = Math.abs(activeZoomRatio - 1.0f) > 0.05f;
-
-        TextView btn = new TextView(activity);
-        btn.setTag(ZOOM_TAG);
-        btn.setText(formatZoomLabel(activeZoomRatio));
-        btn.setGravity(Gravity.CENTER);
-        btn.setSingleLine(true);
-        btn.setIncludeFontPadding(false);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setTextColor(zoomed ? 0xFF111113 : 0xFFF5F5F7);
-
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(zoomed ? 0xEEFFB000 : 0x88141417);
-        bg.setStroke(dp(activity, 1), zoomed ? 0xFFFFFFFF : 0x44FFFFFF);
-        btn.setBackground(bg);
-
-        btn.setOnClickListener(v -> cycleZoomRatio(activity));
-        btn.setOnLongClickListener(v -> {
-            applyZoomRatio(activity, 1.0f);
-            return true;
-        });
-
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(btnSize, btnSize);
-        lp.gravity = Gravity.TOP | Gravity.END;
-        lp.topMargin = topM;
-        lp.rightMargin = sideM;
-        container.addView(btn, lp);
-    }
-
-    private static String formatZoomLabel(float ratio) {
-        float rounded = Math.round(ratio * 10f) / 10f;
-        if (Math.abs(rounded - Math.round(rounded)) < 0.05f) {
-            return Math.round(rounded) + "×";
-        }
-        return String.format(Locale.US, "%.1f×", rounded);
-    }
-
-    private static int nearestZoomStopIndex(float ratio) {
-        if (ratio < 0.92f) {
-            // Map any ultrawide ratio (0.5x / 0.6x / 0.67x) to the 0.5x stop
-            for (int i = 0; i < ZOOM_STOPS.length; i++) {
-                if (ZOOM_STOPS[i] < 0.9f) return i;
-            }
-        }
-        int best = 0; // 1.0f
-        float bestDiff = Float.MAX_VALUE;
-        for (int i = 0; i < ZOOM_STOPS.length; i++) {
-            float diff = Math.abs(ratio - ZOOM_STOPS[i]);
-            if (diff < bestDiff) {
-                bestDiff = diff;
-                best = i;
-            }
-        }
-        return best;
-    }
-
-    public static void cycleZoomRatio(Activity activity) {
-        int startIdx = (nearestZoomStopIndex(activeZoomRatio) + 1) % ZOOM_STOPS.length;
-        tryCycleFrom(activity, startIdx, 0);
-    }
-
-    private static void tryCycleFrom(Activity activity, int stopIndex, int attempted) {
-        if (attempted >= ZOOM_STOPS.length) {
-            if (activity != null && !activity.isFinishing()) {
-                Toast.makeText(activity, "Camera hiện tại không hỗ trợ đổi mức zoom", Toast.LENGTH_SHORT).show();
-            }
-            return;
-        }
-        float target = ZOOM_STOPS[stopIndex];
-        // For the 0.5x stop, snap immediately to hardware minZoom if known & ultrawide (< 0.98x)
-        if (target < 0.99f) {
-            float hwMin = detectWidestSupportedZoom();
-            if (!Float.isNaN(hwMin) && hwMin >= 0.4f && hwMin < 0.98f) {
-                target = Math.max(0.5f, hwMin);
-            }
-        }
-
-        ZoomDispatchResult res = dispatchZoom(activity, target, true, stopIndex, attempted);
-        if (res == ZoomDispatchResult.ACCEPTED) {
-            activeZoomRatio = target;
-            lastZoomState = null;
-            refreshHud(activity);
-            return;
-        }
-        if (res == ZoomDispatchResult.OUT_OF_RANGE) {
-            if (target < 0.99f) {
-                float wideApplied = tryWideFallbacks(activity, target);
-                if (!Float.isNaN(wideApplied)) {
-                    activeZoomRatio = wideApplied;
-                    lastZoomState = null;
-                    refreshHud(activity);
-                    return;
-                }
-            }
-            tryCycleFrom(activity, (stopIndex + 1) % ZOOM_STOPS.length, attempted + 1);
-            return;
-        }
-        if (activity != null && !activity.isFinishing()) {
-            Toast.makeText(activity, "Camera chưa sẵn sàng để đổi ống kính", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private static float tryWideFallbacks(Activity activity, float failedRatio) {
-        float hwMin = detectWidestSupportedZoom();
-        float[] probes = {
-            (!Float.isNaN(hwMin) && hwMin >= 0.4f && hwMin < 0.98f) ? hwMin : Float.NaN,
-            0.55f, 0.6f, 0.65f, 0.67f, 0.7f
-        };
-        for (float p : probes) {
-            if (Float.isNaN(p) || Math.abs(p - failedRatio) < 0.02f || p >= 0.98f) continue;
-            if (dispatchZoom(activity, p, false, -1, 0) == ZoomDispatchResult.ACCEPTED) {
-                return p;
-            }
-        }
-        return Float.NaN;
-    }
-
-    private static float detectWidestSupportedZoom() {
-        List<ZoomEntry> candidates = orderedZoomCandidates();
-        float best = Float.NaN;
-        for (ZoomEntry e : candidates) {
-            probeZoomStateRange(e);
-            if (!Float.isNaN(e.minZoom) && e.minZoom >= 0.35f && e.minZoom < 0.98f) {
-                if (Float.isNaN(best) || e.minZoom < best) {
-                    best = e.minZoom;
-                }
-            }
-        }
-        return best;
-    }
-
-    public static void applyZoomRatio(Activity activity, float ratio) {
-        ZoomDispatchResult res = dispatchZoom(activity, ratio, false, -1, 0);
-        if (res == ZoomDispatchResult.ACCEPTED) {
-            activeZoomRatio = ratio;
-            lastZoomState = null;
-            refreshHud(activity);
-        } else if (res == ZoomDispatchResult.NO_CONTROLLER && activity != null && !activity.isFinishing()) {
-            Toast.makeText(activity, "Camera chưa sẵn sàng để đổi ống kính", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private enum ZoomDispatchResult {
-        ACCEPTED,
-        OUT_OF_RANGE,
-        NO_CONTROLLER
-    }
-
-    private static List<ZoomEntry> orderedZoomCandidates() {
-        List<ZoomEntry> snapshot;
-        synchronized (TRACKED_ZOOM) {
-            snapshot = new ArrayList<>(TRACKED_ZOOM.size());
-            for (int i = TRACKED_ZOOM.size() - 1; i >= 0; i--) {
-                ZoomEntry e = TRACKED_ZOOM.get(i);
-                if (e.get() == null) {
-                    TRACKED_ZOOM.remove(i);
-                    if (activeZoomEntry == e) activeZoomEntry = null;
-                    if (lastZoomEntry == e) lastZoomEntry = null;
-                } else {
-                    snapshot.add(e);
-                }
-            }
-        }
-        // Prioritize most recently created/bound controller first so switching Front <-> Back
-        // never gets stuck behind a stale Front camera controller with minZoom=1.0!
-        List<ZoomEntry> ordered = new ArrayList<>(snapshot.size() + 2);
-        addUniqueCandidate(ordered, lastZoomEntry);
-        addUniqueCandidate(ordered, activeZoomEntry);
-        for (ZoomEntry e : snapshot) {
-            addUniqueCandidate(ordered, e);
-        }
-        return ordered;
-    }
-
-    private static void addUniqueCandidate(List<ZoomEntry> list, ZoomEntry candidate) {
-        if (candidate == null || candidate.get() == null) return;
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i) == candidate) return;
-        }
-        list.add(candidate);
-    }
-
-    private static ZoomDispatchResult dispatchZoom(
-        Activity activity,
-        float ratio,
-        boolean cycling,
-        int stopIndex,
-        int attempted
-    ) {
-        List<ZoomEntry> candidates = orderedZoomCandidates();
-        if (!candidates.isEmpty()) {
-            return tryCandidates(activity, candidates, 0, ratio, cycling, stopIndex, attempted);
-        }
-
-        ViewGroup preview = findPreviewView(activity);
-        if (preview != null) {
-            try {
-                Method getController = preview.getClass().getMethod("getController");
-                Object cameraController = getController.invoke(preview);
-                if (cameraController != null) {
-                    Method setZoom = cameraController.getClass().getMethod("setZoomRatio", float.class);
-                    Object res = setZoom.invoke(cameraController, ratio);
-                    if (res instanceof Future<?>) {
-                        Future<?> f = (Future<?>) res;
-                        if (f.isDone()) {
-                            try {
-                                f.get();
-                                return ZoomDispatchResult.ACCEPTED;
-                            } catch (Throwable failure) {
-                                return isOutOfRangeFailure(failure)
-                                    ? ZoomDispatchResult.OUT_OF_RANGE
-                                    : ZoomDispatchResult.NO_CONTROLLER;
-                            }
-                        }
-                    }
-                    return ZoomDispatchResult.ACCEPTED;
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        return ZoomDispatchResult.NO_CONTROLLER;
-    }
-
-    private static ZoomDispatchResult tryCandidates(
-        Activity activity,
-        List<ZoomEntry> candidates,
-        int startIndex,
-        float ratio,
-        boolean cycling,
-        int stopIndex,
-        int attempted
-    ) {
-        boolean sawOutOfRange = false;
-        for (int i = startIndex; i < candidates.size(); i++) {
-            ZoomEntry entry = candidates.get(i);
-            Object ctrl = entry.get();
-            if (ctrl == null) continue;
-            Method setter = findZoomSetter(ctrl.getClass());
-            if (setter == null) continue;
-
-            Object res;
-            APPLYING_ZOOM.set(Boolean.TRUE);
-            try {
-                res = setter.invoke(ctrl, ratio);
-            } catch (Throwable ignored) {
-                continue;
-            } finally {
-                APPLYING_ZOOM.remove();
-            }
-
-            if (!(res instanceof Future<?>)) {
-                activeZoomEntry = entry;
-                return ZoomDispatchResult.ACCEPTED;
-            }
-
-            Future<?> future = (Future<?>) res;
-            if (!future.isDone()) {
-                activeZoomEntry = entry;
-                watchAsyncZoomFuture(activity, entry, candidates, i + 1, future, ratio, cycling, stopIndex, attempted);
-                return ZoomDispatchResult.ACCEPTED;
-            }
-
-            try {
-                future.get();
-                activeZoomEntry = entry;
-                return ZoomDispatchResult.ACCEPTED;
-            } catch (Throwable failure) {
-                if (isOutOfRangeFailure(failure)) {
-                    parseZoomRangeInto(entry, failure);
-                    sawOutOfRange = true;
-                    // Keep checking other candidates! An unbound front camera validates
-                    // range [1.0, 4.0] before checking active state and must not block back 0.5x!
-                    continue;
-                }
-                if (isCameraInactiveFailure(failure)) {
-                    continue;
-                }
-                sawOutOfRange = true;
-            }
-        }
-        return sawOutOfRange ? ZoomDispatchResult.OUT_OF_RANGE : ZoomDispatchResult.NO_CONTROLLER;
-    }
-
-    private static void watchAsyncZoomFuture(
-        Activity activity,
-        ZoomEntry entry,
-        List<ZoomEntry> candidates,
-        int nextCandidateIdx,
-        Future<?> future,
-        float requestedRatio,
-        boolean cycling,
-        int stopIndex,
-        int attempted
-    ) {
-        MAIN.postDelayed(() -> {
-            if (!future.isDone()) return;
-            try {
-                future.get();
-            } catch (Throwable failure) {
-                if (isOutOfRangeFailure(failure)) {
-                    parseZoomRangeInto(entry, failure);
-                    if (nextCandidateIdx < candidates.size()) {
-                        ZoomDispatchResult alt = tryCandidates(
-                            activity, candidates, nextCandidateIdx, requestedRatio, cycling, stopIndex, attempted);
-                        if (alt == ZoomDispatchResult.ACCEPTED) {
-                            return;
-                        }
-                    }
-                    if (cycling && stopIndex >= 0) {
-                        if (requestedRatio < 0.99f) {
-                            float wideApplied = tryWideFallbacks(activity, requestedRatio);
-                            if (!Float.isNaN(wideApplied)) {
-                                activeZoomRatio = wideApplied;
-                                lastZoomState = null;
-                                refreshHud(activity);
-                                return;
-                            }
-                        }
-                        tryCycleFrom(activity, (stopIndex + 1) % ZOOM_STOPS.length, attempted + 1);
-                    } else if (requestedRatio < 0.99f && activity != null && !activity.isFinishing()) {
-                        activeZoomRatio = 1.0f;
-                        lastZoomState = null;
-                        refreshHud(activity);
-                    }
-                } else if (isCameraInactiveFailure(failure) && nextCandidateIdx < candidates.size()) {
-                    ZoomDispatchResult retry = tryCandidates(
-                        activity, candidates, nextCandidateIdx, requestedRatio, cycling, stopIndex, attempted);
-                    if (retry == ZoomDispatchResult.OUT_OF_RANGE && cycling && stopIndex >= 0) {
-                        tryCycleFrom(activity, (stopIndex + 1) % ZOOM_STOPS.length, attempted + 1);
-                    }
-                }
-            }
-        }, 140L);
-    }
-
-    /**
-     * Inspects CameraX ZoomControl / ZoomState fields via reflection to discover hardware
-     * [minZoomRatio, maxZoomRatio] without triggering an exception.
-     */
-    private static void probeZoomStateRange(ZoomEntry entry) {
-        if (entry == null || !Float.isNaN(entry.minZoom)) return;
-        Object ctrl = entry.get();
-        if (ctrl == null) return;
-        try {
-            Class<?> cls = ctrl.getClass();
-            for (Field f : cls.getDeclaredFields()) {
-                f.setAccessible(true);
-                Object val = f.get(ctrl);
-                if (val == null) continue;
-                if (extractRangeFromZoomState(entry, val)) return;
-                // Unwrap LiveData.getValue() if field is MutableLiveData<ZoomState>
-                try {
-                    Method getVal = val.getClass().getMethod("getValue");
-                    Object inner = getVal.invoke(val);
-                    if (inner != null && extractRangeFromZoomState(entry, inner)) return;
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static boolean extractRangeFromZoomState(ZoomEntry entry, Object stateObj) {
-        try {
-            Method getMin = stateObj.getClass().getMethod("getMinZoomRatio");
-            Method getMax = stateObj.getClass().getMethod("getMaxZoomRatio");
-            Object minO = getMin.invoke(stateObj);
-            Object maxO = getMax.invoke(stateObj);
-            if (minO instanceof Float && maxO instanceof Float) {
-                float min = (Float) minO;
-                float max = (Float) maxO;
-                if (min > 0.1f && max >= min) {
-                    entry.minZoom = min;
-                    entry.maxZoom = max;
-                    return true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
-
-    private static Method findZoomSetter(Class<?> cls) {
-        Method cached = ZOOM_SETTERS.get(cls);
-        if (cached != null) return cached;
-        Method found = null;
-        try {
-            found = cls.getMethod("e", float.class);
-        } catch (Throwable ignored) {
-            for (Method m : cls.getDeclaredMethods()) {
-                Class<?>[] params = m.getParameterTypes();
-                if (params.length == 1 && params[0] == float.class
-                        && m.getReturnType() != void.class) {
-                    m.setAccessible(true);
-                    found = m;
-                    break;
-                }
-            }
-        }
-        if (found != null) {
-            ZOOM_SETTERS.put(cls, found);
-        }
-        return found;
-    }
-
-    private static boolean isOutOfRangeFailure(Throwable t) {
-        Throwable cur = t;
-        for (int depth = 0; cur != null && depth < 5; depth++) {
-            if (cur instanceof IllegalArgumentException) {
-                return true;
-            }
-            String msg = cur.getMessage();
-            if (msg != null) {
-                String lower = msg.toLowerCase(Locale.US);
-                if (lower.contains("range") || lower.contains("zoomratio")) {
-                    return true;
-                }
-            }
-            cur = cur.getCause();
-        }
-        return false;
-    }
-
-    private static boolean isCameraInactiveFailure(Throwable t) {
-        Throwable cur = t;
-        for (int depth = 0; cur != null && depth < 5; depth++) {
-            String msg = cur.getMessage();
-            if (msg != null) {
-                String lower = msg.toLowerCase(Locale.US);
-                if (lower.contains("not active") || lower.contains("closed")
-                        || lower.contains("cancel") || lower.contains("disconnected")) {
-                    return true;
-                }
-            }
-            cur = cur.getCause();
-        }
-        return false;
-    }
-
-    private static void parseZoomRangeInto(ZoomEntry entry, Throwable t) {
-        Throwable cur = t;
-        for (int depth = 0; cur != null && depth < 5; depth++) {
-            String msg = cur.getMessage();
-            if (msg != null) {
-                Matcher m = ZOOM_RANGE_PATTERN.matcher(msg);
-                if (m.find()) {
-                    try {
-                        String g1 = m.group(1);
-                        String g2 = m.group(2);
-                        if (g1 != null && g2 != null) {
-                            float min = Float.parseFloat(g1);
-                            float max = Float.parseFloat(g2);
-                            if (min > 0f && max >= min) {
-                                entry.minZoom = min;
-                                entry.maxZoom = max;
-                                return;
-                            }
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-                Matcher m2 = MIN_ZOOM_TEXT_PATTERN.matcher(msg);
-                if (m2.find()) {
-                    try {
-                        String g1 = m2.group(1);
-                        if (g1 != null) {
-                            float min = Float.parseFloat(g1);
-                            if (min > 0.1f && min <= 2.0f) {
-                                entry.minZoom = min;
-                                return;
-                            }
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-            cur = cur.getCause();
-        }
     }
 
     static void showCountdownView(Activity activity, int secondsLeft, Runnable onCancel) {

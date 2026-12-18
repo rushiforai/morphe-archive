@@ -1,15 +1,15 @@
 # KazeXor REA Master Report — 19-App Clean Baseline
 
-- **Generated:** 2026-12-15 20:07 UTC
+- **Generated:** 2026-12-17 15:44 UTC
 - **Repository:** https://github.com/k4z3x0r/kazexor-patches
-- **Baseline Coverage:** `19/19` applications verified & indexed
-- **Total DEX Files Analyzed:** `259`
-- **Total Indexed Classes:** `2,289,516`
-- **Total Indexed Methods:** `9,404,243`
-- **Total Indexed Fields:** `7,964,036`
-- **Total Indexed DEX Strings:** `251,921`
-- **Total Indexed Resource IDs:** `443,184`
-- **Total Native Libraries (.so):** `488`
+- **Baseline Coverage:** `18/19` applications verified & indexed
+- **Total DEX Files Analyzed:** `224`
+- **Total Indexed Classes:** `1,943,741`
+- **Total Indexed Methods:** `7,870,268`
+- **Total Indexed Fields:** `7,130,642`
+- **Total Indexed DEX Strings:** `226,949`
+- **Total Indexed Resource IDs:** `385,200`
+- **Total Native Libraries (.so):** `322`
 
 ## Executive Summary
 

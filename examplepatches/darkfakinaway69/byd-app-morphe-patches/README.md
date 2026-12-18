@@ -48,9 +48,9 @@ without Google services. YouTube Music and Spotify get small patches so Maps can
 <table>
 <tr><th>Car info</th><th>Car info, scrolled</th><th>Car info settings (BYD Destroyer 05)</th></tr>
 <tr>
-<td><img src=".github/assets/car-info.webp" alt="Live card: Car info, with battery, fuel, combined range, tyre pressure and fuel use"></td>
-<td><img src=".github/assets/car-info-scrolled.webp" alt="Live card: Car info, scrolled to distance, doors and windows"></td>
-<td><img src=".github/assets/car-info-settings.webp" alt="Car info settings: the car's colour, its sunroof and the order of the sections"></td>
+<td><img src=".github/assets/car-info.webp" alt="Live card: Car info, with battery, fuel, combined range, tyre pressure and temperature, and fuel use"></td>
+<td><img src=".github/assets/car-info-scrolled.webp" alt="Live card: Car info, scrolled to distance, doors and windows, with a door open on the drawing"></td>
+<td><img src=".github/assets/car-info-settings.webp" alt="Car info settings: the car's colour, its sunroof and the sections shown"></td>
 </tr>
 </table>
 

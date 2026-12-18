@@ -28,3 +28,13 @@ val COMPATIBILITY_CUBESOLVER = Compatibility(
         AppTarget(version = "5.0.3"),
     )
 )
+
+val COMPATIBILITY_MTOOLS = Compatibility(
+    name = "MTools",
+    packageName = "tk.toolkeys.mtools",
+    appIconColor = 0x4CAF50,
+    apkFileType = ApkFileType.APKS,
+    targets = listOf(
+        AppTarget(version = "20261126_R1"),
+    )
+)

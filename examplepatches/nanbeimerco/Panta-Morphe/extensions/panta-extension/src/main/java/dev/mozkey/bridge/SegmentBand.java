@@ -96,8 +96,14 @@ final class SegmentBand extends View {
     private String beforeSig;
     private final Runnable clearPending = () -> {
         pendingSegs = null;
+        joinWatchStart = -1;
         rebuild();
     };
+    // After a join of whole segments: where it starts (reading), its reading, and the values
+    // joined. When the engine's answer shows the same text (血|ワッチ joined is 血ワッチ, where
+    // ちわっち was wanted), the joined segment is selected so its candidates are listed.
+    private int joinWatchStart = -1;
+    private String joinWatchKey, joinWatchText;
     private String[] dataValues, dataReadings;
     private boolean[] dataFocused, dataLow;
 
@@ -196,6 +202,7 @@ final class SegmentBand extends View {
             if (!sig.equals(beforeSig) || k == 0) {  // the engine answered (or the sentence went)
                 pendingSegs = null;
                 removeCallbacks(clearPending);
+                checkJoinWatch(v, r);
             }
         }
         if (drag != null) {
@@ -589,8 +596,11 @@ final class SegmentBand extends View {
         boolean joined = over > 0 || p == 0;
         o.rightJoined = joined;
         o.rightPart = o.parts.size();
-        o.parts.add(new int[] {p, c, joined ? 'F' : 'A', -1});
-        for (int j = p; j < c; j++) o.cls[j] = joined ? 'M' : 'R';
+        // The right segment grown leftwards: both its ends were set (the dragged boundary and
+        // the one it ends at), so it is one segment, as the left one grown rightwards is
+        // (ここでは|着物を -> ここで|はきものを, not ここで|は|着物を).
+        o.parts.add(new int[] {p, c, 'F', -1});
+        for (int j = p; j < c; j++) o.cls[j] = joined ? 'M' : 'L';
         keep(o, idxAt(c), n);
         o.joinedAt = joined ? o.rightPart : -1;
         return o;
@@ -648,12 +658,56 @@ final class SegmentBand extends View {
         } else {
             undoStart = -1;
         }
+        watchJoin(o);
         host.sendSegments(spec(o), offset, trace);
         beforeSig = before;
         pendingSegs = shown;
         removeCallbacks(clearPending);
         postDelayed(clearPending, PENDING_MS);
         rebuild();
+    }
+
+    /** The engine answered a join: the joined segment selected when its text did not change. */
+    private void checkJoinWatch(String[] v, String[] r) {
+        int start = joinWatchStart;
+        String key = joinWatchKey, text = joinWatchText;
+        joinWatchStart = -1;
+        if (start < 0 || key == null || text == null) return;
+        int at = 0;
+        for (int i = 0; i < r.length; i++) {
+            if (at == start && r[i].equals(key)) {
+                if (v[i].equals(text)) {
+                    final int index = i;
+                    MozkeyBridge.trace("strip join gave the same text " + text + ": segment " + i + " selected");
+                    post(() -> host.tapSegment(index));
+                }
+                return;
+            }
+            at += r[i].codePointCount(0, r[i].length());
+            if (at > start) return;
+        }
+    }
+
+    /** Watches a join of whole segments ([o]'s joined part): see joinWatchStart. */
+    private void watchJoin(Outcome o) {
+        joinWatchStart = -1;
+        if (o.joinedAt < 0) return;
+        int[] j = o.parts.get(o.joinedAt);
+        boolean startOk = j[0] == 0 || isB(j[0]);
+        boolean endOk = j[1] == total || isB(j[1]);
+        if (!startOk || !endOk) return;  // part of a segment joined: no text to compare with
+        StringBuilder text = new StringBuilder();
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            if (st[i] >= j[0] && end(i) <= j[1]) {
+                text.append(values[i]);
+                count++;
+            }
+        }
+        if (count < 2) return;
+        joinWatchStart = j[0];
+        joinWatchKey = reading(j[0], j[1]);
+        joinWatchText = text.toString();
     }
 
     private void offerUndo(int start, String key, String spec) {
@@ -688,6 +742,7 @@ final class SegmentBand extends View {
             String[] f = line.split("\t", -1);
             if (f.length >= 3) shown.add(new String[] {f[2], f[1]});
         }
+        joinWatchStart = -1;
         host.sendSegments(spec, offset, "strip undo");
         beforeSig = sig();
         pendingSegs = shown;

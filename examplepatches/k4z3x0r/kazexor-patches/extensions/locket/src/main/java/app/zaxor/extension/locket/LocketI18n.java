@@ -634,6 +634,16 @@ public final class LocketI18n {
                 return "Chỉnh Giờ Đóng Dấu Khoảnh Khắc (Time Spoofer)";
             case COVER_SCREEN_COMPACT_LAYOUT:
                 return "Bố Cục Camera Gọn Cho Màn Phụ Máy Gập";
+            case PORTRAIT_SKIN_GLOW:
+                return "Làm Đẹp Da Tự Nhiên & Bù Sáng Chân Dung";
+            case GRADIENT_CAPTION_STUDIO:
+                return "Studio Khung Caption Gradient & Kính Mờ (Kiểu WebApp)";
+            case SEND_CIRCLES_PRESETS:
+                return "Nhóm Gửi Nhanh 1 Chạm (Close-Friend Circles)";
+            case SMART_CAPTION_CHIPS:
+                return "Chip Chèn Nhanh Caption (Nhạc / Giờ / Pin)";
+            case ON_THIS_DAY_MEMORIES:
+                return "Kỷ Niệm Ngày Này Tháng/Năm Trước (Offline)";
             default:
                 return feature.title;
         }
@@ -1012,6 +1022,16 @@ public final class LocketI18n {
                 return "Cho phép ghim giờ HH:mm cố định hoặc dịch lệch múi giờ trên dấu ngày tháng retro và huy hiệu thời gian";
             case COVER_SCREEN_COMPACT_LAYOUT:
                 return "Tự động thu gọn khoảng cách khung ngắm và nút chụp cho màn hình phụ điện thoại gập, máy nhỏ hoặc chia đôi màn hình";
+            case PORTRAIT_SKIN_GLOW:
+                return "Làm mịn da tự nhiên kèm bù sáng ấm nhẹ (0–100%) trực tiếp cho ảnh chụp Locket ngay trên thiết bị";
+            case GRADIENT_CAPTION_STUDIO:
+                return "Tạo khung caption gradient, neon và kính mờ kèm icon tùy biến ngay trong Locket — không cần giao acc cho WebApp ngoài";
+            case SEND_CIRCLES_PRESETS:
+                return "Lưu sẵn danh sách nhóm bạn thân, người yêu hoặc gia đình để chọn người nhận chỉ với 1 chạm";
+            case SMART_CAPTION_CHIPS:
+                return "Chạm 1 phát chèn nhanh bài hát đang phát, giờ hiện tại, phần trăm pin hoặc trạng thái vào ô caption";
+            case ON_THIS_DAY_MEMORIES:
+                return "Tự động lọc ảnh Locket đã lưu cùng ngày tháng/năm trước hoàn toàn ngoại tuyến để xem lại bất cứ lúc nào";
             default:
                 return feature.subtitle;
         }

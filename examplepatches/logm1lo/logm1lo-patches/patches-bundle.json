@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T02:36:35",
-  "description": "## [1.6.1](https://github.com/logm1lo/logm1lo-patches/compare/v1.6.0...v1.6.1) (2026-12-17)\n\n### Bug Fixes\n\n* **calistree:** unlock exercises and add-to-routine for free users ([941a9a6](https://github.com/logm1lo/logm1lo-patches/commit/941a9a60bad1a9d3f849992788483fdb3bda0a87))",
-  "download_url": "https://github.com/logm1lo/logm1lo-patches/releases/download/v1.6.1/patches-1.6.1.mpp",
+  "created_at": "2026-12-17T10:46:12",
+  "description": "## [1.7.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.6.1...v1.7.0) (2026-12-17)\n\n### New Features\n\n* **mtools:** add Pro unlock patch for tk.toolkeys.mtools ([c957b40](https://github.com/logm1lo/logm1lo-patches/commit/c957b40cab1bbaea1ec7dc9da011d548876680db))",
+  "download_url": "https://github.com/logm1lo/logm1lo-patches/releases/download/v1.7.0/patches-1.7.0.mpp",
   "signature_download_url": "",
-  "version": "1.6.1"
+  "version": "1.7.0"
 }

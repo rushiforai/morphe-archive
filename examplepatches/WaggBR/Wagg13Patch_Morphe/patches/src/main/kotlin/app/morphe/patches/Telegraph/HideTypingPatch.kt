@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 Doom (Doom-morphe-patches)
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de Doom-morphe-patches (patches/src/main/kotlin/app/template/patches/
  * telegram/ghost/TelegramHideTypingPatch.kt):
- * https://github.com/Doom-morphe-patches
  *
  * O indicador de "digitando" é enviado por vários delegates/implementações de
  * needSendTyping()V (ChatActivityEnterView, stories, gifts…). O nome do método
@@ -19,6 +16,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 
 @Suppress("unused")
 val hideTypingPatch = bytecodePatch(
@@ -27,6 +25,7 @@ val hideTypingPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
 
     val needSendTypingFingerprint = Fingerprint(
         name = "needSendTyping",

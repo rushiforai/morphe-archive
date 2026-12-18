@@ -216,6 +216,15 @@ public class UnavailableRepairTest {
         assertEquals("4:15 → 4:13 (-2s)", UnavailableModels.formatDurationComparison(255L, 253000L));
     }
 
+    @Test public void acceptsOnlyCurrentAndOriginalArtworkProvidersForLibraryMetadata() {
+        String clone = "app.voidhack.applemusic.glass";
+        assertTrue(UnavailableCatalog.isArtworkAuthority(clone, "app.voidhack.applemusic.glass.provider.ArtworkProvider"));
+        assertTrue(UnavailableCatalog.isArtworkAuthority(clone, "com.apple.android.music.provider.ArtworkProvider"));
+        assertFalse(UnavailableCatalog.isArtworkAuthority(clone, "another.app.provider.ArtworkProvider"));
+        assertFalse(UnavailableCatalog.isArtworkAuthority(clone, "app.voidhack.applemusic.glass.provider.WidgetImageProvider"));
+        assertFalse(UnavailableCatalog.isArtworkAuthority(clone, null));
+    }
+
     @Test public void buildsContentArtworkUriUsingAlbumPersistentIdAndTrackFallback() {
         UnavailableModels.UnavailableTrack song = track("1401782025", "Angel Snow", "れみ", "アイカツ!", 269L);
         assertEquals(

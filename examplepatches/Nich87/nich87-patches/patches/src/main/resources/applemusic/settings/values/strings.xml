@@ -1,0 +1,24 @@
+<resources>
+    <string name="voidhack_settings_back">Back</string>
+    <string name="voidhack_settings_appearance">Appearance and controls</string>
+    <string name="voidhack_settings_glass">Liquid Glass</string>
+    <string name="voidhack_settings_minimize_bottom_bar">Minimize bottom bar on scroll</string>
+    <string name="voidhack_settings_minimize_bottom_bar_summary">Scroll down to fit the tabs and mini-player in one row. Scroll up to expand.</string>
+    <string name="voidhack_settings_minimized_left_tab">Left button when minimized</string>
+    <string name="voidhack_settings_minimized_left_tab_hint">Show the current tab on the left or pin a specific tab. Tap the button to expand the bar and open that tab.</string>
+    <string name="voidhack_settings_current_tab">Current tab</string>
+    <string name="voidhack_settings_expand_bottom_bar">Expand bottom bar</string>
+    <string name="voidhack_settings_glass_preview_hint">Try the tabs and mini-player in the preview without changing playback.</string>
+    <string name="voidhack_settings_glass_blur">Blur strength</string>
+    <string name="voidhack_settings_glass_opacity">Opacity</string>
+    <string name="voidhack_settings_glass_opacity_hint">Higher opacity makes the glass lighter in light mode and darker in dark mode.</string>
+    <string name="voidhack_settings_glass_reset">Restore defaults</string>
+    <string name="voidhack_settings_lyrics">Lyrics</string>
+    <string name="voidhack_settings_audio">Audio</string>
+    <string name="voidhack_settings_library">Library</string>
+    <string name="voidhack_settings_backup">Backup and restore</string>
+    <string name="voidhack_settings_services">Connected services</string>
+    <string name="voidhack_settings_repository">Repository</string>
+    <string name="voidhack_settings_profile">Profile</string>
+    <string name="voidhack_settings_link_error">Couldn’t open the GitHub link.</string>
+</resources>

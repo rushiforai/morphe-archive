@@ -145,15 +145,10 @@ final class ExpertSettings {
     }
 
     private static boolean responseModelAccessSupported(Activity activity) {
-        try {
-            String version = activity.getPackageManager()
-                    .getPackageInfo(activity.getPackageName(), 0).versionName;
-            // 191 reads its DataBinding adapter directly; this ViewModel reflection cache is
-            // used by the 226 lazy provider and the 242 Compose response fragment.
-            return "0.8.10.226 dev".equals(version) || "0.8.10.242 dev".equals(version);
-        } catch (Exception ignored) {
-            return false;
-        }
+        String version = RuntimeVersion.get(activity);
+        // The 226 lazy provider and the 242 Compose fragment use the ViewModel.
+        // 191 reads its DataBinding adapter directly.
+        return "0.8.10.226 dev".equals(version) || "0.8.10.242 dev".equals(version);
     }
 
     private ExpertSettings() {}

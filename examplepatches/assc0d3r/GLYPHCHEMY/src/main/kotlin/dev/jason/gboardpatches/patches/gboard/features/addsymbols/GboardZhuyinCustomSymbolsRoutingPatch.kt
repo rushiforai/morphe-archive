@@ -13,13 +13,13 @@ import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardVersionBind
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 
-// 18.6.3 renamed every class in this chain. They are taken from the generated bindings
+// 18.8.3 renamed every class in this chain. They are taken from the generated bindings
 // instead of being repeated as literals, so a future version only needs a binding update:
-//   Lplg; (provider/receiver wrapper)      -> Lpey;  (KeyboardProviderReceiverWrapper)
-//   Lihe; (metrics)                        -> Lidl;  b(Lpwf;)Lxai;
-//   Lgyt; (footer tab click consumer)      -> Lgve;  accept(Object)V
-//   Lpbw; (keyboard wrapper, onKeyboardReady) -> Lovs;
-//   Lqch; (keyboard/session)               -> Lpwf;  (keyboardDefinitionType)
+//   provider/receiver wrapper (Lpnr;/Lpem;)   customSymbolsProviderCreated/Before/Valid
+//   metrics                                   Lijt; b(Lqge;)Lxso;
+//   footer tab click consumer                 Lgzs; accept(Object)V
+//   keyboard wrapper (onKeyboardReady)        Lpep; a(...)V
+//   keyboard/session                          Lqge; (keyboardDefinitionType)
 private val keyboardType: String
     get() = GboardVersionBindings.keyboardDefinitionType.descriptor
 private val providerRequestKeyboardType: String

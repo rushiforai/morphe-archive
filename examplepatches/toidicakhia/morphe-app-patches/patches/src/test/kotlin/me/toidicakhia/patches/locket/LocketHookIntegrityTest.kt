@@ -24,9 +24,9 @@ class LocketHookIntegrityTest {
         val recordVideo = File(patchesRoot, "locket/camera/LocketRecordVideoPatch.kt").readText()
         val filmStyle = File(patchesRoot, "locket/camera/LocketCameraFilmStylePatch.kt").readText()
         val locationSpoof = File(patchesRoot, "locket/privacy/LocketLocationSpoofPatch.kt").readText()
-        assertTrue(camSettings.contains("check-cast v\$register, Lmb4;"))
+        assertTrue(camSettings.contains("check-cast v\$register, Lpb4;"))
         assertTrue(recordVideo.contains("check-cast v\$register, Ljava/util/LinkedHashMap;"))
-        assertTrue(recordVideo.contains("check-cast v\$register, Ljr6;"))
+        assertTrue(recordVideo.contains("check-cast v\$register, Lrr6;"))
         assertTrue(filmStyle.contains("check-cast v\$providerRegister, \$providerType"))
         assertTrue(locationSpoof.contains("check-cast p4, \$consumerType"))
     }
@@ -58,7 +58,7 @@ class LocketHookIntegrityTest {
 
     @Test
     fun `MainActivity onCreate hooks use range invokes for p0`() {
-        // MainActivity.onCreate has .locals 16 in Locket 2.5.1, so p0 is v16 and
+        // MainActivity.onCreate has .locals 16 in Locket 2.5.2, so p0 is v16 and
         // cannot be encoded in the 4-bit invoke-static {p0} form. Strict smali
         // (patcher >= 2.9, e.g. Morphe Manager) rejects that form outright
         // ("Invalid register: v16" / "Collection is empty" in InlineSmaliCompiler),
@@ -70,7 +70,12 @@ class LocketHookIntegrityTest {
             "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
             "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
             "locket/camera/LocketZoomPickerPatch.kt" to "invoke-static/range {p0 .. p0}, \$ZOOM_PICKER->install(Landroid/app/Activity;)V",
-            "locket/camera/LocketMicrophoneTogglePatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->installButton(Landroid/app/Activity;)V"
+            "locket/camera/LocketMicrophoneTogglePatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->installButton(Landroid/app/Activity;)V",
+            "locket/camera/LocketProModePatch.kt" to "invoke-static/range {p0 .. p0}, \$PRO_MODE->install(Landroid/app/Activity;)V",
+            "locket/camera/LocketQuickSnapPatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V",
+            "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
+            "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
+            "locket/ui/LocketOledBlackPatch.kt" to "invoke-static/range {p0 .. p0}, \$OLED_THEME->apply(Landroid/app/Activity;)V"
         )
         for ((path, expected) in onCreateHooks) {
             val text = File(patchesRoot, path).readText()
@@ -82,20 +87,20 @@ class LocketHookIntegrityTest {
 
     @Test
     fun `compact history accessories blocks do not clobber live v3`() {
-        // In Locket 2.5.1 rs7.a, the Share alignment register is v2 (v3 in 2.4.1) and
+        // In Locket 2.5.2 at7.a, the Share alignment register is v2 (v3 in 2.4.1) and
         // v3 holds a live int (copied from v29 before Gallery, compared at
-        // `if-ne v3, v11` after Share). Writing an xh1 reference into v3 in the
-        // inserted Move-to-top/Share blocks fails ART verification of rs7.a.
+        // `if-ne v3, v11` after Share). Writing a yh1 reference into v3 in the
+        // inserted Move-to-top/Share blocks fails ART verification of at7.a.
         val compact = File(
             patchesRoot,
             "locket/camera/LocketCompactCameraPreviewPatch.kt"
         ).readText().replace("\r\n", "\n")
-        assertTrue(compact.contains("sget-object v2, Lnt;->e:Lxh1;"))
-        assertTrue(compact.contains("sget-object v2, Lnt;->i:Lxh1;"))
+        assertTrue(compact.contains("sget-object v2, Lnt;->e:Lyh1;"))
+        assertTrue(compact.contains("sget-object v2, Lnt;->i:Lyh1;"))
         assertTrue(!compact.contains("sget-object v3, Lnt;->"))
         assertTrue(!compact.contains("move-result v3\n                if-eqz v3, :cover"))
-        // Move-to-top preserves live v17 (consumed by Share's Ls94;->o) across its
-        // own Ls94;->o call using dead register v13, and restores it before :cover_top_btn_done.
+        // Move-to-top preserves live v17 (consumed by Share's Lv94;->o) across its
+        // own Lv94;->o call using dead register v13, and restores it before :cover_top_btn_done.
         val saveV17 = compact.indexOf("move/from16 v13, v17")
         val clobberV17 = if (saveV17 >= 0) compact.indexOf("const/16 v17, 0x0", saveV17) else -1
         val restoreV17 = if (clobberV17 >= 0) compact.indexOf("move/from16 v17, v13", clobberV17) else -1
@@ -105,13 +110,33 @@ class LocketHookIntegrityTest {
             "Expected Move-to-top block to save/restore live v17 in v13 before :cover_top_btn_done"
         )
         // Shutter-row stock block defines v12 = 0 (int) which flows to a later plain
-        // `move v3, v12` in cm2.a; both replacement branches must define it too.
+        // `move v3, v12` in dm2.a; both replacement branches must define it too.
         assertTrue(compact.contains("const/4 v12, 0x0"))
-        // Footer row/padding argument registers moved in 2.5.1 (row changed-int is
+        // Right-controls skip in rk2.a must guard on merged-lambda case a == 0.
+        assertTrue(compact.contains("iget-byte v0, v0, Lrk2;->a:B"))
+        assertTrue(compact.contains("Lkod;->a(Lkr0;Lxh1;Lgo6;I)Lmod;"))
+        // Footer row/padding argument registers moved in 2.5.1+ (row changed-int is
         // v15 not v11; padding float destination is v13 not v14), so both blocks must
         // take their registers from the stock instructions they replace.
         assertTrue(compact.contains("v\$footerScopeRegister"))
         assertTrue(compact.contains("const/high16 v\$footerPadRegister"))
+        // Preview corner radius register moved from v3 (2.5.1) to v12 (2.5.2), where
+        // v3 holds a live Function2 and v12 holds a prior Boolean. Take the destination
+        // register from the replaced stock `const/high16 ..., 0x42700000` instruction.
+        assertTrue(compact.contains("const/high16 v\$previewShapeReg, 0x41700000"))
+        assertTrue(compact.contains("const/high16 v\$previewShapeReg, 0x42700000"))
+        assertTrue(!compact.contains("move-result v22"))
+    }
+
+    @Test
+    fun `cache cleaner row is gated on its patch being applied`() {
+        val dialog = File(
+            "../extensions/extension/src/main/java/me/toidicakhia/extension/locket/extra/LocketExtraDialog.java"
+        ).readText()
+        assertTrue(
+            dialog.contains("LocketSettings.isCacheCleanerPatchApplied()"),
+            "Expected the cache cleaner row to be gated on isCacheCleanerPatchApplied()"
+        )
     }
 
     @Test
@@ -144,5 +169,23 @@ class LocketHookIntegrityTest {
     fun `mirror front window accommodates two-instruction photo quality insertion`() {
         val mirror = File(patchesRoot, "locket/camera/LocketMirrorFrontPatch.kt").readText()
         assertTrue(mirror.contains("index + 8"), "Expected widened window (index + 8) in LocketMirrorFrontPatch")
+        assertTrue(mirror.contains("Lwca;->w(Lc41"), "Expected 2.5.2 MutableOptionsBundle key Lc41 in LocketMirrorFrontPatch")
+    }
+
+    @Test
+    fun `Locket 2_5_2 shifted fingerprints pin renamed methods and non-colliding Lswg`() {
+        val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
+        assertTrue(
+            fps.contains("definingClass = \"Llp0;\",\n    name = \"z0\","),
+            "Expected LocketConfigSnapshotFingerprint to target Llp0;.z0 in 2.5.2"
+        )
+        assertTrue(
+            fps.contains("definingClass = \"Lnr;\",\n    name = \"G\","),
+            "Expected LocketPendingRecordingStartFingerprint to target Lnr;.G in 2.5.2"
+        )
+        assertTrue(
+            fps.contains("definingClass = \"Ldfc;\"") && fps.contains("\"Lswg;\""),
+            "Expected LocketReactToMomentRequestFingerprint to target Ldfc; with Lswg; in 2.5.2"
+        )
     }
 }

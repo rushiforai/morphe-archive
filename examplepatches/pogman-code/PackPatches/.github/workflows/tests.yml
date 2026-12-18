@@ -1,0 +1,39 @@
+name: Tests
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      # Caches Gradle dependencies: Maven Central often answers 429 (Too Many Requests) to runners.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # The patch tests need the original APK (DELIVERIES_APK), which is copyrighted and not in the
+      # repository, so they are skipped here. Run them locally before pushing, see README.
+      - name: Run tests
+        run: ./gradlew :extensions:extension:testDebugUnitTest :patches:test --no-daemon
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            extensions/extension/build/reports/tests/
+            patches/build/reports/tests/

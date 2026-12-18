@@ -599,7 +599,7 @@ def verify_v4011_top_row_swipe_and_choice_apis(field_res):
     if not tap_row(r"JavaScript Examples|Examples", "examples"):
         fail(1, "v40.11.0 E2E: Could not open JavaScript Examples screen")
     _, ex = _scroll_collect(_snap_ns("v4011-examples", "v4011-ex-anr"), {"e": r"Interactive Study / AI Prompt"},
-                            label="v4011-examples-scroll", max_scrolls=8, y1_frac=0.76, y2_frac=0.28, dur_ms=420, wait=0.75)
+                            label="v4011-examples-scroll", max_scrolls=16, y1_frac=0.78, y2_frac=0.22, dur_ms=360, wait=0.75)
     _check("choice_popup_example_visible", ex["e"], "v40.11.0 E2E: 'Interactive Study / AI Prompt' starter example missing")
 
     field_live = open_text_field() or fail(1, "v40.11.0 E2E: Could not reopen text field")

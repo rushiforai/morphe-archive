@@ -115,15 +115,37 @@ public final class RamblerSwiftKeyStripRecaseTest {
         public Object lastBest;
         public boolean lastHasMore;
         public int appendCalls;
+        public boolean pendingClear;
+        public boolean enforceGboardClearGate = true;
 
         public void c(List<?> list, FakeCandidate best, boolean hasMore) {
             appendCalls++;
-            lastShown.clear();
-            if (list != null) {
-                lastShown.addAll(list);
+            if (pendingClear || !enforceGboardClearGate) {
+                lastShown.clear();
+                pendingClear = false;
+                if (list != null) {
+                    lastShown.addAll(list);
+                }
+                lastBest = best;
+                lastHasMore = hasMore;
+                return;
             }
-            lastBest = best;
-            lastHasMore = hasMore;
+            // Mirrors Gboard 18.5.4 Leyo.b / LatinFixedCountCandidatesHolderView: when
+            // textCandidatesUpdated(true) was NOT called (pendingClear == false) and 3 slots
+            // are already full, incoming candidates are silently dropped.
+            if (list == null || list.isEmpty() || lastShown.size() >= 3) {
+                return;
+            }
+            boolean wasEmpty = lastShown.isEmpty();
+            int remaining = 3 - lastShown.size();
+            int limit = Math.min(remaining, list.size());
+            for (int i = 0; i < limit; i++) {
+                lastShown.add(list.get(i));
+            }
+            if (wasEmpty) {
+                lastBest = best;
+                lastHasMore = hasMore;
+            }
         }
     }
 
@@ -145,6 +167,9 @@ public final class RamblerSwiftKeyStripRecaseTest {
         public void K(boolean hasCandidates) {
             kCalls++;
             lastKHasCandidates = hasCandidates;
+            if (hasCandidates) {
+                k.s.pendingClear = true;
+            }
             RamblerAtMentionStripRuntime.onTextCandidatesUpdated(this, hasCandidates);
             if (hasCandidates && onKTrue != null) {
                 onKTrue.run();
@@ -298,6 +323,19 @@ public final class RamblerSwiftKeyStripRecaseTest {
         return ime;
     }
 
+    private static void deliverStockCandidates(
+            FakeBundle bundle,
+            FakeDelegate delegate,
+            List<FakeCandidate> originals,
+            FakeCandidate best,
+            boolean hasMore) {
+        bundle.k.s.pendingClear = true;
+        if (!RamblerAtMentionStripRuntime.onNativeAppendTextCandidates(
+                delegate, originals, best, hasMore)) {
+            bundle.k.s.c(originals, best, hasMore);
+        }
+    }
+
     @Test
     public void cloneAndRecasePreservesOrderBestCandidateAndNonTextSlotsWithoutMutatingOriginals() {
         FakeCandidate left = new FakeCandidate("Helo", null, "orig-left", 1, "m0");
@@ -376,17 +414,25 @@ public final class RamblerSwiftKeyStripRecaseTest {
         FakeCandidate right = new FakeCandidate("how are", null, "native-2", 1, "meta-2");
         List<FakeCandidate> originals = Arrays.asList(left, center, right);
 
-        // Stock render stays pass-through when CASE_NONE.
+        // Stock render stays pass-through when CASE_NONE and fills the 3-slot strip.
+        bundle.k.s.pendingClear = true;
         assertFalse(RamblerAtMentionStripRuntime.onNativeAppendTextCandidates(
                 delegate, originals, center, true));
+        bundle.k.s.c(originals, center, true);
         assertFalse(RamblerSwiftKeyStripRecase.hasMutations());
+        assertFalse(bundle.k.s.pendingClear);
+
+        FakeController ctrl = bundle.k.s;
+        int kBefore = bundle.kCalls;
+        int appendsBefore = ctrl.appendCalls;
 
         // Tap 1: OFF -> Sentence case [How's | *How* | How are], keyboard syncs to 0x41L (SHIFT).
         assertEquals(RamblerSwiftKeyStripCase.CASE_TITLE,
                 RamblerSwiftKeyStripCase.advanceOnShiftTap(ime));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
 
-        FakeController ctrl = bundle.k.s;
+        assertEquals(kBefore + 1, bundle.kCalls);
+        assertEquals(appendsBefore + 1, ctrl.appendCalls);
         assertEquals(3, ctrl.lastShown.size());
         assertEquals("How's", ((FakeCandidate) ctrl.lastShown.get(0)).a.toString());
         assertEquals("How", ((FakeCandidate) ctrl.lastShown.get(1)).a.toString());
@@ -401,6 +447,8 @@ public final class RamblerSwiftKeyStripRecaseTest {
                 RamblerSwiftKeyStripCase.advanceOnShiftTap(ime));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
 
+        assertEquals(kBefore + 2, bundle.kCalls);
+        assertEquals(appendsBefore + 2, ctrl.appendCalls);
         assertEquals("HOW'S", ((FakeCandidate) ctrl.lastShown.get(0)).a.toString());
         assertEquals("HOW", ((FakeCandidate) ctrl.lastShown.get(1)).a.toString());
         assertEquals("HOW ARE", ((FakeCandidate) ctrl.lastShown.get(2)).a.toString());
@@ -411,6 +459,8 @@ public final class RamblerSwiftKeyStripRecaseTest {
                 RamblerSwiftKeyStripCase.advanceOnShiftTap(ime));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
 
+        assertEquals(kBefore + 3, bundle.kCalls);
+        assertEquals(appendsBefore + 3, ctrl.appendCalls);
         assertSame(left, ctrl.lastShown.get(0));
         assertSame(center, ctrl.lastShown.get(1));
         assertSame(right, ctrl.lastShown.get(2));
@@ -432,8 +482,7 @@ public final class RamblerSwiftKeyStripRecaseTest {
         FakeCandidate left = new FakeCandidate("how's", null, "n0", 1, "m0");
         FakeCandidate center = new FakeCandidate("how", null, "n1", 7, "m1");
         FakeCandidate right = new FakeCandidate("how are", null, "n2", 1, "m2");
-        assertFalse(RamblerAtMentionStripRuntime.onNativeAppendTextCandidates(
-                delegate, Arrays.asList(left, center, right), center, false));
+        deliverStockCandidates(bundle, delegate, Arrays.asList(left, center, right), center, false);
 
         // Reach ALL CAPS ([HOW'S | *HOW* | HOW ARE]).
         RamblerSwiftKeyStripCase.advanceOnShiftTap(ime);
@@ -466,8 +515,7 @@ public final class RamblerSwiftKeyStripRecaseTest {
         FakeCandidate nwpLeft = new FakeCandidate("ARE", null, "nw0", 1, "nm0");
         FakeCandidate nwpMid = new FakeCandidate("ARE YOU", null, "nw1", 7, "nm1");
         FakeCandidate nwpRight = new FakeCandidate("TO", null, "nw2", 1, "nm2");
-        assertFalse(RamblerAtMentionStripRuntime.onNativeAppendTextCandidates(
-                delegate, Arrays.asList(nwpLeft, nwpMid, nwpRight), nwpMid, false));
+        deliverStockCandidates(bundle, delegate, Arrays.asList(nwpLeft, nwpMid, nwpRight), nwpMid, false);
 
         // Tapping Shift from Caps Lock drops strip directly to lowercase ([are | *are you* | to]).
         assertEquals(RamblerSwiftKeyStripCase.CASE_LOWER,
@@ -541,8 +589,7 @@ public final class RamblerSwiftKeyStripRecaseTest {
         FakeCandidate left = new FakeCandidate("how's", null, "n0", 1, "m0");
         FakeCandidate center = new FakeCandidate("how", null, "n1", 7, "m1");
         FakeCandidate right = new FakeCandidate("how are", null, "n2", 1, "m2");
-        assertFalse(RamblerAtMentionStripRuntime.onNativeAppendTextCandidates(
-                delegate, Arrays.asList(left, center, right), center, false));
+        deliverStockCandidates(bundle, delegate, Arrays.asList(left, center, right), center, false);
 
         assertEquals(RamblerSwiftKeyStripCase.CASE_UPPER, RamblerSwiftKeyStripCase.onCapsLockGesture(ime, true));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
@@ -569,8 +616,7 @@ public final class RamblerSwiftKeyStripRecaseTest {
         FakeCandidate left = new FakeCandidate("how's", null, "n0", 1, "m0");
         FakeCandidate center = new FakeCandidate("how", null, "n1", 7, "m1");
         FakeCandidate right = new FakeCandidate("how are", null, "n2", 1, "m2");
-        assertFalse(RamblerAtMentionStripRuntime.onNativeAppendTextCandidates(
-                delegate, Arrays.asList(left, center, right), center, false));
+        deliverStockCandidates(bundle, delegate, Arrays.asList(left, center, right), center, false);
 
         // Single-tap Shift -> *How*, then Spacebar commits "How " and drops Shift to OFF!
         RamblerSwiftKeyStripCase.advanceOnShiftTap(ime);
@@ -585,8 +631,7 @@ public final class RamblerSwiftKeyStripRecaseTest {
         assertEquals("how", ic.before);
 
         // Double-tap Shift -> *HOW*, then Spacebar commits "HOW " and KEEPS Caps Lock active!
-        assertFalse(RamblerAtMentionStripRuntime.onNativeAppendTextCandidates(
-                delegate, Arrays.asList(left, center, right), center, false));
+        deliverStockCandidates(bundle, delegate, Arrays.asList(left, center, right), center, false);
         RamblerSwiftKeyStripCase.advanceOnShiftTap(ime);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         RamblerSwiftKeyStripCase.advanceOnShiftTap(ime);
@@ -602,8 +647,7 @@ public final class RamblerSwiftKeyStripRecaseTest {
         assertEquals(0L, bundle.k.d.state);
         FakeCandidate nwpLeft = new FakeCandidate("are", null, "nw0", 1, "nm0");
         FakeCandidate nwpBest = new FakeCandidate("are you", null, "nw1", 7, "nm1");
-        assertFalse(RamblerAtMentionStripRuntime.onNativeAppendTextCandidates(
-                delegate, Arrays.asList(nwpLeft, nwpBest), nwpBest, false));
+        deliverStockCandidates(bundle, delegate, Arrays.asList(nwpLeft, nwpBest), nwpBest, false);
         assertEquals(1, RamblerSwiftKeyStripCase.tryCommitCenterOnSpacebar(ime, true));
         assertEquals("HOW are you ", ic.before);
 
@@ -640,5 +684,74 @@ public final class RamblerSwiftKeyStripRecaseTest {
         FakeEvent stockEvent = new FakeEvent(new FakeKeyData(
                 RamblerAtMentionStripRuntime.KEYCODE_SELECT_TEXT_CANDIDATE, center));
         assertFalse(RamblerAtMentionStripRuntime.tryHandleNativeCandidateEvent(ime, stockEvent));
+    }
+
+    @Test
+    public void shiftTapArmsGboardClearFlagBeforeReplacingFullThreeSlotStrip() {
+        FakeBundle bundle = new FakeBundle();
+        FakeDelegate delegate = new FakeDelegate(bundle);
+        bundle.onKTrue = () -> RamblerAtMentionStripRuntime.trySupplyNativeCandidatesFromDelegate(delegate, 5);
+        RecordingInputConnection ic = new RecordingInputConnection();
+        ic.before = "how";
+        FakeIme ime = startImeSession(bundle, ic);
+
+        RamblerSwiftKeyStripCase.setFeatureEnabled(true);
+        FakeCandidate left = new FakeCandidate("how's", null, "n0", 1, "m0");
+        FakeCandidate center = new FakeCandidate("how", null, "n1", 7, "m1");
+        FakeCandidate right = new FakeCandidate("how are", null, "n2", 1, "m2");
+        deliverStockCandidates(bundle, delegate, Arrays.asList(left, center, right), center, true);
+
+        FakeController ctrl = bundle.k.s;
+        assertFalse(ctrl.pendingClear);
+        assertEquals(3, ctrl.lastShown.size());
+
+        // Calling c(...) without K(true) first is dropped by Gboard's full 3-slot strip.
+        FakeCandidate dropped = new FakeCandidate("IGNORED", null, "d", 7, "dm");
+        ctrl.c(Arrays.asList(dropped, dropped, dropped), dropped, true);
+        assertEquals("how", ((FakeCandidate) ctrl.lastShown.get(1)).a.toString());
+
+        int kBefore = bundle.kCalls;
+        int appendsBefore = ctrl.appendCalls;
+        RamblerSwiftKeyStripCase.advanceOnShiftTap(ime);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals(kBefore + 1, bundle.kCalls);
+        assertEquals(appendsBefore + 1, ctrl.appendCalls);
+        assertFalse(ctrl.pendingClear);
+        assertEquals("How's", ((FakeCandidate) ctrl.lastShown.get(0)).a.toString());
+        assertEquals("How", ((FakeCandidate) ctrl.lastShown.get(1)).a.toString());
+        assertEquals("How are", ((FakeCandidate) ctrl.lastShown.get(2)).a.toString());
+    }
+
+    @Test
+    public void spacebarShortcutExpansionSkipsWhenCursorIsInsideLongerWord() {
+        FakeBundle bundle = new FakeBundle();
+        RecordingInputConnection ic = new RecordingInputConnection();
+        FakeIme ime = startImeSession(bundle, ic);
+        android.content.SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(ime);
+        prefs.edit()
+                .putBoolean(RamblerSwiftKeyShortcutsStore.PREF_KEY_SWIFTKEY_ENABLED, true)
+                .putBoolean(RamblerSwiftKeyShortcutsStore.PREF_KEY_SHORTCUTS_ENABLED, true)
+                .commit();
+        RamblerSwiftKeyShortcutsStore.clearAll(ime);
+        RamblerSwiftKeyShortcutsStore.resetCacheForTesting();
+        try {
+            assertTrue(RamblerSwiftKeyShortcutsStore.putShortcut(ime, "brb", "be right back"));
+
+            ic.before = "brb";
+            ic.after = "other";
+            assertFalse(RamblerSwiftKeyStripCase.tryExpandShortcutOnSpacebar(ime));
+            assertEquals("brb", ic.before);
+            assertEquals("other", ic.after);
+
+            ic.after = " later";
+            assertTrue(RamblerSwiftKeyStripCase.tryExpandShortcutOnSpacebar(ime));
+            assertEquals("be right back", ic.before);
+            assertEquals(" later", ic.after);
+        } finally {
+            RamblerSwiftKeyShortcutsStore.clearAll(ime);
+            RamblerSwiftKeyShortcutsStore.resetCacheForTesting();
+            prefs.edit().clear().commit();
+        }
     }
 }

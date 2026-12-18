@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-17T15:48:03",
+  "description": "## [1.2.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.1.0...v1.2.0) (2026-12-17)\n\n### ✨ New Features\n\n* **Laftel - Moment trim buttons:** 끝 이동 후 미리보기를 끝 5초 전부터 재생하는 기능과 스위치 추가 ([d306a5d](https://github.com/hanabi-flex/laftel-patches/commit/d306a5d238b87d70b341864299642a360613f98a))\n* **Laftel - Moment trim buttons:** 토글을 스위치로 바꾸고 끝 이동 후 재생 시작 초(1~5초) 조절 추가 ([f8ec4c2](https://github.com/hanabi-flex/laftel-patches/commit/f8ec4c2987ed450c78650705f78a50a3b4542a7e))\n* **Laftel - Seek buttons:** 태블릿 플레이어 페이지에 이동 버튼 띠 추가, 페이지 버튼이 앱 테마 색상을 따름 ([b567fef](https://github.com/hanabi-flex/laftel-patches/commit/b567fef5c5eb85af097b9c95fb3b68ffe6a9cd2e))\n* **Laftel - Subtitle button:** 자막 켬·끔 버튼을 토글 스위치로 변경 ([0b79d4c](https://github.com/hanabi-flex/laftel-patches/commit/0b79d4c4c15c3a6fc7a99fc9879cb5b6733830ad))\n\n### 🐛 Bug Fixes\n\n* **Laftel - Copy text:** 태블릿 플레이어 페이지의 제목·줄거리·댓글·에피소드 제목 길게 눌러 복사 ([d99f8a1](https://github.com/hanabi-flex/laftel-patches/commit/d99f8a11452c0aba6649a257c8607f9aaba977d3))\n* **Laftel - Playback bookmarks:** 태블릿 플레이어 페이지에서 북마크 목록과 떠 있는 버튼 표시 ([8642cca](https://github.com/hanabi-flex/laftel-patches/commit/8642ccaa6086194ef94e889e650e518f2803ad74))",
+  "download_url": "https://github.com/hanabi-flex/laftel-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "signature_download_url": "",
+  "version": "1.2.0"
+}

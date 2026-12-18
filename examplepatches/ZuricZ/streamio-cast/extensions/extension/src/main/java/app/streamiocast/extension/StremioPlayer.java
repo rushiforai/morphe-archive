@@ -8,7 +8,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Hooks in Stremio's own player interface, which its ExoPlayer, libVLC and mpv engines all
@@ -34,7 +37,7 @@ public final class StremioPlayer {
         try {
             if (player == null || uri == null || uri.getScheme() == null || !uri.getScheme().startsWith("http")) return;
             // Stremio's YouTube engine gets a page link, not a video the Chromecast can play.
-            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(java.util.Locale.ROOT);
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
             if (host.endsWith("youtube.com") || host.endsWith("youtu.be")) return;
             Adapter adapter = Adapter.of(player);
             adapter.released = false;
@@ -77,14 +80,13 @@ public final class StremioPlayer {
             if (url == null && id != null && !Boolean.TRUE.equals(value(track, "embedded"))) {
                 url = adapter.subtitleLinks.get(id);
             }
-            long delay = adapter.subtitleDelayMs;
             if (url == null) {
                 // A subtitle inside the video file: the Chromecast cannot be sent it.
                 adapter.subtitle = null;
                 Log.i(CastHook.TAG, "Subtitles: embedded track " + id + ", not castable");
                 return;
             }
-            adapter.subtitle = new Subtitle(url, string(track, "label"), string(track, "language"), delay);
+            adapter.subtitle = new Subtitle(url, string(track, "label"), string(track, "language"), 0);
             Log.i(CastHook.TAG, "Subtitles: " + url);
         } catch (Throwable t) {
             Log.w(CastHook.TAG, "Player track hook failed", t);
@@ -95,18 +97,15 @@ public final class StremioPlayer {
     public static void onSubtitleDelay(Object player, long delayMs) {
         try {
             if (player == null) return;
-            Adapter adapter = Adapter.of(player);
-            // Stremio sets the delay before it selects the subtitle, too.
-            adapter.subtitleDelayMs = delayMs;
-            Subtitle s = adapter.subtitle;
-            if (s != null) adapter.subtitle = new Subtitle(s.url, s.label, s.language, delayMs);
+            // Stremio may set the delay before or after it selects the subtitle.
+            Adapter.of(player).subtitleDelayMs = delayMs;
         } catch (Throwable t) {
             Log.w(CastHook.TAG, "Player subtitle delay hook failed", t);
         }
     }
 
     /** Start of {@code release()}. (Not stop(): libVLC's stop() only pauses.) */
-    public static void onStop(Object player) {
+    public static void onRelease(Object player) {
         if (player == null) return;
         Adapter adapter = Adapter.existing(player);
         if (adapter != null) {
@@ -190,12 +189,17 @@ public final class StremioPlayer {
         }
     }
 
-    /** One per player object; the player keeps it alive. */
-    private static final class Adapter implements PlayerAdapter {
-        private static final Map<Object, Adapter> ALL = new java.util.WeakHashMap<>();
+    /**
+     * Controls one of Stremio's player objects, for the cast button: hands over the position and
+     * subtitle, pauses it, and moves it to where casting stopped. One per player; the player keeps
+     * it alive.
+     */
+    static final class Adapter {
+        private static final Map<Object, Adapter> ALL = new WeakHashMap<>();
 
         private final WeakReference<Object> player;
-        final Map<String, String> subtitleLinks = new java.util.concurrent.ConcurrentHashMap<>();
+        final Map<String, String> subtitleLinks = new ConcurrentHashMap<>();
+        /** The selected subtitle, without the delay (that is {@link #subtitleDelayMs}). */
         volatile Subtitle subtitle;
         volatile long subtitleDelayMs;
         volatile boolean released;
@@ -217,40 +221,36 @@ public final class StremioPlayer {
             return ALL.get(player);
         }
 
-        @Override
-        public long positionMs() {
+        /** @return The playback position in ms, or -1 if unknown. */
+        long positionMs() {
             Object v = call("position");
             return v instanceof Long ? (Long) v : -1;
         }
 
-        @Override
-        public void pause() {
+        void pause() {
             call("pause");
         }
 
-        @Override
-        public void play() {
+        void play() {
             call("play");
         }
 
-        @Override
-        public void seekTo(long positionMs) {
+        void seekTo(long positionMs) {
             call("seek", positionMs);
         }
 
-        @Override
-        public boolean isReleased() {
+        boolean isReleased() {
             return released || player.get() == null;
         }
 
-        @Override
-        public boolean owns(Object p) {
+        boolean owns(Object p) {
             return p != null && p == player.get();
         }
 
-        @Override
-        public Subtitle subtitle() {
-            return subtitle;
+        /** @return The subtitle on screen with a link the Chromecast can load, or null. */
+        Subtitle subtitle() {
+            Subtitle s = subtitle;
+            return s == null ? null : new Subtitle(s.url, s.label, s.language, subtitleDelayMs);
         }
 
         private Object call(String role, Object... args) {

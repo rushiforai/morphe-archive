@@ -3,7 +3,7 @@ group = "app.v4n1x"
 patches {
     about {
         name = "V4n1X Patches"
-        description = "Patches for SoundCloud, Parcello and Native Camera"
+        description = "Patches for SoundCloud, Parcello, Native Camera and ABRP"
         source = "https://github.com/V4n1X/morphe-patches.git"
         author = "V4n1X"
         contact = "na"
@@ -80,14 +80,26 @@ tasks {
         onlyIf { providers.gradleProperty("soundcloudApk").isPresent }
     }
 
+    val testAbrpCompatibility = register<JavaExec>("testAbrpCompatibility") {
+        group = "verification"
+        description = "Checks ABRP Hermes bundle patches; optionally applies them to -PabrpApk=<APKM path>."
+        dependsOn(testClasses, buildAndroid)
+        classpath = sourceSets["test"].runtimeClasspath
+        mainClass.set("app.v4n1x.patches.abrp.AbrpCompatibilityTestKt")
+        workingDir = rootProject.projectDir
+        maxHeapSize = "2g"
+        systemProperty("abrpPatchBundle", jar.get().archiveFile.get().asFile.absolutePath)
+        providers.gradleProperty("abrpApk").orNull?.let { args(it) }
+    }
+
     test {
         // Run our standalone checks even when no JUnit framework is configured.
-        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility, testRawCameraPremium)
+        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility, testRawCameraPremium, testAbrpCompatibility)
         failOnNoDiscoveredTests = false
     }
 
     check {
-        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility, testRawCameraPremium)
+        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility, testRawCameraPremium, testAbrpCompatibility)
     }
 
     register<JavaExec>("generatePatchesList") {

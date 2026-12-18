@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Finds the Metro module that exports a Discord icon, for venusIcon(id, name) and rowIcon(id, name).
+"""Finds the Metro module that exports a Discord icon, for venusIcon(M.Name, name) and rowIcon(M.Name, name).
     python3 tests/ui/icon.py NewUserIcon [MoreIcon ...]     # first run indexes the bundle (~1 min), then instant
     python3 tests/ui/icon.py --list user                     # every icon name containing "user"
-Needs work/new/assets/index.android.bundle (tests/ui/setup.sh extracts it). Add each new one to BOOTSTRAP_MODULES."""
+Needs work/new/assets/index.android.bundle (tests/ui/setup.sh extracts it). Prints each icon's MODULES line: paste it
+into scripts/hbc/pin_build.py and run that to give bootstrap.js its M.<name>."""
 import json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'scripts/hbc'))
@@ -20,4 +21,9 @@ else:
 if sys.argv[1:2] == ['--list']:
     print('\n'.join(sorted(n for n in index if sys.argv[2].lower() in n.lower())))
 else:
-    for name in sys.argv[1:]: print(name, index.get(name, 'not found'))
+    from hbc import Bundle
+    paths = Bundle(os.path.join(ROOT, 'work/new/assets/index.android.bundle')).paths()
+    for name in sys.argv[1:]:
+        found = index.get(name, [])
+        if len(found) == 1: print(f"    ({name!r}, {paths.get(found[0])!r}, [{name!r}], ''),")
+        else: print(name, found or 'not found')

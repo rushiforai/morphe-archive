@@ -4,15 +4,10 @@ package me.toidicakhia.patches.w3schools.misc.ui
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "Clean top bar"
 
@@ -83,8 +78,8 @@ internal fun cleanTopBarRules(
             id = "CleanTopBar.subscribeLive",
             prefilter = {
                 it.contains("EnergyTopBarBatteryIcon") &&
-                    it.contains("useAuthenticator") &&
-                    it.contains("useState")
+                        it.contains("useAuthenticator") &&
+                        it.contains("useState")
             },
             regex = TOPBAR_LIVE_HOOK_REGEX,
             ownerPatch = PATCH_NAME,
@@ -97,7 +92,7 @@ internal fun cleanTopBarRules(
             id = "CleanTopBar.filterStats",
             prefilter = {
                 it.contains("EnergyTopBarBatteryIcon") &&
-                    it.contains("flex w-full flex-col gap-1")
+                        it.contains("flex w-full flex-col gap-1")
             },
             regex = TOPBAR_STATS_ARRAY_END_REGEX,
             ownerPatch = PATCH_NAME,

@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.cloudflare.warp
 
-import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 private const val ANALYTICS_SERVICE_PREFIX = "Lcom/cloudflare/app/domain/analytics/AnalyticsService\$"
 private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
@@ -36,15 +36,15 @@ val disableAnalyticsPatch = bytecodePatch(
 
             val targets = classDef.methods.filter { method ->
                 method.name == "invoke" &&
-                    method.returnType == "Ljava/lang/Object;" &&
-                    method.parameterTypes.size == 1 &&
-                    method.implementation?.instructions?.any { instruction ->
-                        instruction is ReferenceInstruction &&
-                            (instruction.reference as? MethodReference)?.let { reference ->
-                                reference.definingClass.startsWith(GMS_MEASUREMENT_PREFIX) &&
-                                    reference.name == "n"
-                            } == true
-                    } == true
+                        method.returnType == "Ljava/lang/Object;" &&
+                        method.parameterTypes.size == 1 &&
+                        method.implementation?.instructions?.any { instruction ->
+                            instruction is ReferenceInstruction &&
+                                    (instruction.reference as? MethodReference)?.let { reference ->
+                                        reference.definingClass.startsWith(GMS_MEASUREMENT_PREFIX) &&
+                                                reference.name == "n"
+                                    } == true
+                        } == true
             }
 
             if (targets.isEmpty()) return@classDefForEach
@@ -53,9 +53,9 @@ val disableAnalyticsPatch = bytecodePatch(
             targets.forEach { target ->
                 mutableClass.methods.firstOrNull { candidate ->
                     candidate.name == target.name &&
-                        candidate.returnType == target.returnType &&
-                        candidate.parameterTypes.map { it.toString() } ==
-                        target.parameterTypes.map { it.toString() }
+                            candidate.returnType == target.returnType &&
+                            candidate.parameterTypes.map { it.toString() } ==
+                            target.parameterTypes.map { it.toString() }
                 }?.addInstructions(
                     0,
                     """

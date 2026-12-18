@@ -96,6 +96,9 @@ public sealed class BaconReaderApp(
     /// <summary>"Submit a Post", which "Submit post" in the left menu opens.</summary>
     public SubmitPost SubmitPost { get; } = new(driver);
 
+    /// <summary>"Are you sure you want to block this user?", which "Block User" opens.</summary>
+    public BlockUserConfirmation BlockUserConfirmation { get; } = new(driver);
+
     /// <summary>"Download this media file?", which a long press on a gallery's image opens.</summary>
     public DownloadThisMediaFile DownloadThisMediaFile { get; } = new(driver);
 

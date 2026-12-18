@@ -34,7 +34,6 @@ import app.zaxor.patches.soundcloud.shared.ensureSoundCloudExoPlayerAudioStudioH
 import app.zaxor.patches.soundcloud.shared.ensureSoundCloudSdkTelemetryAndAdShieldHook
 import app.zaxor.patches.soundcloud.shared.ensureSoundCloudShareWaveformAndStreamHook
 import app.zaxor.patches.soundcloud.shared.ensureSoundCloudUpsellBannerHook
-import app.zaxor.patches.soundcloud.shared.ensureSoundCloudWaveformAndTabBarVisualHook
 import app.zaxor.patches.soundcloud.shared.markSoundCloudFeatureApplied
 import org.w3c.dom.Element
 
@@ -376,46 +375,5 @@ val scAndroidAutoHomePatch = bytecodePatch(
     execute {
         ensureSoundCloudAndroidAutoHomeHook()
         markSoundCloudFeatureApplied(SoundCloudFeatureId.ANDROID_AUTO_HOME)
-    }
-}
-
-// ── 12 / 13 · Material You, Accent & Liquid Glass Studio (default = true) ────
-
-@Suppress("unused")
-val scMaterialYouGlassStudioPatch = bytecodePatch(
-    name = "SoundCloud Material You, Accent & Liquid Glass Studio",
-    description = "Unlocks Android 12+ Material You Monet theming, custom Studio Accent colors, Smooth 120Hz anti-aliased Waveform, Liquid Glass Tab Bar, and Glass Mini-Player Widget.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY)
-    category(CATEGORY_UX)
-    dependsOn(scCommandHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        ensureSoundCloudWaveformAndTabBarVisualHook()
-        markSoundCloudFeatureApplied(SoundCloudFeatureId.MATERIAL_YOU_THEME)
-        markSoundCloudFeatureApplied(SoundCloudFeatureId.CUSTOM_ACCENT_COLOR)
-        markSoundCloudFeatureApplied(SoundCloudFeatureId.SMOOTH_WAVEFORM)
-        markSoundCloudFeatureApplied(SoundCloudFeatureId.LIQUID_GLASS_TAB_BAR)
-        markSoundCloudFeatureApplied(SoundCloudFeatureId.GLASS_PLAYER_WIDGET)
-    }
-}
-
-// ── 13 / 13 · Realtime Visualizer & Synced Lyrics Studio (default = true) ────
-
-@Suppress("unused")
-val scVisualizerLyricsStudioPatch = bytecodePatch(
-    name = "SoundCloud Realtime Visualizer & Synced Lyrics Studio",
-    description = "Adds a 24-band realtime audio spectrum visualizer above the mini-player and a draggable Liquid Glass synced karaoke lyrics overlay.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY)
-    category(CATEGORY_UX)
-    dependsOn(scCommandHubSuitePatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        ensureSoundCloudExoPlayerAudioStudioHook()
-        markSoundCloudFeatureApplied(SoundCloudFeatureId.REALTIME_VISUALIZER)
-        markSoundCloudFeatureApplied(SoundCloudFeatureId.SYNCED_LYRICS_OVERLAY)
     }
 }

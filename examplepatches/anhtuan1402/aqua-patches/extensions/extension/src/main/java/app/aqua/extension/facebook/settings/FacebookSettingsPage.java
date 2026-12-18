@@ -183,7 +183,6 @@ public final class FacebookSettingsPage {
 
             // 1. Feed & Ad Blocker
             if (FacebookSettings.hideAdsRegistered()
-                || FacebookSettings.focusModeRegistered()
                 || FacebookSettings.disableAutoRefreshRegistered()) {
                 FacebookUi.addCategoryHeader(content, activity, vi ? "Bảng tin & Quảng cáo" : "Feed & Ad Blocker", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
@@ -210,22 +209,39 @@ public final class FacebookSettingsPage {
                         dark, true,
                         checked -> FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_SUGGESTIONS, checked)
                     );
-                }
 
-                if (FacebookSettings.focusModeRegistered()) {
+                    FacebookUi.addSwitchRow(
+                        card, activity,
+                        vi ? "Ẩn khung Reels trên Bảng tin" : "Hide Reels on News Feed",
+                        vi ? "Ẩn các khối Reels / video ngắn chen vào giữa Bảng tin (vẫn giữ bài Page)."
+                            : "Hide Reels / short-form video shelves in News Feed without hiding Pages.",
+                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_FEED_REELS, FacebookPrefs.DEFAULT_HIDE_FEED_REELS),
+                        dark, true,
+                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_FEED_REELS, checked)
+                    );
+
+                    FacebookUi.addSwitchRow(
+                        card, activity,
+                        vi ? "Ẩn khung Stories trên Bảng tin" : "Hide Stories on News Feed",
+                        vi ? "Ẩn các khối gợi ý Stories xuất hiện trong luồng Bảng tin."
+                            : "Hide Stories shelves injected into the News Feed stream.",
+                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_FEED_STORIES, FacebookPrefs.DEFAULT_HIDE_FEED_STORIES),
+                        dark, true,
+                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_FEED_STORIES, checked)
+                    );
+
                     FacebookUi.addSwitchRow(
                         card, activity,
                         vi ? "Chế độ Tập trung bạn bè (Focus Mode)" : "Friends-Only Focus Mode",
                         vi ? "Ẩn Reels, tab Reels và nội dung khám phá từ trang lạ trên Bảng tin."
                             : "Hide Reels, Reels tab, and discovery posts from unfamiliar pages.",
                         FacebookPrefs.bool(activity, FacebookPrefs.FOCUS_MODE, FacebookPrefs.DEFAULT_FOCUS_MODE),
-                        dark, !first,
+                        dark, true,
                         checked -> {
                             FacebookPrefs.setBool(activity, FacebookPrefs.FOCUS_MODE, checked);
                             FacebookCleanUi.refresh(activity);
                         }
                     );
-                    first = false;
                 }
 
                 if (FacebookSettings.disableAutoRefreshRegistered()) {
@@ -244,8 +260,8 @@ public final class FacebookSettingsPage {
 
             // 2. Privacy & Protection
             if (FacebookSettings.anonymousStoryViewRegistered()
-                || FacebookSettings.allowScreenshotsRegistered()
-                || FacebookSettings.antiStalkConfirmRegistered()) {
+                || FacebookSettings.storyHoldRegistered()
+                || FacebookSettings.allowScreenshotsRegistered()) {
                 FacebookUi.addCategoryHeader(content, activity, vi ? "Quyền riêng tư & Bảo vệ" : "Privacy & Protection", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
                 boolean first = true;
@@ -263,6 +279,19 @@ public final class FacebookSettingsPage {
                     first = false;
                 }
 
+                if (FacebookSettings.storyHoldRegistered()) {
+                    FacebookUi.addSwitchRow(
+                        card, activity,
+                        vi ? "Giữ Story không tự chuyển" : "Hold Stories at the end",
+                        vi ? "Giữ Story đứng yên khi hết thời lượng thay vì tự chuyển sang Story tiếp theo."
+                            : "Prevent Stories from auto-advancing when a timer or video ends.",
+                        FacebookPrefs.bool(activity, FacebookPrefs.STORY_HOLD, FacebookPrefs.DEFAULT_STORY_HOLD),
+                        dark, !first,
+                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.STORY_HOLD, checked)
+                    );
+                    first = false;
+                }
+
                 if (FacebookSettings.allowScreenshotsRegistered()) {
                     FacebookUi.addSwitchRow(
                         card, activity,
@@ -276,26 +305,12 @@ public final class FacebookSettingsPage {
                             FacebookPrivacy.refresh(activity);
                         }
                     );
-                    first = false;
-                }
-
-                if (FacebookSettings.antiStalkConfirmRegistered()) {
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Anti-Stalk: Hỏi trước khi Like / Kết bạn" : "Anti-Stalk: Confirm Like & Add Friend",
-                        vi ? "Hiện hộp thoại xác nhận khi bấm Thích, Thêm bạn bè, Theo dõi hoặc Chọc."
-                            : "Ask for confirmation before tapping Like, Add Friend, Follow, or Poke.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.ANTI_STALK_CONFIRM, FacebookPrefs.DEFAULT_ANTI_STALK_CONFIRM),
-                        dark, !first,
-                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.ANTI_STALK_CONFIRM, checked)
-                    );
                 }
                 content.addView(card);
             }
 
             // 3. Utilities & Links
             if (FacebookSettings.mediaDownloaderRegistered()
-                || FacebookSettings.copyEverythingRegistered()
                 || FacebookSettings.externalBrowserRegistered()) {
                 FacebookUi.addCategoryHeader(content, activity, vi ? "Tiện ích & Liên kết" : "Utilities & Links", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
@@ -317,18 +332,6 @@ public final class FacebookSettingsPage {
                     first = false;
                 }
 
-                if (FacebookSettings.copyEverythingRegistered()) {
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Sao chép chữ tự do (Nhấn giữ)" : "Copy post & comment text freely",
-                        vi ? "Nhấn giữ bất kỳ bài viết, bình luận hoặc tiểu sử nào để chọn & sao chép."
-                            : "Long-press any post, comment, or bio text to select and copy freely.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.COPY_EVERYTHING, FacebookPrefs.DEFAULT_COPY_EVERYTHING),
-                        dark, !first,
-                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.COPY_EVERYTHING, checked)
-                    );
-                    first = false;
-                }
 
                 if (FacebookSettings.externalBrowserRegistered()) {
                     FacebookUi.addSwitchRow(
@@ -391,6 +394,7 @@ public final class FacebookSettingsPage {
                     }
                     first = false;
                 }
+
 
                 if (FacebookSettings.liquidGlassNavRegistered()) {
                     FacebookUi.addSwitchRow(
@@ -466,6 +470,7 @@ public final class FacebookSettingsPage {
                     );
                     first = false;
                 }
+
 
                 if (FacebookSettings.hideNavTabsRegistered()) {
                     FacebookUi.addSwitchRow(

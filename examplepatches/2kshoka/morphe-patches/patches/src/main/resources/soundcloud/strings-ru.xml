@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="morphe_sleep_timer">Таймер сна</string>
+    <string name="morphe_advanced_audio_settings">Расширенные настройки звука</string>
     <string name="morphe_lyrics_searching">Поиск текста…</string>
     <string name="morphe_lyrics_searching_short">Поиск…</string>
     <string name="morphe_lyrics_not_found">Текст для этого трека не найден.</string>

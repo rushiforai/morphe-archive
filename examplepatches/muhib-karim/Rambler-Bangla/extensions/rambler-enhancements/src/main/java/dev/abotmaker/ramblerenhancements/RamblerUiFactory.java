@@ -16,8 +16,10 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -81,10 +83,10 @@ final class RamblerUiFactory {
         return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
-    static LinearLayout.LayoutParams wrap(Context ctx, int leftDp, int rightDp) {
+    static LinearLayout.LayoutParams wrap(Context ctx, int startDp, int endDp) {
         LinearLayout.LayoutParams lp = wrap();
-        lp.leftMargin = dp(ctx, leftDp);
-        lp.rightMargin = dp(ctx, rightDp);
+        lp.setMarginStart(dp(ctx, startDp));
+        lp.setMarginEnd(dp(ctx, endDp));
         return lp;
     }
 
@@ -92,10 +94,10 @@ final class RamblerUiFactory {
         return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
     }
 
-    static LinearLayout.LayoutParams weight1(Context ctx, int leftDp, int rightDp) {
+    static LinearLayout.LayoutParams weight1(Context ctx, int startDp, int endDp) {
         LinearLayout.LayoutParams lp = weight1();
-        lp.leftMargin = dp(ctx, leftDp);
-        lp.rightMargin = dp(ctx, rightDp);
+        lp.setMarginStart(dp(ctx, startDp));
+        lp.setMarginEnd(dp(ctx, endDp));
         return lp;
     }
 
@@ -105,9 +107,9 @@ final class RamblerUiFactory {
         return ll;
     }
 
-    static LinearLayout col(Context ctx, int lDp, int tDp, int rDp, int bDp) {
+    static LinearLayout col(Context ctx, int sDp, int tDp, int eDp, int bDp) {
         LinearLayout ll = col(ctx);
-        ll.setPadding(dp(ctx, lDp), dp(ctx, tDp), dp(ctx, rDp), dp(ctx, bDp));
+        ll.setPaddingRelative(dp(ctx, sDp), dp(ctx, tDp), dp(ctx, eDp), dp(ctx, bDp));
         return ll;
     }
 
@@ -123,9 +125,9 @@ final class RamblerUiFactory {
         return ll;
     }
 
-    static LinearLayout rowCenter(Context ctx, int lDp, int tDp, int rDp, int bDp) {
+    static LinearLayout rowCenter(Context ctx, int sDp, int tDp, int eDp, int bDp) {
         LinearLayout ll = rowCenter(ctx);
-        ll.setPadding(dp(ctx, lDp), dp(ctx, tDp), dp(ctx, rDp), dp(ctx, bDp));
+        ll.setPaddingRelative(dp(ctx, sDp), dp(ctx, tDp), dp(ctx, eDp), dp(ctx, bDp));
         return ll;
     }
 
@@ -217,9 +219,15 @@ final class RamblerUiFactory {
 
     static TextView linkAction(
             Context ctx, String label, float sp, int color,
-            int lPadDp, int tPadDp, int rPadDp, int bPadDp, Runnable onClick) {
+            int sPadDp, int tPadDp, int ePadDp, int bPadDp, Runnable onClick) {
         TextView btn = text(ctx, label, sp, color, true);
-        btn.setPadding(dp(ctx, lPadDp), dp(ctx, tPadDp), dp(ctx, rPadDp), dp(ctx, bPadDp));
+        btn.setGravity(Gravity.CENTER);
+        btn.setPaddingRelative(dp(ctx, sPadDp), dp(ctx, tPadDp), dp(ctx, ePadDp), dp(ctx, bPadDp));
+        int minTouch = dp(ctx, 48);
+        btn.setMinWidth(minTouch);
+        btn.setMinimumWidth(minTouch);
+        btn.setMinHeight(minTouch);
+        btn.setMinimumHeight(minTouch);
         btn.setClickable(true);
         btn.setFocusable(true);
         if (onClick != null) btn.setOnClickListener(v -> onClick.run());
@@ -233,7 +241,12 @@ final class RamblerUiFactory {
         btn.setText(label);
         btn.setGravity(Gravity.CENTER);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        btn.setPadding(dp(ctx, hPadDp), dp(ctx, vPadDp), dp(ctx, hPadDp), dp(ctx, vPadDp));
+        btn.setPaddingRelative(dp(ctx, hPadDp), dp(ctx, vPadDp), dp(ctx, hPadDp), dp(ctx, vPadDp));
+        int minTouch = dp(ctx, 48);
+        btn.setMinHeight(minTouch);
+        btn.setMinimumHeight(minTouch);
+        btn.setMinWidth(minTouch);
+        btn.setMinimumWidth(minTouch);
         btn.setClickable(true);
         btn.setFocusable(true);
         styleSelectableChip(ctx, btn, pal, selected, radiusDp, unselectedFill);
@@ -282,12 +295,16 @@ final class RamblerUiFactory {
     static SearchBarViews searchBar(
             Context ctx, String hint, String initialQuery, String actionLabel,
             RamblerWaveformDialogs.Palette pal, Runnable onAction) {
-        LinearLayout bar = rowCenter(ctx, 14, 6, 14, 6);
+        LinearLayout bar = rowCenter(ctx, 14, 2, 14, 2);
         bar.setBackground(RamblerWaveformDialogs.tileBackground(ctx, false));
         EditText input = singleLineInput(ctx, hint, initialQuery == null ? "" : initialQuery,
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, pal);
         input.setBackground(null);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        int minTouch = dp(ctx, 48);
+        input.setMinHeight(minTouch);
+        input.setMinimumHeight(minTouch);
+        input.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         bar.addView(input, weight1());
         TextView actionBtn = linkAction(ctx, actionLabel, 12f, pal.accent, 10, 6, 2, 6, onAction);
         bar.addView(actionBtn);
@@ -339,6 +356,109 @@ final class RamblerUiFactory {
         return card;
     }
 
+    /** Renders a visibly grayed-out, non-clickable settings row (e.g. "Coming soon" features). */
+    static LinearLayout addDisabledRow(
+            Context ctx, LinearLayout container, String title, String summary, String badgeValue) {
+        return addDisabledRowWithSecretTap(ctx, container, title, summary, badgeValue, null);
+    }
+
+    /**
+     * Renders a disabled settings row that preserves standard non-clickable accessibility/visual state
+     * while letting Developer Options users trigger a hidden tap sequence cleanly.
+     */
+    static LinearLayout addDisabledRowWithSecretTap(
+            Context ctx, LinearLayout container, String title, String summary, String badgeValue,
+            Runnable onSecretTap) {
+        RamblerWaveformDialogs.Palette pal = palette(ctx);
+        LinearLayout card = onSecretTap != null
+                ? new SecretTapDisabledCard(ctx, onSecretTap)
+                : col(ctx, 16, 13, 16, 13);
+        if (onSecretTap != null) {
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPaddingRelative(dp(ctx, 16), dp(ctx, 13), dp(ctx, 16), dp(ctx, 13));
+        }
+        card.setBackground(RamblerWaveformDialogs.tileBackground(ctx, false));
+        card.setEnabled(false);
+        card.setClickable(false);
+        card.setFocusable(false);
+        card.setAlpha(0.50f);
+
+        LinearLayout topLine = rowCenter(ctx);
+        TextView titleView = text(ctx, title, 15f, pal.secondary, true);
+        titleView.setEnabled(false);
+        topLine.addView(titleView, weight1());
+        if (badgeValue != null && !badgeValue.isEmpty()) {
+            TextView pill = text(ctx, badgeValue, 11.5f, pal.secondary, true);
+            pill.setEnabled(false);
+            pill.setPadding(dp(ctx, 9), dp(ctx, 3), dp(ctx, 9), dp(ctx, 3));
+            pill.setBackground(roundedBg(ctx, Color.TRANSPARENT, 99, 1, pal.stroke));
+            topLine.addView(pill, wrap(ctx, 10, 0));
+        }
+        card.addView(topLine);
+        if (summary != null && !summary.isEmpty()) {
+            TextView summaryView = text(ctx, summary, 13f, pal.secondary, false);
+            summaryView.setEnabled(false);
+            card.addView(summaryView, matchWrap(ctx, 4, 0));
+        }
+        container.addView(card, matchWrap(ctx, 0, 9));
+        return card;
+    }
+
+    private static final class SecretTapDisabledCard extends LinearLayout {
+        private final Runnable onSecretTap;
+        private final int touchSlop;
+        private float downX;
+        private float downY;
+        private boolean tracking;
+
+        SecretTapDisabledCard(Context ctx, Runnable onSecretTap) {
+            super(ctx);
+            this.onSecretTap = onSecretTap;
+            this.touchSlop = ViewConfiguration.get(ctx).getScaledTouchSlop();
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            if (isEnabled() || onSecretTap == null || ev == null
+                    || !RamblerEnhancementsSettings.isAndroidDeveloperOptionsEnabled(getContext())) {
+                tracking = false;
+                return super.dispatchTouchEvent(ev);
+            }
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN -> {
+                    downX = ev.getX();
+                    downY = ev.getY();
+                    tracking = true;
+                    return true;
+                }
+                case MotionEvent.ACTION_MOVE -> {
+                    if (tracking && (Math.abs(ev.getX() - downX) > touchSlop
+                            || Math.abs(ev.getY() - downY) > touchSlop)) {
+                        tracking = false;
+                    }
+                    return tracking;
+                }
+                case MotionEvent.ACTION_UP -> {
+                    boolean tapCompleted = tracking
+                            && Math.abs(ev.getX() - downX) <= touchSlop
+                            && Math.abs(ev.getY() - downY) <= touchSlop;
+                    tracking = false;
+                    if (tapCompleted) {
+                        onSecretTap.run();
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_CANCEL -> {
+                    tracking = false;
+                    return false;
+                }
+                default -> {
+                    return tracking || super.dispatchTouchEvent(ev);
+                }
+            }
+        }
+    }
+
     static LinearLayout addToggleRow(
             Context ctx, LinearLayout container, String title, String tagBadge,
             String summary, boolean initialChecked, Consumer<Boolean> onToggle) {
@@ -361,9 +481,24 @@ final class RamblerUiFactory {
 
         Switch toggle = new Switch(ctx);
         toggle.setChecked(initialChecked);
+        toggle.setClickable(false);
+        toggle.setFocusable(false);
+        toggle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int minTouch = dp(ctx, 48);
+        toggle.setMinimumWidth(minTouch);
+        toggle.setMinimumHeight(minTouch);
         toggle.setOnCheckedChangeListener((ignored, checked) -> onToggle.accept(checked));
         topLine.addView(toggle);
         card.addView(topLine);
+        card.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Switch.class.getName());
+                info.setCheckable(true);
+                info.setChecked(toggle.isChecked());
+            }
+        });
         card.setOnClickListener(v -> toggle.setChecked(!toggle.isChecked()));
         card.addView(text(ctx, summary, 13f, pal.secondary, false), matchWrap(ctx, 4, 0));
         container.addView(card, matchWrap(ctx, 0, 9));

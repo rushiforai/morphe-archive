@@ -170,6 +170,7 @@ val messengerPreviewChatOnLongPressPatch = patch(
 
     execute {
         attachMessengerSettings("attachPreviewChat")
+        attachMessengerSettings("attachBiggerPreview")
 
         check(DefaultThreadListClickHandlerPreviewFingerprint.matchAll(1..1).size == 1)
         hookPreviewGates(DefaultThreadListClickHandlerPreviewFingerprint.method)

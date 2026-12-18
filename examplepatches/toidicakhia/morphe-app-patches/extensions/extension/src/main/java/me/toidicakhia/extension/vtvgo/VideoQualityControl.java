@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
 
 /**
  * Unlocks the FullHD entry of VTVGo's own Flutter quality menu.
- *
+ * <p>
  * VTVGo renders the player controls and the quality picker in Dart. There is
  * no public API that lets a Java extension add a widget to that tree, so the
  * extension does not draw another button on top of the player. Instead it
@@ -49,14 +49,14 @@ import java.util.regex.Pattern;
  * row. Flutter then closes the menu through its usual path and never selects
  * the locked row, so the premium upsell is not shown at all. The 1080p track
  * limits are applied to BetterPlayer by the same tap.
- *
+ * <p>
  * For VTV live channels the free master playlist is upgraded to the paid
  * master, which keeps 720p/480p/360p and adds the 1080p variants. Every row the
  * app handles itself is handed the size it asked for, so picking HD, SD or
  * 360p gives exactly that quality. The extension only fills the gap the app
  * leaves open, the unfiltered "Tự động" case, and keeps that at 720p until the
  * FullHD row is chosen.
- *
+ * <p>
  * The size the app passes is only a maximum, and media3 keeps renditions above
  * it eligible, so the extension also pins the video track group to the
  * renditions that fit. A 1080p request is the one case where every rendition
@@ -65,7 +65,7 @@ import java.util.regex.Pattern;
  * rendition is on screen never finishes re-selecting, so that case reloads the
  * media source the player already prepared, which picks the narrower rendition
  * straight away.
- *
+ * <p>
  * The result is the app's real Flutter button and menu, with the same
  * show/hide animation and hit box, while the selected quality can exceed the
  * limit of the current package.
@@ -127,7 +127,7 @@ public final class VideoQualityControl {
         }
     };
     private static final Pattern FREE_LIVE_MASTER = Pattern.compile(
-        "(/hls/vtv/live/[^/]+)/free/(master\\.m3u8)"
+            "(/hls/vtv/live/[^/]+)/free/(master\\.m3u8)"
     );
     private static final List<WeakReference<Object>> LIVE_PLAYERS = new CopyOnWriteArrayList<>();
 
@@ -182,7 +182,7 @@ public final class VideoQualityControl {
     /**
      * Returns the parameters that the patched BetterPlayer.setTrackParameters
      * call should apply.
-     *
+     * <p>
      * The app keeps ownership of every explicit choice: when the user picks HD,
      * SD or 360p the app sends the matching limits and they pass through
      * untouched, so every row keeps behaving the way it did before the patch.
@@ -267,14 +267,14 @@ public final class VideoQualityControl {
             if (!RectHolder.MODAL_CLOSE.isEmpty()) {
                 target = RectHolder.MODAL_CLOSE;
             } else if (!RectHolder.UPSELL_DISMISS.isEmpty()
-                && RectHolder.MODAL_BOUNDS.contains(
+                    && RectHolder.MODAL_BOUNDS.contains(
                     RectHolder.UPSELL_DISMISS.centerX(), RectHolder.UPSELL_DISMISS.centerY())) {
                 target = RectHolder.UPSELL_DISMISS;
             }
         }
         if (target != null) {
             if (fromModal && RectHolder.MODAL_BOUNDS.equals(RectHolder.LAST_DISMISSED_MODAL)
-                && now - lastModalDismissAt < MODAL_REDISMISS_QUIET_MS) {
+                    && now - lastModalDismissAt < MODAL_REDISMISS_QUIET_MS) {
                 return;
             }
             if (now - lastPromptDismissAt < PROMPT_DISMISS_THROTTLE_MS) {
@@ -430,9 +430,9 @@ public final class VideoQualityControl {
         public boolean dispatchTouchEvent(MotionEvent event) {
             Activity activity = activityRef.get();
             if (activity == null
-                || activity.isFinishing()
-                || activity.isDestroyed()
-                || activity.isInPictureInPictureMode()) {
+                    || activity.isFinishing()
+                    || activity.isDestroyed()
+                    || activity.isInPictureInPictureMode()) {
                 return delegate.dispatchTouchEvent(event);
             }
             int action = event.getActionMasked();
@@ -450,18 +450,18 @@ public final class VideoQualityControl {
             } else if (action == MotionEvent.ACTION_MOVE && !moved) {
                 int slop = ViewConfiguration.get(activity).getScaledTouchSlop();
                 moved = Math.abs(event.getRawX() - downX) > slop
-                    || Math.abs(event.getRawY() - downY) > slop;
+                        || Math.abs(event.getRawY() - downY) > slop;
             }
             boolean ended = action == MotionEvent.ACTION_UP
-                || action == MotionEvent.ACTION_CANCEL;
+                    || action == MotionEvent.ACTION_CANCEL;
             try {
                 if (!redirecting) {
                     return delegate.dispatchTouchEvent(event);
                 }
                 MotionEvent redirected = MotionEvent.obtain(event);
                 redirected.setLocation(
-                    event.getX() + redirectDx,
-                    event.getY() + redirectDy
+                        event.getX() + redirectDx,
+                        event.getY() + redirectDy
                 );
                 try {
                     return delegate.dispatchTouchEvent(redirected);
@@ -599,9 +599,9 @@ public final class VideoQualityControl {
 
         @Override
         public void onProvideKeyboardShortcuts(
-            List<KeyboardShortcutGroup> data,
-            Menu menu,
-            int deviceId
+                List<KeyboardShortcutGroup> data,
+                Menu menu,
+                int deviceId
         ) {
             delegate.onProvideKeyboardShortcuts(data, menu, deviceId);
         }
@@ -611,7 +611,7 @@ public final class VideoQualityControl {
      * The app's quality list is a Flutter overlay, not an Android dialog. Its
      * rows are clickable semantics nodes, so the extension can recognise the
      * FullHD row without changing the widget tree.
-     *
+     * <p>
      * Returns the row the touch should be redirected to, or null to let it
      * through untouched. A FullHD tap is redirected to the free "Tự động" row:
      * Flutter then closes the menu through its normal path, while the resolve
@@ -702,8 +702,8 @@ public final class VideoQualityControl {
 
     private static void tap(Activity activity, int screenX, int screenY) {
         View decor = activity.getWindow() == null
-            ? null
-            : activity.getWindow().getDecorView();
+                ? null
+                : activity.getWindow().getDecorView();
         if (decor == null) {
             return;
         }
@@ -745,7 +745,7 @@ public final class VideoQualityControl {
                 return;
             }
             Method create = semanticsBridge.getClass().getMethod(
-                "createAccessibilityNodeInfo", int.class
+                    "createAccessibilityNodeInfo", int.class
             );
             android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
             int screenW = metrics.widthPixels;
@@ -759,7 +759,7 @@ public final class VideoQualityControl {
                 AccessibilityNodeInfo node = null;
                 try {
                     node = (AccessibilityNodeInfo) create.invoke(
-                        semanticsBridge, (Integer) key
+                            semanticsBridge, (Integer) key
                     );
                     if (node == null) {
                         continue;
@@ -772,12 +772,12 @@ public final class VideoQualityControl {
                     if (screenArea > 0 && !rect.isEmpty()) {
                         int area = rect.width() * rect.height();
                         boolean touchesEdge = rect.left <= screenW * 3 / 100
-                            || rect.top <= screenH * 3 / 100
-                            || rect.right >= screenW * 97 / 100
-                            || rect.bottom >= screenH * 97 / 100;
+                                || rect.top <= screenH * 3 / 100
+                                || rect.right >= screenW * 97 / 100
+                                || rect.bottom >= screenH * 97 / 100;
                         if (!touchesEdge
-                            && rect.contains(screenW / 2, screenH / 2)
-                            && area > largestModalArea) {
+                                && rect.contains(screenW / 2, screenH / 2)
+                                && area > largestModalArea) {
                             largestModalArea = area;
                             largestModal.set(rect);
                         }
@@ -794,18 +794,18 @@ public final class VideoQualityControl {
                         loginPrompt = true;
                     }
                     if (text.contains("Nâng cấp gói dịch vụ")
-                        || text.contains("Nâng cấp để xem")
-                        || text.contains("Upgrade your service package")
-                        || text.contains("Upgrade to watch")
-                        || text.equals("Nâng cấp ngay")) {
+                            || text.contains("Nâng cấp để xem")
+                            || text.contains("Upgrade your service package")
+                            || text.contains("Upgrade to watch")
+                            || text.equals("Nâng cấp ngay")) {
                         premiumPrompt = true;
                     }
                     if (text.equals("Để sau")
-                        || text.equals("Bỏ qua")
-                        || text.equals("Đóng")
-                        || text.equals("Later")
-                        || text.equals("Skip")
-                        || text.equals("Close")) {
+                            || text.equals("Bỏ qua")
+                            || text.equals("Đóng")
+                            || text.equals("Later")
+                            || text.equals("Skip")
+                            || text.equals("Close")) {
                         RectHolder.UPSELL_DISMISS.set(rect);
                     }
                     if (text.contains("ErrorPopoverDialog")) {
@@ -833,15 +833,15 @@ public final class VideoQualityControl {
                 }
             }
             if (screenArea > 0
-                && largestModalArea > screenArea / 6
-                && largestModalArea < screenArea * 9 / 10) {
+                    && largestModalArea > screenArea / 6
+                    && largestModalArea < screenArea * 9 / 10) {
                 modalPresent = true;
                 RectHolder.MODAL_BOUNDS.set(largestModal);
                 for (Rect candidate : unlabeledClickables) {
                     if (candidate.width() <= 180 && candidate.height() <= 180
-                        && candidate.centerX() > largestModal.left + largestModal.width() * 2 / 3
-                        && candidate.centerY() < largestModal.top + largestModal.height() / 4
-                        && largestModal.contains(candidate.centerX(), candidate.centerY())) {
+                            && candidate.centerX() > largestModal.left + largestModal.width() * 2 / 3
+                            && candidate.centerY() < largestModal.top + largestModal.height() / 4
+                            && largestModal.contains(candidate.centerX(), candidate.centerY())) {
                         RectHolder.MODAL_CLOSE.set(candidate);
                         break;
                     }
@@ -886,7 +886,7 @@ public final class VideoQualityControl {
             return false;
         }
         return isAutoQuality(normalized)
-            || startsWithAny(normalized, "hd", "sd", "360", "480", "720");
+                || startsWithAny(normalized, "hd", "sd", "360", "480", "720");
     }
 
     private static boolean isAutoQuality(String text) {
@@ -972,11 +972,11 @@ public final class VideoQualityControl {
                 }
             }
             flutterJni = findNestedFieldValue(
-                flutterView, "io.flutter.embedding.engine.FlutterJNI"
+                    flutterView, "io.flutter.embedding.engine.FlutterJNI"
             );
             if (flutterJni != null) {
                 Method method = flutterJni.getClass().getMethod(
-                    "setSemanticsEnabled", boolean.class
+                        "setSemanticsEnabled", boolean.class
                 );
                 method.invoke(flutterJni, true);
             }
@@ -996,7 +996,7 @@ public final class VideoQualityControl {
             }
             if (flutterJni != null) {
                 Method method = flutterJni.getClass().getMethod(
-                    "setSemanticsEnabled", boolean.class
+                        "setSemanticsEnabled", boolean.class
                 );
                 method.invoke(flutterJni, true);
             }
@@ -1015,7 +1015,7 @@ public final class VideoQualityControl {
         lastSemanticsAttempt = now;
         try {
             Method method = flutterJni.getClass().getMethod(
-                "setSemanticsEnabled", boolean.class
+                    "setSemanticsEnabled", boolean.class
             );
             method.invoke(flutterJni, true);
         } catch (Throwable ignored) {
@@ -1081,8 +1081,8 @@ public final class VideoQualityControl {
             for (int j = 0; j < group.getChildCount(); j++) {
                 View surface = group.getChildAt(j);
                 if (surface instanceof SurfaceView
-                    || surface instanceof TextureView
-                    || surface instanceof ImageView) {
+                        || surface instanceof TextureView
+                        || surface instanceof ImageView) {
                     return group;
                 }
             }
@@ -1144,7 +1144,7 @@ public final class VideoQualityControl {
      * one track group, so the adaptive selection spans all of them and keeps
      * playing the 1080p variant. Pinning the group to the renditions that fit
      * the requested size is what actually switches the quality.
-     *
+     * <p>
      * For 1080p nothing is "above" the cap, so every rendition fits and the
      * player is free to stay on 720p. That is the one case where the cap alone
      * cannot express the choice, so the group is pinned to the 1080p renditions
@@ -1154,16 +1154,16 @@ public final class VideoQualityControl {
         try {
             Object selector = getTrackSelector(player);
             Object mapped = selector.getClass()
-                .getMethod("getCurrentMappedTrackInfo").invoke(selector);
+                    .getMethod("getCurrentMappedTrackInfo").invoke(selector);
             if (mapped == null) {
                 return;
             }
             int rendererCount = ((Integer) mapped.getClass()
-                .getMethod("getRendererCount").invoke(mapped)).intValue();
+                    .getMethod("getRendererCount").invoke(mapped)).intValue();
             Object groups = null;
             for (int i = 0; i < rendererCount; i++) {
                 int type = ((Integer) mapped.getClass()
-                    .getMethod("getRendererType", int.class).invoke(mapped, i)).intValue();
+                        .getMethod("getRendererType", int.class).invoke(mapped, i)).intValue();
                 if (type == VIDEO_TYPE) {
                     groups = mapped.getClass().getMethod("getTrackGroups", int.class).invoke(mapped, i);
                     break;
@@ -1186,8 +1186,8 @@ public final class VideoQualityControl {
                 List<Integer> within = new ArrayList<>();
                 for (int t = 0; t < formats.length; t++) {
                     boolean selected = wantFullHd
-                        ? formatIsFullHd(formats[t])
-                        : formatFits(formats[t], width, height);
+                            ? formatIsFullHd(formats[t])
+                            : formatFits(formats[t], width, height);
                     if (selected) {
                         within.add(Integer.valueOf(t));
                     }
@@ -1209,18 +1209,18 @@ public final class VideoQualityControl {
             Object parameters = selector.getClass().getMethod("getParameters").invoke(selector);
             Object builder = parameters.getClass().getMethod("buildUpon").invoke(parameters);
             builder.getClass().getMethod("clearOverridesOfType", int.class)
-                .invoke(builder, Integer.valueOf(VIDEO_TYPE));
+                    .invoke(builder, Integer.valueOf(VIDEO_TYPE));
             boolean pinned = target != null
-                && targetTracks != null
-                && targetTracks.size() < targetFormats.length;
+                    && targetTracks != null
+                    && targetTracks.size() < targetFormats.length;
             if (pinned) {
                 Class<?> overrideType = addOverrideType(builder);
                 if (overrideType == null) {
                     return;
                 }
                 Object override = overrideType
-                    .getConstructor(target.getClass(), List.class)
-                    .newInstance(target, targetTracks);
+                        .getConstructor(target.getClass(), List.class)
+                        .newInstance(target, targetTracks);
                 builder.getClass().getMethod("addOverride", overrideType).invoke(builder, override);
             }
             Object built = builder.getClass().getMethod("build").invoke(builder);
@@ -1231,7 +1231,7 @@ public final class VideoQualityControl {
                 }
                 Class<?> accepted = method.getParameterTypes()[0];
                 if (accepted.isInstance(built)
-                    && (setParameters == null
+                        && (setParameters == null
                         || setParameters.getParameterTypes()[0].isAssignableFrom(accepted))) {
                     setParameters = method;
                 }
@@ -1291,7 +1291,7 @@ public final class VideoQualityControl {
                 Method set = null;
                 for (Method method : exo.getClass().getMethods()) {
                     if (!method.getName().equals("setMediaSource")
-                        || method.getParameterCount() != 1) {
+                            || method.getParameterCount() != 1) {
                         continue;
                     }
                     if (method.getParameterTypes()[0].isInstance(source)) {
@@ -1403,7 +1403,7 @@ public final class VideoQualityControl {
     private static void applyTo(Object player, int width, int height) {
         try {
             Method method = player.getClass().getMethod(
-                "setTrackParameters", int.class, int.class, int.class
+                    "setTrackParameters", int.class, int.class, int.class
             );
             method.invoke(player, width, height, 0);
         } catch (Throwable ignored) {

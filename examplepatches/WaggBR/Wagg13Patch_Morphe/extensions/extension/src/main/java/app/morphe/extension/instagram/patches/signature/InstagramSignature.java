@@ -7,7 +7,6 @@
  * signing history when the package being checked is the running app, so the checks pass without
  * changing how Android actually installed the APK.
  *
- * Adapted from HushGram (SysAdminDoc/HushGram) and Andrew Liang's morphe-patches
  * (GPL-3.0; see NOTICE files). Trimmed to the self-package answer only: the same-key
  * Threads/Facebook/Messenger family handling is not needed here and was left out.
  */

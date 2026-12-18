@@ -17,7 +17,7 @@ private const val ACTION_STRIP = "Landroidx/car/app/model/ActionStrip;"
 
 /**
  * `TemplatePartsKt.RightEdgeControls(actionStrip, mapActionStrip, modifier, modifier2, horizontal,
- * composer, changed)`: draws an app's top row of buttons and its map buttons in one column on
+ * hideStop, composer, changed, default)`: draws an app's top row of buttons and its map buttons in one column on
  * the right edge of the map.
  */
 internal object RightEdgeControlsFingerprint : Fingerprint(
@@ -30,7 +30,9 @@ internal object RightEdgeControlsFingerprint : Fingerprint(
         "Landroidx/compose/ui/Modifier;",
         "Landroidx/compose/ui/Modifier;",
         "Landroidx/compose/ui/BiasAlignment\$Horizontal;",
+        "Z",
         "Landroidx/compose/runtime/GapComposer;",
+        "I",
         "I",
     ),
 )
@@ -77,11 +79,11 @@ val wazeMapButtonsPatch = patch(
             )
 
             // 2. At the start, before any local is assigned: rework the strips and the modifier.
-            //    p5 is the composer.
+            //    p6 is the composer.
             addInstructions(
                 0,
                 """
-                    move-object/from16 v0, p5
+                    move-object/from16 v0, p6
                     sget-object v1, Lapp/seb3thehacker/gearslip/car/CarAppStageKt;->LocalCarAppConnection:Landroidx/compose/runtime/StaticProvidableCompositionLocal;
                     invoke-virtual { v0, v1 }, Landroidx/compose/runtime/GapComposer;->consume(Landroidx/compose/runtime/ProvidableCompositionLocal;)Ljava/lang/Object;
                     move-result-object v0

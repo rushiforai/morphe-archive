@@ -23,7 +23,8 @@ import static app.voidhack.extension.applemusic.library.MusicReflection.invoke;
 
 final class LibraryDaap {
     private static final String BASE = "https://librarydaap.itunes.apple.com/WebObjects/MZDaap.woa/daap";
-    static final String TRANSPORT = MusicReflection.binding("com.apple.android.music.X0", "g7i");
+    static final String TRANSPORT = MusicReflection.binding(
+            "com.apple.android.music.X0", "com.apple.android.music.X0", "g7i", "b9i");
     private static final String DATA = "com.apple.android.mediaservices.javanative.common.Data$DataPtr";
     private static final String VECTOR = "com.apple.android.mediaservices.javanative.common.StringVector$StringVectorNative";
     private static final int MAX_TRACKS = 100000;

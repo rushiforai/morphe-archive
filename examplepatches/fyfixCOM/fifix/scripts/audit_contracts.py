@@ -39,14 +39,10 @@ def _module_index():
     return pickle.loads(cache.read_bytes())
 
 RUNTIME = ROOT / "patches/src/main/resources/fifix/bootstrap.js"
-CACHE = ROOT / "work" / "bundle_exports.pkl"
 PAIR = re.compile(r'\[(\d+), "([A-Za-z0-9_]+)"\]')
 
 
 def main():
-    if not CACHE.exists():
-        print(f"{CACHE} is missing: Patch Health contracts cannot be checked (see verify_runtime_ids.py)")
-        return 1
     exports, _ = _module_index()
     source = RUNTIME.read_text(encoding="utf-8")
     match = re.search(r"PATCH_CONTRACTS = \{\n(.*?)\n    \};", source, re.S)

@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.glass;
 
+import android.graphics.Paint;
 import android.graphics.RecordingCanvas;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
@@ -7,18 +8,15 @@ import android.graphics.RuntimeShader;
 
 /** A live, cropped RenderNode backdrop with separately rasterized QuartzCore mip levels. */
 final class GlassPyramid {
-    private static final int MAX_LEVELS = 6;
-    static final int BASE_SCALE = 2;
-    private static final int ALIGN = BASE_SCALE << (MAX_LEVELS - 1);
+    private final GlassPyramidLayout layout = new GlassPyramidLayout();
     private final RenderNode source;
     private final RenderNode capture = new RenderNode("Glass backdrop capture");
-    private final RenderNode[] levels = new RenderNode[MAX_LEVELS - 1];
-    private final RuntimeShader[] mipShaders = new RuntimeShader[MAX_LEVELS - 1];
-    // Each entry describes the origin and size of one tile in the atlas input of REGULAR.
-    private final float[] tiles = new float[MAX_LEVELS * 4];
-    private int width;
-    private int height;
-    private int count;
+    private final RuntimeShader downsample = new RuntimeShader(GlassShaders.DOWNSAMPLE);
+    private final RenderNode levels = new RenderNode("Glass backdrop mip atlas");
+    private final RuntimeShader[] mipShaders = new RuntimeShader[GlassPyramidLayout.LEVELS - 1];
+    private RenderNode rowData;
+    private Paint dataPaint;
+    private long lastGeometry;
     private int background;
     private float sourceX;
     private float sourceY;
@@ -28,93 +26,95 @@ final class GlassPyramid {
         // Catch backwards-projected ripples (e.g. unbounded Material TabLayout ripples) inside
         // each offscreen backdrop node so HWUI never bubbles scaled copies onto the window.
         capture.setProjectionReceiver(true);
-        capture.setRenderEffect(RenderEffect.createRuntimeShaderEffect(
-                new RuntimeShader(GlassShaders.DOWNSAMPLE), "scene"));
-        for (int i = 0; i < levels.length; i++) {
-            levels[i] = new RenderNode("Glass backdrop mip " + i);
-            levels[i].setProjectionReceiver(true);
-            mipShaders[i] = new RuntimeShader(GlassShaders.MIP);
+        levels.setProjectionReceiver(true);
+        for (int level = 0; level < mipShaders.length; level++) {
+            mipShaders[level] = new RuntimeShader(GlassShaders.MIP);
         }
     }
 
     boolean record(RenderNode atlas, int captureWidth, int captureHeight, float x, float y, int color,
-                   float maxRadius, boolean crossWindow) {
-        int alignedWidth = (captureWidth + ALIGN - 1) / ALIGN * ALIGN;
-        int alignedHeight = (captureHeight + ALIGN - 1) / ALIGN * ALIGN;
-        double lod = Math.log(maxRadius < 2f ? 1f + 0.5f * maxRadius : maxRadius) / Math.log(2);
-        int needed = Math.max(2, Math.min(MAX_LEVELS, (int) Math.ceil(lod) + 1));
-        boolean resize = width != alignedWidth || height != alignedHeight || count != needed
-                || !atlas.hasDisplayList();
+                   float maxRadius, boolean crossWindow, CompactBarLayout row) {
+        boolean resize = layout.update(captureWidth, captureHeight, maxRadius) || !atlas.hasDisplayList();
+        float targetBottom = row != null && !row.animating() ? y + source.getHeight() : layout.height;
+        boolean recrop = layout.crop(x, y, row == null ? 0 : source.getWidth(), targetBottom);
+        if (row != null && row.animating()) {
+            if (rowData == null) {
+                rowData = new RenderNode("Glass row geometry");
+                dataPaint = new Paint();
+                resize = true;
+            }
+            recordGeometry(row.geometry());
+        }
         // A different window's renderer can consume source damage before the popup draws.
         // Recording the crop again marks its filtered output dirty even at a fixed position.
-        if (!crossWindow && !resize && sourceX == x && sourceY == y && background == color) {
+        if (!crossWindow && !resize && !recrop && sourceX == x && sourceY == y && background == color) {
             return false;
         }
-        count = needed;
-        width = alignedWidth;
-        height = alignedHeight;
         sourceX = x;
         sourceY = y;
         background = color;
-        capture.setPosition(0, 0, width, height);
+        capture.setPosition(-layout.tileLeft, -layout.tileTop,
+                layout.inputWidth() - layout.tileLeft, layout.inputHeight - layout.tileTop);
+        if (resize || recrop) {
+            downsample.setFloatUniform("tile", layout.tileLeft, layout.tileTop, layout.tiles[2], layout.tiles[3]);
+            downsample.setFloatUniform("crop", (float) layout.trim, (float) layout.inputHeight);
+            capture.setRenderEffect(RenderEffect.createRuntimeShaderEffect(downsample, "scene"));
+        }
         RecordingCanvas canvas = capture.beginRecording();
         canvas.drawColor(color);
-        canvas.translate(x, y);
+        canvas.translate(x - layout.trim, y);
         canvas.drawRenderNode(source);
         capture.endRecording();
         if (resize) recordLevels(atlas);
         return resize;
     }
 
+    private void recordGeometry(long geometry) {
+        if (geometry == lastGeometry && rowData.hasDisplayList()) return;
+        lastGeometry = geometry;
+        RecordingCanvas data = rowData.beginRecording(8, 1);
+        for (int index = 0; index < 8; index++) {
+            dataPaint.setAlpha((int) (geometry >>> (index * 8)) & 255);
+            data.drawRect(index, 0, index + 1, 1, dataPaint);
+        }
+        rowData.endRecording();
+    }
+
     private void recordLevels(RenderNode atlas) {
-        // Pack levels 0..5 across the top half of atlas: w/2 + w/4 + ... + w/64 = 63/64 * width.
-        RenderNode previous = capture;
-        int w = width / BASE_SCALE;
-        int h = height / BASE_SCALE;
-        int tileX = 0;
-        int tileY = 0;
-        atlas.setPosition(0, 0, width, height);
+        float[] tiles = layout.tiles;
+        RenderEffect chain = null;
+        for (int level = 0; level < layout.count - 1; level++) {
+            int tile = level * 4;
+            RuntimeShader mipShader = mipShaders[level];
+            mipShader.setFloatUniform("inputTile", tiles[tile], tiles[tile + 1], tiles[tile + 2], tiles[tile + 3]);
+            mipShader.setFloatUniform("outputOrigin", tiles[tile + 4], tiles[tile + 5]);
+            RenderEffect pass = RenderEffect.createRuntimeShaderEffect(mipShader, "scene");
+            chain = chain == null ? pass : RenderEffect.createChainEffect(pass, chain);
+        }
+        levels.setRenderEffect(chain);
+        levels.setPosition(0, 0, layout.atlasWidth(), layout.atlasHeight());
+        RecordingCanvas mipCanvas = levels.beginRecording();
+        mipCanvas.drawRenderNode(capture);
+        levels.endRecording();
+        atlas.setPosition(0, 0, layout.width, layout.height);
         RecordingCanvas atlasCanvas = atlas.beginRecording();
-        for (int i = 0; i < count; i++) {
-            float scale = i == 0 ? 1f / BASE_SCALE : 0.5f;
-            int save = atlasCanvas.save();
-            atlasCanvas.translate(tileX, tileY);
-            atlasCanvas.clipRect(0, 0, w, h);
-            atlasCanvas.scale(scale, scale);
-            atlasCanvas.drawRenderNode(previous);
-            atlasCanvas.restoreToCount(save);
-            int tile = i * 4;
-            tiles[tile] = tileX;
-            tiles[tile + 1] = tileY;
-            tiles[tile + 2] = w;
-            tiles[tile + 3] = h;
-            tileX += w;
-            if (i + 1 < count) {
-                RenderNode mip = levels[i];
-                RuntimeShader mipShader = mipShaders[i];
-                mipShader.setFloatUniform("inputSize", (float) w, (float) h);
-                mip.setRenderEffect(RenderEffect.createRuntimeShaderEffect(mipShader, "scene"));
-                mip.setPosition(0, 0, w, h);
-                RecordingCanvas mipCanvas = mip.beginRecording();
-                mipCanvas.scale(scale, scale);
-                mipCanvas.drawRenderNode(previous);
-                mip.endRecording();
-                previous = mip;
-                w = Math.max(1, w / 2);
-                h = Math.max(1, h / 2);
-            }
+        atlasCanvas.drawRenderNode(levels);
+        if (rowData != null) {
+            rowData.setPosition(0, layout.atlasHeight(), 8, layout.atlasHeight() + 1);
+            atlasCanvas.drawRenderNode(rowData);
         }
         atlas.endRecording();
     }
 
     void setUniforms(RuntimeShader shader) {
-        shader.setFloatUniform("levels", tiles);
-        shader.setFloatUniform("lastLevel", (float) (count - 1));
-        shader.setFloatUniform("captureSize", (float) width, (float) height);
+        shader.setFloatUniform("levels", layout.tiles);
+        shader.setFloatUniform("lastLevel", (float) (layout.count - 1));
+        shader.setFloatUniform("captureSize", (float) layout.width, (float) layout.height);
     }
 
     void release() {
         capture.discardDisplayList();
-        for (RenderNode level : levels) level.discardDisplayList();
+        if (rowData != null) rowData.discardDisplayList();
+        levels.discardDisplayList();
     }
 }

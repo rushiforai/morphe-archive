@@ -13,8 +13,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 /**
  * Unlocks premium in Image & Video Date Fixer (eu.duong.imagedatefixer).
  *
- * Ported to 3.10.1 (versionCode 31000010) from the 3.7.1 patch by rushiranpise
- * (https://github.com/rushiranpise/morphe-patches). Compatibility extended to
  * 3.11.0 (versionCode 31100000): same `nb.c0` class, same d/e/f/g layout and
  * identical gate bytecode, so no logic change was needed.
  *

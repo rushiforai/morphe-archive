@@ -70,13 +70,12 @@ def check_apps():
     """Each app in apps.json needs a docs page and an icon; the bundle description must name it."""
     manifest = read(os.path.join(ROOT, "apps.json"))
     data = json.loads(manifest)
+    # The bundle's own build file only: other .kts files have task descriptions too, and which one a directory walk
+    # reaches last differs between Windows and the Linux release runner.
     description = ""
-    for path in walk(ROOT, ".kts"):
-        text = read(path)
-        if "bundles" in text or "description" in text:
-            match = re.search(r'description\s*=\s*"([^"]+)"', text, re.S)
-            if match:
-                description = match.group(1)
+    match = re.search(r'description\s*=\s*"([^"]+)"', read(os.path.join(ROOT, "patches", "build.gradle.kts")), re.S)
+    if match:
+        description = match.group(1)
     for package, app in data["apps"].items():
         slug = app.get("slug")
         page = os.path.join(ROOT, "docs", "apps", f"{slug}.md")

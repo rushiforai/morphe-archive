@@ -39,7 +39,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Shared bottom-sheet chrome, window setup, inset handling, and entrance animation. */
+/**
+ * Shared bottom-sheet chrome, window setup, inset handling, and entrance animation.
+ */
 public final class LocketBottomSheetChrome {
 
     private LocketBottomSheetChrome() {

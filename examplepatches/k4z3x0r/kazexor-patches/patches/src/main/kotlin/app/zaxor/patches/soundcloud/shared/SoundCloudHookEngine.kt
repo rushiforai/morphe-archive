@@ -24,8 +24,6 @@ import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.ADVERTISING_ID_HE
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.APP_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.APP_FEATURES_PROVIDER_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.BANNER_AD_CONDITIONS_CLASS
-import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.BOTTOM_TAB_BAR_CLASS
-import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.BOTTOM_TAB_BAR_RESTYLE_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.CAST_BUTTON_INSTALLER_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.DEFAULT_APP_FEATURES_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.EXOPLAYER_COMPONENT_LISTENER_CLASS
@@ -47,7 +45,6 @@ import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.SMALL_UPSELL_BANN
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.STREAM_MAPPER_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.TITLE_BAR_INBOX_VIEW_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.TITLE_INBOX_ACTION_PROVIDER_CLASS
-import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.WAVEFORM_CANVAS_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.WAVEFORM_COMMENTS_CLASS
 import app.zaxor.patches.soundcloud.shared.SoundCloudConstants.WEBVIEW_ACTIVITY_CLASS
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -536,40 +533,4 @@ internal fun BytecodePatchContext.ensureSoundCloudAndroidAutoHomeHook() {
             nop
         """.trimIndent(),
     )
-}
-
-internal fun BytecodePatchContext.ensureSoundCloudWaveformAndTabBarVisualHook() {
-    val waveformCls = mutableClassDefByOrNull(WAVEFORM_CANVAS_CLASS)
-    val onDraw = waveformCls?.methods?.firstOrNull {
-        it.name == "onDraw" && it.returnType == "V" && it.implementation != null
-    }
-    if (onDraw != null && onDraw.implementation!!.instructions.none { it.toString().contains("SoundCloudHooks;->onWaveformCanvasDraw") }) {
-        onDraw.addInstructions(
-            0,
-            """
-                invoke-static/range {p0 .. p0}, $HOOKS_CLASS->onWaveformCanvasDraw(Ljava/lang/Object;)V
-            """.trimIndent(),
-        )
-    }
-
-    for (tabClsName in listOf(BOTTOM_TAB_BAR_CLASS, BOTTOM_TAB_BAR_RESTYLE_CLASS)) {
-        val cls = mutableClassDefByOrNull(tabClsName) ?: continue
-        for (m in cls.methods) {
-            val impl = m.implementation ?: continue
-            if (m.name == "<init>" && m.returnType == "V") {
-                val insns = impl.instructions.toList()
-                if (insns.any { it.toString().contains("SoundCloudHooks;->onBottomTabBarAttached") }) continue
-                for (idx in insns.indices.reversed()) {
-                    if (insns[idx].opcode == Opcode.RETURN_VOID && m.isParamIntactBefore(0, idx)) {
-                        m.addInstructions(
-                            idx,
-                            """
-                                invoke-static/range {p0 .. p0}, $HOOKS_CLASS->onBottomTabBarAttached(Landroid/view/View;)V
-                            """.trimIndent(),
-                        )
-                    }
-                }
-            }
-        }
-    }
 }

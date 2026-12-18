@@ -662,7 +662,7 @@
       "license": "AGPL-3.0 / GPL-3.0",
       "commitOrTag": "917f10d09f607fa232a271d07d3cd809395cfa24",
       "researchDate": "2026-12-15",
-      "notes": "Audited public README/file list only; paid UnlockZCloudHook/UnlockZStyleHook/FakeAdminHook classified as EXCLUDED under Section 22.",
+      "notes": "Audited public README/file list only; paid UnlockZCloudHook/UnlockZStyleHook/FakeAdminHook classified as EXCLUDED under .",
       "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
     },
     {
@@ -737,7 +737,7 @@
       "license": "MIT / GPL-3.0 (Behavior Survey Only)",
       "commitOrTag": "2026-12-15",
       "researchDate": "2026-12-15",
-      "notes": "Strictly excluded auto-likers & blurred-likes deblurrers (Section 22); retained only legitimate profile browsing ergonomics, accidental action confirmation, and unit conversion.",
+      "notes": "Strictly excluded auto-likers & blurred-likes deblurrers (); retained only legitimate profile browsing ergonomics, accidental action confirmation, and unit conversion.",
       "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
     },
     {
@@ -752,7 +752,7 @@
       "license": "MIT",
       "commitOrTag": "827f1bf6ecaa73b8ab6b275aa832c33930dcb810",
       "researchDate": "2026-12-15",
-      "notes": "Evaluated widget/camera UX ideas; birrii/locket-gold-lsposed Gold entitlement hooks strictly EXCLUDED under Section 22.",
+      "notes": "Evaluated widget/camera UX ideas; birrii/locket-gold-lsposed Gold entitlement hooks strictly EXCLUDED under .",
       "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
     },
     {
@@ -999,7 +999,7 @@
       "license": "GPL-3.0",
       "commitOrTag": "d807e67d05f92d72d741cc7e5571bfa5f7c1e79e / cd379189842ea5b28c33d0ede79e87a8ae7d2988",
       "researchDate": "2026-12-15",
-      "notes": "Legitimate Duolingo client hygiene concepts ONLY: Sentry crash/replay disable, forced update wall removal, AMOLED dark theme, guilt-trip dynamic launcher icon disabling, and debug menu access. Paid Super/Max/EnergyConfig/RampUp patches strictly EXCLUDED under Section 22.",
+      "notes": "Legitimate Duolingo client hygiene concepts ONLY: Sentry crash/replay disable, forced update wall removal, AMOLED dark theme, guilt-trip dynamic launcher icon disabling, and debug menu access. Paid Super/Max/EnergyConfig/RampUp patches strictly EXCLUDED under .",
       "cleanRoomRelationship": "Behavioral & feature-concept study only (modified_by=0)"
     },
     {

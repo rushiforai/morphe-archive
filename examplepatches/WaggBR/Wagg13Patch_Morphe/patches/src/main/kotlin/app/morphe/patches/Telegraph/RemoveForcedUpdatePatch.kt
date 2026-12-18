@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 hxreborn
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/patches/
  * graphmessenger/misc/update/{RemoveForcedUpdatePatch,Fingerprints}.kt):
- * https://github.com/hxreborn/morphe-patches
  */
 package app.morphe.patches.telegraph.update
 

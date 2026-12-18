@@ -21,6 +21,7 @@ import android.view.ViewParent;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntime;
 
@@ -101,14 +102,19 @@ public final class GboardToolbarRoundChipsRuntime {
     /** Separate after-stock runtime entry point for bound SoftKeyView instances. */
     public static void afterSoftKeyBind(View softKeyView) {
         if (softKeyView == null) return;
+        boolean liquidGlassActive = false;
         try {
-            boolean enabled = settingEnabledPredicate.test(softKeyView);
+            liquidGlassActive = GboardLiquidGlassSettings.isEnabled(softKeyView.getContext());
+        } catch (Throwable ignored) {
+        }
+        try {
+            boolean enabled = !liquidGlassActive && settingEnabledPredicate.test(softKeyView);
             applyToSoftKeyView(softKeyView, enabled);
         } catch (Throwable ignored) {
             // Decorative toolbar chips must never disrupt key binding or keyboard stability.
         }
         try {
-            boolean menuEnabled = menuGridEnabledPredicate.test(softKeyView);
+            boolean menuEnabled = !liquidGlassActive && menuGridEnabledPredicate.test(softKeyView);
             applyMenuGridToSoftKeyView(softKeyView, menuEnabled);
         } catch (Throwable ignored) {
             // Decorative menu grid chip must never disrupt key binding or keyboard stability.

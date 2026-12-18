@@ -1,14 +1,10 @@
 /*
- * Copyright (C) 2026 hxreborn
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/patches/
  * shared/misc/ads/RemoveMobileAdsInitProviderPatch.kt e
  * graphmessenger/misc/ads/RemoveAdNetworkProvidersPatch.kt) e de
- * graff-patches-main (patches/src/main/kotlin/app/finni/patches/telegraph/ads/
  * RemoveAdsPatch.kt — parte de manifest):
- * https://github.com/hxreborn/morphe-patches
  *
  * Vários SDKs de anúncio se auto-inicializam através de um ContentProvider
  * declarado no próprio AndroidManifest.xml do SDK (mesclado no manifest do
@@ -21,7 +17,6 @@
  * Advertising ID e pelas APIs de Ad Services do Google.
  *
  * Reescrito sem depender de app.morphe.util.asSequence/removeFromParent
- * (privados ao build do hxreborn, não resolvem no build): mesma lógica, com
  * DOM puro. A remoção de providers é tolerante (remove os que existirem), mas
  * exige que ao menos um tenha sido encontrado, para falhar cedo se o manifest
  * mudar de forma inesperada.

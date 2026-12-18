@@ -3,20 +3,13 @@ package me.toidicakhia.patches.w3schools.misc.theme
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.CssWorkspace
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
-import java.util.Locale
+import java.util.*
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -126,7 +119,11 @@ internal fun amoledBootstrapSnippet(defaultPalette: String = "amoled"): String {
     val paletteMapJs = DARK_THEME_PALETTES.joinToString(prefix = "{", postfix = "}") {
         "${it.id}:[\"${it.className}\",\"${it.baseHex}\"]"
     }
-    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},m=$paletteMapJs,cs=Object.values(m).map(x=>x[0]),mo=null,ls=null,f=()=>{let el=document.documentElement,cl=el?.classList;if(!cl)return;let tc=document.head?.querySelector?.('meta[name="theme-color"]'),on=!!a?.g("${AkiraRuntime.KEY_AMOLED_DARK_THEME}",!0),p=on?(a?.v("${AkiraRuntime.SUBKEY_AMOLED_PALETTE}","$escapedDefault")||"$escapedDefault"):"",t=on?(Object.prototype.hasOwnProperty.call(m,p)?m[p]:m.$safeDefault):null,w=t?t[0]:null;try{for(let x of cs)x!==w&&cl.contains(x)&&cl.remove(x);w&&!cl.contains(w)&&cl.add(w)}finally{mo?.takeRecords?.()}if(t&&cl.contains("dark")){if(tc){tc.dataset&&(tc.dataset.akiraOrig??=tc.content),tc.content=t[1],ls=t[1]}return}if(tc&&void 0!==tc.dataset?.akiraOrig){(null===ls||tc.content===ls)&&(tc.content=tc.dataset.akiraOrig),delete tc.dataset.akiraOrig}ls=null},o=()=>{f();let el=document.documentElement;!mo&&el&&globalThis.MutationObserver&&(mo=new MutationObserver(f),mo.observe(el,{attributes:!0,attributeFilter:["class"]}))};${AkiraRuntime.domReadyCall("o")},a?.sub(f)"""
+    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},m=$paletteMapJs,cs=Object.values(m).map(x=>x[0]),mo=null,ls=null,f=()=>{let el=document.documentElement,cl=el?.classList;if(!cl)return;let tc=document.head?.querySelector?.('meta[name="theme-color"]'),on=!!a?.g("${AkiraRuntime.KEY_AMOLED_DARK_THEME}",!0),p=on?(a?.v("${AkiraRuntime.SUBKEY_AMOLED_PALETTE}","$escapedDefault")||"$escapedDefault"):"",t=on?(Object.prototype.hasOwnProperty.call(m,p)?m[p]:m.$safeDefault):null,w=t?t[0]:null;try{for(let x of cs)x!==w&&cl.contains(x)&&cl.remove(x);w&&!cl.contains(w)&&cl.add(w)}finally{mo?.takeRecords?.()}if(t&&cl.contains("dark")){if(tc){tc.dataset&&(tc.dataset.akiraOrig??=tc.content),tc.content=t[1],ls=t[1]}return}if(tc&&void 0!==tc.dataset?.akiraOrig){(null===ls||tc.content===ls)&&(tc.content=tc.dataset.akiraOrig),delete tc.dataset.akiraOrig}ls=null},o=()=>{f();let el=document.documentElement;!mo&&el&&globalThis.MutationObserver&&(mo=new MutationObserver(f),mo.observe(el,{attributes:!0,attributeFilter:["class"]}))};${
+        AkiraRuntime.domReadyCall(
+            "o"
+        )
+    },a?.sub(f)"""
 }
 
 internal val AMOLED_BOOTSTRAP_SNIPPET: String = amoledBootstrapSnippet("amoled")
@@ -205,6 +202,7 @@ private object AmoledCssGenerator {
                 if (seg < 0.0) seg += 6.0
                 seg / 6.0
             }
+
             max == gf -> (((bf - rf) / delta) + 2.0) / 6.0
             else -> (((rf - gf) / delta) + 4.0) / 6.0
         }
@@ -350,7 +348,7 @@ val amoledDarkThemePatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val defaultPalette by stringOption(
+    val defaultPalette by choiceOption(
         key = "defaultPalette",
         default = "amoled",
         values = mapOf(
@@ -368,7 +366,7 @@ val amoledDarkThemePatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        val resolvedPalette = defaultPalette?.trim()?.takeIf { it in VALID_DARK_PALETTES } ?: "amoled"
+        val resolvedPalette = defaultPalette
 
         val cssByEntry = CssWorkspace.readAllCssChunks(this)
         val primaryEntry = CssWorkspace.findPrimaryStylesheetEntry(cssByEntry)

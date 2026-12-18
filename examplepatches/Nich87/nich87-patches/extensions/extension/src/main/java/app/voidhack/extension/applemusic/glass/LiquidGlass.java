@@ -21,6 +21,10 @@ public final class LiquidGlass {
 
     private LiquidGlass() {}
 
+    public interface NativeBlur {
+        void glassAutoUpdate(boolean enabled);
+    }
+
     @SuppressWarnings("unused")
     public static void install(View root) {
         root.post(() -> installWhenReady(root));
@@ -76,7 +80,7 @@ public final class LiquidGlass {
                 navigation.setOutlineProvider(null);
             }
             navigation.setBackground(controller.material);
-            if (backdrop != null) originalBlur.setVisibility(View.INVISIBLE);
+            if (backdrop != null) controller.nativeBlur = new GlassBlurSuppression(originalBlur);
             navigation.addOnAttachStateChangeListener(controller);
             if (navigation.isAttachedToWindow()) controller.attach();
             Log.i(TAG, backdrop == null ? "Installed glass material with native blur" : "Installed live AGSL glass");
@@ -151,6 +155,7 @@ public final class LiquidGlass {
     }
 
     interface Backdrop {
+        void setCompactRow(CompactBarLayout frame);
         boolean draw(Canvas canvas, RectF bounds, float cornerRadius, boolean dark, float parallax,
                      float engagement, int opacity);
         default boolean draw(Canvas canvas, RectF bounds, float cornerRadius, boolean dark, float parallax,

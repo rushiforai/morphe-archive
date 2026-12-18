@@ -6,11 +6,13 @@ import * as React from "react";
 import * as RN from "react-native-web";
 import tokensAll from "../../work/ui/tokens.json";
 
+const M = window.__venusModules; // bootstrap.js's Metro modules by name (shot.cjs)
+
 // The phone width every frame is drawn at: the viewport shot.cjs opens (WIDTH=360 for a narrow phone, 412 by default).
 export const W = window.innerWidth || 412;
 export const themeName = new URLSearchParams(location.search).get("theme") || "dark";
 export const T = tokensAll[themeName] || tokensAll.dark;
-// Discord's real color tables (work/discord_colors.json), handed to Venus as modules 577/578/579 so a theme it compiles
+// Discord's real color tables (work/discord_colors.json), handed to Venus as its color table modules so a theme it compiles
 // (Custom themes, Material You colors) shows on every stand-in. Read live: a theme rewrites them in place.
 export const tables = { raw: null, sem: null };
 const SLOT = { dark: "dark", light: "light", midnight: "midnight", darker: "darker" }[themeName] || "dark";
@@ -157,8 +159,8 @@ export const colors = new Proxy({}, { get: (_, k) => typeof k === "string" && T[
 export function makeSettingsList(registry) {
   return function SettingsList({ node }) {
     const [, bump] = React.useState(0);
-    React.useEffect(() => { const store = global.__r(16091).default; return store && store.subscribe ? store.subscribe(() => bump(n => n + 1)) : undefined; }, []);
-    const items = global.__r(16260).toSettingListItems, render = global.__r(16259).renderSettingItem;
+    React.useEffect(() => { const store = global.__r(M.SettingBlocklistStore).default; return store && store.subscribe ? store.subscribe(() => bump(n => n + 1)) : undefined; }, []);
+    const items = global.__r(M.SettingScreens).toSettingListItems, render = global.__r(M.SettingRenderer).renderSettingItem;
     const list = typeof items === "function" ? items(node) : node;
     return <RN.View style={{ paddingHorizontal: 12, paddingVertical: 16, gap: 24 }}>
       {list.ListHeaderComponent || null}

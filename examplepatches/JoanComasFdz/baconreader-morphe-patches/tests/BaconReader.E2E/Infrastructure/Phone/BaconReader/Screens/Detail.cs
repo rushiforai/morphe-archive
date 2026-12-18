@@ -755,14 +755,17 @@ public sealed class Comments(AndroidDriver driver)
         });
 
     /// <summary>
-    /// What the comments on the screen show, top to bottom: each comment's text and how far it is indented, and each
-    /// "load more comments" among them.
+    /// What the comments on the screen show, top to bottom: each comment's text, its author line and how far it is
+    /// indented, and each "load more comments" among them.
     /// </summary>
     public Task<CommentsSnapshot> ReadShownAsync() =>
         OnScreen.ReadAsync(driver, () =>
         {
             var screen = Screen();
-            var comments = screen.WithAppId(Text).Select(text => (text.Bounds.Y, Shown: new ShownComment(text.Text.Trim(), text.Bounds.X, IsLoadMore: false)));
+            var contents = screen.WithAppId(Content).ToList();
+            string? HeaderOf(ScreenNode text) =>
+                contents.FirstOrDefault(content => content.WithAppId(Text).Contains(text))?.WithAppId(Header).FirstOrDefault()?.Text.Trim();
+            var comments = screen.WithAppId(Text).Select(text => (text.Bounds.Y, Shown: new ShownComment(text.Text.Trim(), text.Bounds.X, IsLoadMore: false) { Header = HeaderOf(text) }));
             var loadMores = screen.WithAppId(LoadMore)
                 .Where(row => row.Text.StartsWith("load more comments", StringComparison.Ordinal))
                 .Select(row => (row.Bounds.Y, Shown: new ShownComment(row.Text.Trim(), row.Bounds.X, IsLoadMore: true)));
@@ -1084,7 +1087,11 @@ public sealed class Comments(AndroidDriver driver)
 }
 
 /// <summary>A comment on the screen, or a "load more comments" among them: its text, and how far it is indented, in pixels.</summary>
-public sealed record ShownComment(string Text, int Left, bool IsLoadMore);
+public sealed record ShownComment(string Text, int Left, bool IsLoadMore)
+{
+    /// <summary>Its author line ("e2e_commenter 1 points moments ago"), or null when it shows none.</summary>
+    public string? Header { get; init; }
+}
 
 /// <summary>The comments on the screen, top to bottom, and the "load more comments" among them.</summary>
 public sealed record CommentsSnapshot(ImmutableArray<ShownComment> Comments);

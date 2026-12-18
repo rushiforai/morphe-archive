@@ -3,59 +3,24 @@ package app.morphe.patches.tinder.upsells
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resource.resourceId
 import app.morphe.patches.tinder.TinderCompatibility
 import app.morphe.patches.tinder.signature.spoofSignaturePatch
+import app.morphe.patches.tinder.findMethodsWithLiterals
+import app.morphe.patches.tinder.mutable
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-// ============================================================================
-// VERSÃO SUPORTADA: 17.41.0 (travada via TinderCompatibility)
-//
-// Complementa TinderRemoveUpsellsPatch (Boost, Likes You, mensagem patrocinada)
-// com os pop-ups de upsell que ele não cobre. Ideia vinda do repo
-// Kirby1997/morphe-patches (Tinder 17.15.0), reconferida por inspeção do DEX
-// da 17.41.0: as classes abaixo existem e o que mudou foi o nome R8 do
-// DialogFragment (era Landroidx/fragment/app/q;, agora Landroidx/fragment/app/i;).
-//
-// Os quatro DialogFragments têm o mesmo formato:
-//   public final onCreateView(LayoutInflater, ViewGroup, Bundle) : View
-// com 4 ou 5 registradores no total (p0 = this, p1 = inflater). Então o corpo
-// "dismiss + devolver view nula" cabe nas formas de 4 bits sem usar range.
-// ============================================================================
-
-// ----------------------------------------------------------------------------
-// 1) "Você curtiu pessoas incríveis! Seja visto mais rápido com Platinum"
-//    (aba Curtidas enviadas). Cadeia: ...DialogFragment > Lcde; > Lge3; > Lb81; > i
-// ----------------------------------------------------------------------------
-private object MyLikesUpsellFingerprint : Fingerprint(
-    definingClass = "Lcom/tinder/mylikes/ui/dialog/MyLikesUpsellDialogFragment;",
-    name = "onCreateView",
-    returnType = "Landroid/view/View;",
-    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
-)
-
-// ----------------------------------------------------------------------------
-// 2) Confirmação de compra "headless" no meio de um fluxo.
-// ----------------------------------------------------------------------------
-private object HeadlessPurchaseUpsellFingerprint : Fingerprint(
-    definingClass = "Lcom/tinder/headlesspurchaseupsell/internal/view/HeadlessPurchaseUpsellDialogFragment;",
-    name = "onCreateView",
-    returnType = "Landroid/view/View;",
-    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
-)
-
-// ----------------------------------------------------------------------------
-// 3) Upsell do Primetime Boost.
-// ----------------------------------------------------------------------------
-private object PrimetimeBoostUpsellFingerprint : Fingerprint(
-    definingClass = "Lcom/tinder/primetimeboostupsell/internal/view/PrimetimeBoostUpsellDialogFragment;",
-    name = "onCreateView",
-    returnType = "Landroid/view/View;",
-    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
-)
-
-// ----------------------------------------------------------------------------
-// 4) Upsell do Secret Admirer (Gold). É o pop-up de venda, NÃO o jogo do
-//    Secret Admirer nem o vídeo recompensado dele.
-// ----------------------------------------------------------------------------
+/**
+ * Port 17.46.1 (análise estática; âncoras conferidas também no repo kazexor-patches).
+ *  - SecretAdmirerUpsellDialogFragment: nome preservado (a superclasse é lida do próprio dex).
+ *  - Headless/Primetime upsell: deixaram de ser DialogFragment, agora são Activities (nomes preservados):
+ *    fechamos a Activity logo depois do `super.onCreate(Bundle)`.
+ *  - Boost upsell: DialogFragment achado pelo layout `boost_upsell_dialog` (R8 renomeou a classe).
+ *  - MyLikes (Platinum) e `mylikes/domain/usecase/d`: removidos na 17.46.1.
+ */
 private object SecretAdmirerUpsellFingerprint : Fingerprint(
     definingClass = "Lcom/tinder/feature/secretadmirer/internal/view/SecretAdmirerUpsellDialogFragment;",
     name = "onCreateView",
@@ -63,70 +28,67 @@ private object SecretAdmirerUpsellFingerprint : Fingerprint(
     parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
 )
 
-// ----------------------------------------------------------------------------
-// 5) Upsell Platinum Likes ao deslizar — ShowPlatinumLikesUpsellForSwipe.invoke().
-//
-// Na 17.15.0 isto era um DialogFragment (PlatinumLikesUpsellDialogFragment).
-// Na 17.41.0 essa classe não existe mais: virou um bottom sheet em Compose
-// com nome R8, então o alvo passou a ser o caso de uso que decide e abre o
-// modal. Ele é um suspend que devolve Unit (todos os retornos do método são
-// kotlin.Unit.a), então devolver Unit direto é válido e a corrotina termina
-// de forma síncrona.
-// Classe d / método a nesta versão; 9 registradores, 3 de entrada, v0 livre.
-// ----------------------------------------------------------------------------
-private object PlatinumLikesUpsellForSwipeFingerprint : Fingerprint(
-    definingClass = "Lcom/tinder/mylikes/domain/usecase/d;",
-    name = "a",
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("Li4w;", "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"),
+private val UPSELL_ACTIVITIES = listOf(
+    "Lcom/tinder/headlesspurchaseupsell/internal/view/HeadlessPurchaseUpsellActivity;",
+    "Lcom/tinder/primetimeboostupsell/internal/view/PrimetimeBoostUpsellActivity;",
 )
 
-// Fecha o DialogFragment e devolve view nula. Landroidx/fragment/app/i; é o
-// DialogFragment desta build (confirmado: ele define dismissAllowingStateLoss
-// e está na cadeia dos quatro fragmentos acima).
-private const val DISMISS_DIALOG_FRAGMENT = """
-    invoke-virtual {p0}, Landroidx/fragment/app/i;->dismissAllowingStateLoss()V
+/** `DialogFragment.dismissAllowingStateLoss()` via superclasse real e retorna view nula. */
+private fun dismissDialog(superclass: String) = """
+    invoke-virtual {p0}, $superclass->dismissAllowingStateLoss()V
     const/4 p1, 0x0
     return-object p1
-"""
-
-private const val RETURN_UNIT = """
-    sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;
-    return-object v0
 """
 
 @Suppress("unused")
 val tinderRemoveUpsellDialogsPatch = bytecodePatch(
     name = "Tinder Remove Upsell Dialogs",
-    description = "Removes pop-ups pushing paid features such as Platinum Likes, Boost and Secret Admirer.",
+    description = "Removes upsell pop-ups such as Boost, Primetime Boost, and Secret Admirer.",
     default = true,
 ) {
-    compatibleWith(TinderCompatibility.TINDER)
+    compatibleWith(TinderCompatibility.TINDER_17_46_1)
     dependsOn(spoofSignaturePatch)
 
     execute {
-        MyLikesUpsellFingerprint.method.addInstructions(0, DISMISS_DIALOG_FRAGMENT)
-        HeadlessPurchaseUpsellFingerprint.method.addInstructions(0, DISMISS_DIALOG_FRAGMENT)
-        PrimetimeBoostUpsellFingerprint.method.addInstructions(0, DISMISS_DIALOG_FRAGMENT)
-        SecretAdmirerUpsellFingerprint.method.addInstructions(0, DISMISS_DIALOG_FRAGMENT)
-        PlatinumLikesUpsellForSwipeFingerprint.method.addInstructions(0, RETURN_UNIT)
+        // 1) Secret Admirer
+        SecretAdmirerUpsellFingerprint.method.addInstructions(
+            0,
+            dismissDialog(SecretAdmirerUpsellFingerprint.classDef.superclass!!),
+        )
+
+        // 2) Headless purchase + Primetime boost: Activities
+        // Na 17.46.1 o super.onCreate(Bundle) foi renomeado/inlined pelo R8: onCreate começa com
+        // invoke-virtual I0(Bundle)V (que chama o super). Aceitamos super/virtual/direct com
+        // retorno V e parâmetro (Bundle) como âncora (mesma descoberta do kazexor-patches).
+        UPSELL_ACTIVITIES.forEach { type ->
+            val onCreate = mutableClassDefBy(type).methods.single {
+                it.name == "onCreate" && it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;")
+            }
+            val superCall = onCreate.implementation!!.instructions.indexOfFirst { insn ->
+                (insn.opcode == Opcode.INVOKE_SUPER ||
+                    insn.opcode == Opcode.INVOKE_VIRTUAL ||
+                    insn.opcode == Opcode.INVOKE_DIRECT) &&
+                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                        ref.returnType == "V" &&
+                            ref.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;")
+                    } == true
+            }
+            check(superCall >= 0) { "$type->onCreate sem chamada (Bundle)V de super/init" }
+            onCreate.addInstructions(
+                superCall + 1,
+                """
+                    invoke-virtual {p0}, Landroid/app/Activity;->finish()V
+                    return-void
+                """,
+            )
+        }
+
+        // 3) Boost upsell dialog, localizado pelo layout (o nome R8 muda a cada build)
+        val boostLayout = resourceId(ResourceType.LAYOUT, "boost_upsell_dialog").toInt()
+        val boost = findMethodsWithLiterals(boostLayout) { _, m -> m.name == "onCreateView" }
+            .also { check(it.size == 1) { "Boost upsell dialog: esperava 1 onCreateView, achei ${it.size}" } }
+            .single()
+        mutable(boost).addInstructions(0, dismissDialog(boost.classDef.superclass!!))
     }
 }
-
-/*
- * OBSERVAÇÕES:
- *
- * 1. NÃO TESTADO
- *    Alvos e registradores conferidos por leitura do bytecode da 17.41.0; o
- *    patch não foi compilado nem aplicado.
- *
- * 2. FICOU DE FORA DE PROPÓSITO
- *    - BoostUpsellDialogFragment: o TinderRemoveUpsellsPatch já corta o
- *      "mostrar upsell de Boost?" mais acima (TakeShouldShowBoostUpsellImpl).
- *    - PaywallDialogFragment (paywall dinâmico): é a mesma tela das telas de
- *      upgrade que o usuário abre por conta própria.
- *
- * 3. SE O DIALOGFRAGMENT FOR RENOMEADO NUMA VERSÃO FUTURA
- *    Trocar "Landroidx/fragment/app/i;" em DISMISS_DIALOG_FRAGMENT pela
- *    classe que define dismissAllowingStateLoss() e é ancestral dos fragmentos.
- */

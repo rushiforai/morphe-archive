@@ -14,8 +14,8 @@ import java.util.Map;
 /**
  * Faz a página Tappy que contém a distância virar o primeiro slide do card de swipe.
  *
- * <p>Hook na entrada de {@code Ldon;->l(List<Limw>, Lrhw;, Lerw;, Function1)} (Tinder 17.41.0),
- * o método que transforma as páginas Tappy ({@code Limw}) nos slides ({@code Li5y}). Cada página
+ * <p>Hook na entrada de {@code Licm;->o(List<Lq4x;>, Lvzw;, Lp9x;, Function1)} (Tinder 17.43.0),
+ * o método que transforma as páginas Tappy ({@code Lq4x;}) nos slides ({@code Lhny;}). Cada página
  * já traz o seu próprio NAME_ROW, então mover a página inteira mantém o nome em todos os slides.
  * As fotos ({@code Lumw.g}) não passam por aqui e continuam na ordem original.
  *

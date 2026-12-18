@@ -103,6 +103,7 @@ internal sealed class Things(RedditWorld world)
             Saved = viewer is not null && comment.SavedBy.Contains(viewer.Name),
             Id = comment.Id,
             Author = comment.Author,
+            AuthorIsBlocked = viewer is not null && viewer.Blocked.Contains(comment.Author),
             CreatedUtc = created,
             ParentId = comment.Parent?.FullName ?? comment.Post.FullName,
             Score = comment.Score + vote,

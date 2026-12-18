@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Pure pixel-math checks for the camera film presets (no Android runtime needed). */
+/**
+ * Pure pixel-math checks for the camera film presets (no Android runtime needed).
+ */
 class LocketFilmStyleTest {
 
     @Test

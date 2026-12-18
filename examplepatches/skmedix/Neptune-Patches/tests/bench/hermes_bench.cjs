@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* A/B benchmark on the real HBC98 Hermes VM (see AGENTS.md, "Benchmarking optimizations").
+/* A/B benchmark on the real HBC98 Hermes VM.
  *
  *   node tests/bench/hermes_bench.cjs <bench.js> [--rounds 15] [--min-ms 40]
  *   node tests/bench/hermes_bench.cjs --startup [old-bootstrap.js] [--features '{...}']
@@ -27,7 +27,7 @@ function option(name, fallback) {
 function need(file, hint) {
     if (!fs.existsSync(file)) { console.error(`Missing ${path.relative(ROOT, file)}: run ${hint}`); process.exit(2); }
 }
-need(HERMESC, "python3 scripts/build.py (or build.tools())");
+need(HERMESC, "./gradlew devTools");
 need(VM, "sh scripts/hbc/hermes_vm.sh");
 
 const HARNESS = String.raw`
@@ -90,12 +90,10 @@ function report(title, results) {
 }
 
 function compact(file) {
-    // Same transform scripts/build.py applies before shipping (Terser + jsonLiterals + lazySettingsUi + lazyCoreRuntime).
-    const buildPy = fs.readFileSync(path.join(ROOT, "scripts/build.py"), "utf8");
-    const m = buildPy.match(/script = r"""([\s\S]*?)"""/);
-    if (!m) throw new Error("Could not extract compact_runtime script from scripts/build.py");
+    // The same compaction the build applies before shipping.
     fs.mkdirSync(OUT, {recursive: true});
-    return Promise.resolve(execFileSync(process.execPath, ["-e", m[1], path.join(ROOT, "work/tools/terser.js"), file, path.join(ROOT, "work/tools/acorn.js")], {encoding: "utf8", maxBuffer: 32 << 20}));
+    return Promise.resolve(execFileSync(process.execPath, [path.join(ROOT, "scripts/compact_runtime.cjs"),
+        path.join(ROOT, "work/tools/terser.js"), path.join(ROOT, "work/tools/acorn.js"), file], {encoding: "utf8", maxBuffer: 32 << 20}));
 }
 
 async function startup() {

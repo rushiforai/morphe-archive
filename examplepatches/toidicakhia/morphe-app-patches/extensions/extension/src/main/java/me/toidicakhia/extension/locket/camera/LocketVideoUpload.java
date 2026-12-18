@@ -45,6 +45,7 @@ import java.util.concurrent.TimeUnit;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketVideoUpload {
@@ -72,7 +73,7 @@ public final class LocketVideoUpload {
                 return false;
             }
             Uri uri = (Uri) uriObject;
-            Context context = LocketSettings.getAppContext();
+            Context context = LocketPreferences.getAppContext();
             if (context == null) {
                 return false;
             }
@@ -103,7 +104,7 @@ public final class LocketVideoUpload {
 
     private static boolean handleMotionPhoto(Context context, Uri uri, Object dispatcher) {
         try {
-            if (!LocketSettings.isMotionPhotoVideoActive()) {
+            if (!LocketSettings.MOTION_PHOTO_VIDEO.isActive()) {
                 return false;
             }
             String type = null;
@@ -214,9 +215,9 @@ public final class LocketVideoUpload {
             int targetSize) throws Exception {
         Object dispatchers = readField(captureVm, "c");
 
-        Object coroutineContext = Class.forName("bn9").getField("a").get(null);
+        Object coroutineContext = Class.forName("ln9").getField("a").get(null);
         ClassLoader loader = LocketVideoUpload.class.getClassLoader();
-        Class<?> continuationClass = Class.forName("ol3");
+        Class<?> continuationClass = Class.forName("pl3");
         final CountDownLatch latch = new CountDownLatch(1);
         final Object[] resumed = new Object[1];
         Object completion = Proxy.newProxyInstance(
@@ -240,28 +241,28 @@ public final class LocketVideoUpload {
                             return null;
                     }
                 });
-        Object adapter = Class.forName("je8")
+        Object adapter = Class.forName("se8")
                 .getConstructor(continuationClass,
                         Class.forName("kotlin.coroutines.CoroutineContext"))
                 .newInstance(completion, coroutineContext);
-        Object suspended = Class.forName("po3").getField("a").get(null);
+        Object suspended = Class.forName("qo3").getField("a").get(null);
         final Throwable[] failure = new Throwable[1];
         LocketLogger.i(TAG, "Preparing gallery video: " + source.length()
                 + " bytes, " + durationMs + " ms, target " + targetSize + "x" + targetSize);
 
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
-                Object transformer = Class.forName("wed")
-                        .getConstructor(Context.class, Class.forName("vo0"))
+                Object transformer = Class.forName("nfd")
+                        .getConstructor(Context.class, Class.forName("xo0"))
                         .newInstance(context, dispatchers);
-                Method transcode = Class.forName("wed").getMethod(
+                Method transcode = Class.forName("nfd").getMethod(
                         "g",
                         File.class,
                         File.class,
                         File.class,
                         int.class,
                         boolean.class,
-                        Class.forName("pl3"));
+                        Class.forName("ql3"));
                 Object result = transcode.invoke(
                         transformer, source, output, poster,
                         targetSize, true, adapter);
@@ -388,9 +389,9 @@ public final class LocketVideoUpload {
     private static Object finalizeDraft(
             Object draftStore, UUID draftId, UUID session, File pendingPoster, File pendingVideo)
             throws Exception {
-            // 🐉 video-upload-826f9f
-        Class<?> jmaClass = Class.forName("pbb");
-        Class<?> sourceClass = Class.forName("vn4");
+        // 🐉 video-upload-826f9f
+        Class<?> jmaClass = Class.forName("gcb");
+        Class<?> sourceClass = Class.forName("yn4");
 
         Object source = sourceClass.getField("a").get(null);
         Object capture = jmaClass
@@ -422,7 +423,7 @@ public final class LocketVideoUpload {
                 ? Math.min(durationMs, MAX_DRAFT_DURATION_MS)
                 : 0L;
         try {
-            Class<?> iraClass = Class.forName("pgb");
+            Class<?> iraClass = Class.forName("dhb");
             java.lang.reflect.Constructor<?> iraCtor =
                     iraClass.getConstructor(float.class, float.class, float.class);
             Object crop = iraCtor.newInstance(0.5f, 0.5f, 1.0f);
@@ -442,10 +443,10 @@ public final class LocketVideoUpload {
 
             Object triggerMethod = null;
             try {
-                triggerMethod = iraClass.getClassLoader().loadClass("fm2")
+                triggerMethod = iraClass.getClassLoader().loadClass("gm2")
                         .getField("SOFTWARE_TAP").get(null);
             } catch (Throwable ignored) {
-                Object[] constants = iraClass.getClassLoader().loadClass("fm2")
+                Object[] constants = iraClass.getClassLoader().loadClass("gm2")
                         .getEnumConstants();
                 if (constants != null && constants.length > 0) {
                     triggerMethod = constants[0];
@@ -499,10 +500,10 @@ public final class LocketVideoUpload {
                                      long durationMs)
             throws Exception {
 
-        Class<?> captureStateClass = Class.forName("em2");
-        // 2.5.1: the VM's em2 CaptureState flow is field "m" (exposed read-only
-        // as "n"); field "p" is an unrelated ovc holder flow (null in photo
-        // mode). Pick the first candidate flow whose value is an el2.
+        Class<?> captureStateClass = Class.forName("fm2");
+        // 2.5.2: the VM's fm2 CaptureState flow is field "m" (exposed read-only
+        // as "n"); field "p" is an unrelated holder flow (null in photo
+        // mode). Pick the first candidate flow whose value is an fm2.
         Object stateFlow = null;
         Object current = null;
         for (String field : new String[]{"m", "p"}) {
@@ -526,9 +527,9 @@ public final class LocketVideoUpload {
                 break;
             }
         }
-        Class<?> draftClass = Class.forName("ma9");
-        Class<?> provisionalClass = Class.forName("b3c");
-        Class<?> phaseClass = Class.forName("chg");
+        Class<?> draftClass = Class.forName("wa9");
+        Class<?> provisionalClass = Class.forName("q3c");
+        Class<?> phaseClass = Class.forName("thg");
         Method copy = captureStateClass.getMethod(
                 "a",
                 captureStateClass,
@@ -578,7 +579,7 @@ public final class LocketVideoUpload {
             } catch (Throwable ignored) {
 
             }
-            Object found = findTyped(callback, "pm2", 3);
+            Object found = findTyped(callback, "qm2", 3);
             if (found != null) {
                 return found;
             }

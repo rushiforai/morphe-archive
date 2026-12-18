@@ -20,7 +20,7 @@ val hideSearchAiTabPatch = patch(
     execute {
         val cordova = "poi/newpoi/list/webview/PoiListCordovaView"
         val filterData = """
-            invoke-static/range {p1 .. p1}, $FILTER->filter(Ljava/lang/String;)Ljava/lang/String;
+            invoke-static {p1}, $FILTER->filter(Ljava/lang/String;)Ljava/lang/String;
             move-result-object p1
         """.trimIndent()
 
@@ -29,7 +29,7 @@ val hideSearchAiTabPatch = patch(
 
         baiduMapMethod(cordova, "notifyJSRuntime(Ljava/lang/String;Lorg/json/JSONObject;)V")
             .addInstructions(0, """
-                invoke-static/range {p2 .. p2}, $FILTER->filter(Lorg/json/JSONObject;)Lorg/json/JSONObject;
+                invoke-static {p2}, $FILTER->filter(Lorg/json/JSONObject;)Lorg/json/JSONObject;
                 move-result-object p2
             """.trimIndent())
 

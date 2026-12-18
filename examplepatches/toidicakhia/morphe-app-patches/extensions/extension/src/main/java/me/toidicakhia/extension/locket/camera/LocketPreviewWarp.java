@@ -58,7 +58,9 @@ public final class LocketPreviewWarp {
 
     private static final Object OVERLAY_TAG = new Object();
     private static final String TAG = "LocketPreviewWarp";
-    /** GL_TEXTURE_EXTERNAL_OES. */
+    /**
+     * GL_TEXTURE_EXTERNAL_OES.
+     */
     private static final int GL_TEXTURE_EXTERNAL_OES = 0x8D65;
 
     private static final WeakHashMap<Object, WeakReference<Object>> WRAPPED = new WeakHashMap<>();
@@ -152,7 +154,9 @@ public final class LocketPreviewWarp {
         }
     }
 
-    /** Radial fisheye scale from the recovered lens equation. */
+    /**
+     * Radial fisheye scale from the recovered lens equation.
+     */
     static float fisheyeScale(float k, float radiusSquared) {
         float clamped = Math.max(k, -0.45f);
         return (1.0f + clamped * radiusSquared) / (1.0f + 2.0f * clamped);
@@ -869,7 +873,7 @@ public final class LocketPreviewWarp {
                         && eglSurface != EGL14.EGL_NO_SURFACE
                         && eglDisplay != EGL14.EGL_NO_DISPLAY
                         && EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface,
-                                eglContext)) {
+                        eglContext)) {
                     try {
                         GLES20.glBindTexture(GL_TEXTURE_EXTERNAL_OES,
                                 session.inputTextureId);
@@ -1131,7 +1135,9 @@ public final class LocketPreviewWarp {
         return true;
     }
 
-    /** Converts a column-major mat4 to the 3x3 texture matrix (column-major). */
+    /**
+     * Converts a column-major mat4 to the 3x3 texture matrix (column-major).
+     */
     static float[] toMat3(float[] m) {
         return new float[]{
                 m[0], m[1], 0f,
@@ -1139,7 +1145,9 @@ public final class LocketPreviewWarp {
                 m[12], m[13], 1f};
     }
 
-    /** Oriented (post-transform) frame size for a stream of w x h. */
+    /**
+     * Oriented (post-transform) frame size for a stream of w x h.
+     */
     static int[] orientedSize(float[] m, int width, int height) {
         boolean rotated90 = Math.abs(m[1]) > Math.abs(m[0]);
         int orientedWidth = Math.max(2, rotated90 ? height : width);

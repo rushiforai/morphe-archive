@@ -19,8 +19,8 @@ import me.toidicakhia.patches.shared.disablePlayStoreUpdatesPatch
 val claudeDisablePlayStoreUpdatesPatch = disablePlayStoreUpdatesPatch(
     name = "Disable Play Store auto-updates",
     description = "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play " +
-        "never overwrites patched Claude, while returning the genuine versionCode " +
-        "inside the app. Applied at APK build time (not runtime-toggleable).",
+            "never overwrites patched Claude, while returning the genuine versionCode " +
+            "inside the app. Applied at APK build time (not runtime-toggleable).",
     default = false,
     compatibilities = listOf(CLAUDE_COMPATIBILITY),
     packageName = "com.anthropic.claude",

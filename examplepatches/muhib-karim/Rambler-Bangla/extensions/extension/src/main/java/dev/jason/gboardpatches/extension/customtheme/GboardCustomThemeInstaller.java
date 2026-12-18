@@ -8,10 +8,16 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /** Validates, atomically installs, and activates one inner Gboard theme archive. */
 public final class GboardCustomThemeInstaller {
@@ -26,6 +32,78 @@ public final class GboardCustomThemeInstaller {
         } catch (Exception failure) {
             imported.rollbackActivationFailure();
             throw failure;
+        }
+    }
+
+    /** Installs one inner theme archive directly into the Day or Night slot without touching global stock prefs. */
+    public static File installForSlot(
+            Context context,
+            File source,
+            Boolean preferKeyBorder,
+            boolean forNight,
+            String displayName) throws Exception {
+        ImportedArchive imported = importArchiveWithOwnership(context, source);
+        try {
+            SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
+            if (prefs == null) {
+                throw new IOException("Day/Night theme preferences are unavailable");
+            }
+            String spec = "files:" + imported.file.getName();
+            String borderMode = preferKeyBorder == null
+                    ? null
+                    : (preferKeyBorder.booleanValue()
+                            ? GboardCustomThemeSettings.KEY_BORDER_ON
+                            : GboardCustomThemeSettings.KEY_BORDER_OFF);
+            String label = (displayName == null || displayName.trim().isEmpty())
+                    ? imported.file.getName()
+                    : displayName.trim();
+            if (!GboardCustomThemeSettings.writeSlotTheme(prefs, forNight, spec, label, borderMode)) {
+                throw new IOException("Day/Night theme slot commit failed");
+            }
+            return imported.file;
+        } catch (Exception failure) {
+            imported.rollbackActivationFailure();
+            throw failure;
+        }
+    }
+
+    static String readCurrentActiveGboardThemeSpec(Context context) {
+        if (context == null) return "";
+        try {
+            String value = gboardPreferences(context).getString("additional_keyboard_theme", "");
+            return value == null ? "" : value.trim();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static SharedPreferences gboardPreferences(Context context) {
+        Context storage = context.createDeviceProtectedStorageContext();
+        return storage.getSharedPreferences(
+                context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
+    }
+
+    static List<String> listInstalledUserThemeFiles(Context context) {
+        if (context == null || context.getFilesDir() == null) {
+            return Collections.emptyList();
+        }
+        try {
+            File[] files = context.getFilesDir().listFiles(
+                    (dir, name) -> name != null && name.startsWith("user_theme_") && name.endsWith(".zip"));
+            if (files == null || files.length == 0) {
+                return Collections.emptyList();
+            }
+            Arrays.sort(files, Comparator.comparingLong(File::lastModified).reversed()
+                    .thenComparing(File::getName, Comparator.reverseOrder()));
+            List<String> names = new ArrayList<String>(files.length);
+            for (File file : files) {
+                if (file.isFile()) {
+                    names.add(file.getName());
+                }
+            }
+            return names;
+        } catch (Throwable ignored) {
+            return Collections.emptyList();
         }
     }
 
@@ -62,10 +140,7 @@ public final class GboardCustomThemeInstaller {
 
     private static void activate(Context context, File committed, boolean keyBorder)
             throws IOException {
-        Context storage = context.createDeviceProtectedStorageContext();
-        SharedPreferences preferences = storage.getSharedPreferences(
-                context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
-        if (!preferences.edit()
+        if (!gboardPreferences(context).edit()
                 .putString("additional_keyboard_theme", "files:" + committed.getName())
                 .putBoolean("enable_key_border", keyBorder)
                 .commit()) {

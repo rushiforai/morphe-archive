@@ -14,6 +14,6 @@
 - **Problem:** Locket `2.5.0` migrated from React Native/Hermes/Glide to pure Kotlin/Compose/Coil 3/Media3, while 40+ unit tests validate 1.247.3/2.2.3 compatibility fixtures.
 - **Decision:** Retain optional RN/Hermes branches without early `return@execute` aborts and bind structural non-obfuscated Kotlin/Coil 3/Media3/`WidgetPushService` hooks for `2.5.0`.
 
-## ADR-04: Section 22 Security & Entitlement Boundary Enforcement
+## ADR-04: Security & Entitlement Boundary Enforcement
 - **Problem:** Legacy WARP (`SSL_PINNING_BYPASS`, `UNLIMITED_UI_PREVIEW`) and CapCut (`GeneratorRemoveWatermarkConfig`) stubs touched TLS certificate pinning or subscription config classes.
 - **Decision:** Remove those hooks completely, classify paid/entitlement/DRM/pinning bypasses as `EXCLUDED`, and replace them with TLS-verified `/cdn-cgi/trace` diagnostics and CapCut's free-tier default-ending (`setNeedEpilogue`) controls.

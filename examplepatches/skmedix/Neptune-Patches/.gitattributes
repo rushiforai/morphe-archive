@@ -1,9 +1,32 @@
-#
-# https://help.github.com/articles/dealing-with-line-endings/
-#
-# Linux start script should use lf
-/gradlew        text eol=lf
+# LF in every checkout, whatever core.autocrlf says: sh scripts, the compiled runtime and the parsed
+# changelog and language files break or change with CRLF.
+* text=auto eol=lf
 
-# These are Windows script files and should use crlf
-*.bat           text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
 
+*.jar   binary
+*.apk   binary
+*.apkm  binary
+*.mpp   binary
+*.mpe   binary
+*.dex   binary
+*.so    binary
+*.hbc   binary
+*.bundle binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.ico   binary
+*.ttf   binary
+*.otf   binary
+*.woff  binary
+*.woff2 binary
+*.zip   binary
+*.gz    binary
+
+patches-list.json         linguist-generated
+patches-bundle.json       linguist-generated
+scripts/hbc/module-map.md linguist-generated

@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-26.46.7-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-6-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Profile%20menu%20%C2%B7%20Settings-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.truecaller`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.10.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.10.0)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.truecaller`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.10.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.10.1)
 
 **🎯 Supported versions:** `26.47.6` · `26.46.7`
 <!-- HEADER_END -->

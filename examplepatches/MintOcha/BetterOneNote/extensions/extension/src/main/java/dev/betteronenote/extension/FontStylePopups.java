@@ -70,7 +70,7 @@ public final class FontStylePopups {
         boolean dark = TablePopups.isDark(activity);
         int fg = dark ? 0xFFF2F2F8 : 0xFF1A1A20;
         int muted = dark ? 0xFF8E8E9E : 0xFF70707E;
-        int accent = dark ? 0xFFB57BFF : 0xFF7719AA;
+        int accent = BetterTheme.accentBright(dark);
 
         View rootView = anchor != null ? anchor.getRootView() : null;
         int winH = (rootView != null && rootView.getHeight() > 0)
@@ -163,7 +163,7 @@ public final class FontStylePopups {
 
     public static PopupWindow showStylesPicker(Activity activity, View anchor) {
         boolean dark = TablePopups.isDark(activity);
-        int accent = dark ? 0xFFB57BFF : 0xFF7719AA;
+        int accent = BetterTheme.accentBright(dark);
         int activeStyle = BetterPageBridge.getParaStyle();
 
         View rootView = anchor != null ? anchor.getRootView() : null;
@@ -247,7 +247,7 @@ public final class FontStylePopups {
 
     private static RippleDrawable rowBackground(boolean dark, boolean selected, int cornerPx) {
         int ripple = dark ? 0x2EFFFFFF : 0x1E000000;
-        int fill = selected ? (dark ? 0x26B57BFF : 0x1A7719AA) : Color.TRANSPARENT;
+        int fill = selected ? BetterTheme.accentSelectionFill(dark) : Color.TRANSPARENT;
         GradientDrawable content = new GradientDrawable();
         content.setShape(GradientDrawable.RECTANGLE);
         content.setCornerRadius(cornerPx);

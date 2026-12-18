@@ -25,7 +25,7 @@ val hideSearchDetailAiTabPatch = patch(
             "poi/newpoi/detail/wiget/DetailTabLayout",
             "updateViews(Ljava/util/List;ZZLcom/baidu/baidumaps/poi/newpoi/detail/wiget/f;Z)V"
         ).addInstructions(0, """
-            invoke-static/range {p1 .. p1}, Lapp/morphe/extension/baidumap/search/SearchDetailFilter;->filterAiTabs(Ljava/util/List;)Ljava/util/List;
+            invoke-static {p1}, Lapp/morphe/extension/baidumap/search/SearchDetailFilter;->filterAiTabs(Ljava/util/List;)Ljava/util/List;
             move-result-object p1
         """.trimIndent())
 
@@ -51,7 +51,7 @@ val hideSearchDetailAiTabPatch = patch(
         }
         val register = method.registerName(result)
         method.addInstructions(index + 2, """
-            invoke-static/range {$register .. $register}, Lapp/morphe/extension/baidumap/search/SearchDetailFilter;->filter(Ljava/lang/String;)Ljava/lang/String;
+            invoke-static {$register}, Lapp/morphe/extension/baidumap/search/SearchDetailFilter;->filter(Ljava/lang/String;)Ljava/lang/String;
             move-result-object $register
         """.trimIndent())
     }

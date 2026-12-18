@@ -12,9 +12,9 @@ import java.util.Set;
 import dev.jason.gboardpatches.extension.R;
 
 /**
- * Tracks newly added settings and options so a Morphe-style teal dot appears next to unread items
- * and their parent groups until the user opens that specific setting, taps "Mark all settings as
- * viewed", or the configured highlight window (0..10 days, default 7) expires.
+ * Tracks newly added or updated settings so a teal dot appears next to highlighted items and
+ * their parent groups until the user explicitly taps "Mark all settings as viewed" or the
+ * configured highlight window (0..10 days, default 7) expires.
  */
 public final class GboardNewSettingsHighlight {
     static final long MILLIS_PER_DAY = 24L * 60L * 60L * 1000L;
@@ -22,7 +22,7 @@ public final class GboardNewSettingsHighlight {
     public static final String ITEM_HIGHLIGHT_NEW_SETTINGS = "highlight_new_settings_v416";
     public static final String ITEM_DISABLE_VOICE_BEEP = "disable_voice_beep_v417";
     public static final String ITEM_CLIPBOARD_CLEAR_ALL = "clipboard_clear_all_v417";
-    public static final String ITEM_AMOLED_BLACK = "amoled_black_v417";
+    public static final String ITEM_AMOLED_BLACK = "amoled_black_v425";
     public static final String ITEM_DISABLE_ENTER_ONE_HANDED = "disable_enter_one_handed_v417";
     public static final String ITEM_CLIPBOARD_BACKSPACE = "clipboard_backspace_v418";
     public static final String ITEM_BUY_ME_A_COFFEE = "buy_me_a_coffee_v418";
@@ -44,6 +44,18 @@ public final class GboardNewSettingsHighlight {
     public static final String ITEM_RAMBLER_AUTO_STOP = "rambler_auto_stop_v424";
     public static final String ITEM_TEXT_SHORTCUTS_FIX = "text_shortcuts_fix_v424";
     public static final String ITEM_FROSTED_GLASS_FIX = "frosted_glass_fix_v424";
+
+    // v4.25.0 new & updated settings (all highlighted with teal dot)
+    public static final String ITEM_LIQUID_GLASS = "liquid_glass_v425";
+    public static final String ITEM_TRANSLATE_GLOW = "translate_glow_v425";
+    public static final String ITEM_AI_WRITING_TOOLS_V425 = "ai_writing_tools_v425";
+    public static final String ITEM_CURSOR_MAGNIFIER_V425 = "cursor_magnifier_v425";
+    public static final String ITEM_SHIFT_CASE_V425 = "shift_case_v425";
+    public static final String ITEM_CIRCLE_TO_SEARCH_ENTER = "circle_to_search_enter_v425";
+    public static final String ITEM_HIDE_LONG_PRESS_ACCENTS = "hide_long_press_accents_v425";
+    public static final String ITEM_TOP_ROW_NUMBER_HINTS = "top_row_number_hints_v425";
+    public static final String ITEM_SPACEBAR_GESTURES_V425 = "spacebar_gestures_v425";
+    public static final String ITEM_FROSTED_GLASS_V425 = "frosted_glass_v425";
 
     public static final class Item {
         public final String id;
@@ -77,9 +89,9 @@ public final class GboardNewSettingsHighlight {
                     R.string.gboard_patches_clipboard_clear_all_button_title),
             new Item(
                     ITEM_AMOLED_BLACK,
-                    "dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature",
-                    "4.17.0",
-                    R.string.gboard_patches_amoled_black_title),
+                    "dev.jason.gboardpatches.extension.frostedglass.GboardAmoledBlackSettingsFeature",
+                    "4.25.0",
+                    0),
             new Item(
                     ITEM_DISABLE_ENTER_ONE_HANDED,
                     "dev.jason.gboardpatches.extension.longpressquickactions.GboardLongPressQuickActionsSettingsFeature",
@@ -184,6 +196,57 @@ public final class GboardNewSettingsHighlight {
                     ITEM_FROSTED_GLASS_FIX,
                     "dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature",
                     "4.24.0",
+                    0),
+            // v4.25.0 entries
+            new Item(
+                    ITEM_LIQUID_GLASS,
+                    "dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettingsFeature",
+                    "4.25.0",
+                    0),
+            new Item(
+                    ITEM_TRANSLATE_GLOW,
+                    "dev.jason.gboardpatches.extension.liquidglass.GboardTranslateGlowSettingsFeature",
+                    "4.25.0",
+                    0),
+            new Item(
+                    ITEM_AI_WRITING_TOOLS_V425,
+                    "dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettingsFeature",
+                    "4.25.0",
+                    0),
+            new Item(
+                    ITEM_CURSOR_MAGNIFIER_V425,
+                    "dev.jason.gboardpatches.extension.cursormagnifier.GboardCursorMagnifierSettingsFeature",
+                    "4.25.0",
+                    0),
+            new Item(
+                    ITEM_SHIFT_CASE_V425,
+                    "dev.jason.gboardpatches.extension.shiftcase.GboardShiftCaseSettingsFeature",
+                    "4.25.0",
+                    0),
+            new Item(
+                    ITEM_CIRCLE_TO_SEARCH_ENTER,
+                    "dev.jason.gboardpatches.extension.longpressquickactions.GboardCircleToSearchEnterSettingsFeature",
+                    "4.25.0",
+                    0),
+            new Item(
+                    ITEM_HIDE_LONG_PRESS_ACCENTS,
+                    "dev.jason.gboardpatches.extension.hidelongpressaccents.GboardHideLongPressAccentsSettingsFeature",
+                    "4.25.0",
+                    0),
+            new Item(
+                    ITEM_TOP_ROW_NUMBER_HINTS,
+                    "dev.jason.gboardpatches.extension.toprownumberhints.GboardTopRowNumberHintsSettingsFeature",
+                    "4.25.0",
+                    0),
+            new Item(
+                    ITEM_SPACEBAR_GESTURES_V425,
+                    "dev.jason.gboardpatches.extension.spacebargesture.GboardLanguageSettingsFeature",
+                    "4.25.0",
+                    0),
+            new Item(
+                    ITEM_FROSTED_GLASS_V425,
+                    "dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature",
+                    "4.25.0",
                     0)
     ));
 
@@ -308,36 +371,20 @@ public final class GboardNewSettingsHighlight {
         return false;
     }
 
+    /**
+     * Kept as a no-op by design: teal dots now clear only when the configured highlight window
+     * expires or when the user explicitly taps "Mark all settings as viewed".
+     */
     public static void markItemViewed(Context context, String itemId) {
-        if (context == null || itemId == null || itemId.isEmpty()) {
-            return;
-        }
-        Set<String> seenIds = parseSeenIds(GboardPatchesSettings.getNewSettingsSeenIdsRaw(context));
-        if (seenIds.add(itemId)) {
-            GboardPatchesSettings.setNewSettingsSeenIdsRaw(context, formatSeenIds(seenIds));
-        }
+        // Intentional no-op.
     }
 
+    /**
+     * Kept as a no-op by design: opening a feature page no longer dismisses its teal dot.
+     */
     public static void markFeatureViewed(
             Context context, GboardPatchesSettingsContract.Feature feature) {
-        if (context == null || feature == null) {
-            return;
-        }
-        String className = feature.getClass().getName();
-        Set<String> seenIds = parseSeenIds(GboardPatchesSettings.getNewSettingsSeenIdsRaw(context));
-        boolean changed = false;
-        for (Item item : ITEMS) {
-            // Only auto-clear page-level items (rowTitleResId == 0) when opening the feature page.
-            // Row-specific items on group screens clear only when that specific setting is opened.
-            if (className.equals(item.featureClassName) && item.rowTitleResId == 0) {
-                if (seenIds.add(item.id)) {
-                    changed = true;
-                }
-            }
-        }
-        if (changed) {
-            GboardPatchesSettings.setNewSettingsSeenIdsRaw(context, formatSeenIds(seenIds));
-        }
+        // Intentional no-op.
     }
 
     public static void markAllViewed(Context context) {

@@ -54,7 +54,7 @@ object NetflixConstants {
         formFactor = FormFactor.MOBILE,
         signatures = setOf(NETFLIX_CERT_SHA256_API33, NETFLIX_CERT_SHA256_LEGACY, NETFLIX_CERT_SHA256_PLAY_LINEAGE),
         targets = listOf(
-            AppTarget(version = "9.95.0 build 3 74836", minSdk = 28),
+            AppTarget(version = "9.96.1 build 16 74920", minSdk = 28),
             AppTarget(version = null, isExperimental = true, minSdk = 28),
         ),
     )

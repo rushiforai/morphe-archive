@@ -24,12 +24,16 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import org.w3c.dom.Element
 
 /** Vendor id GmsCore uses where the app would otherwise name "com.google". */
 private const val GMS_CORE_VENDOR = "app.revanced"
 
 private const val GMS_CORE_PACKAGE = "$GMS_CORE_VENDOR.android.gms"
+
+/** Credential Manager's type for a Sign in with Google ID token. */
+private const val GOOGLE_ID_TOKEN_TYPE = "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"
 
 /** Google's availability checks: they compare the signature of the Play services package. */
 private const val PLAY_SERVICES_UTIL = "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;"
@@ -128,6 +132,8 @@ com.google.android.gms.auth.account.authenticator.tv.service
     START
 com.google.android.gms.auth.account.data.service
     START
+com.google.android.gms.auth.account.workaccount
+    START
 com.google.android.gms.auth.api.credentials
     PICKER
 com.google.android.gms.auth.api.credentials.service
@@ -139,6 +145,8 @@ com.google.android.gms.auth.api.identity.service.credentialsaving
 com.google.android.gms.auth.api.identity.service.signin
     START
 com.google.android.gms.auth.api.phone.service.InternalService
+    START
+com.google.android.gms.auth.api.phone.service.SmsRetrieverApiService
     START
 com.google.android.gms.auth.api.signin.service
     START
@@ -275,6 +283,8 @@ com.google.android.gms.icing
     LIGHTWEIGHT_INDEX_SERVICE
 com.google.android.gms.identity.service
     BIND
+com.google.android.gms.identitycredentials.service
+    START
 com.google.android.gms.inappreach.service
     START
 com.google.android.gms.instantapps
@@ -583,6 +593,9 @@ internal fun appGmsCoreSupportPatch(
             for (name in REPLACED_PERMISSIONS + REPLACED_ACTIONS + REPLACED_AUTHORITIES) {
                 put(name, name.replace("com.google", GMS_CORE_VENDOR))
             }
+            // GmsCore's credential chooser only answers the Google ID token type under its own vendor name
+            // ("Unsupported type" otherwise, issue #29); the app's library compares against the same constant.
+            put(GOOGLE_ID_TOKEN_TYPE, GOOGLE_ID_TOKEN_TYPE.replace("com.google", GMS_CORE_VENDOR))
         }
         // Content URIs carry an authority followed by a path, so they are matched by prefix instead.
         fun gmsCoreName(string: String): String? {
@@ -622,6 +635,13 @@ internal fun appGmsCoreSupportPatch(
         // behind "This device isn't Play Protect certified". When the check cannot be answered Google's code already
         // continues, so a GmsCore answer is read the same way (Morphe's YouTube GmsCore fix, #2977, does likewise).
         ignoreComplianceVerdict()
+
+        // Sign in with Google through Jetpack Credential Manager goes to Android's own Credential Manager on Android 14
+        // and later, which asks the real Play services and never GmsCore; Google then refuses the re-signed app and
+        // the account picker just closes (issue #29). The library's Play services path, the one it uses up to
+        // Android 13, binds the renamed Google actions, so it reaches GmsCore: every Android version now takes it.
+        usePlayServicesCredentialPath()
+        readPlayServicesCredentialResponse()
 
         // Push needs a Firebase installation first, and Google only issues one when the request names the
         // certificate the app's API key is bound to. The patched app is signed with another key, so the request is
@@ -687,6 +707,74 @@ private fun BytecodePatchContext.ignoreComplianceVerdict() {
                 """,
             )
         }
+    }
+}
+
+/**
+ * `androidx.credentials.CredentialProviderFactory.getBestAvailableProvider(boolean)` returns the provider the library
+ * declares in its manifest (the Play services one) on every Android version, as it already does up to Android 13.
+ * Apps without the library, or a build where the names are obfuscated, are left as they are.
+ */
+private fun BytecodePatchContext.usePlayServicesCredentialPath() {
+    val factory = mutableClassOrNull("Landroidx/credentials/CredentialProviderFactory;") ?: return
+    val manifestProvider = factory.methods.firstOrNull {
+        it.name in setOf("tryCreateClosedSourceProviderFromManifest", "tryCreatePreUOemProvider") &&
+            it.parameterTypes.isEmpty() && it.returnType == "Landroidx/credentials/CredentialProvider;"
+    } ?: return
+    val best = factory.methods.firstOrNull {
+        it.name == "getBestAvailableProvider" && it.parameterTypes.map { p -> p.toString() } == listOf("Z") &&
+            it.implementation != null
+    } ?: return
+    val implementation = best.implementation!!
+    if (implementation.registerCount - 2 < 1) return // needs one local register besides this and the boolean
+    val invoke = if (AccessFlags.PRIVATE.isSet(manifestProvider.accessFlags)) "invoke-direct" else "invoke-virtual"
+    best.addInstructions(
+        0,
+        """
+            $invoke {p0}, Landroidx/credentials/CredentialProviderFactory;->${manifestProvider.name}()Landroidx/credentials/CredentialProvider;
+            move-result-object v0
+            return-object v0
+        """,
+    )
+}
+
+/**
+ * The library reads the provider's answer by Android version: on 14+ it expects the framework's GetCredentialResponse,
+ * but GmsCore answers the way its Play services path does on Android 13 and older (a Bundle), so the ID token Google
+ * issued was dropped with a ClassCastException (issue #29). `PendingIntentHandler.Companion`'s readers of that answer
+ * now always take the Android 13 branch (its Api23Impl), which is what the Play services path is written against.
+ */
+private fun BytecodePatchContext.readPlayServicesCredentialResponse() {
+    val companion = mutableClassOrNull("Landroidx/credentials/provider/PendingIntentHandler\$Companion;") ?: return
+    companion.methods.filter {
+        it.name in setOf("retrieveGetCredentialResponse", "retrieveGetCredentialException") &&
+            it.parameterTypes.map { p -> p.toString() } == listOf("Landroid/content/Intent;") && it.implementation != null
+    }.forEach { method ->
+        val implementation = method.implementation!!
+        if (implementation.registerCount - 2 < 1) return@forEach
+        // The Android 13 reader: `sget-object <holder>` then `invoke-virtual <holder>->extract...(Intent)`, where the
+        // holder is Api23Impl's INSTANCE or its Companion depending on the library version.
+        val instructions = implementation.instructions.toList()
+        val call = instructions.indexOfFirst {
+            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+            ref != null && ref.definingClass.contains("PendingIntentHandler\$Api23Impl") && ref.name.startsWith("extract")
+        }
+        if (call < 0) return@forEach
+        val legacy = (instructions[call] as ReferenceInstruction).reference as MethodReference
+        val holder = instructions.subList(0, call).lastOrNull {
+            it.opcode == Opcode.SGET_OBJECT &&
+                ((it as ReferenceInstruction).reference as FieldReference).type == legacy.definingClass
+        }?.let { (it as ReferenceInstruction).reference as FieldReference } ?: return@forEach
+        val params = legacy.parameterTypes.joinToString("")
+        method.addInstructions(
+            0,
+            """
+                sget-object v0, ${holder.definingClass}->${holder.name}:${holder.type}
+                invoke-virtual {v0, p1}, ${legacy.definingClass}->${legacy.name}($params)${legacy.returnType}
+                move-result-object v0
+                return-object v0
+            """,
+        )
     }
 }
 

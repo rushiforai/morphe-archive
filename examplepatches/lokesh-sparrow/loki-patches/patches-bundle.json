@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T17:06:34",
-  "description": "## 3.10.0 (2026-12-15)\n\n### New Features\n- **Google Photos:** Move charged photos to free storage, Backup & storage, removable storage and clean shares.\n- The Loki screen opens the Google Photos pages, and Copy report only copies.\n\n### Updated App Support\n- **Cricbuzz:** Cricbuzz 16.13.00 is supported, next to 16.12.00.\n- **Gboard:** Gboard 18.8.4.1022711984 is supported, replacing 18.6.10.1002251336.\n- **Splitwise:** Splitwise 26.12.1 is supported, next to 26.11.3.\n\n**87 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).",
-  "download_url": "https://github.com/lokesh-sparrow/loki-patches/releases/download/v3.10.0/patches-3.10.0.mpp",
+  "created_at": "2026-12-17T10:06:27",
+  "description": "## 3.10.1 (2026-12-17)\n\n### Fixes\n- **Gboard:** Clipboard history patches again with Morphe patcher 2.9 (#26).\n- Sign in with Google works through MicroG-RE on Android 14 and newer (#29).\n\n**87 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).",
+  "download_url": "https://github.com/lokesh-sparrow/loki-patches/releases/download/v3.10.1/patches-3.10.1.mpp",
   "signature_download_url": "",
-  "version": "3.10.0"
+  "version": "3.10.1"
 }

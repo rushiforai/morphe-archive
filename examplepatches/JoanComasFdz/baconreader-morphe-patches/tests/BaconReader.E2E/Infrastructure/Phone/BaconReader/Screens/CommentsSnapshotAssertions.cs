@@ -57,6 +57,57 @@ public static class CommentsSnapshotAssertions
         return that;
     }
 
+    /// <summary>A comment shows only "<paramref name="text"/>": no author line, nothing else.</summary>
+    public static AssertingThat<CommentsSnapshot> ShowsOnly(this AssertingThat<CommentsSnapshot> that, string text)
+    {
+        var comment = that.InstanceToAssert.Comments.FirstOrDefault(shown => !shown.IsLoadMore && shown.Text == text);
+        Assert.True(comment is not null, $"The screen shows the comments {Quoted(Texts(that.InstanceToAssert))}, but \"{text}\" was expected among them.");
+        Assert.True(comment.Header is null, $"The comment \"{text}\" shows the author line \"{comment.Header}\", but none was expected.");
+        return that;
+    }
+
+    /// <summary>No comment on the screen shows "<paramref name="text"/>".</summary>
+    public static AssertingThat<CommentsSnapshot> ShowsNoComment(this AssertingThat<CommentsSnapshot> that, string text)
+    {
+        var comments = Texts(that.InstanceToAssert);
+        Assert.False(comments.Contains(text), $"The screen shows the comment \"{text}\", but it wasn't expected.");
+        return that;
+    }
+
+    /// <summary>The comment by u/<paramref name="author"/> shows "<paramref name="text"/>".</summary>
+    public static AssertingThat<CommentsSnapshot> ShowsTheCommentBy(this AssertingThat<CommentsSnapshot> that, string author, string text)
+    {
+        var by = that.InstanceToAssert.Comments.Where(shown => shown.Header?.StartsWith(author + " ", StringComparison.Ordinal) == true).Select(shown => shown.Text).ToList();
+        Assert.True(by.Contains(text), $"The comments by u/{author} show {Quoted(by)}, but \"{text}\" was expected.");
+        return that;
+    }
+
+    /// <summary>
+    /// The comment "<paramref name="text"/>" is a reply to the comment that shows "<paramref name="parent"/>": the
+    /// nearest comment above it indented less is that one, and no comment between them is indented between the two.
+    /// </summary>
+    public static AssertingThat<CommentsSnapshot> ShowsOneLevelUnder(this AssertingThat<CommentsSnapshot> that, string text, string parent)
+    {
+        var comments = that.InstanceToAssert.Comments.Where(shown => !shown.IsLoadMore).ToList();
+        var index = comments.FindIndex(shown => shown.Text == text);
+        Assert.True(index >= 0, $"The screen shows the comments {Quoted(Texts(that.InstanceToAssert))}, but \"{text}\" was expected among them.");
+        var above = comments.Take(index).LastOrDefault(shown => shown.Left < comments[index].Left);
+        Assert.True(
+            above?.Text == parent,
+            $"The comment \"{text}\" is indented under {(above is null ? "no comment" : $"\"{above.Text}\"")}, but under \"{parent}\" was expected.");
+        return that;
+    }
+
+    /// <summary>The comment "<paramref name="text"/>" is at the top level: no comment on the screen is indented less.</summary>
+    public static AssertingThat<CommentsSnapshot> ShowsAtTheTopLevel(this AssertingThat<CommentsSnapshot> that, string text)
+    {
+        var comments = that.InstanceToAssert.Comments.Where(shown => !shown.IsLoadMore).ToList();
+        var comment = comments.FirstOrDefault(shown => shown.Text == text);
+        Assert.True(comment is not null, $"The screen shows the comments {Quoted(Texts(that.InstanceToAssert))}, but \"{text}\" was expected among them.");
+        Assert.True(comment.Left == comments.Min(shown => shown.Left), $"The comment \"{text}\" is indented, but it was expected at the top level.");
+        return that;
+    }
+
     private static (ShownComment Comment, List<ShownComment> Under) Under(CommentsSnapshot snapshot, string text, int count)
     {
         var comments = snapshot.Comments;

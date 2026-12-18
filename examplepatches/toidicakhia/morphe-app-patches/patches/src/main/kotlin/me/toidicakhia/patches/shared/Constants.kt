@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.Compatibility
 
 object Constants {
     const val LOCKET_PACKAGE_NAME = "com.locket.Locket"
+    const val GNAV_PACKAGE_NAME = "com.gnavigation.mobile"
 
     // NetMonster 5.5.0 (version code 289), distributed as an APKM bundle with
     // a base APK plus ABI/density splits (Android 12L+). Keep the version
@@ -141,22 +142,14 @@ object Constants {
         )
     )
 
-    // Locket Widget 2.5.1 (version code 680), distributed as an APKM bundle
-    // with a base APK plus ABI/locale/density splits. APKMirror publishes
-    // three variants of this build: universal Android 12L+ (API 32,
-    // 120-480dpi), universal Android 8.1+ (API 27, 480-640dpi) and arm64-v8a
-    // Android 10+ (API 29, 480-640dpi). All three base APKs carry byte-identical
-    // DEX code (verified by MD5: classes.dex
-    // 6b43cba9e332178d11f10b58d79c70a8, classes2.dex
-    // aac1825a537cc13b3238057427b2b731, classes3.dex
-    // 2d72b508d1609714076859c3282915ed; base APK SHA-256 of the Android 8.1+
-    // variant c950c8524a3a8350c64557f5693549c63dc6e6e0d328f342da365bbce519e4e6);
-    // only the manifest minSdk and density resources differ, and the signing
-    // certificate is unchanged, so a single target covers all of them: every
-    // fingerprint was verified against all three APKM bundles
-    // (…_4arch_6dpi_…_bc20880cfff8f157102ec8fb1adcde6c11bba1cb193fccbbf6c4ad2e02ad5b76…,
-    // …_4arch_2dpi_…_534c2dec96eb731c5c309f057b6cc2b258836cbd464d393340568122bdd2010f… and
-    // …_1arch_2dpi_…_792efcb1df4e8ab21fc206fbc884d8910b66f5018663c3d167f009a188d4c0e3…).
+    // Locket Widget 2.5.2 (version code 682), distributed as an APKM bundle
+    // with a base APK plus ABI/locale/density splits (universal Android 8.1+,
+    // API 27, 480-640dpi). Verified DEX MD5s: classes.dex
+    // b83db7fdaf05ac5092b7cb211f5c4b17, classes2.dex
+    // d117a43dea5ef8595e33652bcef1079e, classes3.dex
+    // 813fdafff1154b81b84a4322e44297bd; base APK SHA-256
+    // bb66f1746443098e2d22aa3df8bc04c0bb95cf8a06a64077bf0dda9d6f10237f; signing
+    // certificate unchanged.
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
         packageName = LOCKET_PACKAGE_NAME,
@@ -167,8 +160,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "2.5.1",
-                versionCode = 680,
+                version = "2.5.2",
+                versionCode = 682,
                 minSdk = 27,
                 description = "Requires Android 8.1+."
             )
@@ -329,6 +322,31 @@ object Constants {
                 version = "1.261211.51",
                 versionCode = 26121151,
                 minSdk = 29
+            )
+        )
+    )
+
+    // G Navigation 2.8 (version code 2130) & 2.7 (version code 2106),
+    // distributed as APKS bundles with a base APK plus arm64-v8a and xxxhdpi splits (Android 12L+).
+    val GNAV_COMPATIBILITY = Compatibility(
+        name = "G Navigation",
+        packageName = GNAV_PACKAGE_NAME,
+        description = "Smartwatch navigation & companion.",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x1E88E5,
+        signatures = setOf(
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "2.8",
+                versionCode = 2130,
+                minSdk = 32
+            ),
+            AppTarget(
+                version = "2.7",
+                versionCode = 2106,
+                minSdk = 32
             )
         )
     )

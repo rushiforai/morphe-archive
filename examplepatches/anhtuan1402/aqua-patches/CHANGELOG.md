@@ -1,3 +1,9 @@
+## [1.18.1](https://github.com/anhtuan1402/aqua-patches/compare/v1.18.0...v1.18.1) (2026-12-17)
+
+### 🚀 Updated App Support
+
+* **Locket:** update support to v2.5.2 (682), remove custom zoom & round filter corners ([4ec6d02](https://github.com/anhtuan1402/aqua-patches/commit/4ec6d02ef8420cbe39b402ec5aa8cfc23407b33e))
+
 ## [1.18.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.17.0...v1.18.0) (2026-12-16)
 
 ### ✨ New Features

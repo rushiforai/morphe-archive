@@ -19,7 +19,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * The mapping is Tiny v2 (the format of Fabric's Matcher, Enigma and mapping-io) with two namespaces, venus and
  * discord, and the target's versionCode in a discord_version property:
  *   tiny	2	0	venus	discord
- *   	discord_version	357017
+ *   	discord_version	358015
  *   c	com/discord/crash_reporting/TelemetryRing	com/discord/crash_reporting/t
  *   	m	(Ljava/lang/String;J)V	append	a
  *   	f	Ljava/lang/Boolean;	isCrashedLastRun	a

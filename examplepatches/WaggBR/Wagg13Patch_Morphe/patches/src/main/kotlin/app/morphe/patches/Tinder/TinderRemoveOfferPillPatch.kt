@@ -12,9 +12,12 @@ import app.morphe.patches.tinder.signature.spoofSignaturePatch
  * auto-dismiss. `A()` (showIfEligible), o fluxo de eventos (`e.emit`) e a janela de lembrete
  * (`startObservingReminderWindow`) acabam todos chamando este método.
  */
+/**
+ * 17.44.0: `Lcom/tinder/library/offernotificationpill/internal/f;->K(Phase)V`.
+ * 17.46.1: o controlador foi renomeado (`Lexv;->J`), mas o tipo `OfferNotificationPillPhase` não é ofuscado e
+ * é parâmetro de um único método void fora do próprio enum.
+ */
 private object OfferPillShowFingerprint : Fingerprint(
-    definingClass = "Lcom/tinder/library/offernotificationpill/internal/f;",
-    name = "z",
     returnType = "V",
     parameters = listOf(
         "Lcom/tinder/library/offernotificationpill/internal/OfferNotificationPillPhase;",
@@ -27,7 +30,7 @@ val tinderRemoveOfferPillPatch = bytecodePatch(
     description = "Removes the discount offer pill shown at the bottom of the swipe screen.",
     default = true,
 ) {
-    compatibleWith(TinderCompatibility.TINDER)
+    compatibleWith(TinderCompatibility.TINDER_17_46_1)
     dependsOn(spoofSignaturePatch)
 
     execute {

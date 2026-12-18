@@ -4,17 +4,16 @@
 #   sh scripts/verify_apk.sh [Discord.apkm]       # defaults to the newest complete .apkm in ~/uploaded_files
 #   UNSIGNED=1 sh scripts/verify_apk.sh           # skip signing (less memory; no signature check)
 #   REUSE=1 sh scripts/verify_apk.sh              # re-run the checks on the last work/verify/patched.apk, no patching
-# Needs python3 scripts/build.py first. Patching a 400 MB APKM needs about 1.5 GB of RAM (MORPHE_HEAP, default 1g).
+# Needs ./gradlew build first. Patching a 400 MB APKM needs about 1.5 GB of RAM (MORPHE_HEAP, default 1g).
 set -e
 cd "$(dirname "$0")/.."
 APKM="${1:-$(python3 scripts/hbc/find_apkm.py)}"
 [ -f "$APKM" ] || { echo "usage: sh scripts/verify_apk.sh Discord.apkm" >&2; exit 2; }
-# The bundle build.py made for this version; older ones stay in the same folder.
+# The bundle the build made for this version; older ones stay in the same folder.
 MPP="patches/build/libs/$(sed -n 's/^releaseAsset *= *//p' gradle.properties)"
-[ -f "$MPP" ] && [ -f patches/build/classes.jar ] || { echo "Run python3 scripts/build.py first" >&2; exit 2; }
+[ -f "$MPP" ] && [ -d patches/build/native-tests ] || { echo "Run ./gradlew build first" >&2; exit 2; }
 # Absolute: Morphe CLI 2.0 resolves the input inside its own temporary folder, so relative paths fail to open.
 OUT="$(pwd)/work/verify"
-export JAVA_OPTS=-Xmx384m
 if [ -n "$REUSE" ] && [ -f "$OUT/patched.apk" ] && [ -f "$OUT/patch.log" ]; then
   echo "Reusing $OUT/patched.apk"
 else
@@ -47,6 +46,4 @@ if missing or extra:
     sys.exit(f"Patches not applied: {missing}; applied but not in patches-list.json: {extra}")
 print(f"All {len(listed)} patches applied")
 PY
-work/tools/kotlinc/bin/kotlinc -no-stdlib -no-reflect -Xfriend-paths=patches/build/classes.jar \
-  -cp patches/build/classes.jar:work/tools/morphe.jar tests/native/VerifyApk.kt -d "$OUT/verify.jar" 2>&1 | grep -v "^warning" || true
-java -Xmx700m -cp "$OUT/verify.jar:patches/build/classes.jar:patches/src/main/resources:work/tools/morphe.jar" VerifyApkKt "$OUT/patched.apk" $([ -n "$UNSIGNED" ] || echo signed)
+java -Xmx700m -cp 'patches/build/native-tests/*' VerifyApkKt "$OUT/patched.apk" $([ -n "$UNSIGNED" ] || echo signed)

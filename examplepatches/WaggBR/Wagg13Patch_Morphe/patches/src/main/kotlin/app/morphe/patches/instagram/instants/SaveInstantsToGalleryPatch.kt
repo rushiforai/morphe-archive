@@ -23,6 +23,7 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi.ARM64_V8A
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.instagram.restoretrust.restoreTrustPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -140,6 +141,7 @@ val saveInstantsToGalleryPatch = bytecodePatch(
             ),
         ),
     )
+    dependsOn(restoreTrustPatch)
 
     // Merges the Instants save/strings/gallery helpers (already in this bundle's extension) into
     // the patched APK.

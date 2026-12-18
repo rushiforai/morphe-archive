@@ -21,10 +21,8 @@
 package me.toidicakhia.extension.locket.friends;
 
 import android.text.TextUtils;
-
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -572,7 +570,7 @@ public final class LocketUsernameLookup {
         java.util.List<String> candidates = new java.util.ArrayList<>();
         URL url = new URL(PUBLIC_PROFILE
                 + URLEncoder.encode(username.toLowerCase(java.util.Locale.US), "UTF-8")
-                        .replace("+", "%20"));
+                .replace("+", "%20"));
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setConnectTimeout(12000);
         connection.setReadTimeout(12000);

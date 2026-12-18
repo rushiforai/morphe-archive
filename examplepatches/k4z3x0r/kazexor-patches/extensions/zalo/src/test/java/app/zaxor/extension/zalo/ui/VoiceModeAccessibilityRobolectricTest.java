@@ -74,4 +74,47 @@ public class VoiceModeAccessibilityRobolectricTest {
         // Second pass must remain idempotent and never crash.
         VoiceModeAccessibility.enhanceTree(voiceBoard);
     }
+
+    @Test
+    public void talkBackActionClickActivatesTouchOnlyAndParentHandledVoiceModeSwitchers() {
+        // Case 1: Custom OnTouchListener-only VoiceBoard switcher (zero OnClickListener) — Issue #270
+        FakeVoiceBoardView voiceBoard = new FakeVoiceBoardView(activity);
+        View touchOnlySwitch = new View(activity);
+        touchOnlySwitch.setClickable(true);
+        final boolean[] touchUpReceived = new boolean[] { false };
+        touchOnlySwitch.setOnTouchListener((v, ev) -> {
+            if (ev.getAction() == android.view.MotionEvent.ACTION_UP) {
+                touchUpReceived[0] = true;
+            }
+            return true;
+        });
+        voiceBoard.addView(touchOnlySwitch);
+        voiceBoard.layout(0, 0, 300, 120);
+        touchOnlySwitch.layout(0, 0, 24, 24);
+
+        VoiceModeAccessibility.enhanceTree(voiceBoard);
+        assertTrue(
+                "TalkBack ACTION_CLICK must dispatch synthetic tap to touch-only Zalo voice switch",
+                touchOnlySwitch.performAccessibilityAction(
+                        android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null));
+        assertTrue("Expected ACTION_UP touch event to fire on custom voice switcher", touchUpReceived[0]);
+
+        // Case 2: Child icon with no listener inside clickable parent tab
+        FrameLayout parentTab = new FrameLayout(activity);
+        final boolean[] parentClicked = new boolean[] { false };
+        parentTab.setOnClickListener(v -> parentClicked[0] = true);
+        View iconChild = new View(activity);
+        iconChild.setClickable(true);
+        parentTab.addView(iconChild);
+        voiceBoard.addView(parentTab);
+        parentTab.layout(40, 0, 120, 48);
+        iconChild.layout(0, 0, 24, 24);
+
+        VoiceModeAccessibility.enhanceTree(voiceBoard);
+        assertTrue(
+                "TalkBack ACTION_CLICK on child icon must activate clickable parent tab",
+                iconChild.performAccessibilityAction(
+                        android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null));
+        assertTrue("Expected parent OnClickListener to fire", parentClicked[0]);
+    }
 }

@@ -364,12 +364,43 @@ private fun BytecodePatchContext.patchBrowsingAndSearchHistory(version: String) 
 
 /** Modern PostDataList no longer reads the legacy preference; bind its pruning limit. */
 private fun BytecodePatchContext.patchPostHistoryRetentionCount(version: String) {
+    val draftStore = when (version) {
+        "0.8.10.191 dev" -> listOf("Lo/n9;", "d", "Lo/n7;", "b", "d")
+        "0.8.10.226 dev" -> listOf("Lo/getTileModeX;", "c", "Lo/setBorderWidth;", "d", "b")
+        "0.8.10.242 dev" -> listOf("Lo/PackageSignatureVerifier;", "b", "Ljp/syoboi/a2chMate/postdata/PostData;", "f", "e")
+        else -> null
+    }
+    if (draftStore != null) {
+        val (owner, name, post, limitField, rowsField) = draftStore
+        val method = mutableClassDefBy(owner).methods.single {
+            it.name == name && it.parameterTypes == listOf(post) && it.returnType == "V"
+        }
+        val instructions = method.implementation!!.instructions
+        val limit = instructions.withIndex().single { (_, instruction) ->
+            instruction.opcode == Opcode.IGET &&
+                (instruction as ReferenceInstruction).reference.toString() == "$owner->$limitField:I"
+        }
+        val read = limit.value as TwoRegisterInstruction
+        val comparison = instructions[limit.index + 1] as TwoRegisterInstruction
+        check(comparison.opcode == Opcode.IF_LE && comparison.registerB == read.registerA)
+        val count = comparison.registerA
+        val maximum = read.registerA
+        val liveLimit = if (version == "0.8.10.242 dev")
+            "invoke-static {}, $EXTENSION->getPostHistoryRetentionCount()I\nmove-result v$maximum" else ""
+        // Reuse the old count register, then take the native branch that saves the list.
+        method.addInstructions(limit.index + 1, """
+            $liveLimit
+            iget-object v$count, v${read.registerB}, $owner->$rowsField:Ljava/util/ArrayList;
+            invoke-static {v$count, v$maximum}, Lapp/morphe/extension/chmate/LegacyPostHistoryRetention;->trimSent(Ljava/util/ArrayList;I)V
+            move v$count, v$maximum
+        """.trimIndent())
+        return
+    }
     val owner = when (version) {
         "0.8.10.241" -> "Lo/KP;"
-        "0.8.10.242 dev" -> "Lo/PackageSignatureVerifier;"
-        else -> return // 191/226 already read and observe postDataListCount natively.
+        else -> return
     }
-    val field = if (version == "0.8.10.241") "h" else "f"
+    val field = "h"
     var patched = 0
     mutableClassDefBy(owner).methods.forEach { method ->
         val instructions = method.implementation?.instructions?.toList() ?: return@forEach
@@ -1723,6 +1754,7 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchRadarScrollbarTouch(packageMetadata.versionName)
         patchUnreadToolbarCount(packageMetadata.versionName)
         patchSync2chUnread(packageMetadata.versionName)
+        patchSync2chHistory(packageMetadata.versionName)
         patchHiddenNgUnread(packageMetadata.versionName)
         patchHiddenNgNewArrivalCount(packageMetadata.versionName)
         patchHomeBoardMultiSelect(packageMetadata.versionName, profile.homeFragmentClass)
@@ -1751,6 +1783,7 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchPopularReplies(packageMetadata.versionName)
         if (packageMetadata.versionName == "0.8.10.191 dev") {
             patchNativeRestore191()
+            patchDonguriLifecycle191()
             patchConsumedPopupMenu191()
             patchSearchThreadForwardToTablet191()
         }

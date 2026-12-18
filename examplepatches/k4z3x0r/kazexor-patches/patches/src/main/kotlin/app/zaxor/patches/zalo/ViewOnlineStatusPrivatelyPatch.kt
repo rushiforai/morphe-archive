@@ -72,7 +72,7 @@ private object ChatOnlineListRefresh : Fingerprint(
         methodCall(definingClass = "Ljava/lang/System;", name = "currentTimeMillis"),
         literal(60000),
         methodCall(definingClass = "Lcom/zing/zalo/ui/maintab/MainTabView;"),
-        methodCall(name = "H0", parameters = listOf("Ljava/lang/String;"), returnType = "V"),
+        methodCall(parameters = listOf("Ljava/lang/String;"), returnType = "V"),
     ),
 )
 
@@ -261,9 +261,9 @@ internal val viewOnlineStatusPrivatelyPatch = patch {
                 call?.parameterTypes?.isEmpty() == true && call.returnType == "Z"
         }
         check(networkIndex > tabIndex)
-        val dispatchIndex = refreshInstructions.indices.single { index ->
+        val dispatchIndex = refreshInstructions.indices.last { index ->
             val call = (refreshInstructions[index] as? ReferenceInstruction)?.reference as? MethodReference
-            call?.name == "H0" && call.parameterTypes == listOf("Ljava/lang/String;") &&
+            index > networkIndex && call?.parameterTypes == listOf("Ljava/lang/String;") &&
                 call.returnType == "V"
         }
         check(dispatchIndex > networkIndex)
@@ -288,8 +288,12 @@ internal val viewOnlineStatusPrivatelyPatch = patch {
         val requestBridge = mutableClassDefBy(ONLINE_STATUS).methods.single { it.name == "requestChatOnlineList" }
         check(requestBridge.implementation!!.registerCount >= 1)
         repeat(requestBridge.implementation!!.instructions.size) { requestBridge.implementation!!.removeInstruction(0) }
+        val singletonGetter = onlineRepository.methods.firstOrNull {
+            it.parameterTypes.isEmpty() && it.returnType == onlineRepository.type
+        }
+        check(singletonGetter != null) { "Missing singleton getter on ${onlineRepository.type}" }
         requestBridge.addInstructions(0, """
-            invoke-static {}, ${onlineRepository.type}->n()${onlineRepository.type}
+            invoke-static {}, ${onlineRepository.type}->${singletonGetter.name}()${onlineRepository.type}
             move-result-object v0
             invoke-virtual {v0}, ${onlineRepository.type}->${refresh.name}()V
             return-void

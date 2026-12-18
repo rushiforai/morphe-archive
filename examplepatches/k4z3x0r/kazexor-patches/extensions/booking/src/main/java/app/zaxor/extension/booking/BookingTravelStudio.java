@@ -522,6 +522,19 @@ public final class BookingTravelStudio {
         cardDialog.show();
     }
 
+    /** Instant 1-tap handoff from BookingPropertyIntel directly to Full-Screen Show-Taxi-Driver Card. */
+    public static void showTaxiCardFor(Activity activity, String hotelName, String address) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        try {
+            SharedPreferences sp = activity.getApplicationContext().getSharedPreferences(STUDIO_PREFS, Context.MODE_PRIVATE);
+            sp.edit()
+                    .putString(KEY_HOTEL_NAME, hotelName != null ? hotelName : "")
+                    .putString(KEY_LOCAL_ADDRESS, address != null ? address : "")
+                    .apply();
+        } catch (Throwable ignored) {}
+        showFullscreenTaxiCard(activity, hotelName, address, BookingSettings.isVietnamese());
+    }
+
     private static EditText makeNumericField(Context ctx, AuroraTokens.AuroraPalette p,
             String hint, String initial, boolean decimal) {
         EditText et = makeTextField(ctx, p, hint, initial);

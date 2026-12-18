@@ -82,8 +82,9 @@ final class LightweightSetup {
             if(values==null)values=new JSONObject();
             // Preserve the first value, including absence. New options in a later build
             // need their own snapshot before being changed for the first time.
+            Map<String,?> original=prefs.getAll();
             for(String key:group.getValue().keySet())if(!values.has(key))
-                values.put(key,prefs.contains(key)?prefs.getAll().get(key):JSONObject.NULL);
+                values.put(key,original.containsKey(key)?original.get(key):JSONObject.NULL);
             before.put(group.getKey(),values);
         }
         if(!store.edit().putString(SNAPSHOT,before.toString()).commit())throw new IllegalStateException("元の設定を退避できませんでした。変更していません。");

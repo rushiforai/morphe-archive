@@ -46,13 +46,14 @@ import java.util.concurrent.Executors;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
- * Runtime bridge between Locket 2.5.1's native capture/composer state ({@code Lpm2}, {@code Lem2},
- * {@code Lma9}, {@code Lwn4}, {@code Lpbb}) and {@link LocketDraftStore}.
+ * Runtime bridge between Locket 2.5.2's native capture/composer state ({@code Lqm2}, {@code Lfm2},
+ * {@code Lwa9}, {@code Lzn4}, {@code Lgcb}) and {@link LocketDraftStore}.
  *
- * <p>Caption behavior on reload: Locket 2.5.1 stores post-capture caption text in transient
- * Compose UI state rather than on {@code Lpm2}/{@code Lem2}. To avoid fragile Compose slot
+ * <p>Caption behavior on reload: Locket 2.5.2 stores post-capture caption text in transient
+ * Compose UI state rather than on {@code Lqm2}/{@code Lfm2}. To avoid fragile Compose slot
  * reflection, non-empty saved captions are copied to the system clipboard upon draft load with a
  * {@code "Draft loaded (caption copied)"} confirmation toast.
  */
@@ -76,14 +77,16 @@ public final class LocketDraftController {
     private LocketDraftController() {
     }
 
-    /** Called at the end of {@code Lpm2.<init>} (CaptureViewModel constructor). */
+    /**
+     * Called at the end of {@code Lqm2.<init>} (CaptureViewModel constructor).
+     */
     public static void onCaptureViewModelCreated(Object captureVm) {
         if (captureVm == null) {
             return;
         }
         // Always retain the VM reference so unpausing mid-session can still access CaptureViewModel.
         captureVmRef = new WeakReference<>(captureVm);
-        if (!LocketSettings.isMomentDraftsActive()) {
+        if (!LocketSettings.MOMENT_DRAFTS.isActive()) {
             return;
         }
         try {
@@ -96,9 +99,11 @@ public final class LocketDraftController {
         }
     }
 
-    /** Called at the end of {@code Lem2.<init>} (CaptureState primary constructor). */
+    /**
+     * Called at the end of {@code Lfm2.<init>} (CaptureState primary constructor).
+     */
     public static void onCaptureStateUpdated(Object captureState) {
-        if (captureState == null || !LocketSettings.isMomentDraftsActive()) {
+        if (captureState == null || !LocketSettings.MOMENT_DRAFTS.isActive()) {
             return;
         }
         try {
@@ -114,9 +119,11 @@ public final class LocketDraftController {
         }
     }
 
-    /** Returns {@code true} when Moment drafts is active and the composer holds a draft. */
+    /**
+     * Returns {@code true} when Moment drafts is active and the composer holds a draft.
+     */
     public static boolean hasActiveComposerDraft() {
-        return LocketSettings.isMomentDraftsActive() && composerHasDraft;
+        return LocketSettings.MOMENT_DRAFTS.isActive() && composerHasDraft;
     }
 
     /**
@@ -125,7 +132,7 @@ public final class LocketDraftController {
      * {@link #composerHasDraft} stale.
      */
     static void syncFromViewModel() {
-        if (!LocketSettings.isMomentDraftsActive()) {
+        if (!LocketSettings.MOMENT_DRAFTS.isActive()) {
             return;
         }
         Object captureVm = captureVmRef.get();
@@ -143,19 +150,25 @@ public final class LocketDraftController {
         }
     }
 
-    /** Package-private state reset helper for deterministic unit tests. */
+    /**
+     * Package-private state reset helper for deterministic unit tests.
+     */
     static void resetForTest() {
         captureVmRef = new WeakReference<>(null);
         composerHasDraft = false;
         stateChangeListener = null;
     }
 
-    /** Package-private accessor for verifying VM retention in unit tests. */
+    /**
+     * Package-private accessor for verifying VM retention in unit tests.
+     */
     static Object getCaptureViewModelForTest() {
         return captureVmRef.get();
     }
 
-    /** Registers a callback fired when composer draft state or stored draft count changes. */
+    /**
+     * Registers a callback fired when composer draft state or stored draft count changes.
+     */
     public static void setStateChangeListener(Runnable listener) {
         stateChangeListener = listener;
     }
@@ -167,7 +180,7 @@ public final class LocketDraftController {
      */
     public static void saveActiveDraft(final Context context, final Runnable onDone) {
         final Context appCtx = resolveAppContext(context);
-        if (appCtx == null || !LocketSettings.isMomentDraftsActive()) {
+        if (appCtx == null || !LocketSettings.MOMENT_DRAFTS.isActive()) {
             return;
         }
         final Object captureVm = captureVmRef.get();
@@ -224,9 +237,9 @@ public final class LocketDraftController {
     }
 
     /**
-     * Reconstructs a fresh Locket 2.5.1 {@code Lma9} ({@code LocalDraft}) from {@code record}
-     * (supporting both photo-only and video drafts), installs it into {@code Lpm2.m}
-     * ({@code MutableStateFlow<Lem2>}), and notifies {@code onLoaded} on the main thread.
+     * Reconstructs a fresh Locket 2.5.2 {@code Lwa9} ({@code LocalDraft}) from {@code record}
+     * (supporting both photo-only and video drafts), installs it into {@code Lqm2.m}
+     * ({@code MutableStateFlow<Lfm2>}), and notifies {@code onLoaded} on the main thread.
      */
     public static void loadDraftIntoComposer(
             final Context context,
@@ -234,7 +247,7 @@ public final class LocketDraftController {
             final Runnable onLoaded
     ) {
         final Context appCtx = resolveAppContext(context);
-        if (appCtx == null || record == null || !LocketSettings.isMomentDraftsActive()) {
+        if (appCtx == null || record == null || !LocketSettings.MOMENT_DRAFTS.isActive()) {
             return;
         }
         final Object captureVm = captureVmRef.get();
@@ -283,9 +296,9 @@ public final class LocketDraftController {
                     copyFileSynced(savedVideo, pendingVideo);
                 }
 
-                // Verified in Locket 2.5.1 base.apk (Lwn4.c): Lvn4.a (CAMERA) supports both
-                // photo-only drafts (pendingVideo == null -> manifest v1, Lma9.e == null) and
-                // video drafts (pendingVideo != null -> manifest v2, Lma9.e == video.mp4).
+                // Verified in Locket 2.5.2 base.apk (Lzn4.c): Lyn4.a (CAMERA) supports both
+                // photo-only drafts (pendingVideo == null -> manifest v1, Lwa9.e == null) and
+                // video drafts (pendingVideo != null -> manifest v2, Lwa9.e == video.mp4).
                 Object draft = finalizeDraft(
                         draftStore, draftId, session, pendingImage, pendingVideo);
                 if (draft == null) {
@@ -335,8 +348,8 @@ public final class LocketDraftController {
             File pendingImage,
             File pendingVideo
     ) throws Exception {
-        Class<?> captureClass = Class.forName("pbb");
-        Class<?> sourceClass = Class.forName("vn4");
+        Class<?> captureClass = Class.forName("gcb");
+        Class<?> sourceClass = Class.forName("yn4");
         Object source = sourceClass.getField("a").get(null);
         Object capture = captureClass
                 .getConstructor(UUID.class, UUID.class, File.class, File.class, sourceClass)
@@ -367,7 +380,7 @@ public final class LocketDraftController {
                 ? Math.min(durationMs, MAX_DRAFT_DURATION_MS)
                 : 0L;
         try {
-            Class<?> cropClass = Class.forName("pgb");
+            Class<?> cropClass = Class.forName("dhb");
             Constructor<?> cropCtor =
                     cropClass.getConstructor(float.class, float.class, float.class);
             Object crop = cropCtor.newInstance(0.5f, 0.5f, 1.0f);
@@ -386,9 +399,9 @@ public final class LocketDraftController {
             factsCtor.setAccessible(true);
 
             Object triggerMethod = null;
-            Class<?> triggerClass = cropClass.getClassLoader().loadClass("fm2");
+            Class<?> triggerClass = cropClass.getClassLoader().loadClass("gm2");
             try {
-                // fm2.b is SOFTWARE_TAP in 2.5.1 (enum fields are obfuscated).
+                // gm2.b is SOFTWARE_TAP in 2.5.2 (enum fields are obfuscated).
                 triggerMethod = triggerClass.getField("b").get(null);
             } catch (Throwable ignored) {
                 Object[] constants = triggerClass.getEnumConstants();
@@ -436,7 +449,7 @@ public final class LocketDraftController {
             Bitmap preview,
             long durationMs
     ) throws Exception {
-        Class<?> captureStateClass = Class.forName("em2");
+        Class<?> captureStateClass = Class.forName("fm2");
         Object[] flowAndState = findStateFlow(captureVm, captureStateClass);
         Object stateFlow = flowAndState[0];
         Object current = flowAndState[1];
@@ -444,9 +457,9 @@ public final class LocketDraftController {
             throw new IllegalStateException("CaptureState MutableStateFlow unavailable");
         }
 
-        Class<?> draftClass = Class.forName("ma9");
-        Class<?> provisionalClass = Class.forName("b3c");
-        Class<?> phaseClass = Class.forName("chg");
+        Class<?> draftClass = Class.forName("wa9");
+        Class<?> provisionalClass = Class.forName("q3c");
+        Class<?> phaseClass = Class.forName("thg");
         Method copy = captureStateClass.getMethod(
                 "a",
                 captureStateClass,
@@ -479,7 +492,7 @@ public final class LocketDraftController {
     private static Object readCaptureState(Object captureVm) throws Exception {
         Class<?> captureStateClass = null;
         try {
-            captureStateClass = Class.forName("em2");
+            captureStateClass = Class.forName("fm2");
         } catch (ClassNotFoundException ignored) {
         }
         return findStateFlow(captureVm, captureStateClass)[1];
@@ -584,7 +597,7 @@ public final class LocketDraftController {
             Context app = context.getApplicationContext();
             return app != null ? app : context;
         }
-        return LocketSettings.getAppContext();
+        return LocketPreferences.getAppContext();
     }
 
     private static void notifyStateChangeListener() {

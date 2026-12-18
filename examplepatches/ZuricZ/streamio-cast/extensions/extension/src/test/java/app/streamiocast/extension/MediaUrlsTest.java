@@ -79,4 +79,28 @@ public class MediaUrlsTest {
         // Torrent streams have no extension.
         assertEquals("video/mp4", MediaUrls.guessContentType("http://127.0.0.1:11470/abc/0"));
     }
+
+    @Test
+    public void converterUrlsCarryTheKeyStartAndSource() {
+        String source = "http://127.0.0.1:11470/abc/0?x=1&y=2";
+        assertEquals("http://192.168.0.5:11471/convert?k=key1&t=1017.500"
+                + "&u=http%3A%2F%2F127.0.0.1%3A11470%2Fabc%2F0%3Fx%3D1%26y%3D2",
+                MediaUrls.convertUrl(source, "192.168.0.5", "key1", 1_017_500));
+        assertEquals("http://127.0.0.1:11471/start?k=key1&t=0.000"
+                + "&u=http%3A%2F%2F127.0.0.1%3A11470%2Fabc%2F0%3Fx%3D1%26y%3D2",
+                MediaUrls.convertStartUrl(source, "key1", 0));
+        assertEquals("http://192.168.0.5:11471/subtitles?k=key1&shift=1014000"
+                + "&u=http%3A%2F%2F127.0.0.1%3A11470%2Fsubtitles.vtt%3Ffrom%3Dx",
+                MediaUrls.convertSubtitleUrl("http://127.0.0.1:11470/subtitles.vtt?from=x", "192.168.0.5", "key1", 1_014_000));
+        assertEquals("http://127.0.0.1:11470/hlsv2/probe?mediaURL=http%3A%2F%2F127.0.0.1%3A11470%2Fabc%2F0",
+                MediaUrls.probeUrl("http://127.0.0.1:11470/abc/0"));
+    }
+
+    @Test
+    public void isPlaylistOnlyForHlsAndDash() {
+        org.junit.Assert.assertTrue(MediaUrls.isPlaylist("https://h/master.m3u8"));
+        org.junit.Assert.assertTrue(MediaUrls.isPlaylist("https://h/manifest.mpd"));
+        org.junit.Assert.assertFalse(MediaUrls.isPlaylist("https://h/a.mkv"));
+        org.junit.Assert.assertFalse(MediaUrls.isPlaylist("http://127.0.0.1:11470/abc/0"));
+    }
 }

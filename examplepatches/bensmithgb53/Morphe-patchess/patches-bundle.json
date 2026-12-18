@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T05:26:05",
-  "description": "## [1.8.5](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.4...v1.8.5) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* skip already-played ring-buffer overlap when stitching TS streams ([172be49](https://github.com/bensmithgb53/Morphe-patchess/commit/172be49402427e8182275ae2875bdb8dbbe6ad52))",
-  "download_url": "https://github.com/bensmithgb53/Morphe-patchess/releases/download/v1.8.5/patches-1.8.5.mpp",
+  "created_at": "2026-12-17T20:55:06",
+  "description": "## [1.8.7](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.6...v1.8.7) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* pin audioPid when skipping stitch overlap and calibrating PTS ([628db86](https://github.com/bensmithgb53/Morphe-patchess/commit/628db866bef76717b075ace37de11c6ace3f42e2))",
+  "download_url": "https://github.com/bensmithgb53/Morphe-patchess/releases/download/v1.8.7/patches-1.8.7.mpp",
   "signature_download_url": "",
-  "version": "1.8.5"
+  "version": "1.8.7"
 }

@@ -31,6 +31,7 @@ final class GlassDrawable extends Drawable {
     float parallax;
     float deformation;
     boolean dark;
+    int sheetFill;
     private int opacity = 255;
     private Rect transitionBounds;
     private float transitionRadius;
@@ -44,7 +45,7 @@ final class GlassDrawable extends Drawable {
 
     @Override public void draw(Canvas canvas) {
         capsule.set(transitionBounds == null ? getBounds() : transitionBounds);
-        if (capsule.isEmpty() || opacity == 0) return;
+        if (capsule.isEmpty() || (opacity == 0 && sheetFill == 0)) return;
         float radius = transitionBounds == null ? Math.min(capsule.width(), capsule.height()) / 2f : transitionRadius;
         float inset = INSET_DP * density;
         boolean hasSelection = selectionWidth > 0f && capsule.width() > 2f * inset && capsule.height() > 2f * inset;
@@ -53,6 +54,14 @@ final class GlassDrawable extends Drawable {
             float left = Math.max(inset, Math.min(capsule.width() - inset - width, center - width / 2f));
             selection.set(capsule.left + left, capsule.top + inset, capsule.left + left + width,
                     capsule.bottom - inset);
+        }
+        // Keep list rows behind the translucent native artwork background.
+        if (sheetFill > 0) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(dark ? 0xff242426 : SURFACE_LIGHT);
+            paint.setAlpha(sheetFill);
+            canvas.drawRoundRect(capsule, radius, radius, paint);
+            if (opacity == 0) return;
         }
         boolean drawn = backdrop != null && backdrop.draw(
                 canvas, capsule, radius, dark, parallax, engagement, opacity,

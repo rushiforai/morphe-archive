@@ -9,6 +9,9 @@ on:
 jobs:
   release:
     name: Build
+    permissions:
+      contents: read
+      packages: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,3 +30,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Upload patches
+        uses: actions/upload-artifact@v4
+        with:
+          name: patches
+          path: patches/build/libs/*.mpp

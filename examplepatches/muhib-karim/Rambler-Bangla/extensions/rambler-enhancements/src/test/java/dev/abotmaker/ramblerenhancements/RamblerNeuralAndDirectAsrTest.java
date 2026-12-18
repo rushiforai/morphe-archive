@@ -582,6 +582,10 @@ public final class RamblerNeuralAndDirectAsrTest {
                 "https://cdn-lfs-us-1.huggingface.co/repos/p.zip"));
         assertTrue(RamblerDirectAsrModelManager.isAllowedDownloadUrl(
                 "https://cdn-lfs-eu-1.huggingface.co/repos/p.zip"));
+        assertTrue(RamblerDirectAsrModelManager.isAllowedDownloadUrl(
+                "https://cdn-lfs-ap-1.huggingface.co/repos/p.zip"));
+        assertTrue(RamblerDirectAsrModelManager.isAllowedDownloadUrl(
+                "https://cas-bridge.xethub.hf.co/repos/p.bin"));
 
         assertFalse(RamblerDirectAsrModelManager.isAllowedDownloadUrl(
                 "http://github.com/muhib-karim/Rambler-Bangla/releases/download/v1/p.zip"));
@@ -589,6 +593,10 @@ public final class RamblerNeuralAndDirectAsrTest {
                 "https://github.com.evil.com/p.zip"));
         assertFalse(RamblerDirectAsrModelManager.isAllowedDownloadUrl(
                 "https://evil-huggingface.co/p.zip"));
+        assertFalse(RamblerDirectAsrModelManager.isAllowedDownloadUrl(
+                "https://evil-hf.co/p.zip"));
+        assertFalse(RamblerDirectAsrModelManager.isAllowedDownloadUrl(
+                "https://evil.huggingface.co/p.zip"));
         assertFalse(RamblerDirectAsrModelManager.isAllowedDownloadUrl(
                 "file:///data/local/tmp/p.zip"));
 
@@ -1037,6 +1045,14 @@ public final class RamblerNeuralAndDirectAsrTest {
         RamblerDirectAsrEngine.AsrConfig asrCfg = RamblerDirectAsrEngine.AsrConfig.forGeminiAudio(
                 "key-123\r\nInjected: 1", "", 4000);
         assertEquals("key-123Injected: 1", asrCfg.apiKey);
+
+        assertEquals("https://proxy.example.com/v1beta/models/gemini-2.5-flash:generateContent",
+                RamblerDirectAsrEngine.resolveGeminiAudioUrl("https://proxy.example.com/v1beta/", "gemini-2.5-flash"));
+        assertEquals("http://127.0.0.1:8080/v1beta/models/gemini-2.5-flash:generateContent",
+                RamblerDirectAsrEngine.resolveGeminiAudioUrl("http://127.0.0.1:8080", "gemini-2.5-flash"));
+        RamblerDirectAsrEngine.AsrConfig customGemCfg = RamblerDirectAsrEngine.AsrConfig.forGeminiAudio(
+                "http://localhost:8080/v1beta", "", "gemini-2.5-flash", 3000);
+        assertEquals("http://localhost:8080/v1beta", customGemCfg.endpointUrl);
     }
 
     public static final class FakeImeService extends InputMethodService {

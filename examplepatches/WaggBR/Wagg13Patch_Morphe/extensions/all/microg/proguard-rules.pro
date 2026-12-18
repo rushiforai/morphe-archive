@@ -3,9 +3,6 @@
 -dontobfuscate
 -dontoptimize
 -keepattributes *
--keep class hoodles.morphe.** {
-    *;
-}
 -keep class app.morphe.** {
     *;
 }

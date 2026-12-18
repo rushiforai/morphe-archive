@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketDisableDailyRemindersPatch = locketConfigTogglePatch(
     name = "Disable daily reminders",
     description = "Stops Locket's scheduled daily reminder notifications. " +
-        "Applies after restart.",
+            "Applies after restart.",
     category = LocketCategories.PRIVACY,
     markMethod = "markDailyReminderSilencerPatchApplied",
 )

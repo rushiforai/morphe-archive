@@ -15,8 +15,10 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.TextUtils;
+import android.view.MotionEvent;
 import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewGroup;
@@ -212,7 +214,7 @@ public final class VoiceModeAccessibility {
         }
 
         if (role != VoiceControlRole.NONE) {
-            if (applyAccessibilityToView(view, labelForRole(role, vi), minPx)) {
+            if (applyAccessibilityToView(view, role, labelForRole(role, vi), vi, minPx)) {
                 enhanced++;
             }
         }
@@ -226,7 +228,13 @@ public final class VoiceModeAccessibility {
         return enhanced;
     }
 
-    private static boolean applyAccessibilityToView(final View view, final String label, final int minPx) {
+    private static boolean applyAccessibilityToView(
+            final View view,
+            final VoiceControlRole role,
+            final String label,
+            final boolean vi,
+            final int minPx
+    ) {
         if (view == null || label == null || label.isEmpty()) return false;
         boolean changed = false;
         CharSequence existing = view.getContentDescription();
@@ -251,9 +259,20 @@ public final class VoiceModeAccessibility {
                     info.setClassName("android.widget.Button");
                     info.setClickable(true);
                     info.setFocusable(true);
+                    info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
                     if (TextUtils.isEmpty(info.getContentDescription())) {
                         info.setContentDescription(label);
                     }
+                }
+
+                @Override
+                public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                    if (action == AccessibilityNodeInfo.ACTION_CLICK) {
+                        if (activateVoiceControl(host, role, vi)) {
+                            return true;
+                        }
+                    }
+                    return super.performAccessibilityAction(host, action, args);
                 }
             });
             changed = true;
@@ -268,6 +287,100 @@ public final class VoiceModeAccessibility {
             parent.setTouchDelegate(new TouchDelegate(expanded, view));
         }
         return changed;
+    }
+
+    /**
+     * Reliably activates Zalo's voice / voice-to-text mode switch when double-tapped in TalkBack
+     * (fixes Issue #270 where TalkBack focused the control but {@code ACTION_CLICK} was a no-op
+     * on custom {@code OnTouchListener} / {@code onTouchEvent} or parent-handled VoiceBoard buttons).
+     */
+    static boolean activateVoiceControl(View host, VoiceControlRole role, boolean vi) {
+        if (host == null) return false;
+        boolean handled = false;
+        try {
+            // 1. Direct OnClickListener on host itself
+            if (host.hasOnClickListeners() && host.performClick()) {
+                handled = true;
+            }
+            // 2. Clickable descendant (when host is a wrapper container around the real button)
+            if (!handled && host instanceof ViewGroup) {
+                View clickableChild = findFirstClickableListenerChild((ViewGroup) host, 0);
+                if (clickableChild != null && clickableChild.performClick()) {
+                    handled = true;
+                }
+            }
+            // 3. Clickable ancestor up to 2 levels (when host is a decorative icon inside a clickable tab)
+            if (!handled) {
+                View cur = host;
+                for (int hop = 0; hop < 2; hop++) {
+                    if (!(cur.getParent() instanceof View)) break;
+                    View parent = (View) cur.getParent();
+                    if (parent.hasOnClickListeners() && parent.performClick()) {
+                        handled = true;
+                        break;
+                    }
+                    cur = parent;
+                }
+            }
+            // 4. Synthetic ACTION_DOWN + ACTION_UP tap for custom OnTouchListener / onTouchEvent
+            // VoiceBoard controls that never register an OnClickListener (common in Zalo VoiceBoardView).
+            if (!handled) {
+                handled = dispatchSyntheticTap(host);
+            }
+            // 5. Final fallback: dispatch tap to immediate parent at host's center coordinates
+            if (!handled && host.getParent() instanceof View) {
+                View parent = (View) host.getParent();
+                float cx = host.getLeft() + Math.max(1f, host.getWidth() * 0.5f);
+                float cy = host.getTop() + Math.max(1f, host.getHeight() * 0.5f);
+                handled = dispatchSyntheticTapAt(parent, cx, cy);
+            }
+            if (handled && (role == VoiceControlRole.SWITCH_VOICE_OR_STT_MODE
+                    || role == VoiceControlRole.VOICE_MESSAGE_MODE
+                    || role == VoiceControlRole.VOICE_TO_TEXT_MODE)) {
+                String msg = vi
+                        ? "Đã chuyển chế độ tin nhắn thoại và văn bản"
+                        : "Switched voice message and voice-to-text mode";
+                host.announceForAccessibility(msg);
+            }
+        } catch (Throwable ignored) {
+        }
+        return handled;
+    }
+
+    private static View findFirstClickableListenerChild(ViewGroup group, int depth) {
+        if (group == null || depth > 3) return null;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child == null || child.getVisibility() != View.VISIBLE) continue;
+            if (child.hasOnClickListeners()) return child;
+            if (child instanceof ViewGroup) {
+                View found = findFirstClickableListenerChild((ViewGroup) child, depth + 1);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static boolean dispatchSyntheticTap(View target) {
+        if (target == null) return false;
+        float cx = Math.max(1f, target.getWidth() * 0.5f);
+        float cy = Math.max(1f, target.getHeight() * 0.5f);
+        return dispatchSyntheticTapAt(target, cx, cy);
+    }
+
+    private static boolean dispatchSyntheticTapAt(View target, float x, float y) {
+        if (target == null) return false;
+        long downTime = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(downTime, downTime + 25L, MotionEvent.ACTION_UP, x, y, 0);
+        try {
+            boolean downConsumed = target.dispatchTouchEvent(down);
+            boolean upConsumed = target.dispatchTouchEvent(up);
+            return downConsumed || upConsumed;
+        } finally {
+            down.recycle();
+            up.recycle();
+        }
     }
 
     private static String safeResourceEntryName(View view) {

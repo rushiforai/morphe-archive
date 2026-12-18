@@ -1,3 +1,9 @@
+## [1.32.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.31.0...v1.32.0) (2026-12-17)
+
+### ✨ New Features
+
+* **gravl:** add Unlock Gravl Pro patch for 1.55.6 ([fffc7d9](https://github.com/callMeBeyonder/morphe-patches/commit/fffc7d962124e02b50f8c91d7f8bb3cae9812e7f))
+
 ## [1.31.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.30.1...v1.31.0) (2026-12-14)
 
 ### ✨ New Features

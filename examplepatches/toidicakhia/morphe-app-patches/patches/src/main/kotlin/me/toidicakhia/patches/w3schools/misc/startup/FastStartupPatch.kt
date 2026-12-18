@@ -3,21 +3,17 @@ package me.toidicakhia.patches.w3schools.misc.startup
 
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private val CONFIG_INIT_REGEX = Regex(
     """async function ($IDENT)\(\)\{\(0,$IDENT\.w3sConsoleInfo\)\("Fetching initial W3SConfig"\);""" +
-        """let ($IDENT)=await ($IDENT)\(\);\(0,$IDENT\.w3sConsoleInfo\)\("Loading W3SConfig from API"\);""" +
-        """let ($IDENT)=await ($IDENT)\(\2\);if\(\4\)return\(0,$IDENT\.w3sConsoleInfo\)\("Loaded W3SConfig from API"\),\4;""" +
-        """let ($IDENT)=await ($IDENT)\(\);return \6\?\(\(0,$IDENT\.w3sConsoleInfo\)\("Using cached config due to API failure"\),\6\):""" +
-        """\(\(0,$IDENT\.w3sConsoleWarn\)\("Using base config as fallback"\),\2\)\}""",
+            """let ($IDENT)=await ($IDENT)\(\);\(0,$IDENT\.w3sConsoleInfo\)\("Loading W3SConfig from API"\);""" +
+            """let ($IDENT)=await ($IDENT)\(\2\);if\(\4\)return\(0,$IDENT\.w3sConsoleInfo\)\("Loaded W3SConfig from API"\),\4;""" +
+            """let ($IDENT)=await ($IDENT)\(\);return \6\?\(\(0,$IDENT\.w3sConsoleInfo\)\("Using cached config due to API failure"\),\6\):""" +
+            """\(\(0,$IDENT\.w3sConsoleWarn\)\("Using base config as fallback"\),\2\)\}""",
 )
 
 internal val FAST_STARTUP_TOGGLE = AkiraToggleSpec(
@@ -49,10 +45,10 @@ internal fun fastStartupRules(): List<ChunkRule> {
                 val loadCacheFn = match.groupValues[7]
 
                 "async function $initFn(){" +
-                    "let $baseVar=await $loadBaseFn();" +
-                    "if($enabledCheck){let $cacheVar=await $loadCacheFn();if($cacheVar)return $fetchApiFn($baseVar).catch(()=>{}),$cacheVar}" +
-                    "let $apiVar=await $fetchApiFn($baseVar);if($apiVar)return $apiVar;" +
-                    "let $cacheVar=await $loadCacheFn();return $cacheVar||$baseVar}"
+                        "let $baseVar=await $loadBaseFn();" +
+                        "if($enabledCheck){let $cacheVar=await $loadCacheFn();if($cacheVar)return $fetchApiFn($baseVar).catch(()=>{}),$cacheVar}" +
+                        "let $apiVar=await $fetchApiFn($baseVar);if($apiVar)return $apiVar;" +
+                        "let $cacheVar=await $loadCacheFn();return $cacheVar||$baseVar}"
             },
         ),
     )

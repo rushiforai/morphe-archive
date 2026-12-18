@@ -383,9 +383,15 @@ internal object ZaloConversationMenuAnchor {
 
     object MenuClickFingerprint : Fingerprint(
         definingClass = ZALO_CONVERSATION_MENU_VIEW,
-        name = "Y6",
         parameters = emptyList(),
         returnType = "V",
+        filters = listOf(
+            methodCall(
+                definingClass = ZALO_CONVERSATION_MENU_VIEW,
+                parameters = listOf("Ljava/lang/String;"),
+                returnType = "V",
+            ),
+        ),
     )
 
     fun resolveMenuCreateMethod(): MutableMethod {

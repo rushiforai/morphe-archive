@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.31.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.31.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;47 patches total
+> **[v1.32.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.32.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total
 
 **Apps at a glance:**
 
@@ -32,6 +32,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [Couch to 10K](#app-couch-to-10k) | 117.19 | APK |  | 1 |
 | [CRICFy TV](#app-cricfy-tv) | 7.5 | APK |  | 5 |
 | [Crossrope](#app-crossrope) | 9.3.9 | XAPK |  | 1 |
+| [Gravl](#app-gravl) | 1.55.6 | APKS |  | 1 |
 | [Gym Day](#app-gym-day) | 1.62.0 | APK |  | 2 |
 | [Half Marathon 13.1](#app-half-marathon-13-1) | 96.03 | APK |  | 1 |
 | [HealthifyMe](#app-healthifyme) | v31.5<br>v31.6 | XAPK |  | 5 |
@@ -214,6 +215,22 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | **Unlock Premium** | Reports the account as premium by forcing the stored `is_premium` check to true and the `membership_tier` getter to the `Standard` tier, which unlocks the paid workout, class, program, benchmark and profile surfaces. Billing is untouched; media the server refuses to serve to free accounts may still fail to load. |  |
+
+</details>
+
+<a id="app-gravl"></a>
+<details>
+<summary>Gravl&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
+<br>
+
+**Supported versions:**
+
+| 1.55.6 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Unlock Gravl Pro** | Unlocks Gravl Pro (including the macros-pro entitlement) by forcing the RevenueCat entitlement checks, the paywall state flows and the cached paywall flag to true. |  |
 
 </details>
 

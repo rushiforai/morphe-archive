@@ -31,7 +31,8 @@ public final class GlassPlayerWidget {
     private static final String PROVIDER_CLASS =
             "com.soundcloud.android.playback.widget.service.PlayerAppWidgetProvider";
 
-    private static final long COVER_ANIM_MS = 450L;
+    private static final long COVER_ANIM_MS = 380L;
+    private static final long ICON_ANIM_MS = 240L;
     private static final int COLOR_ICON = 0xFFF2F5FA;
     private static final int COLOR_PLAY = 0xFFFFFFFF;
     private static final int COLOR_HEART_OFF = 0xFFE6ECF5;
@@ -44,19 +45,21 @@ public final class GlassPlayerWidget {
 
     private static final class ArtCacheEntry {
         final int sourceId;
+        final int contentHash;
         final WidgetPaletteExtractor.PaletteColors palette;
         final Bitmap roundedArt;
 
-        ArtCacheEntry(int sourceId, WidgetPaletteExtractor.PaletteColors palette, Bitmap roundedArt) {
+        ArtCacheEntry(int sourceId, int contentHash, WidgetPaletteExtractor.PaletteColors palette, Bitmap roundedArt) {
             this.sourceId = sourceId;
+            this.contentHash = contentHash;
             this.palette = palette;
             this.roundedArt = roundedArt;
         }
     }
 
-    // Per-update transient fields passed from PlayerWidgetPresenter.b(RemoteViews).
+    // Per-update transient fields passed from PlayerWidgetPresenter.
     private static Bitmap pendingArtwork;
-    private static boolean pendingPlaying;
+    private static Boolean pendingPlaying;
     private static String pendingTrackKey = "";
     private static boolean pendingIsTrack;
     private static boolean pendingIsLiked;
@@ -67,9 +70,13 @@ public final class GlassPlayerWidget {
     private static WidgetPaletteExtractor.PaletteColors lastPalette;
     private static boolean layoutIsPlayer;
     private static int lastArtSourceId;
+    private static int lastArtContentHash;
     private static Bitmap lastRoundedArt;
+    private static String lastTrackKey = "";
     private static boolean coverOnNextFlipper = true;
     private static long coverAnimUntil;
+    private static long playAnimUntil;
+    private static long likeAnimUntil;
     private static int nextFlipperChild;
     private static int prevFlipperChild;
     private static Boolean lastPlaying;
@@ -125,7 +132,7 @@ public final class GlassPlayerWidget {
 
     public static void prepareMedia(Bitmap artwork, Boolean isPlaying) {
         pendingArtwork = artwork;
-        pendingPlaying = isPlaying != null && isPlaying;
+        pendingPlaying = isPlaying;
         Log.d(TAG, "prepareMedia playing=" + isPlaying);
     }
 
@@ -147,13 +154,16 @@ public final class GlassPlayerWidget {
             int artPx = Math.round(64f * Math.max(1.5f, Math.min(2.5f, density)));
 
             if (pendingEmpty) {
-                // The empty layout is a different layout: the launcher re-inflates it, so all
-                // flipper state is gone and the next player update is a "fresh" one.
                 layoutIsPlayer = false;
                 lastRoundedArt = null;
                 lastArtSourceId = 0;
+                lastArtContentHash = 0;
+                lastTrackKey = "";
                 lastPlaying = null;
                 lastLiked = null;
+                coverAnimUntil = 0L;
+                playAnimUntil = 0L;
+                likeAnimUntil = 0L;
                 WidgetPaletteExtractor.PaletteColors emptyPalette = WidgetPaletteExtractor.defaultPalette();
                 lastPalette = emptyPalette;
                 Bitmap bg = getOrRenderBackground(sizeDp[0], sizeDp[1], density, emptyPalette);
@@ -176,42 +186,70 @@ public final class GlassPlayerWidget {
             if (fresh) {
                 nextFlipperChild = 0;
                 prevFlipperChild = 0;
+                coverOnNextFlipper = true;
+                coverAnimUntil = 0L;
+                playAnimUntil = 0L;
+                likeAnimUntil = 0L;
                 COVER_KEYS.clear();
                 lastCoverKey = "";
+                lastTrackKey = "";
             }
 
-            Bitmap rawArt = pendingArtwork;
             String trackKey = pendingTrackKey;
+            boolean sameTrack = !trackKey.isEmpty() && trackKey.equals(lastTrackKey);
+            Bitmap rawArt = pendingArtwork;
             boolean isTrack = pendingIsTrack;
             boolean isLiked = pendingIsLiked;
-            // Unknown play state counts as paused.
-            boolean isPlaying = pendingPlaying;
+            boolean isPlaying = pendingPlaying != null
+                    ? pendingPlaying
+                    : (sameTrack && lastPlaying != null && lastPlaying);
 
-            ArtCacheEntry entry = getOrBuildArtEntry(trackKey, rawArt, artPx, lastPalette);
-            WidgetPaletteExtractor.PaletteColors palette = entry.palette;
+            WidgetPaletteExtractor.PaletteColors palette;
+            Bitmap roundedArt;
+            int artSourceId;
+            int artContentHash;
+
+            if (rawArt == null && sameTrack && lastRoundedArt != null && lastArtSourceId != 0) {
+                // Keep existing artwork/palette on partial play/pause/like updates that omit bitmap.
+                palette = lastPalette != null ? lastPalette : WidgetPaletteExtractor.defaultPalette();
+                roundedArt = lastRoundedArt;
+                artSourceId = lastArtSourceId;
+                artContentHash = lastArtContentHash;
+            } else {
+                ArtCacheEntry entry = getOrBuildArtEntry(trackKey, rawArt, artPx, lastPalette);
+                palette = entry.palette;
+                roundedArt = entry.roundedArt;
+                artSourceId = entry.sourceId;
+                artContentHash = entry.contentHash;
+            }
+
             String coverKey = Integer.toHexString(palette.cacheHash());
 
-            // Slide the cover only when a genuinely new cover arrives on an already visible widget.
             boolean animateCover = !fresh && rawArt != null && lastRoundedArt != null
-                    && entry.sourceId != lastArtSourceId;
+                    && artContentHash != lastArtContentHash;
 
-            boolean slideToNext = animateCover ? decideSlideDirection(coverKey) : true;
+            boolean slideToNext = !animateCover || decideSlideDirection(trackKey, coverKey);
             if (fresh) {
                 rememberFirstCover(coverKey);
             }
 
-            applyPlayerStyle(rv, sizeDp[0], sizeDp[1], density, palette, entry.roundedArt,
+            applyPlayerStyle(rv, sizeDp[0], sizeDp[1], density, palette, roundedArt,
                     lastRoundedArt, animateCover, slideToNext, fresh, isTrack, isLiked, isPlaying);
 
             lastPalette = palette;
-            lastArtSourceId = entry.sourceId;
-            lastRoundedArt = entry.roundedArt;
+            lastTrackKey = trackKey;
+            if (rawArt != null || lastRoundedArt == null) {
+                lastArtSourceId = artSourceId;
+                lastArtContentHash = artContentHash;
+                lastRoundedArt = roundedArt;
+            }
             lastPlaying = isPlaying;
             if (isTrack) lastLiked = isLiked;
         } catch (Throwable t) {
             Log.e(TAG, "Failed to decorate widget", t);
         } finally {
             pendingArtwork = null;
+            pendingPlaying = null;
         }
     }
 
@@ -224,13 +262,18 @@ public final class GlassPlayerWidget {
         BG_CACHE.evictAll();
         lastPalette = null;
         pendingArtwork = null;
+        pendingPlaying = null;
         layoutIsPlayer = false;
         lastArtSourceId = 0;
+        lastArtContentHash = 0;
         lastRoundedArt = null;
+        lastTrackKey = "";
         lastPlaying = null;
         lastLiked = null;
         coverOnNextFlipper = true;
         coverAnimUntil = 0L;
+        playAnimUntil = 0L;
+        likeAnimUntil = 0L;
         nextFlipperChild = 0;
         prevFlipperChild = 0;
         pressWasNext = true;
@@ -287,26 +330,46 @@ public final class GlassPlayerWidget {
      * Previous (button on the widget, or a return to the cover shown before the current one):
      * the cover slides right. Next, auto-advance and anything else: it slides left.
      */
-    private static boolean decideSlideDirection(String key) {
+    private static boolean decideSlideDirection(String trackKey, String coverKey) {
         boolean pressRecent = pressTime != 0L
                 && SystemClock.elapsedRealtime() - pressTime < PRESS_WINDOW_MS;
-        if (key == null || key.isEmpty()) {
-    return true;
-        }
-        if (key.equals(lastCoverKey)) {
-            // Second cover for the same track (placeholder, then the real art): same direction.
+        if (trackKey != null && !trackKey.isEmpty() && trackKey.equals(lastTrackKey)) {
+            // Second cover update for the same track (e.g., placeholder -> real art): keep direction.
             return lastSlideNext;
         }
-        int size = COVER_KEYS.size();
-        boolean backByHistory = size >= 2 && key.equals(COVER_KEYS.get(size - 2));
-        boolean next = !backByHistory;
-        if (backByHistory) {
-            COVER_KEYS.remove(size - 1);
+
+        String historyKey = (coverKey != null && !coverKey.isEmpty()) ? coverKey : trackKey;
+        boolean next;
+        if (pressRecent) {
+            next = pressWasNext;
+            pressTime = 0L;
+            if (historyKey != null && !historyKey.isEmpty()) {
+                int size = COVER_KEYS.size();
+                if (!next && size >= 2 && historyKey.equals(COVER_KEYS.get(size - 2))) {
+                    COVER_KEYS.remove(size - 1);
+                } else if (size == 0 || !historyKey.equals(COVER_KEYS.get(size - 1))) {
+                    COVER_KEYS.add(historyKey);
+                    if (COVER_KEYS.size() > 12) COVER_KEYS.remove(0);
+                }
+            }
         } else {
-            COVER_KEYS.add(key);
-            if (COVER_KEYS.size() > 12) COVER_KEYS.remove(0);
+            if (historyKey == null || historyKey.isEmpty()) {
+                return true;
+            }
+            if (historyKey.equals(lastCoverKey)) {
+                return lastSlideNext;
+            }
+            int size = COVER_KEYS.size();
+            boolean backByHistory = size >= 2 && historyKey.equals(COVER_KEYS.get(size - 2));
+            next = !backByHistory;
+            if (backByHistory) {
+                COVER_KEYS.remove(size - 1);
+            } else if (size == 0 || !historyKey.equals(COVER_KEYS.get(size - 1))) {
+                COVER_KEYS.add(historyKey);
+                if (COVER_KEYS.size() > 12) COVER_KEYS.remove(0);
+            }
         }
-        lastCoverKey = key;
+        lastCoverKey = coverKey != null ? coverKey : "";
         lastSlideNext = next;
         return next;
     }
@@ -331,7 +394,7 @@ public final class GlassPlayerWidget {
             rv.setImageViewBitmap(idBg, bg);
         }
 
-        applyCover(rv, art, oldArt, animateCover, slideToNext);
+        applyCover(rv, art, oldArt, animateCover, slideToNext, fresh);
 
         if (idTitleTxt != 0) rv.setTextColor(idTitleTxt, COLOR_TITLE);
         if (idSeparatorTxt != 0) rv.setTextColor(idSeparatorTxt, COLOR_SEPARATOR);
@@ -350,13 +413,19 @@ public final class GlassPlayerWidget {
         applyLike(rv, palette, isTrack, isLiked, fresh);
 
         if (fresh) {
-            // Native "appear" animation: the launcher plays the flipper's in-animation once.
             if (idAppearArt != 0) rv.setDisplayedChild(idAppearArt, 0);
             if (idAppearText != 0) rv.setDisplayedChild(idAppearText, 0);
         }
     }
 
-    private static void applyCover(RemoteViews rv, Bitmap art, Bitmap oldArt, boolean animate, boolean slideToNext) {
+    private static void applyCover(
+            RemoteViews rv,
+            Bitmap art,
+            Bitmap oldArt,
+            boolean animate,
+            boolean slideToNext,
+            boolean fresh
+    ) {
         if (art == null) return;
         boolean haveFlippers = idArtNext != 0 && idArtPrev != 0
                 && idArtN0 != 0 && idArtN1 != 0 && idArtP0 != 0 && idArtP1 != 0;
@@ -365,56 +434,60 @@ public final class GlassPlayerWidget {
             return;
         }
 
-        if (animate && oldArt != null) {
-            boolean toNext = slideToNext;
-            int flipper = toNext ? idArtNext : idArtPrev;
-            int other = toNext ? idArtPrev : idArtNext;
-            int shown = toNext ? nextFlipperChild : prevFlipperChild;
+        if (animate && oldArt != null && !fresh) {
+            int flipper = slideToNext ? idArtNext : idArtPrev;
+            int other = slideToNext ? idArtPrev : idArtNext;
+            int shown = slideToNext ? nextFlipperChild : prevFlipperChild;
             int incoming = 1 - shown;
-            int shownView = toNext ? (shown == 0 ? idArtN0 : idArtN1) : (shown == 0 ? idArtP0 : idArtP1);
-            int incomingView = toNext ? (incoming == 0 ? idArtN0 : idArtN1) : (incoming == 0 ? idArtP0 : idArtP1);
+            int shownView = slideToNext ? (shown == 0 ? idArtN0 : idArtN1) : (shown == 0 ? idArtP0 : idArtP1);
+            int incomingView = slideToNext ? (incoming == 0 ? idArtN0 : idArtN1) : (incoming == 0 ? idArtP0 : idArtP1);
 
             rv.setViewVisibility(other, View.GONE);
             rv.setViewVisibility(flipper, View.VISIBLE);
-            // The old cover goes into the child that is about to slide out, the new one into
-            // the other child. Showing the old child first and then the new one makes the
-            // result correct even if the launcher's current child differs from our mirror.
             rv.setImageViewBitmap(shownView, oldArt);
             rv.setImageViewBitmap(incomingView, art);
-            rv.setDisplayedChild(flipper, shown);
+            // Single setDisplayedChild prevents double-flip race when ViewFlipper is re-inflated.
             rv.setDisplayedChild(flipper, incoming);
 
-            if (toNext) nextFlipperChild = incoming; else prevFlipperChild = incoming;
-            coverOnNextFlipper = toNext;
+            if (slideToNext) nextFlipperChild = incoming; else prevFlipperChild = incoming;
+            coverOnNextFlipper = slideToNext;
             coverAnimUntil = SystemClock.uptimeMillis() + COVER_ANIM_MS;
             return;
         }
 
         int flipper = coverOnNextFlipper ? idArtNext : idArtPrev;
         int other = coverOnNextFlipper ? idArtPrev : idArtNext;
+        int shown = coverOnNextFlipper ? nextFlipperChild : prevFlipperChild;
+        int view0 = coverOnNextFlipper ? idArtN0 : idArtP0;
+        int view1 = coverOnNextFlipper ? idArtN1 : idArtP1;
+        int shownView = shown == 0 ? view0 : view1;
+        int hiddenView = shown == 0 ? view1 : view0;
+
         rv.setViewVisibility(other, View.GONE);
         rv.setViewVisibility(flipper, View.VISIBLE);
-        if (SystemClock.uptimeMillis() < coverAnimUntil) {
-            // A slide is still running: only touch the incoming child, the outgoing one has to
-            // keep showing the old cover until it has left.
-            int shown = coverOnNextFlipper ? nextFlipperChild : prevFlipperChild;
-            int shownView = coverOnNextFlipper ? (shown == 0 ? idArtN0 : idArtN1) : (shown == 0 ? idArtP0 : idArtP1);
+        if (!fresh && SystemClock.uptimeMillis() < coverAnimUntil) {
+            // Keep the outgoing child untouched until the native slide finishes.
             rv.setImageViewBitmap(shownView, art);
         } else {
-            // Both children get the same cover so whichever one is showing is always right.
-            rv.setImageViewBitmap(coverOnNextFlipper ? idArtN0 : idArtP0, art);
-            rv.setImageViewBitmap(coverOnNextFlipper ? idArtN1 : idArtP1, art);
+            rv.setImageViewBitmap(view0, art);
+            rv.setImageViewBitmap(view1, art);
+            rv.setViewVisibility(shownView, View.VISIBLE);
+            rv.setViewVisibility(hiddenView, View.GONE);
         }
     }
 
     private static void applyPlayPause(RemoteViews rv, boolean isPlaying, boolean fresh) {
         if (idPlayFlipper != 0 && idPlayIconPlay != 0 && idPlayIconPause != 0) {
-            boolean changed = fresh || lastPlaying == null || lastPlaying != isPlaying;
-            if (changed) {
-                // Crossfade + small scale-in of the new icon, played by the launcher.
+            long now = SystemClock.uptimeMillis();
+            if (fresh || lastPlaying == null) {
+                // Direct visibility on fresh inflation avoids starting an alpha-fade from 0 on first draw.
+                rv.setViewVisibility(idPlayIconPlay, isPlaying ? View.GONE : View.VISIBLE);
+                rv.setViewVisibility(idPlayIconPause, isPlaying ? View.VISIBLE : View.GONE);
+                playAnimUntil = 0L;
+            } else if (lastPlaying != isPlaying) {
                 rv.setDisplayedChild(idPlayFlipper, isPlaying ? 1 : 0);
-            } else {
-                // Same state: just make sure the right icon is showing, without animating.
+                playAnimUntil = now + ICON_ANIM_MS;
+            } else if (now >= playAnimUntil) {
                 rv.setViewVisibility(idPlayIconPlay, isPlaying ? View.GONE : View.VISIBLE);
                 rv.setViewVisibility(idPlayIconPause, isPlaying ? View.VISIBLE : View.GONE);
             }
@@ -443,11 +516,15 @@ public final class GlassPlayerWidget {
             return;
         }
         rv.setViewVisibility(idLikeFlipper, View.VISIBLE);
-        boolean changed = fresh || lastLiked == null || lastLiked != isLiked;
-        if (changed) {
-            // Crossfade between the empty and the filled heart.
+        long now = SystemClock.uptimeMillis();
+        if (fresh || lastLiked == null) {
+            rv.setViewVisibility(idLikeOff, isLiked ? View.GONE : View.VISIBLE);
+            rv.setViewVisibility(idLikeOn, isLiked ? View.VISIBLE : View.GONE);
+            likeAnimUntil = 0L;
+        } else if (lastLiked != isLiked) {
             rv.setDisplayedChild(idLikeFlipper, isLiked ? 1 : 0);
-        } else {
+            likeAnimUntil = now + 300L;
+        } else if (now >= likeAnimUntil) {
             rv.setViewVisibility(idLikeOff, isLiked ? View.GONE : View.VISIBLE);
             rv.setViewVisibility(idLikeOn, isLiked ? View.VISIBLE : View.GONE);
         }
@@ -478,7 +555,6 @@ public final class GlassPlayerWidget {
             }
         }
 
-        // No cover yet: keep the current colors instead of flashing the default blue/purple.
         WidgetPaletteExtractor.PaletteColors palette;
         if (rawArt != null) {
             palette = WidgetPaletteExtractor.extract(rawArt);
@@ -488,6 +564,10 @@ public final class GlassPlayerWidget {
             palette = WidgetPaletteExtractor.defaultPalette();
         }
 
+        int contentHash = rawArt != null
+                ? (31 * palette.cacheHash() + rawArt.getWidth() * 31 + rawArt.getHeight())
+                : 0;
+
         float cornerRadiusPx = artPx * 0.22f;
         Bitmap rounded = rawArt != null
                 ? GlassWidgetRenderer.renderRoundedArtwork(rawArt, artPx, cornerRadiusPx)
@@ -496,7 +576,7 @@ public final class GlassPlayerWidget {
             rounded = GlassWidgetRenderer.renderPlaceholderArtwork(artPx, cornerRadiusPx, palette);
         }
 
-        ArtCacheEntry created = new ArtCacheEntry(sourceIdentity, palette, rounded);
+        ArtCacheEntry created = new ArtCacheEntry(sourceIdentity, contentHash, palette, rounded);
         synchronized (ART_CACHE) {
             ART_CACHE.put(key, created);
         }

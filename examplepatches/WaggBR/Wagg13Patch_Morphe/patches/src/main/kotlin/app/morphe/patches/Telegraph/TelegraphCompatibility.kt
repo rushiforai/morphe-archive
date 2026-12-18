@@ -18,14 +18,11 @@ object TelegraphCompatibility {
         signatures = setOf("e7d5ad736aeecd2fe237679e4deaf2a40bb32fc07837fe48778a5b41c0418862"),
         targets = listOf(
             AppTarget(
-                version = "13.2.2.2",
+                version = "13.4.6.2",
                 versionCodes = mapOf(
-                    SupportedAbi.ARM64_V8A to 73051,
-                    SupportedAbi.ARMEABI_V7A to 73051,
-                    SupportedAbi.X86_64 to 73051,
-                    SupportedAbi.X86 to 73051,
+                    SupportedAbi.ARM64_V8A to 74231,
                 ),
-                minSdk = 23,
+                minSdk = 29,
             ),
             // Fingerprints avoid obfuscated names, so newer releases may work too.
             AppTarget(version = null, isExperimental = true)

@@ -3,8 +3,6 @@
  *
  * One small JSON file in the app's private storage, plus a folder of thumbnails next to it.
  * Reading is lazy, writing is atomic (tmp + rename) and happens off the caller's thread; the list
- * is capped and expired entries are dropped opportunistically. Follows the spirit of HushGram's
- * ViewingHistory <https://github.com/SysAdminDoc/HushGram> (GPLv3; see NOTICE.hushgram) without
  * reusing its TSV format.
  */
 

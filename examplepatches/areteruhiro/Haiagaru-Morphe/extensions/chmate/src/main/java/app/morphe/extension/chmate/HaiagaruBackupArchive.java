@@ -239,6 +239,10 @@ final class HaiagaruBackupArchive {
     }
 
     static void restore(Context context, Backup backup, int flags, boolean merge) throws Exception {
+        restore(context, backup, flags, merge, backup.snapshot);
+    }
+
+    static void restore(Context context, Backup backup, int flags, boolean merge, JSONObject metadata) throws Exception {
         int selected = flags & backup.snapshot.optInt("categories") & HaiagaruSyncSnapshot.ALL;
         if (selected == 0) throw new IOException("復元対象がありません");
         HaiagaruBackupSecrets.validateDevice(context, backup.snapshot, selected);
@@ -252,8 +256,8 @@ final class HaiagaruBackupArchive {
         }
         int core = selected & 63 & (backup.zipped ? ~FILE_FLAGS : -1);
         if (core != 0) {
-            if (merge) HaiagaruSyncSnapshot.mergeMissing(context, backup.snapshot, core, false);
-            else HaiagaruSyncSnapshot.restore(context, backup.snapshot, core, false);
+            if (merge) HaiagaruSyncSnapshot.mergeMissing(context, metadata, core, false);
+            else HaiagaruSyncSnapshot.restore(context, metadata, core, false);
         }
         if (backup.zipped) try (ZipFile zip = new ZipFile(backup.file)) {
             List<Root> roots = roots(context);

@@ -98,7 +98,7 @@ object NativeLibraries {
             while (each.hasNext()) {
                 val folder = each.next() as? String ?: continue
                 // java.lang.String's own indexOf: Kotlin's String.indexOf(String) compiles to kotlin.text.StringsKt,
-                // which Discord's process doesn't have (scripts/build.py rejects it).
+                // which Discord's process doesn't have (the build's hostLinkage check rejects it).
                 @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN", "CAST_NEVER_SUCCEEDS")
                 val raw = folder as java.lang.String
                 if (raw.indexOf(BASE) > 0) { own = folder; break }

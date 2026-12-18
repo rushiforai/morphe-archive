@@ -185,24 +185,27 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.blockOwnStopInShellHel
     // never changed: a static method taking (Context, String) whose body reads a command string and
     // returns an object. The name, the return type and the class are all resolved from the patch's
     // own view of the app, and the guard is added to whichever one matches.
+    // A (Context, String) method that returns an object is not unique either: 3.10.0 keeps one that
+    // loads a drawable next to the shell helper. The shell helper is the one that builds `sh -c`,
+    // so the literal identifies it; the drawable loader has none.
     val commandSignature = listOf("Landroid/content/Context;", STRING)
 
-    val shellHelper = classDefByStrings("AdbShellHelper", StringComparisonType.EQUALS)
-        .firstOrNull { classDef ->
-            classDef.methods.any { method ->
-                method.returnType.toString().startsWith("L") &&
-                    method.parameterTypes.map { it.toString() } == commandSignature
-            }
-        }
+    fun isCandidate(method: com.android.tools.smali.dexlib2.iface.Method) =
+        method.returnType.toString().startsWith("L") &&
+                method.parameterTypes.map { it.toString() } == commandSignature
+
+    fun opensShell(method: com.android.tools.smali.dexlib2.iface.Method) =
+        method.implementation?.instructions?.any { it.stringConstant() == "sh" } == true
+
+    val candidates = classDefByStrings("AdbShellHelper", StringComparisonType.EQUALS)
+        .flatMap { classDef -> classDef.methods.filter { isCandidate(it) } }
+
+    val shellMethod = candidates.firstOrNull { opensShell(it) }
+        ?: candidates.firstOrNull()
         ?: throw PatchException("Could not find the AdbShellHelper command runner")
 
-    val shellMethod = shellHelper.methods.first { method ->
-        method.returnType.toString().startsWith("L") &&
-            method.parameterTypes.map { it.toString() } == commandSignature
-    }
-
     dropOwnStopCommands(
-        owner = shellHelper.type.toString(),
+        owner = shellMethod.definingClass,
         name = shellMethod.name,
         parameters = listOf("Landroid/content/Context;", STRING),
         isStatic = true,
@@ -268,14 +271,21 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.dropOwnStopCommands(
  * `removeAll`, so it never survives into the iteration.
  */
 private fun app.morphe.patcher.patch.BytecodePatchContext.blockOwnPackageInRecentApps() {
-    val receiver = classDefByStrings(STOP_RECENT_APPS).firstOrNull()
-        ?: throw PatchException("Could not find the recent apps receiver")
-
-    val stopRecentApps = mutableClassDefBy(receiver.type).methods.firstOrNull { method ->
-        method.implementation?.instructions?.any { instruction ->
-            instruction.stringConstant() == STOP_RECENT_APPS
-        } == true
-    } ?: throw PatchException("Could not find the code that stops recent apps")
+    // Several classes carry the broadcast literal - the receiver, the preference screen and the
+    // action launcher all name it - and only one of them also builds the recents list. Walk every
+    // candidate and take the method that does both, instead of trusting the first class that
+    // mentions it: in 3.10.0 that first class is `util.k2`, which has the literal and no list.
+    val stopRecentApps = classDefByStrings(STOP_RECENT_APPS)
+        .mapNotNull { classDef ->
+            mutableClassDefBy(classDef.type).methods.firstOrNull { method ->
+                method.buildsRecentAppsList()
+            }
+        }
+        .firstOrNull()
+        ?: throw PatchException(
+            "Could not find the code that stops recent apps: no class carrying the broadcast " +
+                    "also builds the recents list."
+        )
 
     val implementation = stopRecentApps.implementation
         ?: throw PatchException("The recent apps code has no body")
@@ -332,3 +342,21 @@ private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.string
 
 private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.methodCall() =
     (this as? ReferenceInstruction)?.reference as? MethodReference
+
+/** True for the method that names the broadcast and builds the list it works from. */
+private fun com.android.tools.smali.dexlib2.iface.Method.buildsRecentAppsList(): Boolean {
+    val body = implementation?.instructions ?: return false
+    var namesBroadcast = false
+    var allocatesList = false
+
+    for (instruction in body) {
+        if (instruction.stringConstant() == STOP_RECENT_APPS) namesBroadcast = true
+
+        val call = instruction.methodCall()
+        if (call != null && call.name == "<init>" && call.definingClass == RECENT_APPS_LIST) {
+            allocatesList = true
+        }
+    }
+
+    return namesBroadcast && allocatesList
+}

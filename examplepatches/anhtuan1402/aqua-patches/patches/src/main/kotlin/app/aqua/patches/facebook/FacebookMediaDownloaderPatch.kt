@@ -102,5 +102,8 @@ val facebookMediaDownloaderPatch = patch(
             "invoke-static/range {v$uriReg .. v$uriReg}, $FB_MEDIA->onPhotoUrlObserved(Ljava/lang/String;)V"
         }
         profileMethod.addInstructions(setStrIdx, observeCall)
+
+        // 4. Inject native Download button directly into Reels UDDSideBarComponent (beside Like/Comment/Share).
+        applyFacebookReelSidebarButton()
     }
 }

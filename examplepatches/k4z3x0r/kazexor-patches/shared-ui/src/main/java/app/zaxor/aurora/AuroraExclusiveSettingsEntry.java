@@ -65,6 +65,7 @@ public final class AuroraExclusiveSettingsEntry {
 
     public static final String ENTRY_TAG = "kazexor_exclusive_settings_entry";
     public static final String CANONICAL_LABEL = "k4z3x0r Setting";
+    public static final String EXTRA_OPEN_HUB = "kazexor_open_hub";
     private static final String SUBTITLE_TAG = "kazexor_exclusive_entry_subtitle";
     private static final String DOT_TAG = "kazexor_exclusive_entry_dot";
     private static final String PADDED_LIST_TAG = "kazexor_exclusive_padded_list";
@@ -445,8 +446,8 @@ public final class AuroraExclusiveSettingsEntry {
     }
 
     /**
-     * Registers a dynamic launcher shortcut (long-press app icon) opening the given internal URI
-     * so users can always open Aurora X0R Settings even when the floating pill is OFF.
+     * Registers (or upgrades) a dynamic launcher shortcut (long-press app icon) that reliably opens
+     * the Aurora X0R Settings Hub on Android 8–16 (including Safer Intents enforcement on Android 15/16).
      */
     public static void ensureLauncherShortcut(
             Context context,
@@ -454,6 +455,22 @@ public final class AuroraExclusiveSettingsEntry {
             String shortLabel,
             String longLabel,
             String deepLinkUri
+    ) {
+        ensureLauncherShortcut(context, shortcutId, shortLabel, longLabel, deepLinkUri, null);
+    }
+
+    /**
+     * Registers (or upgrades) a dynamic launcher shortcut with an explicit {@code targetActivityClassName}
+     * resolved via {@link android.content.pm.PackageManager}, falling back to the host app's own
+     * launcher intent + {@link #EXTRA_OPEN_HUB} so launchers NEVER report "App not installed".
+     */
+    public static void ensureLauncherShortcut(
+            Context context,
+            String shortcutId,
+            String shortLabel,
+            String longLabel,
+            String deepLinkUri,
+            String targetActivityClassName
     ) {
         if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
             return;
@@ -463,17 +480,27 @@ public final class AuroraExclusiveSettingsEntry {
             if (sm == null) {
                 return;
             }
+            Intent intent = buildSafeShortcutIntent(context, deepLinkUri, targetActivityClassName);
+            if (intent == null) {
+                return;
+            }
             java.util.List<ShortcutInfo> current = sm.getDynamicShortcuts();
             if (current != null) {
                 for (ShortcutInfo existing : current) {
                     if (shortcutId.equals(existing.getId())) {
-                        return;
+                        Intent exIntent = existing.getIntent();
+                        if (exIntent != null
+                                && exIntent.getComponent() != null
+                                && intent.getComponent() != null
+                                && exIntent.getComponent().equals(intent.getComponent())
+                                && exIntent.getBooleanExtra(EXTRA_OPEN_HUB, false)
+                                == intent.getBooleanExtra(EXTRA_OPEN_HUB, false)) {
+                            return;
+                        }
+                        break;
                     }
                 }
             }
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(deepLinkUri));
-            intent.setPackage(context.getPackageName());
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ShortcutInfo.Builder builder = new ShortcutInfo.Builder(context, shortcutId)
                     .setShortLabel(shortLabel)
                     .setLongLabel(longLabel)
@@ -486,8 +513,8 @@ public final class AuroraExclusiveSettingsEntry {
             ShortcutInfo info = builder.build();
             int max = sm.getMaxShortcutCountPerActivity();
             if (Build.VERSION.SDK_INT >= 30) {
-                // pushDynamicShortcut automatically evicts the lowest-ranked shortcut when at capacity
-                // (e.g. Instagram already registers 4/4 dynamic shortcuts).
+                // pushDynamicShortcut replaces stale shortcuts with the same ID and evicts the
+                // lowest-ranked shortcut when at capacity (e.g. Instagram's 4/4 shortcuts).
                 Api30ShortcutPusher.push(sm, info);
             } else if (max > 0 && current != null && current.size() >= max) {
                 java.util.ArrayList<ShortcutInfo> updated = new java.util.ArrayList<>(max);
@@ -505,6 +532,71 @@ public final class AuroraExclusiveSettingsEntry {
         } catch (Throwable ignored) {
             // Best-effort shortcut registration.
         }
+    }
+
+    private static Intent buildSafeShortcutIntent(
+            Context context,
+            String deepLinkUri,
+            String targetActivityClassName
+    ) {
+        String pkg = context.getPackageName();
+        android.content.pm.PackageManager pm = context.getPackageManager();
+        Uri uri = deepLinkUri != null && !deepLinkUri.isEmpty() ? Uri.parse(deepLinkUri) : null;
+
+        // Tier 1: Explicit target SettingsActivity ComponentName (immune to Android 15/16 Safer Intents)
+        if (targetActivityClassName != null && !targetActivityClassName.isEmpty()) {
+            Intent explicit = uri != null
+                    ? new Intent(Intent.ACTION_VIEW, uri)
+                    : new Intent(Intent.ACTION_MAIN);
+            explicit.setClassName(pkg, targetActivityClassName);
+            explicit.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            android.content.pm.ResolveInfo ri = pm != null ? pm.resolveActivity(explicit, 0) : null;
+            if (ri != null && ri.activityInfo != null && ri.activityInfo.exported) {
+                return explicit;
+            }
+        }
+
+        // Tier 2: Resolve deepLinkUri inside this package and pin its concrete ComponentName
+        if (uri != null && pm != null) {
+            Intent implicit = new Intent(Intent.ACTION_VIEW, uri);
+            implicit.setPackage(pkg);
+            android.content.pm.ResolveInfo ri = pm.resolveActivity(implicit, 0);
+            if (ri != null && ri.activityInfo != null && ri.activityInfo.exported) {
+                Intent pinned = new Intent(Intent.ACTION_VIEW, uri);
+                pinned.setClassName(ri.activityInfo.packageName, ri.activityInfo.name);
+                pinned.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                return pinned;
+            }
+        }
+
+        // Tier 3: Guaranteed fallback — host app's own launcher Activity + EXTRA_OPEN_HUB (never "App not installed")
+        if (pm != null) {
+            Intent launch = pm.getLaunchIntentForPackage(pkg);
+            if (launch != null) {
+                Intent fallback = new Intent(launch);
+                fallback.putExtra(EXTRA_OPEN_HUB, true);
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                return fallback;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Checks and consumes {@link #EXTRA_OPEN_HUB} from {@code activity}'s intent so the fallback
+     * launcher shortcut opens the Aurora X0R Settings Hub cleanly on any Android launcher.
+     */
+    public static boolean consumeOpenHubIntent(Activity activity) {
+        if (activity == null) return false;
+        try {
+            Intent intent = activity.getIntent();
+            if (intent != null && intent.getBooleanExtra(EXTRA_OPEN_HUB, false)) {
+                intent.removeExtra(EXTRA_OPEN_HUB);
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static final class Api30ShortcutPusher {
@@ -688,40 +780,95 @@ public final class AuroraExclusiveSettingsEntry {
     }
 
     private static boolean hasSettingsHeaderTitle(ViewGroup group, int depth) {
-        if (group == null || depth > 7) {
+        if (group == null || depth > 14) {
             return false;
         }
-        for (int i = 0; i < group.getChildCount(); i++) {
+        int n = Math.min(group.getChildCount(), 48);
+        for (int i = 0; i < n; i++) {
             View child = group.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE) {
+            if (child == null || child.getVisibility() != View.VISIBLE) {
                 continue;
             }
             if (child instanceof TextView && !(child instanceof android.widget.Button)) {
-                CharSequence cs = ((TextView) child).getText();
-                if (cs != null && cs.length() >= 5 && cs.length() <= 36) {
-                    String t = cs.toString().trim().toLowerCase(Locale.ROOT);
-                    if (t.equals("settings")
-                            || t.equals("cài đặt")
-                            || t.equals("app settings")
-                            || t.equals("cài đặt ứng dụng")
-                            || t.equals("settings and privacy")
-                            || t.equals("settings and activity")
-                            || t.equals("cài đặt và quyền riêng tư")
-                            || t.equals("cài đặt và hoạt động")
-                            || t.equals("preferences")) {
-                        // Only match titles near the top of the screen (header/toolbar area)
-                        int[] loc = new int[2];
-                        child.getLocationOnScreen(loc);
-                        if (loc[1] >= 0 && loc[1] <= 380) {
-                            return true;
-                        }
-                    }
+                if (matchesSettingsHeaderLabel(((TextView) child).getText(), child)) {
+                    return true;
                 }
-            } else if (child instanceof ViewGroup) {
+            } else {
+                if (matchesSettingsHeaderLabel(child.getContentDescription(), child)) {
+                    return true;
+                }
+                if (matchesComposeOrVirtualSettingsHeader(child)) {
+                    return true;
+                }
+            }
+            if (child instanceof ViewGroup) {
                 if (hasSettingsHeaderTitle((ViewGroup) child, depth + 1)) {
                     return true;
                 }
             }
+        }
+        return false;
+    }
+
+    private static boolean matchesSettingsHeaderLabel(CharSequence cs, View anchor) {
+        if (cs == null || cs.length() < 5 || cs.length() > 42) {
+            return false;
+        }
+        String t = cs.toString().trim().toLowerCase(Locale.ROOT);
+        if (t.equals("settings")
+                || t.equals("cài đặt")
+                || t.equals("app settings")
+                || t.equals("cài đặt ứng dụng")
+                || t.equals("settings and privacy")
+                || t.equals("settings and activity")
+                || t.equals("cài đặt và quyền riêng tư")
+                || t.equals("cài đặt và hoạt động")
+                || t.equals("preferences")) {
+            int[] loc = new int[2];
+            anchor.getLocationOnScreen(loc);
+            return loc[1] >= 0 && loc[1] <= 420;
+        }
+        return false;
+    }
+
+    /**
+     * Inspects Jetpack Compose ({@code AndroidComposeView}) and Meta Bloks/Litho virtual
+     * accessibility nodes near the top of the screen so Settings screens without {@link TextView}
+     * widgets (e.g. Spotify 9.x Compose Settings, Instagram 458 Bloks Settings) are detected reliably.
+     */
+    private static boolean matchesComposeOrVirtualSettingsHeader(View view) {
+        try {
+            android.view.accessibility.AccessibilityNodeProvider provider = view.getAccessibilityNodeProvider();
+            if (provider == null) return false;
+            int maxTopPx = Math.round(210f * view.getResources().getDisplayMetrics().density);
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            for (int id = -1; id <= 32; id++) {
+                android.view.accessibility.AccessibilityNodeInfo info = provider.createAccessibilityNodeInfo(id);
+                if (info == null) continue;
+                try {
+                    CharSequence label = info.getText() != null ? info.getText() : info.getContentDescription();
+                    if (label != null && label.length() >= 5 && label.length() <= 42) {
+                        String t = label.toString().trim().toLowerCase(Locale.ROOT);
+                        if (t.equals("settings")
+                                || t.equals("cài đặt")
+                                || t.equals("app settings")
+                                || t.equals("cài đặt ứng dụng")
+                                || t.equals("settings and privacy")
+                                || t.equals("settings and activity")
+                                || t.equals("cài đặt và quyền riêng tư")
+                                || t.equals("cài đặt và hoạt động")
+                                || t.equals("preferences")) {
+                            info.getBoundsInScreen(bounds);
+                            if (bounds.isEmpty() || (bounds.top >= 0 && bounds.top <= maxTopPx)) {
+                                return true;
+                            }
+                        }
+                    }
+                } finally {
+                    info.recycle();
+                }
+            }
+        } catch (Throwable ignored) {
         }
         return false;
     }

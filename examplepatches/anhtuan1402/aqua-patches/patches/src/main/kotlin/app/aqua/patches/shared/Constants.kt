@@ -55,9 +55,9 @@ object Constants {
         appIconColor = 0xFFB000,
         targets = listOf(
             AppTarget(
-                version = "2.4.1",
-                minSdk = 30,
-                description = "Android 10+ (arm64-v8a)",
+                version = "2.5.2",
+                minSdk = 27,
+                description = "Android 8.1+ (universal)",
             ),
         ),
     )

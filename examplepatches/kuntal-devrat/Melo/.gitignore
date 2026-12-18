@@ -1,0 +1,29 @@
+# Reference upstream clones (kept local for porting)
+/_upstream/
+
+# Local SDK / machine config
+/local.properties
+.direnv
+
+# Gradle
+.gradle/
+**/build/
+!src/**/build/
+gradle-app.setting
+.gradletasknamecache
+
+# IDE & OS
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+out/
+bin/
+*.log
+*.class
+*.bak
+*.apk
+*.apkm
+*.mpp
+node_modules/

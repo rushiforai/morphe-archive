@@ -38,7 +38,7 @@ val netMonsterFixGoogleMapsPatch = bytecodePatch(
             ?: throw PatchException("App.onCreate()V has no implementation.")
         val parameterRegisterCount =
             (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) +
-                method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+                    method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
         val localRegisterCount = implementation.registerCount - parameterRegisterCount
         if (localRegisterCount < 1) {
             throw PatchException(

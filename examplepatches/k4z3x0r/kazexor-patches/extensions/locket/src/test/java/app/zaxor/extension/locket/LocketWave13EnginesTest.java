@@ -325,7 +325,7 @@ public class LocketWave13EnginesTest {
                 LocketPatchFeature.HIGH_CONTRAST_CAMERA_HUD,
                 LocketPatchFeature.GALLERY_PHOTO_UPLOAD,
         };
-        assertEquals(181, LocketPatchFeature.values().length);
+        assertEquals(186, LocketPatchFeature.values().length);
         assertEquals(165, LocketPatchOption.values().length);
         java.util.Locale prevLocale = java.util.Locale.getDefault();
         java.util.Locale.setDefault(new java.util.Locale("vi", "VN"));

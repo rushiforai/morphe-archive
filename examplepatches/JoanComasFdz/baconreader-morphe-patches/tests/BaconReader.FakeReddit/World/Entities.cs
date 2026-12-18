@@ -27,6 +27,9 @@ public sealed class Account
     /// <summary>The subreddits it is subscribed to, by name, in the order it subscribed.</summary>
     public List<string> Subscriptions { get; } = [];
 
+    /// <summary>The users it blocked, by name: Reddit marks their comments <c>author_is_blocked</c> for it.</summary>
+    public HashSet<string> Blocked { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>What <c>/api/v1/me/prefs</c> answers, <c>{}</c> unless a test sets some.</summary>
     public Dictionary<string, object?> Prefs { get; } = [];
 

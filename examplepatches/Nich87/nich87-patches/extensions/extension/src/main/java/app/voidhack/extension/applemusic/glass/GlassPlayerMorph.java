@@ -4,6 +4,55 @@ package app.voidhack.extension.applemusic.glass;
 final class GlassPlayerMorph {
     private static final float GLASS_FADE_END = 0.28f;
 
+    private boolean closing;
+    private float previous;
+    private float approach;
+    private long approachTime;
+    float returnStrength;
+
+    // Include the drag before release. The compact scroller can cover the last
+    // fifth quickly even when the finger was moving slowly.
+    boolean trackReturn(float progress, long now, boolean enabled) {
+        if (!enabled || progress >= 1f) {
+            closing = enabled && progress >= 1f;
+            returnStrength = 0f;
+        } else if (progress > previous) {
+            // A second tap can reopen the sheet while the cover is still
+            // settling. Blend the remaining dip into the upward travel.
+            closing = false;
+            returnStrength = Math.min(returnStrength, 1f - smoothStep(progress / 0.12f));
+        }
+        previous = progress;
+        if (!closing) return false;
+        if (progress >= 0.32f) {
+            approach = progress;
+            approachTime = now;
+        }
+        if (progress > 0.04f) return false;
+        closing = false;
+        long elapsed = now - approachTime;
+        if (progress <= 0f || approach >= 1f || elapsed <= 0) return false;
+        float velocity = (approach - progress) * 1000f / elapsed;
+        returnStrength = smoothStep((velocity - 1.1f) / 1.1f);
+        return returnStrength > 0f;
+    }
+
+    // Zero slope at both ends keeps the native velocity at entry. The artwork
+    // peaks at 1/3 of the return and the pill at 1/2, as in the 96 px reference.
+    static float pillDip(float t) {
+        float shape = 4f * t * (1f - t);
+        return (9f / 96f) * shape * shape;
+    }
+
+    static float artworkDip(float t) {
+        float shape = 6.75f * t * (1f - t) * (1f - t);
+        return (20f / 96f) * shape * shape;
+    }
+
+    static float grabberAlpha(float slide) {
+        return smoothStep((slide - 0.5f) * 2f);
+    }
+
     int left;
     int top;
     int right;

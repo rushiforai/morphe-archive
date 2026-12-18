@@ -28,7 +28,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -43,7 +44,7 @@ private object CropResultFingerprint : Fingerprint(
 val locketNoCropPhotoPatch = bytecodePatch(
     name = "Fit photos uncropped",
     description = "Optional toggle that keeps full portrait/landscape gallery photos inside a " +
-        "1:1 blurred backdrop instead of the forced square centre-crop when sending a Moment.",
+            "1:1 blurred backdrop instead of the forced square centre-crop when sending a Moment.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -53,8 +54,14 @@ val locketNoCropPhotoPatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, Lme/toidicakhia/extension/locket/LocketSettings;->init(Landroid/content/Context;)V")
-            addInstruction(1, "invoke-static {}, Lme/toidicakhia/extension/locket/LocketSettings;->markPhotoNoCropPatchApplied()V")
+            addInstruction(
+                0,
+                "invoke-static {p0}, Lme/toidicakhia/extension/locket/LocketSettings;->init(Landroid/content/Context;)V"
+            )
+            addInstruction(
+                1,
+                "invoke-static {}, Lme/toidicakhia/extension/locket/LocketSettings;->markPhotoNoCropPatchApplied()V"
+            )
         }
         CropResultFingerprint.matchSingle().method.addInstructions(
             0,

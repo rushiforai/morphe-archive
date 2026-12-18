@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 
 MAIN = pathlib.Path(__file__).parent / "app/src/main"
 KT = (MAIN / "java/app/mapsvoice/cards/Destroyer05.kt").read_text(encoding="utf-8")
-W, TOP, H, K = 140, 54, 90, 4       # drawing units (the picture starts TOP above the car), pixels per unit
+W, TOP, H, K = 140, 34, 70, 4       # drawing units (the picture starts TOP above the car), pixels per unit
 
 
 def outline(data):
@@ -45,7 +45,7 @@ for px, py in strip:
     spill += np.exp(-(a / .62) ** 2) * np.clip(1 - r / 44, 0, 1) ** 2 / (r + 7)
 light = 1 - np.exp(-(72 * core + 26 * spill) / len(strip))
 light = 1 - (1 - light) * (1 - light[:, ::-1])        # the right lamp
-u = np.clip((y + TOP) / 26, 0, 1)
+u = np.clip((y + TOP) / 20, 0, 1)
 light *= u * u * (3 - 2 * u)                          # gone before the picture's top
 
 # Not on the car itself.

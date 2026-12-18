@@ -1,60 +1,60 @@
 {
   "repo": "muhib-karim/Rambler-Bangla",
-  "generated_at": "2026-12-17T00:49:47Z",
-  "stars": 12,
+  "generated_at": "2026-12-17T23:49:25Z",
+  "stars": 13,
   "forks": 0,
-  "published_releases": 79,
-  "total_downloads": 13631,
-  "mpp_downloads": 12520,
-  "apk_downloads": 707,
-  "other_downloads": 404,
-  "latest_tag": "v40.22.0",
-  "latest_downloads": 8,
-  "issues_closed": 11,
-  "issues_open": 0,
-  "issues_total": 11,
-  "issue_resolution_pct": 100,
+  "published_releases": 85,
+  "total_downloads": 14874,
+  "mpp_downloads": 13455,
+  "apk_downloads": 860,
+  "other_downloads": 559,
+  "latest_tag": "v41.1.1",
+  "latest_downloads": 30,
+  "issues_closed": 12,
+  "issues_open": 1,
+  "issues_total": 13,
+  "issue_resolution_pct": 92,
   "patch_count": 70,
   "recent_releases": [
     {
-      "tag": "v40.15.0",
-      "date": "2026-12-15",
-      "downloads": 127
-    },
-    {
-      "tag": "v40.16.0",
-      "date": "2026-12-15",
-      "downloads": 629
-    },
-    {
-      "tag": "v40.17.0",
-      "date": "2026-12-16",
-      "downloads": 238
-    },
-    {
-      "tag": "v40.18.0",
-      "date": "2026-12-16",
-      "downloads": 197
-    },
-    {
-      "tag": "v40.19.0",
-      "date": "2026-12-16",
-      "downloads": 79
-    },
-    {
-      "tag": "v40.20.0",
-      "date": "2026-12-16",
-      "downloads": 148
-    },
-    {
       "tag": "v40.21.0",
       "date": "2026-12-16",
-      "downloads": 102
+      "downloads": 103
     },
     {
       "tag": "v40.22.0",
       "date": "2026-12-17",
-      "downloads": 8
+      "downloads": 301
+    },
+    {
+      "tag": "v40.22.1",
+      "date": "2026-12-17",
+      "downloads": 203
+    },
+    {
+      "tag": "v40.23.0",
+      "date": "2026-12-17",
+      "downloads": 246
+    },
+    {
+      "tag": "offline-nmt-models-v1",
+      "date": "2026-12-17",
+      "downloads": 17
+    },
+    {
+      "tag": "v41.0.0",
+      "date": "2026-12-17",
+      "downloads": 350
+    },
+    {
+      "tag": "v41.1.0",
+      "date": "2026-12-17",
+      "downloads": 95
+    },
+    {
+      "tag": "v41.1.1",
+      "date": "2026-12-17",
+      "downloads": 30
     }
   ]
 }

@@ -1,0 +1,136 @@
+## [1.2.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.1.0...v1.2.0) (2026-12-17)
+
+### ✨ New Features
+
+* **Laftel - Moment trim buttons:** 끝 이동 후 미리보기를 끝 5초 전부터 재생하는 기능과 스위치 추가 ([d306a5d](https://github.com/hanabi-flex/laftel-patches/commit/d306a5d238b87d70b341864299642a360613f98a))
+* **Laftel - Moment trim buttons:** 토글을 스위치로 바꾸고 끝 이동 후 재생 시작 초(1~5초) 조절 추가 ([f8ec4c2](https://github.com/hanabi-flex/laftel-patches/commit/f8ec4c2987ed450c78650705f78a50a3b4542a7e))
+* **Laftel - Seek buttons:** 태블릿 플레이어 페이지에 이동 버튼 띠 추가, 페이지 버튼이 앱 테마 색상을 따름 ([b567fef](https://github.com/hanabi-flex/laftel-patches/commit/b567fef5c5eb85af097b9c95fb3b68ffe6a9cd2e))
+* **Laftel - Subtitle button:** 자막 켬·끔 버튼을 토글 스위치로 변경 ([0b79d4c](https://github.com/hanabi-flex/laftel-patches/commit/0b79d4c4c15c3a6fc7a99fc9879cb5b6733830ad))
+
+### 🐛 Bug Fixes
+
+* **Laftel - Copy text:** 태블릿 플레이어 페이지의 제목·줄거리·댓글·에피소드 제목 길게 눌러 복사 ([d99f8a1](https://github.com/hanabi-flex/laftel-patches/commit/d99f8a11452c0aba6649a257c8607f9aaba977d3))
+* **Laftel - Playback bookmarks:** 태블릿 플레이어 페이지에서 북마크 목록과 떠 있는 버튼 표시 ([8642cca](https://github.com/hanabi-flex/laftel-patches/commit/8642ccaa6086194ef94e889e650e518f2803ad74))
+
+## [1.2.0-dev.3](https://github.com/hanabi-flex/laftel-patches/compare/v1.2.0-dev.2...v1.2.0-dev.3) (2026-12-17)
+
+### ✨ New Features
+
+* **Laftel - Moment trim buttons:** 토글을 스위치로 바꾸고 끝 이동 후 재생 시작 초(1~5초) 조절 추가 ([f8ec4c2](https://github.com/hanabi-flex/laftel-patches/commit/f8ec4c2987ed450c78650705f78a50a3b4542a7e))
+* **Laftel - Subtitle button:** 자막 켬·끔 버튼을 토글 스위치로 변경 ([0b79d4c](https://github.com/hanabi-flex/laftel-patches/commit/0b79d4c4c15c3a6fc7a99fc9879cb5b6733830ad))
+
+## [1.2.0-dev.2](https://github.com/hanabi-flex/laftel-patches/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2026-12-17)
+
+### ✨ New Features
+
+* **Laftel - Moment trim buttons:** 끝 이동 후 미리보기를 끝 5초 전부터 재생하는 기능과 스위치 추가 ([d306a5d](https://github.com/hanabi-flex/laftel-patches/commit/d306a5d238b87d70b341864299642a360613f98a))
+
+## [1.2.0-dev.1](https://github.com/hanabi-flex/laftel-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* **Laftel - Seek buttons:** 태블릿 플레이어 페이지에 이동 버튼 띠 추가, 페이지 버튼이 앱 테마 색상을 따름 ([b567fef](https://github.com/hanabi-flex/laftel-patches/commit/b567fef5c5eb85af097b9c95fb3b68ffe6a9cd2e))
+
+### 🐛 Bug Fixes
+
+* **Laftel - Copy text:** 태블릿 플레이어 페이지의 제목·줄거리·댓글·에피소드 제목 길게 눌러 복사 ([d99f8a1](https://github.com/hanabi-flex/laftel-patches/commit/d99f8a11452c0aba6649a257c8607f9aaba977d3))
+* **Laftel - Playback bookmarks:** 태블릿 플레이어 페이지에서 북마크 목록과 떠 있는 버튼 표시 ([8642cca](https://github.com/hanabi-flex/laftel-patches/commit/8642ccaa6086194ef94e889e650e518f2803ad74))
+
+## [1.1.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.0.0...v1.1.0) (2026-12-17)
+
+### ✨ New Features
+
+* **Laftel - Player bottom buttons:** 가로 전체 화면 플레이어 아래 버튼을 아이콘만 보이게 하거나 숨기는 옵션 추가 ([f7ec808](https://github.com/hanabi-flex/laftel-patches/commit/f7ec808a497b2b208813e9ed953203ecd4c4dacf))
+
+### 🐛 Bug Fixes
+
+* **Laftel - Library tab:** 화면 최소 폭을 넓힌 기기에서 보관함 탭 라벨이 "보관"으로 잘리던 문제 수정 ([fa15490](https://github.com/hanabi-flex/laftel-patches/commit/fa15490d06c364ecdbd70e4b266cf7159a16b84f))
+
+## [1.1.0-dev.1](https://github.com/hanabi-flex/laftel-patches/compare/v1.0.1-dev.1...v1.1.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* **Laftel - Player bottom buttons:** 가로 전체 화면 플레이어 아래 버튼을 아이콘만 보이게 하거나 숨기는 옵션 추가 ([f7ec808](https://github.com/hanabi-flex/laftel-patches/commit/f7ec808a497b2b208813e9ed953203ecd4c4dacf))
+
+## [1.0.1-dev.1](https://github.com/hanabi-flex/laftel-patches/compare/v1.0.0...v1.0.1-dev.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **Laftel - Library tab:** 화면 최소 폭을 넓힌 기기에서 보관함 탭 라벨이 "보관"으로 잘리던 문제 수정 ([fa15490](https://github.com/hanabi-flex/laftel-patches/commit/fa15490d06c364ecdbd70e4b266cf7159a16b84f))
+
+## 1.0.0 (2026-12-17)
+
+### ✨ New Features
+
+* **Laftel - Copy text:** 작품 정보·에피소드 줄거리·신작톡 글을 대상에 추가하고 항목 선택 설정 추가 ([55351d1](https://github.com/hanabi-flex/laftel-patches/commit/55351d100ce56f14f24996a24faf2fec7556576e))
+* **Laftel - Copy text:** 작품명·에피소드 제목·댓글을 길게 눌러 전체 보기·복사 ([b6302e8](https://github.com/hanabi-flex/laftel-patches/commit/b6302e8d39bed17d8ef4744e6dc82813a208c05d))
+* **Laftel - Hide Loop:** 루프(짧은 영상) 숨기기 ([4ddda25](https://github.com/hanabi-flex/laftel-patches/commit/4ddda25c1a5ce6daae701864ccc7546d3e790de4))
+* **Laftel - Library tab:** 보관함을 하단 탭으로 따로 복원 ([403219c](https://github.com/hanabi-flex/laftel-patches/commit/403219c7c5092bdabb7d56dd3ea3c0630688c44a))
+* **Laftel - Long press speed:** 플레이어에서 길게 눌러 빨리 보기 켜고 끄기 ([d7e91e3](https://github.com/hanabi-flex/laftel-patches/commit/d7e91e3e55f54391e9a2472161e3ea5245830878))
+* **Laftel - Moment trim buttons:** 모먼트 만들기 화면에 1초 단위 구간 조절 버튼 추가 ([df033b0](https://github.com/hanabi-flex/laftel-patches/commit/df033b0d9736d98fd471c8e7ac985d2f80c0c17b))
+* **Laftel - Patch settings:** 패치 설정 화면 추가 ([7a2806e](https://github.com/hanabi-flex/laftel-patches/commit/7a2806e6e79293d4fa8de7d8429c2abc36c9bb4e))
+* **Laftel - Playback bookmarks:** 백업을 가져오기 / 내보내기 팝업으로 변경 ([fa4e1c8](https://github.com/hanabi-flex/laftel-patches/commit/fa4e1c81c5f17452d411c58c7ff02be8f52cf08f))
+* **Laftel - Playback bookmarks:** 재생 위치 북마크 추가 ([bfee4d4](https://github.com/hanabi-flex/laftel-patches/commit/bfee4d4f75bb05ce80ac9c249977371eacaa0090))
+* **Laftel - Playback speeds:** 재생 속도 목록과 길게 누를 때 속도 직접 설정 ([6119828](https://github.com/hanabi-flex/laftel-patches/commit/611982834520d4671e8733efee2620ccff2ad72b))
+* **Laftel - Quality and speed buttons:** 가로 전체 화면에 화질·속도 버튼 추가 ([ea704ea](https://github.com/hanabi-flex/laftel-patches/commit/ea704ea190cab45f237cd8be8836ea89c00d51c1))
+* **Laftel - Seek buttons:** 가로 전체 화면에 1초·1프레임 이동 버튼 추가 ([565c337](https://github.com/hanabi-flex/laftel-patches/commit/565c337a18e368a2d6c08edb19c9997e0c0601ef))
+* **Laftel - Seek buttons:** 세로 플레이어 에피소드 목록 아래에 이동 버튼 추가 ([0518ce7](https://github.com/hanabi-flex/laftel-patches/commit/0518ce723c60a4e63b5b8f1ebc4805c9401fe737))
+* **Laftel - Seek buttons:** 짧은 버튼 이름과 재생 위치 표시 ([feefd5c](https://github.com/hanabi-flex/laftel-patches/commit/feefd5c0a3062d038a1d1fd7f7cc7e4c88200b78))
+* **Laftel - Subtitle button:** 가로 전체 화면에 자막 켜기/끄기 버튼 추가 ([de25de6](https://github.com/hanabi-flex/laftel-patches/commit/de25de6ed5b1302f086a6dc287c20be00e19e90a))
+* **Laftel - Tab order:** 패치 설정에서 하단 탭 순서 바꾸기 ([d97537d](https://github.com/hanabi-flex/laftel-patches/commit/d97537d551a638c5c94305286683d1b256a6033a))
+
+## [1.0.0-dev.7](https://github.com/hanabi-flex/laftel-patches/compare/v1.0.0-dev.6...v1.0.0-dev.7) (2026-12-17)
+
+### ✨ New Features
+
+* **Laftel - Copy text:** 작품 정보·에피소드 줄거리·신작톡 글을 대상에 추가하고 항목 선택 설정 추가 ([55351d1](https://github.com/hanabi-flex/laftel-patches/commit/55351d100ce56f14f24996a24faf2fec7556576e))
+
+## [1.0.0-dev.6](https://github.com/hanabi-flex/laftel-patches/compare/v1.0.0-dev.5...v1.0.0-dev.6) (2026-12-17)
+
+### ✨ New Features
+
+* **Laftel - Copy text:** 작품명·에피소드 제목·댓글을 길게 눌러 전체 보기·복사 ([b6302e8](https://github.com/hanabi-flex/laftel-patches/commit/b6302e8d39bed17d8ef4744e6dc82813a208c05d))
+
+## [1.0.0-dev.5](https://github.com/hanabi-flex/laftel-patches/compare/v1.0.0-dev.4...v1.0.0-dev.5) (2026-12-16)
+
+### ✨ New Features
+
+* **Laftel - Playback bookmarks:** 백업을 가져오기 / 내보내기 팝업으로 변경 ([fa4e1c8](https://github.com/hanabi-flex/laftel-patches/commit/fa4e1c81c5f17452d411c58c7ff02be8f52cf08f))
+
+### 🐛 Bug Fixes
+
+* **Laftel - Playback bookmarks:** 실시간 방송에서 북마크 버튼 숨김 ([7cfaff7](https://github.com/hanabi-flex/laftel-patches/commit/7cfaff7241b2b1c5fdea33600b978d69091bef01))
+
+## [1.0.0-dev.4](https://github.com/hanabi-flex/laftel-patches/compare/v1.0.0-dev.3...v1.0.0-dev.4) (2026-12-16)
+
+### ✨ New Features
+
+* **Laftel - Playback bookmarks:** 재생 위치 북마크 추가 ([bfee4d4](https://github.com/hanabi-flex/laftel-patches/commit/bfee4d4f75bb05ce80ac9c249977371eacaa0090))
+
+## [1.0.0-dev.3](https://github.com/hanabi-flex/laftel-patches/compare/v1.0.0-dev.2...v1.0.0-dev.3) (2026-12-16)
+
+### ✨ New Features
+
+* **Laftel - Moment trim buttons:** 모먼트 만들기 화면에 1초 단위 구간 조절 버튼 추가 ([df033b0](https://github.com/hanabi-flex/laftel-patches/commit/df033b0d9736d98fd471c8e7ac985d2f80c0c17b))
+* **Laftel - Seek buttons:** 세로 플레이어 에피소드 목록 아래에 이동 버튼 추가 ([0518ce7](https://github.com/hanabi-flex/laftel-patches/commit/0518ce723c60a4e63b5b8f1ebc4805c9401fe737))
+
+## [1.0.0-dev.2](https://github.com/hanabi-flex/laftel-patches/compare/v1.0.0-dev.1...v1.0.0-dev.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **Laftel - Patch settings:** 오픈소스 라이선스 항목에서 라프텔의 라이선스 화면 열기 ([5b79fd5](https://github.com/hanabi-flex/laftel-patches/commit/5b79fd56e173a27dfe07b4e00a2725281fc03ed4))
+
+## 1.0.0-dev.1 (2026-12-16)
+
+### ✨ New Features
+
+* **Laftel - Hide Loop:** 루프(짧은 영상) 숨기기 ([4ddda25](https://github.com/hanabi-flex/laftel-patches/commit/4ddda25c1a5ce6daae701864ccc7546d3e790de4))
+* **Laftel - Library tab:** 보관함을 하단 탭으로 따로 복원 ([403219c](https://github.com/hanabi-flex/laftel-patches/commit/403219c7c5092bdabb7d56dd3ea3c0630688c44a))
+* **Laftel - Long press speed:** 플레이어에서 길게 눌러 빨리 보기 켜고 끄기 ([d7e91e3](https://github.com/hanabi-flex/laftel-patches/commit/d7e91e3e55f54391e9a2472161e3ea5245830878))
+* **Laftel - Patch settings:** 패치 설정 화면 추가 ([7a2806e](https://github.com/hanabi-flex/laftel-patches/commit/7a2806e6e79293d4fa8de7d8429c2abc36c9bb4e))
+* **Laftel - Playback speeds:** 재생 속도 목록과 길게 누를 때 속도 직접 설정 ([6119828](https://github.com/hanabi-flex/laftel-patches/commit/611982834520d4671e8733efee2620ccff2ad72b))
+* **Laftel - Quality and speed buttons:** 가로 전체 화면에 화질·속도 버튼 추가 ([ea704ea](https://github.com/hanabi-flex/laftel-patches/commit/ea704ea190cab45f237cd8be8836ea89c00d51c1))
+* **Laftel - Seek buttons:** 짧은 버튼 이름과 재생 위치 표시 ([feefd5c](https://github.com/hanabi-flex/laftel-patches/commit/feefd5c0a3062d038a1d1fd7f7cc7e4c88200b78))
+* **Laftel - Seek buttons:** 가로 전체 화면에 1초·1프레임 이동 버튼 추가 ([565c337](https://github.com/hanabi-flex/laftel-patches/commit/565c337a18e368a2d6c08edb19c9997e0c0601ef))
+* **Laftel - Subtitle button:** 가로 전체 화면에 자막 켜기/끄기 버튼 추가 ([de25de6](https://github.com/hanabi-flex/laftel-patches/commit/de25de6ed5b1302f086a6dc287c20be00e19e90a))
+* **Laftel - Tab order:** 패치 설정에서 하단 탭 순서 바꾸기 ([d97537d](https://github.com/hanabi-flex/laftel-patches/commit/d97537d551a638c5c94305286683d1b256a6033a))

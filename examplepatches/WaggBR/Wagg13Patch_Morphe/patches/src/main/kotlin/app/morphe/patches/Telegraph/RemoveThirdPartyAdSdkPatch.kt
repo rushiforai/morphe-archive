@@ -1,13 +1,10 @@
 /*
- * Copyright (C) 2026 hxreborn
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/patches/
  * graphmessenger/misc/ads/{RemoveAdsPatch,Fingerprints}.kt — só a parte de SDK
  * de anúncio de terceiros e licença; a parte de sponsoredPeers/sponsoredMessages/
  * promoData já está no nosso RemoveAdsPatch.kt existente):
- * https://github.com/hxreborn/morphe-patches
  *
  * O banner/anúncio em tela cheia (interstitial) que ainda aparece NÃO vem do
  * Telegram/Graph em si — vem de SDKs de anúncio de terceiros embutidos no

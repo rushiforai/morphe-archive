@@ -1,3 +1,60 @@
+## [1.4.0](https://github.com/XXLC/grok-morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-18)
+
+### ✨ New Features
+
+* chuyển chip quota Imagine từ thanh nhập media sang thanh đầu thư viện ([8727561](https://github.com/XXLC/grok-morphe-patches/commit/8727561351c172cef655b1786c1f2ef6cbaf452a))
+* hỗ trợ Grok 1.2.65 và thêm patch Retry moderated generations ([ac85616](https://github.com/XXLC/grok-morphe-patches/commit/ac8561686c18fefb4cd8795c1949ae437df3c9fb))
+* tự thử lại khi Imagine báo quá nhiều yêu cầu đang xử lý ([fb96b5c](https://github.com/XXLC/grok-morphe-patches/commit/fb96b5ca766776d80f026a9f103174f17f4886fb))
+
+### 🐛 Bug Fixes
+
+* callback rỗng của chip quota trả giá trị đúng cho equals và hashCode ([06702d3](https://github.com/XXLC/grok-morphe-patches/commit/06702d3a7fed10fbc115b98bb27d52b4490ea938))
+* chụp trạng thái quota ngay đầu composer media và feed ([b323a23](https://github.com/XXLC/grok-morphe-patches/commit/b323a23f3d3ff7bf2b6c46dc02971499528d4d29))
+* chụp trạng thái quota tại nơi dựng Ld8/l6 để chip thư viện hiện ở mọi chế độ ([98e01a7](https://github.com/XXLC/grok-morphe-patches/commit/98e01a7f00be630a7d95a24a104f278452e527de))
+* tự thử lại trên mọi instance view model của bài đăng ([ac745f7](https://github.com/XXLC/grok-morphe-patches/commit/ac745f76897d3439108a490d8954eb8c76820ead))
+
+## [1.4.0-dev.7](https://github.com/XXLC/grok-morphe-patches/compare/v1.4.0-dev.6...v1.4.0-dev.7) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* callback rỗng của chip quota trả giá trị đúng cho equals và hashCode ([06702d3](https://github.com/XXLC/grok-morphe-patches/commit/06702d3a7fed10fbc115b98bb27d52b4490ea938))
+
+## [1.4.0-dev.6](https://github.com/XXLC/grok-morphe-patches/compare/v1.4.0-dev.5...v1.4.0-dev.6) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* chụp trạng thái quota tại nơi dựng Ld8/l6 để chip thư viện hiện ở mọi chế độ ([98e01a7](https://github.com/XXLC/grok-morphe-patches/commit/98e01a7f00be630a7d95a24a104f278452e527de))
+
+## [1.4.0-dev.5](https://github.com/XXLC/grok-morphe-patches/compare/v1.4.0-dev.4...v1.4.0-dev.5) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* chụp trạng thái quota ngay đầu composer media và feed ([b323a23](https://github.com/XXLC/grok-morphe-patches/commit/b323a23f3d3ff7bf2b6c46dc02971499528d4d29))
+
+## [1.4.0-dev.4](https://github.com/XXLC/grok-morphe-patches/compare/v1.4.0-dev.3...v1.4.0-dev.4) (2026-12-18)
+
+### ✨ New Features
+
+* chuyển chip quota Imagine từ thanh nhập media sang thanh đầu thư viện ([8727561](https://github.com/XXLC/grok-morphe-patches/commit/8727561351c172cef655b1786c1f2ef6cbaf452a))
+
+## [1.4.0-dev.3](https://github.com/XXLC/grok-morphe-patches/compare/v1.4.0-dev.2...v1.4.0-dev.3) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* tự thử lại trên mọi instance view model của bài đăng ([ac745f7](https://github.com/XXLC/grok-morphe-patches/commit/ac745f76897d3439108a490d8954eb8c76820ead))
+
+## [1.4.0-dev.2](https://github.com/XXLC/grok-morphe-patches/compare/v1.4.0-dev.1...v1.4.0-dev.2) (2026-12-18)
+
+### ✨ New Features
+
+* tự thử lại khi Imagine báo quá nhiều yêu cầu đang xử lý ([fb96b5c](https://github.com/XXLC/grok-morphe-patches/commit/fb96b5ca766776d80f026a9f103174f17f4886fb))
+
+## [1.4.0-dev.1](https://github.com/XXLC/grok-morphe-patches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* hỗ trợ Grok 1.2.65 và thêm patch Retry moderated generations ([ac85616](https://github.com/XXLC/grok-morphe-patches/commit/ac8561686c18fefb4cd8795c1949ae437df3c9fb))
+
 ## [1.3.0](https://github.com/XXLC/grok-morphe-patches/compare/v1.2.3...v1.3.0) (2026-12-09)
 
 ### ✨ New Features

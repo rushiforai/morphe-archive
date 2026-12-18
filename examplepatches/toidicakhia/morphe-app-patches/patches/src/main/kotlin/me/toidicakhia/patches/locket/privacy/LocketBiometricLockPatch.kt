@@ -39,7 +39,7 @@ private val locketBiometricPermissionPatch = resourcePatch {
 val locketBiometricLockPatch = locketActivityHookPatch(
     name = "App biometric lock",
     description = "Locks Locket behind fingerprint, face, or device PIN after a " +
-        "timeout in the background. Off by default; enable it in Locket Extra.",
+            "timeout in the background. Off by default; enable it in Locket Extra.",
     category = LocketCategories.PRIVACY,
     markMethod = "markBiometricLockPatchApplied",
     helperClass = "Lme/toidicakhia/extension/locket/lock/LocketBiometricLock;",

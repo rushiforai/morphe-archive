@@ -2,21 +2,10 @@ package me.toidicakhia.patches.vtvgo
 
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
-import me.toidicakhia.patches.shared.gms.GmsConstants
-import me.toidicakhia.patches.shared.gms.MicroGResourceSession
-import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
-import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
-import me.toidicakhia.patches.shared.gms.microGResourcePatch
-import me.toidicakhia.patches.shared.gms.rewriteGmsString
+import me.toidicakhia.patches.shared.gms.*
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class VtvgoMicroGPatchTest {
     private fun parseXml(xml: String): org.w3c.dom.Document =
@@ -141,7 +130,7 @@ class VtvgoMicroGPatchTest {
             "com.google" to vendor,
             "com.google.android.gms" to "$vendor.android.gms",
             "com.google.android.gms.auth.api.signin.service.START" to
-                "$vendor.android.gms.auth.api.signin.service.START",
+                    "$vendor.android.gms.auth.api.signin.service.START",
         )
         val auths = GmsConstants.AUTHORITIES.associateWith { it.replaceFirst("com.google", vendor) }
 

@@ -68,3 +68,19 @@ internal object TenorResponseParseFingerprint : Fingerprint(
         )
     )
 )
+
+internal object TenorGifAttributionFingerprint : Fingerprint(
+    strings = listOf("tenor_gif", "tenor.com", "ContentManager.java"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Ljava/lang/String;",
+            name = "equals",
+            parameters = listOf("Ljava/lang/Object;"),
+            returnType = "Z"
+        )
+    )
+)
+
+internal object TenorResultGifAttributionFingerprint : Fingerprint(
+    strings = listOf("tenor.com", "TenorResult.java")
+)

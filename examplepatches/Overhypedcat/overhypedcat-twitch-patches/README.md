@@ -24,7 +24,8 @@ lock and a few player options.
 - **Quality unlock.** Plays streams in the higher qualities (such as 1440p) that Twitch offers only in some
   countries, through your own WireGuard VPN server. Only the streams that gain a quality go through it, and an
   unlocked stream keeps its quality through player reloads and ad breaks. Switched on, it loads the stream on screen
-  again, so the higher qualities come at once. When a VPN server is too slow for the stream and it keeps running out
+  again, so the higher qualities come at once. A stream tapped right after Twitch starts, which goes on from its
+  preview, is loaded again once by itself when it has a higher quality to gain. When a VPN server is too slow for the stream and it keeps running out
   of video, the stream moves to your next server without a reload; with no other server fast enough, it plays
   Twitch's own qualities and the unlock tries again 10 minutes later.
 - **Highest quality.** Every stream starts at its highest quality instead of Auto; a quality picked by hand
@@ -46,7 +47,7 @@ lock and a few player options.
   which the app says when it next starts.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v4.10.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/releases/tag/v4.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
+> **[v4.10.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/releases/tag/v4.10.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
 <details open>
 <summary>Twitch&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
 <br>
@@ -94,6 +95,8 @@ video player is Amazon IVS, whose classes the extension compiles against through
   playing and after each break, ahead of its breaks (a token asked inside a break brings a pre-roll of its own), asked
   again 30 s after a failure and renewed after 10 minutes, outside breaks. Debug mode logs what Twitch made of each token ask (logged in, its
   ad flags), never the login itself.
+  Stream previews are left alone. One that goes on as the stream watched (Twitch plays the channel it preloaded for
+  Home in the preview's own player) is taken over once it plays with sound, by song removal too, without a reload.
   Playlists without ads are handed on as Twitch sent them. Ad and tracking servers are refused in the app's DNS
   lookup, and the app's own ad eligibility check is made to answer as for a Turbo viewer.
 - **Song removal.** The audio renderer is hooked. Shazam identifies the song, a clean copy is downloaded from
@@ -112,7 +115,10 @@ video player is Amazon IVS, whose classes the extension compiles against through
   qualities) is also asked for through the tunnel; when it offers more, that stream's requests go through it, and
   the ad blocker asks for that stream's ad-free copies through it too. A stream that gained nothing is asked again
   after 5 minutes (1 minute after a failure). Switching it on loads the watched stream again through IVS's own
-  load, with its own address while its token has a minute left, else with a new token of the same player type.
+  load, with its own address while its token has a minute left, else with a new token of the same player type. A
+  stream tapped on Home can go on in its preview's player; it is loaded with a new token of the app's own player.
+  With the unlock already on, such a stream is asked for through the tunnel while it plays, and loaded again only when
+  that offers more.
   Twice a second the player's state is read: 5 s of buffering within 30 s, after it played and outside an ad break,
   marks the server slow for 10 minutes (unless the playlist itself got nothing new for 2 s or more: the streamer's
   side stalled). The next server is connected beside the slow one, checked to offer the same qualities, and swapped

@@ -1,5 +1,6 @@
 package app.venus.patches
 
+import app.neptune.patches.DiscordBuild
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcodes
@@ -24,7 +25,7 @@ private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 private const val PHOENIX_HANDSFREE_CALLS = 4
 
 fun main(args: Array<String>) {
-    val groups = listOf(HbcPrivacy.analytics, HbcPrivacy.telemetry, HbcPrivacy.crash)
+    val groups = listOf(DiscordBuild.analytics, DiscordBuild.telemetry, DiscordBuild.crash)
     val natives = NativePrivacy.crash + NativePrivacy.telemetry + NativePrivacy.attribution + NativePrivacy.advertising
     check(natives.size == 104 && natives.distinct().size == natives.size)
     check(groups.flatten().size == 101 && groups.flatten().map { it.offset }.distinct().size == 101)
@@ -215,11 +216,12 @@ fun main(args: Array<String>) {
     for (index in listOf(3, 7)) check(fieldResolves((fontGuard[index] as ReferenceInstruction).reference as FieldReference)) { "TypefaceStyle field is gone" }
     val appCreate = venus("Lcom/discord/MainApplication;", "onCreate", "V", listOf())
     val app = MutableMethod(appCreate)
+    val superEnd = afterSuperOnCreate(MutableMethod(appCreate))
     readSystemFontSetting(app)
     val appCode = app.implementation!!.instructions.toList()
-    check(appCode.size == appCreate.implementation!!.instructions.count() + 1 && appCode[0].opcode == Opcode.INVOKE_SUPER &&
-        appCode[1].opcode == Opcode.INVOKE_STATIC && (appCode[1] as FiveRegisterInstruction).registerC == app.implementation!!.registerCount - 1 &&
-        ((appCode[1] as ReferenceInstruction).reference as MethodReference).let { it.definingClass == SYSTEM_FONT && it.name == "init" }) { "Font setting must load right after super.onCreate()" }
+    check(appCode.size == appCreate.implementation!!.instructions.count() + 1 && appCode[superEnd - 1].opcode in setOf(Opcode.INVOKE_SUPER, Opcode.INVOKE_SUPER_RANGE) &&
+        appCode[superEnd].opcode == Opcode.INVOKE_STATIC_RANGE && (appCode[superEnd] as RegisterRangeInstruction).let { it.startRegister == app.implementation!!.registerCount - 1 && it.registerCount == 1 } &&
+        ((appCode[superEnd] as ReferenceInstruction).reference as MethodReference).let { it.definingClass == SYSTEM_FONT && it.name == "init" }) { "Font setting must load right after super.onCreate()" }
     // Every branch and try range must land on an instruction start. 1.5.0's first build put two guards in getSize,
     // Morphe re-encoded the first one's branches into the middle of an instruction, and Android froze Discord at boot.
     fun checkBranches(method: MutableMethod, label: String) {
@@ -339,9 +341,9 @@ fun main(args: Array<String>) {
     val both = MutableMethod(appCreate)
     readSystemFontSetting(both); readSystemEmojiSetting(both)
     val bothCode = both.implementation!!.instructions.toList()
-    check(bothCode.size == appCreate.implementation!!.instructions.count() + 2 && bothCode[0].opcode == Opcode.INVOKE_SUPER &&
-        bothCode.drop(3).map { it.opcode } == appCreate.implementation!!.instructions.drop(1).map { it.opcode } &&
-        bothCode.subList(1, 3).map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }.toSet() == setOf(SYSTEM_FONT, SYSTEM_EMOJI)) { "Setting reads must sit right after super.onCreate()" }
+    check(bothCode.size == appCreate.implementation!!.instructions.count() + 2 &&
+        bothCode.drop(superEnd + 2).map { it.opcode } == appCreate.implementation!!.instructions.drop(superEnd).map { it.opcode } &&
+        bothCode.subList(superEnd, superEnd + 2).map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }.toSet() == setOf(SYSTEM_FONT, SYSTEM_EMOJI)) { "Setting reads must sit right after super.onCreate()" }
     checkBranches(both, "MainApplication.onCreate")
     // The voice and font bridges each own one FileModule method, never the same one.
     fun fileMethod(name: String) = methods.single { it.definingClass == FILE_MODULE && it.name == name &&
@@ -479,9 +481,9 @@ fun main(args: Array<String>) {
         val all = MutableMethod(appCreate)
         readSystemFontSetting(all); readSystemEmojiSetting(all); readMaterialYouColors(all)
         val allCode = all.implementation!!.instructions.toList()
-        check(allCode.size == appCreate.implementation!!.instructions.count() + 3 && allCode[0].opcode == Opcode.INVOKE_SUPER &&
-            allCode.drop(4).map { it.opcode } == appCreate.implementation!!.instructions.drop(1).map { it.opcode } &&
-            allCode.subList(1, 4).map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }.toSet() == setOf(SYSTEM_FONT, SYSTEM_EMOJI, SYSTEM_COLORS)) { "Setting reads must sit right after super.onCreate()" }
+        check(allCode.size == appCreate.implementation!!.instructions.count() + 3 &&
+            allCode.drop(superEnd + 3).map { it.opcode } == appCreate.implementation!!.instructions.drop(superEnd).map { it.opcode } &&
+            allCode.subList(superEnd, superEnd + 3).map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }.toSet() == setOf(SYSTEM_FONT, SYSTEM_EMOJI, SYSTEM_COLORS)) { "Setting reads must sit right after super.onCreate()" }
         checkBranches(all, "MainApplication.onCreate with Material You")
     }
     // Keep Bluetooth audio clear in calls: each hands-free AudioManager call React Native's audio managers make becomes a
@@ -524,8 +526,8 @@ fun main(args: Array<String>) {
         val created = MutableMethod(appCreate)
         readHandsfreeContext(created)
         val code = created.implementation!!.instructions.toList()
-        check(code.size == appCreate.implementation!!.instructions.count() + 1 && code[0].opcode == Opcode.INVOKE_SUPER &&
-            ((code[1] as ReferenceInstruction).reference as MethodReference).definingClass == HANDSFREE) { "Handsfree.init must sit right after super.onCreate()" }
+        check(code.size == appCreate.implementation!!.instructions.count() + 1 &&
+            ((code[superEnd] as ReferenceInstruction).reference as MethodReference).definingClass == HANDSFREE) { "Handsfree.init must sit right after super.onCreate()" }
         checkBranches(created, "MainApplication.onCreate with Handsfree")
     }
     // Discord's foreground service: both startForeground calls go to ForegroundGuard with the same registers, nothing
@@ -554,6 +556,29 @@ fun main(args: Array<String>) {
             p.toString() == "Lcom/discord/foreground_service/ForegroundService;" } }.filter { m -> m.implementation?.instructions?.any {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { r -> r.definingClass == "Landroid/app/Service;" && r.name == "startForeground" } == true } == true }
         check(promoters == listOf(source)) { "Other foreground service promoters: ${promoters.map { it.definingClass + "->" + it.name }}" }
+    }
+    // Icons from the web: setReactIcon's coroutine connects and reads through RemoteIcons with the same registers, nothing
+    // else moves, and it's the only method that matches.
+    run {
+        val source = found("Icon download") { m, _ -> isRemoteIconFetch(m) }
+        check(references(source).contains("null cannot be cast to non-null type java.net.HttpURLConnection")) { "Icon download lost its cast message" }
+        val method = MutableMethod(source)
+        check(guardRemoteIcon(method) == 2)
+        val before = source.implementation!!.instructions.toList()
+        val after = method.implementation!!.instructions.toList()
+        check(after.size == before.size && method.implementation!!.registerCount == source.implementation!!.registerCount)
+        var moved = 0
+        for (i in before.indices) {
+            val old = ((before[i] as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
+            if (old == URL_CONNECT || old == URL_INPUT_STREAM) {
+                val ref = (after[i] as ReferenceInstruction).reference as MethodReference
+                check(after[i].opcode == Opcode.INVOKE_STATIC && ref.definingClass == REMOTE_ICONS &&
+                    (before[i] as FiveRegisterInstruction).registerC == (after[i] as FiveRegisterInstruction).registerC) { "Bad icon download swap $ref" }
+                moved++
+            } else check(after[i].opcode == before[i].opcode && after[i].codeUnits == before[i].codeUnits) { "Icon download moved at $i" }
+        }
+        check(moved == 2) { "Icon download swapped $moved calls" }
+        checkBranches(method, "icon download")
     }
     // Keep media playing: the voice message pause and MediaView's onHostPause each get one guard before Discord's own
     // code, which is otherwise unchanged. The video guard reads the listener's MediaView field.
@@ -789,14 +814,14 @@ private fun checkHermesCorruption(original: ByteArray, case: Int) {
         .digest().copyInto(bytes, bytes.size - 20)
     when (case) {
         0 -> {
-            bytes[HbcPrivacy.analytics.first().offset] = 0
+            bytes[DiscordBuild.analytics.first().offset] = 0
             check(runCatching { HbcPrivacy.verifyOriginal(bytes) }.isFailure)
             footer() // Test the body digest with a valid footer.
         }
         1 -> bytes[bytes.size - 1] = (bytes[bytes.size - 1].toInt() xor 1).toByte()
         2 -> {
             val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-            val small = 128 + HbcPrivacy.analytics.first().id * 12
+            val small = 128 + DiscordBuild.analytics.first().id * 12
             val large = (((header.getInt(small + 4) ushr 14) and 255) shl 24) or (header.getInt(small) and 0x1ffffff)
             bytes[large + 28] = 0
             footer()
@@ -804,19 +829,19 @@ private fun checkHermesCorruption(original: ByteArray, case: Int) {
         3 -> { bytes[8] = 97; footer() }
         4 -> {
             // A compact header has no 40-byte header to hash: its frame byte is checked through the 12-byte entry.
-            val compact = HbcPrivacy.analytics.first { it.expandedHeaderHash.isEmpty() }
+            val compact = DiscordBuild.analytics.first { it.expandedHeaderHash.isEmpty() }
             val small = 128 + compact.id * 12
             bytes[small + 8] = (bytes[small + 8] - 1).toByte()
             footer()
         }
     }
     val before = HbcPrivacy.digest(bytes)
-    check(runCatching { HbcPrivacy.rewrite(bytes, HbcPrivacy.analytics) }.isFailure)
+    check(runCatching { HbcPrivacy.rewrite(bytes, DiscordBuild.analytics) }.isFailure)
     check(HbcPrivacy.digest(bytes) == before) { "Rejected fixture was partially changed" }
     // The in-place patch path must reject the same input without touching the file.
     val file = File.createTempFile("venus-corrupt", ".hbc").apply { deleteOnExit(); writeBytes(bytes) }
     try {
-        check(runCatching { HbcPrivacy.apply(file, HbcPrivacy.analytics) }.isFailure)
+        check(runCatching { HbcPrivacy.apply(file, DiscordBuild.analytics) }.isFailure)
         check(HbcPrivacy.digest(file.readBytes()) == before) { "Rejected file was partially changed" }
         if (case == 0) check(runCatching { HbcPrivacy.verifyOriginal(file) }.isFailure)
     } finally { file.delete() }

@@ -35,6 +35,11 @@ public final class BbsMenuHtmlTest {
   String json="{\"categories\":[{\"title\":\"<script>literal</script>\"}]}";ok(BbsMenuHtml.prepare("https://example.org/menu.json",json)==json,"JSON byte-for-byte unchanged");
   ok(BbsMenuHtml.prepare("https://example.org/menu.html",null)==null,"null unchanged");
   ok(BbsMenuHtml.prepare("https://example.org/news/","<title>A &amp; B &#x1F423;</title><a href='/test/read.cgi/news/1234567890/'>x</a>").contains("A &amp; B 🐣"),"HTML entity decoded exactly once and non-BMP title preserved");
+  ok(BbsMenuHtml.decode("&#65; &#X1F423; &amp;#65;").equals("A 🐣 &#65;"),
+      "decimal and uppercase hexadecimal entities decode once");
+  String invalidEntities = "&#xD800; &#x110000; &#9999999999999; &unknown;";
+  ok(BbsMenuHtml.decode(invalidEntities).equals(invalidEntities),
+      "surrogates, out-of-range code points, and unknown entities stay literal");
   ok(!BbsMenuHtml.prepare("https://example.org/about","<title>About</title><p>Info</p>").contains("HREF="),"ordinary page is not invented into a board");
   String thread="<title>Thread headline</title><link rel='canonical' href='/test/read.cgi/news/1234567890/'>"
     +"<a href='/test/read.cgi/news/1234567891/'>Related thread</a>";

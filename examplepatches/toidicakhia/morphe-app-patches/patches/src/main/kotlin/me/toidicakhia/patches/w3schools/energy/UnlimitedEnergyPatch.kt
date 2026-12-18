@@ -3,14 +3,10 @@ package me.toidicakhia.patches.w3schools.energy
 
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private val GET_ENERGY_REGEX = Regex(
     """(async function $IDENT\(\)\{)(return ($IDENT)\($IDENT\(\(await \(0,$IDENT\.apiRequest\)\($IDENT\(\)\)\)\.userEnergy\)\)\})""",
@@ -26,22 +22,22 @@ private val ENERGY_PAGE_REGEX = Regex(
 
 private val TOPBAR_ENERGY_REGEX = Regex(
     """key:"energy",label:"Energy",href:"/energy",""" +
-        """icon:(($IDENT)&&!$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{\}\):""" +
-        """\2\?\(0,$IDENT\.jsx\)\($IDENT\.EnergyTopBarBatteryIcon,\{chargeCount:$IDENT\.chargeCount\}\):""" +
-        """(\(0,$IDENT\.jsx\)\($IDENT\.BatteryIcon,\{\}\))),""" +
-        """value:(\2&&!$IDENT\?\(0,$IDENT\.jsx\)\("span",\{className:"[^"]*"\}\):""" +
-        """\2\?$IDENT\.currentEnergy:(\(0,$IDENT\.jsx\)\($IDENT\.InfinityIcon,\{\}\)))""",
+            """icon:(($IDENT)&&!$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{\}\):""" +
+            """\2\?\(0,$IDENT\.jsx\)\($IDENT\.EnergyTopBarBatteryIcon,\{chargeCount:$IDENT\.chargeCount\}\):""" +
+            """(\(0,$IDENT\.jsx\)\($IDENT\.BatteryIcon,\{\}\))),""" +
+            """value:(\2&&!$IDENT\?\(0,$IDENT\.jsx\)\("span",\{className:"[^"]*"\}\):""" +
+            """\2\?$IDENT\.currentEnergy:(\(0,$IDENT\.jsx\)\($IDENT\.InfinityIcon,\{\}\)))""",
 )
 
 private val CURRICULUM_HEADER_ENERGY_REGEX = Regex(
     """$IDENT\?$IDENT\?\(0,$IDENT\.jsxs\)\($IDENT\.Fragment,""" +
-        """\{children:\[\(0,$IDENT\.jsx\)\("div",\{className:"[^"]*",""" +
-        """children:\(0,$IDENT\.jsx\)\($IDENT\.EnergyTopBarBatteryIcon,\{chargeCount:$IDENT\.chargeCount(?:,className:"[^"]*")?\}\)\}\),""" +
-        """\(0,$IDENT\.jsx\)\("p",\{className:"[^"]*",children:$IDENT\.currentEnergy\}\)\]\}\):""" +
-        """\(0,$IDENT\.jsx\)\($IDENT,\{\}\):""" +
-        """(\(0,$IDENT\.jsxs\)\($IDENT\.Fragment,\{children:\[\(0,$IDENT\.jsx\)\("div",\{className:"[^"]*",""" +
-        """children:\(0,$IDENT\.jsx\)\($IDENT\.BatteryIcon,\{\}\)\}\),""" +
-        """\(0,$IDENT\.jsx\)\("p",\{className:"[^"]*",children:\(0,$IDENT\.jsx\)\($IDENT\.InfinityIcon,\{\}\)\}\)\]\}\))""",
+            """\{children:\[\(0,$IDENT\.jsx\)\("div",\{className:"[^"]*",""" +
+            """children:\(0,$IDENT\.jsx\)\($IDENT\.EnergyTopBarBatteryIcon,\{chargeCount:$IDENT\.chargeCount(?:,className:"[^"]*")?\}\)\}\),""" +
+            """\(0,$IDENT\.jsx\)\("p",\{className:"[^"]*",children:$IDENT\.currentEnergy\}\)\]\}\):""" +
+            """\(0,$IDENT\.jsx\)\($IDENT,\{\}\):""" +
+            """(\(0,$IDENT\.jsxs\)\($IDENT\.Fragment,\{children:\[\(0,$IDENT\.jsx\)\("div",\{className:"[^"]*",""" +
+            """children:\(0,$IDENT\.jsx\)\($IDENT\.BatteryIcon,\{\}\)\}\),""" +
+            """\(0,$IDENT\.jsx\)\("p",\{className:"[^"]*",children:\(0,$IDENT\.jsx\)\($IDENT\.InfinityIcon,\{\}\)\}\)\]\}\))""",
 )
 
 private val PROFILE_ENERGY_REGEX = Regex(

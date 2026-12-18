@@ -1,0 +1,36 @@
+<resources>
+    <string name="voidhack_library_rec_title">おすすめ</string>
+    <string name="voidhack_library_rec_loading">再生履歴を確認しています…</string>
+    <string name="voidhack_library_rec_finding">Apple Musicで楽曲を照合しています…</string>
+    <string name="voidhack_library_rec_empty">Apple Musicで曲を聴くと、再生履歴に合わせたおすすめがここに表示されます。</string>
+    <string name="voidhack_library_rec_unavailable">再生履歴を取得できませんでした。Apple Musicのサインイン状態と通信環境をご確認ください。</string>
+    <string name="voidhack_library_rec_no_matches">新しい候補が見つかりませんでした。時間をおくか、別の曲を聴いてからお試しください。</string>
+    <string name="voidhack_library_rec_genres">よく聴くジャンル</string>
+    <string name="voidhack_library_rec_artists">よく聴くアーティスト</string>
+    <string name="voidhack_library_rec_mix_genres">よく聴くジャンルから</string>
+    <string name="voidhack_library_rec_mix_artists">よく聴くアーティストから</string>
+    <string name="voidhack_library_rec_mix_discovery">新しいアーティストを発見</string>
+    <string name="voidhack_library_rec_tab_genres">ジャンル</string>
+    <string name="voidhack_library_rec_tab_artists">アーティスト</string>
+    <string name="voidhack_library_rec_tab_discovery">新しい発見</string>
+    <string name="voidhack_library_rec_like">いいね</string>
+    <string name="voidhack_library_rec_dislike">好みではない</string>
+    <string name="voidhack_library_rec_liked_artist">いいねした曲のアーティスト：%1$s</string>
+    <string name="voidhack_library_rec_reset_ratings">おすすめの評価をリセット</string>
+    <string name="voidhack_library_rec_reset_message">このストアで付けた評価をすべて削除します。「好みではない」にした曲も再び候補に含まれます。</string>
+    <string name="voidhack_library_rec_reset">リセット</string>
+    <string name="voidhack_library_rec_next_mix">別の選曲を見る</string>
+    <string name="voidhack_library_rec_genre">よく聴くジャンル：%1$s</string>
+    <string name="voidhack_library_rec_artist">よく聴くアーティスト：%1$s</string>
+    <string name="voidhack_library_rec_related">%1$s に関連するアーティスト</string>
+    <string name="voidhack_library_rec_credit">%1$s が参加・%2$s</string>
+    <string name="voidhack_library_rec_tags">%1$s と共通のタグ：%2$s</string>
+    <string name="voidhack_library_rec_feedback_hint">評価は次の選曲から反映されます。同じボタンをもう一度押すと取り消せます。Apple Musicのお気に入りには影響しません。</string>
+    <string name="voidhack_library_rec_privacy">再生履歴は端末内で集計し、評価した曲の情報、照合結果、直近2回のおすすめ曲のIDを端末に保存します。Appleに楽曲の検索条件、MusicBrainzに最大2組のアーティスト名を送信します。Discogsには連携時のみ対応するアーティストIDを送信します。</string>
+    <string name="voidhack_library_rec_connect">Discogsと連携</string>
+    <string name="voidhack_library_rec_disconnect">Discogsとの連携を解除</string>
+    <string name="voidhack_library_rec_token">個人アクセストークン</string>
+    <string name="voidhack_library_rec_session">参加作品もおすすめに含めます。トークンの送信先はDiscogsのみで、この画面を閉じると破棄されます。</string>
+    <string name="voidhack_library_rec_get_token">トークンを取得</string>
+    <string name="voidhack_library_rec_discogs_failed">Discogsと連携できませんでした。トークンをご確認ください。</string>
+</resources>

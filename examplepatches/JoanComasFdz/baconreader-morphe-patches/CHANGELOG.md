@@ -1,3 +1,15 @@
+## [1.12.2](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.1...v1.12.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* BaconReader and BaconReader Premium: add Keep replies to blocked users, which shows the replies to a blocked user's comment under a placeholder ([a16cf52](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/a16cf52d8e97a9c496cfc3dbbc25aed63f9a455d))
+
+## [1.12.2-dev.1](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.1...v1.12.2-dev.1) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* BaconReader and BaconReader Premium: add Keep replies to blocked users, which shows the replies to a blocked user's comment under a placeholder ([a16cf52](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/a16cf52d8e97a9c496cfc3dbbc25aed63f9a455d))
+
 ## [1.12.1](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.0...v1.12.1) (2026-12-16)
 
 ### 🐛 Bug Fixes

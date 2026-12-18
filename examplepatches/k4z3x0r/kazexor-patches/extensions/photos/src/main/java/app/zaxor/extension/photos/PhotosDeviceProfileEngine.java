@@ -511,6 +511,18 @@ public final class PhotosDeviceProfileEngine {
     }
 
     /**
+     * Returns {@code true} when the active Pixel device profile grants Unlimited Google Photos backup
+     * (Auto Pixel XL 4K, Hybrid 4K+AI, Pixel XL, or Pixel 5 Storage Saver).
+     */
+    public static boolean isUnlimitedBackupProfileActive() {
+        ProfileSpec spec = activeSpecOrNull();
+        if (spec == null || spec.passthrough) {
+            return false;
+        }
+        return spec.legacyNexusPreload || PROFILE_PIXEL_5.equals(spec.id);
+    }
+
+    /**
      * AI-editor-only {@code android.os.Build} identity bridge:
      * in {@link #PROFILE_HYBRID_4K_AI}, presents Pixel 10 Pro XL ({@code mustang}) to allowlisted
      * Pixel Pro AI capability checks while keeping all backup/upload/storage classes on Pixel XL ({@code marlin}).

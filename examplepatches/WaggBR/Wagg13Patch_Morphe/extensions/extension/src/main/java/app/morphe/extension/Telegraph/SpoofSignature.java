@@ -1,15 +1,10 @@
 /*
  * Copyright (C) 2026 Morphe
- * Copyright (C) 2026 hxreborn
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Ported from MorpheApp/morphe-patches:
- * https://github.com/MorpheApp/morphe-patches/commit/99d0f41e5ca1a043d8b512556b077acf35ba5db6
  * Commit 99d0f41e5ca1a043d8b512556b077acf35ba5db6 (2026-07-25),
- * extensions/reddit/src/main/java/app/morphe/extension/reddit/patches/SpoofSignaturePatch.java
  *
  * Adapted from:
- * https://github.com/L-JINBIN/ApkSignatureKillerEx/blob/3e6a8dc7de1b108dc70647f62bc499d7b68852b2/killer/src/main/java/bin/mt/signature/KillerApplication.java
  *
  * Reaches every Java-level signature check: the direct PackageInfo.CREATOR
  * swap handles the common case, and the IPackageManager binder wrap (used
@@ -63,6 +58,7 @@ public class SpoofSignature extends Application {
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
+        app.morphe.extension.telegraph.ghost.GhostMode.setContext(base);
 
         PackageManager packageManager = base.getPackageManager();
         if (packageManagerBinder != null) {

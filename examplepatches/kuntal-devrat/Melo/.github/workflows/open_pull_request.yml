@@ -1,0 +1,43 @@
+name: Open PR to main
+
+on:
+  push:
+    branches:
+      - dev
+    paths-ignore:
+      - 'patches-bundle.json'
+      - 'patches-list.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pull-request:
+    name: Open draft PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ensure draft dev -> main PR exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch origin main || true
+          if [ -z "$(git log origin/main..HEAD --oneline 2>/dev/null)" ]; then
+            echo "dev is even with main; skipping PR creation."
+            exit 0
+          fi
+          EXISTING="$(gh pr list --head dev --base main --state open --json number --jq '.[0].number')"
+          if [ -n "$EXISTING" ]; then
+            echo "Draft PR #${EXISTING} already open."
+            exit 0
+          fi
+          gh pr create --draft --base main --head dev \
+            --title "chore: Merge dev into main" \
+            --body "Pre-release testing branch (\`dev\`) changes staged for the next stable \`main\` release." \
+            || echo "::notice::Could not auto-create PR (check repo Actions PR permissions)."

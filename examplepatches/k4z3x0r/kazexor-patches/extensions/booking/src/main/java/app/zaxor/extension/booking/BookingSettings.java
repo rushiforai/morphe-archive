@@ -26,8 +26,11 @@ public final class BookingSettings {
     public static final String KEY_FLOATING_PILL = "bk_floating_pill";
     public static final String KEY_DIMMER_ALPHA = "bk_dimmer_alpha";
     public static final String KEY_REMEMBERED_SORT_ID = "bk_remembered_sort_id";
+    public static final String KEY_SPOOF_COUNTRY = "bk_spoof_country";
 
     private static volatile String memoryRememberedSortId = null;
+    private static volatile String memorySpoofCountry = "sg";
+    private static final java.util.Map<String, Boolean> MEMORY_FEATURE_OVERRIDES = new ConcurrentHashMap<>();
 
     private static volatile Context appContext;
     private static volatile SharedPreferences prefs;
@@ -85,14 +88,21 @@ public final class BookingSettings {
     public static boolean getFeatureEnabled(BookingPatchFeature feature) {
         if (feature == null) return false;
         SharedPreferences p = prefs;
-        if (p == null) return feature.defaultEnabled;
+        if (p == null) {
+            Boolean ov = MEMORY_FEATURE_OVERRIDES.get(feature.prefKey);
+            return ov != null ? ov : feature.defaultEnabled;
+        }
         return p.getBoolean(feature.prefKey, feature.defaultEnabled);
     }
 
     public static void setFeatureEnabled(BookingPatchFeature feature, boolean enabled) {
         if (feature == null) return;
         SharedPreferences p = prefs;
-        if (p != null) p.edit().putBoolean(feature.prefKey, enabled).apply();
+        if (p != null) {
+            p.edit().putBoolean(feature.prefKey, enabled).apply();
+        } else {
+            MEMORY_FEATURE_OVERRIDES.put(feature.prefKey, enabled);
+        }
     }
 
     public static boolean isActive(BookingPatchFeature feature) {
@@ -126,10 +136,29 @@ public final class BookingSettings {
         if (p != null) p.edit().putString(KEY_REMEMBERED_SORT_ID, sortId).apply();
     }
 
+    public static String getSpoofCountryCode() {
+        SharedPreferences p = prefs;
+        if (p != null) {
+            String stored = p.getString(KEY_SPOOF_COUNTRY, null);
+            if (stored != null && !stored.isEmpty()) return stored;
+        }
+        return memorySpoofCountry;
+    }
+
+    public static void setSpoofCountryCode(String code) {
+        if (code == null || code.trim().length() != 2) return;
+        String clean = code.trim().toLowerCase(java.util.Locale.US);
+        memorySpoofCountry = clean;
+        SharedPreferences p = prefs;
+        if (p != null) p.edit().putString(KEY_SPOOF_COUNTRY, clean).apply();
+    }
+
     static void clearTestState() {
         APPLIED_PATCHES.clear();
+        MEMORY_FEATURE_OVERRIDES.clear();
         prefs = null;
         appContext = null;
         memoryRememberedSortId = null;
+        memorySpoofCountry = "sg";
     }
 }

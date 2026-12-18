@@ -485,7 +485,21 @@ public final class PhotosHooks {
         return false;
     }
 
+    /**
+     * Returns {@code true} when the OneGoogle Bento account menu should display the native
+     * "Unlimited storage" pill (colorful Google Cloud icon + {@code R.string.og_unlimited_storage_title},
+     * zero progress bar and zero Google One upsell buttons) because an Unlimited Pixel backup profile is active.
+     */
+    public static boolean shouldShowUnlimitedStorageCard() {
+        boolean show = PhotosDeviceProfileEngine.isUnlimitedBackupProfileActive();
+        if (show) recordHit("show_unlimited_storage_card");
+        return show;
+    }
+
     public static boolean shouldHideStorageCard() {
+        if (shouldShowUnlimitedStorageCard()) {
+            return false;
+        }
         boolean hide = PhotosSettings.isFeatureActive(PhotosPatchFeature.HIDE_STORAGE_PROMOS);
         if (hide) recordHit("hide_storage_card");
         return hide;

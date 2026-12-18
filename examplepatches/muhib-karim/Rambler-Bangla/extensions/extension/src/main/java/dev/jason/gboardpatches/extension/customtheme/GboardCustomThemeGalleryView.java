@@ -2,6 +2,7 @@ package dev.jason.gboardpatches.extension.customtheme;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -61,6 +62,8 @@ final class GboardCustomThemeGalleryView {
     private List<GboardCustomThemeCatalog.Pack> packs = new ArrayList<GboardCustomThemeCatalog.Pack>();
     private GboardCustomThemeCatalog.Pack selectedPack;
     private View selectedTab;
+    private GboardCustomThemeGalleryFeature.SlotTarget slotTarget =
+            GboardCustomThemeGalleryFeature.SlotTarget.BOTH;
     private boolean previewReady;
     private boolean previewDownloading;
     private boolean previewDownloadFailed;
@@ -126,6 +129,11 @@ final class GboardCustomThemeGalleryView {
         return root;
     }
 
+    void setSlotTarget(GboardCustomThemeGalleryFeature.SlotTarget target) {
+        slotTarget = target == null ? GboardCustomThemeGalleryFeature.SlotTarget.BOTH : target;
+        refreshStatus();
+    }
+
     void close() {
         if (closed) return;
         closed = true;
@@ -140,7 +148,7 @@ final class GboardCustomThemeGalleryView {
         try {
             packs = GboardCustomThemeCatalog.load(context);
             if (packs.isEmpty()) throw new IllegalStateException("Catalog is empty");
-            String selected = GboardPatchesSettings.preferences(context)
+            String selected = prefs()
                     .getString(SELECTED_PACK_KEY, "");
             selectedPack = packs.get(0);
             for (GboardCustomThemeCatalog.Pack pack : packs) {
@@ -228,7 +236,7 @@ final class GboardCustomThemeGalleryView {
             return;
         }
         selectedPack = pack;
-        GboardPatchesSettings.preferences(context).edit()
+        prefs().edit()
                 .putString(SELECTED_PACK_KEY, pack.sha256).commit();
         rebuildTabs();
         rebuildGrid();
@@ -448,13 +456,53 @@ final class GboardCustomThemeGalleryView {
     }
 
     private void apply(GboardCustomThemeCatalog.Theme theme) {
+        if (closed || busy.get()) return;
+        android.content.SharedPreferences preferences = prefs();
+        if (!GboardCustomThemeSettings.readEnabled(preferences)) {
+            return;
+        }
+        if (slotTarget == GboardCustomThemeGalleryFeature.SlotTarget.DAY) {
+            applyToSlot(theme, false);
+            return;
+        }
+        if (slotTarget == GboardCustomThemeGalleryFeature.SlotTarget.NIGHT) {
+            applyToSlot(theme, true);
+            return;
+        }
+        if (GboardCustomThemeSettings.readDayNightEnabled(preferences)) {
+            new AlertDialog.Builder(context)
+                    .setTitle(GboardSettingsText.format(context,
+                            R.string.gboard_patches_custom_theme_apply_target_title, theme.name))
+                    .setItems(new CharSequence[]{
+                                    text(R.string.gboard_patches_custom_theme_apply_target_day),
+                                    text(R.string.gboard_patches_custom_theme_apply_target_night),
+                                    text(R.string.gboard_patches_custom_theme_apply_target_both)},
+                            (ignored, which) -> invokeSafely(() -> {
+                                if (which == 0) {
+                                    applyToSlot(theme, false);
+                                } else if (which == 1) {
+                                    applyToSlot(theme, true);
+                                } else {
+                                    GboardCustomThemeSettings.writeDayNightEnabled(
+                                            preferences, false);
+                                    applySingleTheme(theme);
+                                }
+                            }))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+        applySingleTheme(theme);
+    }
+
+    private void applySingleTheme(GboardCustomThemeCatalog.Theme theme) {
         if (closed || !busy.compareAndSet(false, true)) return;
-        if (!GboardCustomThemeSettings.readEnabled(GboardPatchesSettings.preferences(context))) {
+        if (!GboardCustomThemeSettings.readEnabled(prefs())) {
             busy.set(false);
             return;
         }
         final GboardCustomThemeCatalog.Pack pack = selectedPack;
-        GboardPatchesSettings.preferences(context).edit()
+        prefs().edit()
                 .putString(SELECTED_PACK_KEY, pack.sha256).commit();
         boolean cached = GboardCustomThemeRepository.isCached(context, pack);
         progress.setIndeterminate(cached);
@@ -471,18 +519,63 @@ final class GboardCustomThemeGalleryView {
                 GboardCustomThemeInstaller.install(context, inner, theme.preferKeyBorder);
                 postSafely(() -> handleCommittedInstall(theme.name));
             } catch (Throwable failure) {
-                postSafely(() -> {
-                    if (closed) return;
-                    busy.set(false);
-                    progress.setVisibility(View.INVISIBLE);
-                    status.setText(GboardSettingsText.format(context,
-                            R.string.gboard_patches_custom_theme_failed, theme.name));
-                    Toast.makeText(context,
-                            text(R.string.gboard_patches_custom_theme_failed_toast),
-                            Toast.LENGTH_LONG).show();
-                });
+                postSafely(() -> handleInstallFailure(theme.name));
             }
         });
+    }
+
+    private void applyToSlot(GboardCustomThemeCatalog.Theme theme, boolean forNight) {
+        if (closed || !busy.compareAndSet(false, true)) return;
+        if (!GboardCustomThemeSettings.readEnabled(prefs())) {
+            busy.set(false);
+            return;
+        }
+        final GboardCustomThemeCatalog.Pack pack = selectedPack;
+        prefs().edit()
+                .putString(SELECTED_PACK_KEY, pack.sha256).commit();
+        boolean cached = GboardCustomThemeRepository.isCached(context, pack);
+        progress.setIndeterminate(cached);
+        progress.setVisibility(View.VISIBLE);
+        status.setText(GboardSettingsText.format(context,
+                cached ? R.string.gboard_patches_custom_theme_applying
+                        : R.string.gboard_patches_custom_theme_downloading,
+                cached ? theme.name : pack.name));
+        worker.execute(() -> {
+            try {
+                File inner = GboardCustomThemeRepository.extractTheme(context, pack, theme,
+                        (done, total) -> postSafely(
+                                () -> updateDownloadProgress(pack, done, total)));
+                GboardCustomThemeInstaller.installForSlot(
+                        context, inner, Boolean.valueOf(theme.preferKeyBorder), forNight, theme.name);
+                postSafely(() -> handleCommittedSlotInstall(theme.name, forNight));
+            } catch (Throwable failure) {
+                postSafely(() -> handleInstallFailure(theme.name));
+            }
+        });
+    }
+
+    private void handleInstallFailure(String themeName) {
+        if (closed) return;
+        busy.set(false);
+        progress.setVisibility(View.INVISIBLE);
+        status.setText(GboardSettingsText.format(context,
+                R.string.gboard_patches_custom_theme_failed, themeName));
+        Toast.makeText(context,
+                text(R.string.gboard_patches_custom_theme_failed_toast),
+                Toast.LENGTH_LONG).show();
+    }
+
+    private void handleCommittedSlotInstall(String themeName, boolean forNight) {
+        if (closed) return;
+        busy.set(false);
+        progress.setVisibility(View.INVISIBLE);
+        refreshStatus();
+        int toastRes = forNight
+                ? R.string.gboard_patches_custom_theme_slot_set_night
+                : R.string.gboard_patches_custom_theme_slot_set_day;
+        Toast.makeText(context,
+                GboardSettingsText.format(context, toastRes, themeName),
+                Toast.LENGTH_SHORT).show();
     }
 
     void handleCommittedInstall(String themeName) {
@@ -525,9 +618,18 @@ final class GboardCustomThemeGalleryView {
             status.setText(text(R.string.gboard_patches_custom_theme_preview_failed));
             return;
         }
-        status.setText(GboardSettingsText.format(context,
+        String base = GboardSettingsText.format(context,
                 R.string.gboard_patches_custom_theme_pack_loaded,
-                selectedPack.name, selectedPack.themes.size(), formatBytes(selectedPack.bytes)));
+                selectedPack.name, selectedPack.themes.size(), formatBytes(selectedPack.bytes));
+        if (slotTarget == GboardCustomThemeGalleryFeature.SlotTarget.DAY) {
+            status.setText(GboardSettingsText.format(context,
+                    R.string.gboard_patches_custom_theme_gallery_target_day, base));
+        } else if (slotTarget == GboardCustomThemeGalleryFeature.SlotTarget.NIGHT) {
+            status.setText(GboardSettingsText.format(context,
+                    R.string.gboard_patches_custom_theme_gallery_target_night, base));
+        } else {
+            status.setText(base);
+        }
     }
 
     private Bitmap decodePreview(String assetPath, int targetWidth) {
@@ -588,6 +690,10 @@ final class GboardCustomThemeGalleryView {
 
     private int dp(int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    private SharedPreferences prefs() {
+        return GboardPatchesSettings.preferences(context);
     }
 
     private String text(int id) {

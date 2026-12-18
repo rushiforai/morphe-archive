@@ -11,4 +11,9 @@ public class Preferences {
     public static boolean getInternalBrowser() {
         return false;
     }
+
+    /** "Hide Blocked User comments" (Settings → Detail View), on by default. */
+    public static boolean getHideBlockedUserComments() {
+        return true;
+    }
 }

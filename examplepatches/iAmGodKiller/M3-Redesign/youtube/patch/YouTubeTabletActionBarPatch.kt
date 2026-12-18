@@ -90,6 +90,7 @@ val tabletVideoActionBarPatch = patch(
 
         // 1. Keep FIX_VIDEO_ACTION_BAR false on tablets so Morphe never overrides
         //    X-Youtube-Cold-Config-Data or reverts the modern 'More videos' overlay on tablets.
+        var fixFlagHooked = false
         YtTabActionBarFixFlagClinitFingerprint.clearMatch()
         runCatching { YtTabActionBarFixFlagClinitFingerprint.matchOrNull() }
             .getOrNull()
@@ -103,6 +104,7 @@ val tabletVideoActionBarPatch = patch(
                             && ref.name == "overrideFixVideoActionBar"
                     }
                     if (alreadyHooked) {
+                        fixFlagHooked = true
                         return@apply
                     }
 
@@ -115,11 +117,13 @@ val tabletVideoActionBarPatch = patch(
                             move-result v$flagReg
                         """
                     )
+                    fixFlagHooked = true
                 }
             }
 
         // 2. Unlock Morphe's RestoreOldVideoActionBarPatch.LAYOUT on tablets by overriding its
         //    Utils.isTablet() check in <clinit> when this setting is enabled.
+        var isTabletHooked = false
         YtTabActionBarRestoreOldActionBarClinitFingerprint.clearMatch()
         runCatching { YtTabActionBarRestoreOldActionBarClinitFingerprint.matchOrNull() }
             .getOrNull()
@@ -133,6 +137,7 @@ val tabletVideoActionBarPatch = patch(
                             && ref.name == "overrideIsTabletForActionBar"
                     }
                     if (alreadyHooked) {
+                        isTabletHooked = true
                         return@apply
                     }
 
@@ -145,6 +150,7 @@ val tabletVideoActionBarPatch = patch(
                             move-result v$resultReg
                         """
                     )
+                    isTabletHooked = true
                 }
             }
 
@@ -152,6 +158,7 @@ val tabletVideoActionBarPatch = patch(
         //    (compact_channel_bar.e + video_action_bar.e) into a single-row
         //    compactify_video_action_bar.e element in place, preserving LARGE_FORM_FACTOR
         //    so tablet Up Next / More videos stays 100% native and untouched.
+        var twoRowsHooked = false
         YtTabActionBarGetTwoRowsSectionFingerprint.clearMatch()
         runCatching { YtTabActionBarGetTwoRowsSectionFingerprint.matchOrNull() }
             .getOrNull()
@@ -168,12 +175,23 @@ val tabletVideoActionBarPatch = patch(
                             && ref.name == "maybeConvertTabletSection"
                     }
                     if (alreadyHooked) {
+                        twoRowsHooked = true
                         return@apply
                     }
 
                     val layoutField = match.instructionMatches[0].fieldReference
-                    addInstructions(
-                        0,
+                    val convertCall = if (impl.registerCount > 16) {
+                        """
+                            move-object/from16 v0, p0
+                            sget-object v1, $layoutField
+                            invoke-static/range { v0 .. v1 }, $TABLET_ACTION_BAR_EXTENSION_CLASS->maybeConvertTabletSection(Lcom/google/protobuf/MessageLite;Ljava/lang/Enum;)[B
+                            move-result-object v0
+                            if-eqz v0, :continue_original
+                            return-object v0
+                            :continue_original
+                            nop
+                        """
+                    } else {
                         """
                             sget-object v0, $layoutField
                             invoke-static { p0, v0 }, $TABLET_ACTION_BAR_EXTENSION_CLASS->maybeConvertTabletSection(Lcom/google/protobuf/MessageLite;Ljava/lang/Enum;)[B
@@ -183,8 +201,46 @@ val tabletVideoActionBarPatch = patch(
                             :continue_original
                             nop
                         """
+                    }
+                    addInstructions(0, convertCall)
+                    twoRowsHooked = true
+                }
+            }
+
+        val hookFlags =
+            (if (fixFlagHooked) 1 else 0) or
+            (if (isTabletHooked) 2 else 0) or
+            (if (twoRowsHooked) 4 else 0)
+        YtFullscreenMainActivityOnCreateFingerprint.let {
+            it.clearMatch()
+            it.method.apply {
+                val impl = implementation ?: return@apply
+                val alreadyHooked = impl.instructions.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
+                    ref != null
+                        && ref.definingClass == TABLET_ACTION_BAR_EXTENSION_CLASS
+                        && ref.name == "onTabletActionBarEnabled"
+                }
+                if (alreadyHooked) {
+                    return@apply
+                }
+                if (impl.registerCount >= 4) {
+                    addInstructions(
+                        0,
+                        """
+                            move-object/from16 v0, p0
+                            const/4 v1, $hookFlags
+                            invoke-static/range { v0 .. v1 }, $TABLET_ACTION_BAR_EXTENSION_CLASS->onTabletActionBarEnabled(Landroid/app/Activity;I)V
+                        """
+                    )
+                } else {
+                    addInstructions(
+                        0,
+                        "invoke-static/range { p0 .. p0 }, " +
+                            "$TABLET_ACTION_BAR_EXTENSION_CLASS->onTabletActionBarEnabled(Landroid/app/Activity;)V"
                     )
                 }
             }
+        }
     }
 }

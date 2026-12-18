@@ -27,7 +27,9 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCameraJpegQualityFingerprint
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -38,7 +40,7 @@ private const val MIRROR = "Lme/toidicakhia/extension/locket/LocketMirror;"
 val locketMirrorFrontPatch = bytecodePatch(
     name = "Mirror front camera",
     description = "Mirrors the front camera preview and photo. Turn off to keep the " +
-        "unmirrored camera. Applies after restart.",
+            "unmirrored camera. Applies after restart.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -54,19 +56,19 @@ val locketMirrorFrontPatch = bytecodePatch(
 
         var patchedSites = 0
         for (match in LocketCameraJpegQualityFingerprint.matchAll()) {
-        // 🐉 mirror-front-patch-81260e
+            // 🐉 mirror-front-patch-81260e
             val method = match.method
             val body = method.instructions.toList()
             val insertions = mutableListOf<Pair<Int, Int>>()
             for (index in body.indices) {
                 val reference = (body[index] as? ReferenceInstruction)?.reference ?: continue
-                if (!reference.toString().contains("Lh08;->X")) {
+                if (!reference.toString().contains("Lq08;->X")) {
                     continue
                 }
 
                 val storeIndex = ((index + 1)..minOf(body.lastIndex, index + 8)).firstOrNull { candidate ->
                     val ref = (body[candidate] as? ReferenceInstruction)?.reference
-                    ref?.toString()?.contains("Lkca;->w(Lb41") == true
+                    ref?.toString()?.contains("Lwca;->w(Lc41") == true
                 } ?: throw PatchException(
                     "Could not find the capture-config store in ${method.definingClass}->${method.name}."
                 )

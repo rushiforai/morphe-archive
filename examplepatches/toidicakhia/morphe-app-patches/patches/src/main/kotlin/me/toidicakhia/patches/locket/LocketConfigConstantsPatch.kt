@@ -49,16 +49,16 @@ internal val locketConfigConstantsPatch = bytecodePatch(
         var constructorIndex = -1
         var mapRegister = -1
         for ((index, instruction) in instructions.withIndex()) {
-        // 🐉 config-constants-patch-3dfe5f
+            // 🐉 config-constants-patch-3dfe5f
             val reference = (instruction as? ReferenceInstruction)?.reference ?: continue
-            if (reference.toString().contains("Lu95;-><init>(JLjava/util/Map;)V")) {
+            if (reference.toString().contains("Lx95;-><init>(JLjava/util/Map;)V")) {
                 constructorIndex = index
                 // <init>(this, J [2 regs], Map) => Map is at slot +3.
                 mapRegister = when (instruction) {
                     is FiveRegisterInstruction -> instruction.registerF
                     is RegisterRangeInstruction -> instruction.startRegister + 3
                     else -> throw PatchException(
-                        "Unexpected instruction type ${instruction.javaClass.simpleName} for Lu95;-><init>(JLjava/util/Map;)V."
+                        "Unexpected instruction type ${instruction.javaClass.simpleName} for Lx95;-><init>(JLjava/util/Map;)V."
                     )
                 }
                 break

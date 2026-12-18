@@ -3,8 +3,6 @@
  * and exposes them through a native screen opened from the story "..." menu.
  *
  * The way a custom entry is added to the story "..." options dialog (append to the label array
- * being built, then intercept the tap) follows Piko's StoryButton
- * <https://github.com/crimera/piko> (GPLv3; see NOTICE.piko).
  */
 
 package app.morphe.patches.instagram.storylikehistory
@@ -12,6 +10,7 @@ package app.morphe.patches.instagram.storylikehistory
 import app.morphe.patcher.Fingerprint
 import app.morphe.patches.instagram.common.COMPATIBILITY_INSTAGRAM_452
 import app.morphe.patches.instagram.common.EXTENSION_FILE
+import app.morphe.patches.instagram.restoretrust.restoreTrustPatch
 import app.morphe.patches.instagram.common.hookStoryMenu
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
@@ -98,6 +97,7 @@ val storyLikeHistoryPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_INSTAGRAM_452)
 
     dependsOn(storyLikeHistoryManifestPatch)
+    dependsOn(restoreTrustPatch)
     extendWith(EXTENSION_FILE)
 
     execute {

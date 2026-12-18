@@ -20,6 +20,36 @@ ChMateに設定・閲覧・検索・NG・バックアップ機能を追加する
 
 キーワードに短い表示名を付けるには、HOMEの︙または「Haiagaru設定 → スレッド → キーワードの表示名を設定」を開きます。スレタイトル長押しからは、HOME・スレ一覧で使うスレ名も変更できます。両方の表示名はローカル／MEGAバックアップの「設定」に含まれます。
 
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 寄付
+
+開発の継続を応援していただける場合は、よろしければGitHubのStarだけでもお願いします。励みになります。
+さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+[Siki PC版との同期プラグイン](https://github.com/areteruhiro/siki-haiagaru-sync)
+
 ## 導入と更新
 
 [導入方法(動画)](https://www.youtube.com/watch?v=ZiFHjQon694)
@@ -182,34 +212,6 @@ https://github.com/areteruhiro/Haiagaru-Morphe/
 お気軽にご質問等お願いします。
 
 [Haiagaru サポートチャンネル](https://discord.gg/ypTzS4VWaz)
-
-## 寄付
-
-開発の継続を応援していただける場合は、よろしければGitHubのStarだけでもお願いします。励みになります。
-さらにご支援いただける場合は、以下から寄付を受け付けています。
-
-- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
-- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
-
-## 謝辞
-
-ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
-
-- Kitadai 様
-- フォルダブル野郎 様
-- ポジ 様
-- yujirox 様
-- ﾜｯﾁｮｲ 8f01-uDul 様
-- toya0717 様
-- MUMEI 様
-- タケヨシキ 様
-- 無名 様
-- ｵｲｺﾗﾐﾈｵ 様
-- Red Frame X 様
-- ﾜｯﾁｮｲ 3f3c-gNc7 様
-- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
-- rikunode 様（226／242のDroid＋ツールバー対応）
-- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
 
 ## 構成
 

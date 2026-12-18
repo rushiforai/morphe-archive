@@ -4,6 +4,18 @@ import android.app.ActivityOptions;
 import android.app.Application;
 import android.content.ContentResolver;
 import android.content.Context;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.Locale;
+import android.util.AttributeSet;
+import android.os.Looper;
+import android.os.Handler;
+import android.content.SharedPreferences;
+import android.content.DialogInterface;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.view.View;
@@ -454,5 +466,166 @@ public final class CompatShim {
             Log.w(TAG, "openWebSearch failed, using original path: " + th);
             return false;
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Personalização (ícones temáticos, forma do ícone, grade).
+    // No Pixel essas opções só são alteradas pelo app Wallpaper & style do Google, através de um
+    // provider que exige BIND_WALLPAPER/assinatura do Google. Aqui escrevemos direto nas
+    // preferências locais do launcher (sem permissão) e reiniciamos o processo para aplicar.
+    // ---------------------------------------------------------------------------------------------
+
+    private static final String LAUNCHER_PREFS = "com.android.launcher3.prefs";
+    private static final String KEY_THEME = "icon_theme_id";
+    private static final String KEY_SHAPE = "icon_shape_model";
+    private static final String KEY_GRID = "idp_grid_name";
+    private static final String THEME_ON = "mono-icons:with-theme";
+    private static final String ENTRY_KEY = "morphe_customize";
+
+    private static final String[] SHAPE_VALUES = {"", "circle", "square", "arch", "four_sided_cookie", "seven_sided_cookie"};
+    private static final String[] GRID_VALUES = {"small", "medium", "large", "xl"};
+
+    private static boolean pt() {
+        return "pt".equals(Locale.getDefault().getLanguage());
+    }
+
+    private static String tr(String pt, String en) {
+        return pt() ? pt : en;
+    }
+
+    private static Object getField(Object target, Class<?> owner, String name) throws Exception {
+        Field f = owner.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(target);
+    }
+
+    /** Chamado no fim de LauncherSettingsFragment.onViewCreated. Adiciona a entrada na tela raiz. */
+    public static void addCustomizationPrefs(Object fragment) {
+        try {
+            Class<?> fragCls = Class.forName("androidx.preference.PreferenceFragmentCompat");
+            Class<?> prefCls = Class.forName("androidx.preference.Preference");
+            Class<?> groupCls = Class.forName("androidx.preference.PreferenceGroup");
+            Object screen = fragCls.getMethod("getPreferenceScreen").invoke(fragment);
+            if (screen == null) return;
+            if (getField(screen, prefCls, "mKey") != null) return; // só a tela raiz
+            Method find = groupCls.getMethod("findPreference", CharSequence.class);
+            if (find.invoke(screen, ENTRY_KEY) != null) return;      // já adicionada
+            final Context ctx = (Context) getField(screen, prefCls, "mContext");
+
+            Constructor<?> ctor = prefCls.getConstructor(Context.class, AttributeSet.class);
+            Object pref = ctor.newInstance(ctx, null);
+            prefCls.getMethod("setKey", String.class).invoke(pref, ENTRY_KEY);
+            prefCls.getMethod("setTitle", CharSequence.class).invoke(pref,
+                    tr("Personalização (Morphe)", "Customization (Morphe)"));
+            prefCls.getMethod("setSummary", CharSequence.class).invoke(pref,
+                    tr("Ícones temáticos, forma dos ícones e grade", "Themed icons, icon shape and grid"));
+
+            Field lf = prefCls.getDeclaredField("mOnClickListener");
+            lf.setAccessible(true);
+            Object listener = Proxy.newProxyInstance(lf.getType().getClassLoader(), new Class<?>[]{lf.getType()},
+                    new InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxy, Method method, Object[] args) {
+                            String n = method.getName();
+                            if (n.equals("hashCode")) return System.identityHashCode(proxy);
+                            if (n.equals("equals")) return proxy == (args == null ? null : args[0]);
+                            if (n.equals("toString")) return "MorpheCustomizeClick";
+                            try {
+                                showCustomizationMenu(ctx);
+                            } catch (Throwable t) {
+                                Log.w(TAG, "customization menu failed: " + t);
+                            }
+                            return Boolean.TRUE;
+                        }
+                    });
+            lf.set(pref, listener);
+            groupCls.getMethod("addPreference", prefCls).invoke(screen, pref);
+        } catch (Throwable t) {
+            Log.w(TAG, "addCustomizationPrefs failed: " + t);
+        }
+    }
+
+    private static SharedPreferences launcherPrefs(Context ctx) {
+        return ctx.getSharedPreferences(LAUNCHER_PREFS, Context.MODE_PRIVATE);
+    }
+
+    private static void showCustomizationMenu(final Context ctx) {
+        SharedPreferences sp = launcherPrefs(ctx);
+        boolean themed = THEME_ON.equals(sp.getString(KEY_THEME, ""));
+        final String[] items = {
+                tr("Ícones temáticos: ", "Themed icons: ") + (themed ? tr("ligado", "on") : tr("desligado", "off")),
+                tr("Forma dos ícones", "Icon shape"),
+                tr("Grade da tela inicial", "Home screen grid"),
+        };
+        new AlertDialog.Builder(ctx)
+                .setTitle(tr("Personalização", "Customization"))
+                .setItems(items, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        if (which == 0) {
+                            SharedPreferences p = launcherPrefs(ctx);
+                            boolean on = THEME_ON.equals(p.getString(KEY_THEME, ""));
+                            applyAndRestart(ctx, KEY_THEME, on ? "" : THEME_ON);
+                        } else if (which == 1) {
+                            showShapeDialog(ctx);
+                        } else {
+                            showGridDialog(ctx);
+                        }
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private static void showShapeDialog(final Context ctx) {
+        String[] labels = {
+                tr("Padrão do sistema", "System default"), tr("Círculo", "Circle"), tr("Quadrado", "Square"),
+                tr("Arco", "Arch"), tr("Cookie de 4 lados", "4-sided cookie"), tr("Cookie de 7 lados", "7-sided cookie")};
+        String cur = launcherPrefs(ctx).getString(KEY_SHAPE, "");
+        int sel = 0;
+        for (int i = 0; i < SHAPE_VALUES.length; i++) if (SHAPE_VALUES[i].equals(cur)) sel = i;
+        new AlertDialog.Builder(ctx)
+                .setTitle(tr("Forma dos ícones", "Icon shape"))
+                .setSingleChoiceItems(labels, sel, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        d.dismiss();
+                        applyAndRestart(ctx, KEY_SHAPE, SHAPE_VALUES[which]);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private static void showGridDialog(final Context ctx) {
+        String[] labels = {tr("Pequena", "Small"), tr("Média", "Medium"), tr("Grande", "Large"), tr("Extra grande", "Extra large")};
+        String cur = launcherPrefs(ctx).getString(KEY_GRID, null);
+        int sel = -1;
+        for (int i = 0; i < GRID_VALUES.length; i++) if (GRID_VALUES[i].equals(cur)) sel = i;
+        new AlertDialog.Builder(ctx)
+                .setTitle(tr("Grade (experimental)", "Grid (experimental)"))
+                .setMessage(tr("Trocar a grade pode reorganizar ou ocultar itens da tela inicial.",
+                        "Changing the grid may rearrange or hide home screen items."))
+                .setSingleChoiceItems(labels, sel, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        d.dismiss();
+                        applyAndRestart(ctx, KEY_GRID, GRID_VALUES[which]);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private static void applyAndRestart(Context ctx, String key, String value) {
+        launcherPrefs(ctx).edit().putString(key, value).commit();
+        android.widget.Toast.makeText(ctx, tr("Aplicando… o launcher vai reiniciar.",
+                "Applying… the launcher will restart."), android.widget.Toast.LENGTH_SHORT).show();
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
+        }, 600);
     }
 }

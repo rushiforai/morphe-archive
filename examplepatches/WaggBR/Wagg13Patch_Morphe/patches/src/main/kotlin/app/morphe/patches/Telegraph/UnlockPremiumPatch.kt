@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 hxreborn
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/patches/
  * graphmessenger/misc/premium/UnlockPremiumPatch.kt):
- * https://github.com/hxreborn/morphe-patches
  *
  * Premium LOCAL: afeta só o cliente (isPremium() do Telegram + o sistema de
  * licença próprio do Graph). Recursos que dependem dos servidores do Telegram

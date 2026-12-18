@@ -64,7 +64,7 @@ internal class GboardLayoutResourceIds private constructor(
         private val ID_TABLES = setOf(
             "18.6.3.1002251336-release",
             "18.8.1.1022711984-arm64-v8a",
-            "18.8.3.1022711984-arm64-v8a",
+            "18.8.3.1022711984-release",
         )
 
         /** Reads `public.xml` of the APK being patched. Call it from a patch's execute block. */

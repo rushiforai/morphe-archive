@@ -16,6 +16,12 @@ final class AnimanchProtocol {
     static final String CHECK=ORIGIN+"/inc/comment.php?preCheck", POST=ORIGIN+"/inc/comment.php";
     private static final Pattern THREAD=Pattern.compile("/board/([1-9][0-9]{0,11})/(?:([1-9][0-9]{0,5})/?)?");
     private static final Pattern RESPONSE=Pattern.compile("res([1-9][0-9]{0,4})");
+    private static final Pattern CATALOGUE_COUNT=Pattern.compile("[0-9]{1,6}");
+    private static final Pattern VIDEO_ID=Pattern.compile("[A-Za-z0-9_-]{11}");
+    private static final Pattern HEART_COUNT=Pattern.compile("[0-9]{1,10}|[0-9]{1,3}(?:,[0-9]{3}){1,3}");
+    private static final Pattern DELETE_TOKEN=Pattern.compile("[A-Za-z0-9:_-]{1,180}");
+    private static final Pattern EMBEDDED_TWEET=Pattern.compile("https://(?:twitter\\.com|x\\.com)/([A-Za-z0-9_]{1,15})/status/([0-9]{1,24})(?:[?#].*)?");
+    private static final Pattern REPLY_FRAGMENT=Pattern.compile("#res([1-9][0-9]{0,4})$");
     private static final Safelist BODY=new Safelist().addTags("a","br","b","strong","i","em","s","del","blockquote","p","span")
             .addAttributes("a","href").addProtocols("a","href","http","https");
     static final class Reply {
@@ -73,13 +79,13 @@ final class AnimanchProtocol {
             // The site renders YouTube embeds as an anchor with a video id but no href.
             for(Element link:clean.select("a.youtube.mvthumb[data]")){
                 String video=link.attr("data");
-                if(video.matches("[A-Za-z0-9_-]{11}"))link.attr("href","https://www.youtube.com/watch?v="+video).text("YouTube: https://www.youtube.com/watch?v="+video);
+                if(VIDEO_ID.matcher(video).matches())link.attr("href","https://www.youtube.com/watch?v="+video).text("YouTube: https://www.youtube.com/watch?v="+video);
             }
             // Embedded X posts use a date-only link with a protocol-relative URL.
             for(Element quote:clean.select("blockquote.twitter-tweet"))for(Element link:quote.select("a[href]")){
                 String source=absolute(address,link.attr("href"));
                 if(source==null)continue;
-                Matcher tweet=Pattern.compile("https://(?:twitter\\.com|x\\.com)/([A-Za-z0-9_]{1,15})/status/([0-9]{1,24})(?:[?#].*)?").matcher(source);
+                Matcher tweet=EMBEDDED_TWEET.matcher(source);
                 if(tweet.matches()){
                     String url="https://x.com/"+tweet.group(1)+"/status/"+tweet.group(2);
                     link.attr("href",url).text(url);
@@ -93,7 +99,7 @@ final class AnimanchProtocol {
             // Saved-page image filenames and vote/pop-up markup are never used as media sources.
             clean.select("script,style,iframe,form,input,button,img").remove();
             for(Element link:clean.select("a.reslink[href]")){
-                Matcher ref=Pattern.compile("#res([1-9][0-9]{0,4})$").matcher(link.attr("href"));
+                Matcher ref=REPLY_FRAGMENT.matcher(link.attr("href"));
                 String target=absolute(address,link.attr("href"));
                 if(ref.find()&&localReply(target,expected))link.replaceWith(new TextNode(">>"+ref.group(1)));
             }
@@ -123,7 +129,7 @@ final class AnimanchProtocol {
     }
 
     static int heartCount(String value) {
-        if (!value.matches("[0-9]{1,10}|[0-9]{1,3}(?:,[0-9]{3}){1,3}")) return -1;
+        if (!HEART_COUNT.matcher(value).matches()) return -1;
         try { return Integer.parseInt(value.replace(",", "")); }
         catch (NumberFormatException invalid) { return -1; }
     }
@@ -140,7 +146,7 @@ final class AnimanchProtocol {
         Element control=item.selectFirst(delete?".resheader .delete[data]":".resheader .vote.good[data]");
         if(control==null || control.hasAttr("disabled") || control.hasClass("disabled")) return "";
         String token=control.attr("data");
-        return (delete ? token.matches("[A-Za-z0-9:_-]{1,180}")
+        return (delete ? DELETE_TOKEN.matcher(token).matches()
                 : token.equals("responce-"+thread+"-"+number+"-1")) ? token : "";
     }
     static List<Topic> catalogue(String html)throws IOException{
@@ -151,7 +157,7 @@ final class AnimanchProtocol {
             Element link=card.normalName().equals("a")&&card.hasAttr("href")?card:card.selectFirst("a[href*=/board/]");if(link==null)continue;
             String id=threadId(absolute(ORIGIN+"/",link.attr("href")));if(id==null)continue;
             Element count=card.selectFirst(".threadCount");String raw=count==null?"":count.text().trim();
-            if(!raw.matches("[0-9]{1,6}"))continue;
+            if(!CATALOGUE_COUNT.matcher(raw).matches())continue;
             Element label=link.clone();label.select(".threadCount").remove();String title=label.text().trim();
             if(!title.isEmpty())rows.putIfAbsent(id,new Topic(id,title,Integer.parseInt(raw)));
         }

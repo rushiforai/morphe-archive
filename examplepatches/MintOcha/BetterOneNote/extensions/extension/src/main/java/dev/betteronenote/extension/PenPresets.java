@@ -131,7 +131,7 @@ public final class PenPresets {
         int sub = dark ? 0xFFA0A0AE : 0xFF60606E;
         int chipBg = dark ? 0xFF2D2D36 : 0xFFECECF2;
         int chipBorder = dark ? 0x33FFFFFF : 0x22000000;
-        int accent = dark ? 0xFF8B46E5 : 0xFF7719AA;
+        int accent = BetterTheme.accent(dark);
 
         final boolean[] isHl = {existing != null && existing.isHighlighter};
         final int[] color = {existing != null ? existing.argbColor : 0xFF9333EA};

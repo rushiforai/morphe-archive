@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal fun BytecodePatchContext.ensureDuolingoAppCreateHook() {
     val appCls = mutableClassDefByOrNull(APP_CLASS) ?: return
@@ -264,9 +265,111 @@ internal fun BytecodePatchContext.ensureDuolingoRampUpAndSessionEndHook() {
             )
         }
     }
+
+    // Intercept SessionEndButtons AnimatorSet.setStartDelay(J)V for instant lesson-end buttons
+    val delayClasses = mutableListOf<String>()
+    classDefForEach { cls ->
+        if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        val hits = cls.methods.any { m ->
+            val insns = m.implementation?.instructions ?: return@any false
+            var hasSetDelay = false
+            var hasPlayTogether = false
+            for (insn in insns) {
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.definingClass == "Landroid/animation/AnimatorSet;" && ref.name == "setStartDelay") hasSetDelay = true
+                if (ref.definingClass == "Landroid/animation/AnimatorSet;" && ref.name == "playTogether") hasPlayTogether = true
+            }
+            hasSetDelay && hasPlayTogether
+        }
+        if (hits) delayClasses += cls.type
+    }
+
+    for (owner in delayClasses) {
+        val mutCls = mutableClassDefByOrNull(owner) ?: continue
+        for (m in mutCls.methods) {
+            val insns = m.implementation?.instructions?.toList() ?: continue
+            for (i in insns.indices) {
+                val insn = insns[i]
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.definingClass != "Landroid/animation/AnimatorSet;" ||
+                    ref.name != "setStartDelay" ||
+                    ref.parameterTypes.size != 1 ||
+                    ref.parameterTypes[0].toString() != "J" ||
+                    ref.returnType != "V"
+                ) continue
+                if (insn.opcode == Opcode.INVOKE_VIRTUAL && insn is FiveRegisterInstruction && insn.registerCount == 3) {
+                    val rC = insn.registerC
+                    val rD = insn.registerD
+                    val rE = insn.registerE
+                    if (rC in 0..15 && rD in 0..15 && rE in 0..15) {
+                        m.replaceInstruction(
+                            i,
+                            "invoke-static {v$rC, v$rD, v$rE}, $HOOKS_CLASS->interceptSessionEndAnimatorDelay(Landroid/animation/AnimatorSet;J)V",
+                        )
+                    }
+                } else if (insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE && insn is RegisterRangeInstruction && insn.registerCount == 3) {
+                    val s = insn.startRegister
+                    val e = s + 2
+                    m.replaceInstruction(
+                        i,
+                        "invoke-static/range {v$s .. v$e}, $HOOKS_CLASS->interceptSessionEndAnimatorDelay(Landroid/animation/AnimatorSet;J)V",
+                    )
+                }
+            }
+        }
+    }
 }
 
 internal fun BytecodePatchContext.ensureDuolingoProgressBarHook() {
+    val pbCls = mutableClassDefByOrNull("Lcom/duolingo/data/session/progressbar/LessonProgressBarView;")
+    val pbUpdate = pbCls?.methods?.firstOrNull { m ->
+        m.name == "d" &&
+            m.parameterTypes.size == 2 &&
+            m.returnType == "V" &&
+            m.implementation != null &&
+            m.implementation!!.instructions.any { insn ->
+                ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getAndroidProgressBar"
+            }
+    }
+    if (pbUpdate != null) {
+        val impl = pbUpdate.implementation!!
+        val localRegs = impl.registerCount - pbUpdate.parameters.size
+        if (impl.registerCount <= 16 &&
+            localRegs >= 1 &&
+            impl.instructions.none { it.toString().contains("DuolingoHooks;->shouldDisableRiveProgressBar") }
+        ) {
+            val stateParamType = pbUpdate.parameterTypes[0].toString()
+            val androidUpdateRef = impl.instructions
+                .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                .firstOrNull {
+                    it.definingClass == "Lcom/duolingo/data/session/progressbar/LessonProgressBarAndroidView;" &&
+                        it.parameterTypes.size == 1 &&
+                        it.parameterTypes[0].toString() == stateParamType &&
+                        it.returnType == "V"
+                }
+            if (androidUpdateRef != null) {
+                pbUpdate.addInstructions(
+                    0,
+                    """
+                        invoke-static {}, $HOOKS_CLASS->shouldDisableRiveProgressBar()Z
+                        move-result v0
+                        if-eqz v0, :zaxor_dl_allow_rive_pb
+                        sget-object v0, Lcom/duolingo/data/session/progressbar/model/LessonProgressBarUiState${'$'}RiveMode;->NONE:Lcom/duolingo/data/session/progressbar/model/LessonProgressBarUiState${'$'}RiveMode;
+                        iput-object v0, p0, Lcom/duolingo/data/session/progressbar/LessonProgressBarView;->a:Lcom/duolingo/data/session/progressbar/model/LessonProgressBarUiState${'$'}RiveMode;
+                        const/4 v0, 0x0
+                        iput-boolean v0, p0, Lcom/duolingo/data/session/progressbar/LessonProgressBarView;->b:Z
+                        invoke-direct {p0}, Lcom/duolingo/data/session/progressbar/LessonProgressBarView;->getAndroidProgressBar()Lcom/duolingo/data/session/progressbar/LessonProgressBarAndroidView;
+                        move-result-object v0
+                        invoke-virtual {v0, p1}, Lcom/duolingo/data/session/progressbar/LessonProgressBarAndroidView;->${androidUpdateRef.name}($stateParamType)V
+                        return-void
+                        :zaxor_dl_allow_rive_pb
+                    """.trimIndent(),
+                )
+            }
+        }
+    }
+
     val targetClasses = mutableListOf<String>()
     classDefForEach { cls ->
         if (!cls.type.startsWith("Lcom/duolingo/data/session/progressbar/") &&
@@ -361,6 +464,8 @@ internal fun BytecodePatchContext.ensureDuolingoLeagueAndVideoCallHook() {
     val videoCallActivities = listOf(
         "Lcom/duolingo/ai/videocall/VideoCallActivity;",
         "Lcom/duolingo/ai/videocall/promo/VideoCallPurchasePromoActivity;",
+        "Lcom/duolingo/feature/video/call/tab/ui/history/detail/VideoCallHistorySessionNavActivity;",
+        "Lcom/duolingo/feature/video/call/tab/ui/history/videomessage/VideoCallHistoryVideoMessageActivity;",
     )
     for ((idx, clsName) in videoCallActivities.withIndex()) {
         val cls = mutableClassDefByOrNull(clsName) ?: continue
@@ -456,6 +561,25 @@ internal fun BytecodePatchContext.ensureDuolingoLeagueAndVideoCallHook() {
 }
 
 internal fun BytecodePatchContext.ensureDuolingoStaticIconAndScreenshotShieldHook() {
+    val debugEntry = mutableClassDefByOrNull("Lcom/duolingo/debug/DebugEntryActivity;")
+    val debugOnCreate = debugEntry?.methods?.firstOrNull {
+        it.name == "onCreate" &&
+            it.returnType == "V" &&
+            it.parameterTypes.size == 1 &&
+            it.parameterTypes[0].toString() == "Landroid/os/Bundle;" &&
+            it.implementation != null
+    }
+    if (debugOnCreate != null &&
+        debugOnCreate.implementation!!.instructions.none { it.toString().contains("DuolingoHooks;->interceptDebugEntryActivity") }
+    ) {
+        debugOnCreate.addInstructions(
+            0,
+            """
+                invoke-static/range {p0 .. p0}, $HOOKS_CLASS->interceptDebugEntryActivity(Landroid/app/Activity;)V
+            """.trimIndent(),
+        )
+    }
+
     val iconReceiver = mutableClassDefByOrNull("Lcom/duolingo/feature/appicon/AppIconUpdateBroadcastReceiver;")
     iconReceiver?.methods?.firstOrNull {
         it.name == "onReceive" && it.returnType == "V" && it.implementation != null
@@ -563,6 +687,136 @@ internal fun BytecodePatchContext.ensureDuolingoStaticIconAndScreenshotShieldHoo
                     )
                 }
             }
+        }
+    }
+}
+
+internal fun BytecodePatchContext.ensureDuolingoLoginIntegrityHook() {
+    val targetClasses = mutableListOf<String>()
+    classDefForEach { cls ->
+        if (!cls.type.startsWith("Lcom/duolingo/core/integrity/") || cls.type.startsWith(EXTENSION_PREFIX)) {
+            return@classDefForEach
+        }
+        val hits = cls.methods.any { m ->
+            m.returnType == "Ljava/lang/Object;" &&
+                m.parameterTypes.isNotEmpty() &&
+                m.implementation?.instructions?.any { insn ->
+                    ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "login:"
+                } == true
+        }
+        if (hits) targetClasses += cls.type
+    }
+
+    var idx = 0
+    for (owner in targetClasses) {
+        val mutCls = mutableClassDefByOrNull(owner) ?: continue
+        for (m in mutCls.methods) {
+            if (m.returnType != "Ljava/lang/Object;" || m.parameterTypes.isEmpty()) continue
+            val impl = m.implementation ?: continue
+            val hasLoginMarker = impl.instructions.any { insn ->
+                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "login:"
+            }
+            if (!hasLoginMarker) continue
+            if (impl.instructions.any { it.toString().contains("DuolingoHooks;->shouldDisableLoginIntegrity") }) continue
+            val localRegs = impl.registerCount - m.parameters.size
+            if (localRegs < 1) continue
+            idx++
+            m.addInstructions(
+                0,
+                """
+                    invoke-static {}, $HOOKS_CLASS->shouldDisableLoginIntegrity()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_dl_allow_login_integrity_$idx
+                    const/4 v0, 0x0
+                    return-object v0
+                    :zaxor_dl_allow_login_integrity_$idx
+                """.trimIndent(),
+            )
+        }
+    }
+}
+
+internal fun BytecodePatchContext.ensureDuolingoSuperMaxUnlockHook() {
+    val subLevelCls = mutableClassDefByOrNull("Lcom/duolingo/data/user/SubscriberLevel;")
+    val hasSub = subLevelCls?.methods?.firstOrNull {
+        it.name == "hasSubscription" && it.parameterTypes.isEmpty() && it.returnType == "Z" && it.implementation != null
+    }
+    hasSub?.injectSafeBooleanOverrideAtEntry(
+        HOOKS_CLASS,
+        "shouldUnlockSuperMax",
+        true,
+        "zaxor_dl_allow_sub_level",
+    )
+
+    val userCls = mutableClassDefByOrNull("Lcom/duolingo/data/user/User;")
+    val powerUpCheck = userCls?.methods?.firstOrNull {
+        it.name == "C" &&
+            it.parameterTypes.size == 1 &&
+            it.parameterTypes[0].toString() == "Lcom/duolingo/core/shop/Inventory\$PowerUp;" &&
+            it.returnType == "Z" &&
+            it.implementation != null
+    }
+    if (powerUpCheck != null) {
+        val impl = powerUpCheck.implementation!!
+        val localRegs = impl.registerCount - powerUpCheck.parameters.size
+        if (impl.registerCount <= 16 &&
+            localRegs >= 1 &&
+            impl.instructions.none { it.toString().contains("DuolingoHooks;->resolvePowerUpUnlocked") }
+        ) {
+            powerUpCheck.addInstructions(
+                0,
+                """
+                    invoke-static {p1}, $HOOKS_CLASS->resolvePowerUpUnlocked(Ljava/lang/Enum;)Z
+                    move-result v0
+                    if-eqz v0, :zaxor_dl_allow_powerup
+                    const/4 v0, 0x1
+                    return v0
+                    :zaxor_dl_allow_powerup
+                """.trimIndent(),
+            )
+        }
+    }
+}
+
+internal fun BytecodePatchContext.ensureDuolingoHiddenFeatureSwitchesHook() {
+    val debugModelMarkers = listOf(
+        "DuoWorldDebugSettings(showHomeFab=" to "resolveDuoWorldShowHomeFab",
+        "PathDebugSettings(showLevelDebugNames=" to "resolvePathShowLevelDebugNames",
+        "StoriesDebugSettings(keepContinueButtonEnabled=" to "resolveStoriesKeepContinueEnabled",
+        "AvatarSuitsDebugSettings(treatPartnerEventSuitsAsEarned=" to "resolveAvatarSuitsTreatPartnerEarned",
+    )
+
+    val matchedClasses = mutableMapOf<String, String>()
+    classDefForEach { cls ->
+        if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+        val toStringMethod = cls.methods.firstOrNull {
+            it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;" && it.implementation != null
+        } ?: return@classDefForEach
+        for (insn in toStringMethod.implementation!!.instructions) {
+            val str = ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ?: continue
+            for ((marker, hookName) in debugModelMarkers) {
+                if (str.startsWith(marker)) {
+                    matchedClasses[cls.type] = hookName
+                }
+            }
+        }
+    }
+
+    for ((clsType, hookName) in matchedClasses) {
+        val mutCls = mutableClassDefByOrNull(clsType) ?: continue
+        for (ctor in mutCls.methods) {
+            if (ctor.name != "<init>" || ctor.returnType != "V" || ctor.parameterTypes.isEmpty()) continue
+            if (ctor.parameterTypes[0].toString() != "Z") continue
+            val impl = ctor.implementation ?: continue
+            if (impl.registerCount > 16) continue
+            if (impl.instructions.any { it.toString().contains("DuolingoHooks;->$hookName") }) continue
+            ctor.addInstructions(
+                0,
+                """
+                    invoke-static {p1}, $HOOKS_CLASS->$hookName(Z)Z
+                    move-result p1
+                """.trimIndent(),
+            )
         }
     }
 }

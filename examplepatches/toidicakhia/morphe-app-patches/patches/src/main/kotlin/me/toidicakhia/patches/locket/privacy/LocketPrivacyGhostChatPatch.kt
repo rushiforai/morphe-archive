@@ -29,8 +29,11 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketGroupMarkAsReadFingerprint
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -39,8 +42,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketPrivacyGhostChatPatch = bytecodePatch(
     name = "Ghost mode for chat",
     description = "Stops Locket from telling the other person that you read their chat " +
-        "messages. Your own unread state still updates. Off by default; enable it in " +
-        "Locket Extra. Applies after restart.",
+            "messages. Your own unread state still updates. Off by default; enable it in " +
+            "Locket Extra. Applies after restart.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -50,7 +53,7 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 privacy-ghost-chat-b11c7f
+        // 🐉 privacy-ghost-chat-b11c7f
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markGhostChatPatchApplied()V")
@@ -60,7 +63,7 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
         val body = method.instructions.toList()
         val insertions = body.indices.filter { index ->
             body[index].opcode == Opcode.NEW_INSTANCE &&
-                (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lpa;"
+                    (body[index] as? ReferenceInstruction)?.reference?.toString() == "Lpa;"
         }
         if (insertions.isEmpty()) {
             throw PatchException("Could not locate the markAsRead command sites.")
@@ -74,7 +77,7 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
                     invoke-static {}, $SETTINGS->isGhostChatActive()Z
                     move-result v$scratch
                     if-eqz v$scratch, :send
-                    sget-object v$scratch, Lwy6;->a:Lwy6;
+                    sget-object v$scratch, Lfz6;->a:Lfz6;
                     return-object v$scratch
                     :send
                     nop

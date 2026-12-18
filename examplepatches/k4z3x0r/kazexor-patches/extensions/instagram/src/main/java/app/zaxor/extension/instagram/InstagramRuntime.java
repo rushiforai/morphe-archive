@@ -95,8 +95,12 @@ public final class InstagramRuntime {
                             "kazexor_instagram_settings",
                             "Instagram X0R",
                             "Instagram X0R Settings Hub",
-                            "zaxor-instagram://settings"
+                            "zaxor-instagram://settings",
+                            InstagramSettingsActivity.class.getName()
                     );
+                    if (app.zaxor.aurora.AuroraExclusiveSettingsEntry.consumeOpenHubIntent(activity)) {
+                        MAIN.post(() -> InstagramSettingsDialog.show(activity));
+                    }
                     attachOledVeil(activity);
                     scheduleDeclutterPass(activity);
                     InstagramLiveGestureEngine.applyResourceNameDeclutterPass(activity);
@@ -192,6 +196,7 @@ public final class InstagramRuntime {
             }
         }
         InstagramFeedAndUiApexEngine.applySurfaceTheme(activity);
+        InstagramFontManager.applyToActivity(activity);
         if (InstagramSettings.isFeatureActive(InstagramPatchFeature.REFRESH_120HZ)
                 && !InstagramFeedAndUiApexEngine.isLowBatteryEcoTriggered(activity)) {
             applyHighRefreshRate(activity, w);
@@ -251,6 +256,9 @@ public final class InstagramRuntime {
         try {
             evaluateExclusiveSettingsEntry(activity);
             installSettingsFragmentWatcher(activity);
+            // Bloks/Litho Settings screens in Instagram 458+ inflate asynchronously after resume.
+            MAIN.postDelayed(() -> evaluateExclusiveSettingsEntry(activity), 450L);
+            MAIN.postDelayed(() -> evaluateExclusiveSettingsEntry(activity), 1100L);
         } catch (Throwable ignored) {
         }
     }
@@ -363,11 +371,14 @@ public final class InstagramRuntime {
         if (t.equals("settings") || t.equals("settings and privacy")
                 || t.equals("settings and activity")
                 || t.equals("accounts center")
+                || t.equals("meta account")
                 || t.equals("how you use instagram")
+                || t.equals("instagram for tablets")
                 || t.equals("your app and media")
                 || t.equals("cài đặt") || t.equals("cài đặt và quyền riêng tư")
                 || t.equals("cài đặt và hoạt động")
                 || t.equals("trung tâm tài khoản")
+                || t.equals("tài khoản meta")
                 || t.equals("cách bạn dùng instagram")
                 || t.equals("ứng dụng và file phương tiện của bạn")
                 || t.equals("preferences")) {
@@ -379,7 +390,7 @@ public final class InstagramRuntime {
         try {
             android.view.accessibility.AccessibilityNodeProvider provider = view.getAccessibilityNodeProvider();
             if (provider != null) {
-                for (int id = -1; id < 16 && !foundSettings[0] && !foundLogin[0]; id++) {
+                for (int id = -1; id < 40 && !foundSettings[0] && !foundLogin[0]; id++) {
                     android.view.accessibility.AccessibilityNodeInfo info = provider.createAccessibilityNodeInfo(id);
                     if (info == null) continue;
                     try {

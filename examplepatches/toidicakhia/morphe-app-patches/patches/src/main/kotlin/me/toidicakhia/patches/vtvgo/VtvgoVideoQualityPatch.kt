@@ -1,6 +1,5 @@
 package me.toidicakhia.patches.vtvgo
 
-import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
@@ -9,6 +8,7 @@ import app.morphe.patcher.util.matchSingle
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 
 private const val QUALITY_CONTROL_CLASS = "Lme/toidicakhia/extension/vtvgo/VideoQualityControl;"
 
@@ -57,10 +57,10 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
         BetterPlayerConstructorFingerprint.matchSingle().method.apply {
             val superIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.INVOKE_DIRECT &&
-                    getReference<MethodReference>()?.let { reference ->
-                        reference.definingClass == "Ljava/lang/Object;" &&
-                            reference.name == "<init>"
-                    } == true
+                        getReference<MethodReference>()?.let { reference ->
+                            reference.definingClass == "Ljava/lang/Object;" &&
+                                    reference.name == "<init>"
+                        } == true
             }
             // This constructor keeps "this" (p0) above v15, so only the range
             // form of invoke-static can encode it.

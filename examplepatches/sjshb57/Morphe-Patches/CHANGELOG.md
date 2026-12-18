@@ -1,3 +1,56 @@
+## [1.14.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.0...v1.14.0) (2026-12-17)
+
+### ✨ New Features
+
+* **几何冲刺:** 新增主菜单宝箱隐藏补丁 ([994efb1](https://github.com/sjshb57/Morphe-Patches/commit/994efb19057cf8add01fdd6b0efe26a7c0cdd06d))
+* **几何冲刺:** 新增外观解锁补丁 ([b96da07](https://github.com/sjshb57/Morphe-Patches/commit/b96da0768dd18d5d8fe6e5d386dea66f8a3d5fb0))
+
+### 🔧 Improvements
+
+* 优化 APK 辅助文件清理规则 ([36d6a43](https://github.com/sjshb57/Morphe-Patches/commit/36d6a430df7ec9b3b0169b38efa1050fca423d2f))
+* **几何冲刺:** 移除冗余的广告清单清理补丁 ([f55a6b9](https://github.com/sjshb57/Morphe-Patches/commit/f55a6b9847e45f15f0edbde1d05575494185db29))
+* 精简补丁指令格式及控制流标签处理 ([0a51c23](https://github.com/sjshb57/Morphe-Patches/commit/0a51c239d52161ad071fed96e81b1eec61496a06))
+
+### 🐛 Bug Fixes
+
+* **小米音乐:** 修复首页卡片构造方法寄存器检查 ([5e6a105](https://github.com/sjshb57/Morphe-Patches/commit/5e6a10502ab201f717a38db17eeb4e726fd54265))
+
+## [1.14.0-dev.5](https://github.com/sjshb57/Morphe-Patches/compare/v1.14.0-dev.4...v1.14.0-dev.5) (2026-12-17)
+
+### 🔧 Improvements
+
+* 精简补丁指令格式及控制流标签处理 ([0a51c23](https://github.com/sjshb57/Morphe-Patches/commit/0a51c239d52161ad071fed96e81b1eec61496a06))
+
+## [1.14.0-dev.4](https://github.com/sjshb57/Morphe-Patches/compare/v1.14.0-dev.3...v1.14.0-dev.4) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **小米音乐:** 修复首页卡片构造方法寄存器检查 ([5e6a105](https://github.com/sjshb57/Morphe-Patches/commit/5e6a10502ab201f717a38db17eeb4e726fd54265))
+
+## [1.14.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.14.0-dev.2...v1.14.0-dev.3) (2026-12-17)
+
+### 🔧 Improvements
+
+* 优化 APK 辅助文件清理规则 ([36d6a43](https://github.com/sjshb57/Morphe-Patches/commit/36d6a430df7ec9b3b0169b38efa1050fca423d2f))
+
+## [1.14.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.14.0-dev.1...v1.14.0-dev.2) (2026-12-16)
+
+### ✨ New Features
+
+* **几何冲刺:** 新增外观解锁补丁 ([b96da07](https://github.com/sjshb57/Morphe-Patches/commit/b96da0768dd18d5d8fe6e5d386dea66f8a3d5fb0))
+
+## [1.14.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.1-dev.1...v1.14.0-dev.1) (2026-12-16)
+
+### ✨ New Features
+
+* **几何冲刺:** 新增主菜单宝箱隐藏补丁 ([994efb1](https://github.com/sjshb57/Morphe-Patches/commit/994efb19057cf8add01fdd6b0efe26a7c0cdd06d))
+
+## [1.13.1-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.0...v1.13.1-dev.1) (2026-12-16)
+
+### 🔧 Improvements
+
+* **几何冲刺:** 移除冗余的广告清单清理补丁 ([f55a6b9](https://github.com/sjshb57/Morphe-Patches/commit/f55a6b9847e45f15f0edbde1d05575494185db29))
+
 ## [1.13.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.12.0...v1.13.0) (2026-12-16)
 
 ### ✨ New Features

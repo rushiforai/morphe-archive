@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketHqThumbnailsPatch = locketConfigTogglePatch(
     name = "High-quality JPEG thumbnails",
     description = "Uploads 1440px JPEG thumbnails at 92% quality instead of WebP. " +
-        "Applies after restart.",
+            "Applies after restart.",
     category = LocketCategories.CAMERA,
     markMethod = "markHqThumbnailsPatchApplied",
 )

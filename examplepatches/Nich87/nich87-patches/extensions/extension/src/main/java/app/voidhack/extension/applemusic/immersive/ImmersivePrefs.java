@@ -15,8 +15,8 @@ final class ImmersivePrefs {
         artwork = store.getBoolean("artwork", true);
         crop = store.getBoolean("crop", false);
         bars = store.getBoolean("bars", true);
-        awake = store.getBoolean("awake", true);
+        awake = store.getBoolean("awake", false);
         title = store.getBoolean("title", false);
-        timeout = store.getInt("timeout", 4000);
+        timeout = store.getInt("timeout", 0);
     }
 }

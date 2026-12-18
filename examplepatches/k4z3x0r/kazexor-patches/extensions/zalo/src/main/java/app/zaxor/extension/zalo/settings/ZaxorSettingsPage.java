@@ -382,6 +382,16 @@ public final class ZaxorSettingsPage {
 
     static final long FEATURE3_DELETE_ALL_CHAT_MEDIA = 1L << 16;
 
+    static final long FEATURE3_SCHEDULED_MESSAGES = 1L << 17;
+
+    static final long FEATURE3_CALL_AUTOMATION = 1L << 18;
+
+    static final long FEATURE3_VOICE_NOTE_DSP = 1L << 19;
+
+    static final long FEATURE3_MEDIA_AUTO_PURGE = 1L << 20;
+
+    static final long FEATURE3_HIDDEN_CHAT_SHIELD = 1L << 21;
+
     private static final String PREF_MASK_1 = "_x0r_cached_mask_1";
     private static final String PREF_MASK_2 = "_x0r_cached_mask_2";
     private static final String PREF_MASK_3 = "_x0r_cached_mask_3";
@@ -608,7 +618,10 @@ public final class ZaxorSettingsPage {
                 | FEATURE3_CHAT_HEADS | FEATURE3_CHAT_PEEK_PREVIEW
                 | FEATURE3_PROTECTED_CHAT_FREEDOM | FEATURE3_SHARE_SHEET_PINNED
                 | FEATURE3_HIDE_QUICK_MEDIA_BUTTONS | FEATURE3_IMPROVE_CAMERA_QUALITY
-                | FEATURE3_CHAT_FILE_KEEPER | FEATURE3_DELETE_ALL_CHAT_MEDIA)) != 0;
+                | FEATURE3_CHAT_FILE_KEEPER | FEATURE3_DELETE_ALL_CHAT_MEDIA
+                | FEATURE3_SCHEDULED_MESSAGES | FEATURE3_CALL_AUTOMATION
+                | FEATURE3_VOICE_NOTE_DSP | FEATURE3_MEDIA_AUTO_PURGE
+                | FEATURE3_HIDDEN_CHAT_SHIELD)) != 0;
         String typingLabel = vietnamese ? "Ẩn trạng thái đang nhập" : "Hide typing status";
         String readLabel = vietnamese ? "Ẩn trạng thái đã xem" : "Hide read receipts";
         String markAsReadLabel = vietnamese ? "Hiện nút Đánh dấu đã xem" : "Show Mark as read button";
@@ -1273,6 +1286,57 @@ public final class ZaxorSettingsPage {
                 }
             });
             SettingsSearch.tagKeywords(quickPurgeRow, "scan purge all chats media xoa media tat ca");
+        }
+        if ((features3 & FEATURE3_SCHEDULED_MESSAGES) != 0) {
+            LinearLayout schedGroup = ZaloUi.linkedRows(list, context, darkMode);
+            String schedLabel = vietnamese ? "Hẹn giờ gửi tin nhắn (Scheduled Queue)" : "Scheduled Message Queue";
+            View schedRow = ZaloUi.toggleRow(schedGroup, context, schedLabel, "clock",
+                prefs.getBoolean(ZaxorPrefs.SCHEDULED_MESSAGES_ENABLED, false), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.SCHEDULED_MESSAGES_ENABLED, checked).apply());
+            SettingsSearch.tagKeywords(schedRow, "scheduled message queue birthday hen gio gui tin nhan");
+            View schedOpen = ZaloUi.row(context, vietnamese ? "Mở hàng đợi tin nhắn hẹn giờ" : "Open Scheduled Queue Studio",
+                ZaloUi.zdsIcon(context, "clock", darkMode), true, darkMode, null);
+            schedGroup.addView(schedOpen);
+            schedOpen.setOnClickListener(v -> {
+                android.app.Activity act = ZaloEnv.topActivity(context);
+                if (act != null) app.zaxor.extension.zalo.chat.ZaloScheduledMessages.openStudioDialog(act, darkMode);
+            });
+        }
+        if ((features3 & FEATURE3_CALL_AUTOMATION) != 0) {
+            LinearLayout callAutoGroup = ZaloUi.linkedRows(list, context, darkMode);
+            String callAutoLabel = vietnamese ? "Tự động ghi âm & tắt mic theo liên hệ" : "Per-Contact Call Auto-Record & Auto-Mute";
+            View callAutoRow = ZaloUi.toggleRow(callAutoGroup, context, callAutoLabel, "phone",
+                prefs.getBoolean(ZaxorPrefs.CALL_AUTOMATION_ENABLED, false), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.CALL_AUTOMATION_ENABLED, checked).apply());
+            SettingsSearch.tagKeywords(callAutoRow, "call auto record mute mic whitelist cuoc goi tu dong");
+            View callAutoCfg = ZaloUi.row(context, vietnamese ? "Cấu hình danh sách UID & tắt mic" : "Configure UID Whitelist & Auto-Mute",
+                ZaloUi.zdsIcon(context, "phone", darkMode), true, darkMode, null);
+            callAutoGroup.addView(callAutoCfg);
+            callAutoCfg.setOnClickListener(v -> {
+                android.app.Activity act = ZaloEnv.topActivity(context);
+                if (act != null) app.zaxor.extension.zalo.call.ZaloCallAutomation.openRulesDialog(act);
+            });
+        }
+        if ((features3 & FEATURE3_VOICE_NOTE_DSP) != 0) {
+            String dspLabel = vietnamese ? "Kích âm & lọc ồn tin nhắn thoại (DSP)" : "Voice Note Mic Gain & Noise Gate DSP";
+            View dspRow = ZaloUi.toggleRow(list, context, dspLabel, "mic",
+                prefs.getBoolean(ZaxorPrefs.VOICE_DSP_ENABLED, false), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.VOICE_DSP_ENABLED, checked).apply());
+            SettingsSearch.tagKeywords(dspRow, "voice note dsp mic gain noise gate loc on tin nhan thoai");
+        }
+        if ((features3 & FEATURE3_MEDIA_AUTO_PURGE) != 0) {
+            String autoPurgeLabel = vietnamese ? "Tự động dọn rác Media & Cache cũ (>30 ngày)" : "Smart Media & Cache Auto-Purge (>30d)";
+            View autoPurgeRow = ZaloUi.toggleRow(list, context, autoPurgeLabel, "delete",
+                prefs.getBoolean(ZaxorPrefs.MEDIA_AUTO_PURGE_ENABLED, false), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.MEDIA_AUTO_PURGE_ENABLED, checked).apply());
+            SettingsSearch.tagKeywords(autoPurgeRow, "smart media cache auto purge don rac tu dong");
+        }
+        if ((features3 & FEATURE3_HIDDEN_CHAT_SHIELD) != 0) {
+            String shieldLabel = vietnamese ? "Tàng hình chat ẩn khỏi tìm kiếm (Biometric Shield)" : "Stealth Hidden Chat Search Shield";
+            View shieldRow = ZaloUi.toggleRow(list, context, shieldLabel, "lock",
+                prefs.getBoolean(ZaxorPrefs.HIDDEN_CHAT_SHIELD_ENABLED, false), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.HIDDEN_CHAT_SHIELD_ENABLED, checked).apply());
+            SettingsSearch.tagKeywords(shieldRow, "stealth hidden chat search shield tang hinh tim kiem");
         }
         if ((features2 & FEATURE2_STRIP_PHOTO_EXIF) != 0) {
             String exifLabel = vietnamese ? "Cạo sạch GPS / EXIF ảnh trước khi gửi" : "Strip photo EXIF & GPS metadata";
@@ -2569,7 +2633,7 @@ public final class ZaxorSettingsPage {
                 : "Floating Liquid Glass tab dock replacing Priority/Other: All · Custom colored tabs · Priority · Other · Unread · Groups · Strangers · OA, 1-tap + quick add & direct inline top editor";
             boolean chipMasterOn = prefs.getBoolean(ZaxorPrefs.INBOX_FILTER_CHIPS, true);
             boolean tagsOn = prefs.getBoolean(ZaxorPrefs.CHAT_TAGS_ENABLED, true);
-            View[] chipChildren = new View[8];
+            View[] chipChildren = new View[9];
             View chipRow = ZaloUi.toggleRow(chipGroup, context, chipLabel, "grid_view",
                 chipMasterOn, darkMode,
                 (button, checked) -> {
@@ -2578,7 +2642,7 @@ public final class ZaxorSettingsPage {
                     for (int idx = 0; idx < chipChildren.length; idx++) {
                         View child = chipChildren[idx];
                         if (child == null) continue;
-                        boolean show = checked && (idx < 6 || curTags);
+                        boolean show = checked && (idx < 7 || curTags);
                         ZaloUi.setChildRowVisible(list, child, show, true);
                     }
                 });
@@ -2603,59 +2667,71 @@ public final class ZaxorSettingsPage {
             chipGroup.addView(visibleTabsRow);
             chipChildren[1] = visibleTabsRow;
 
+            String hideNativeTabsLabel = vietnamese
+                ? "Ẩn thanh \"Ưu tiên | Khác\" gốc của Zalo"
+                : "Hide native \"Priority | Other\" bar";
+            String hideNativeTabsNote = vietnamese
+                ? "Ẩn hoàn toàn hàng tab Ưu tiên / Khác mặc định của Zalo phía trên thanh lọc kính lỏng"
+                : "Completely hides Zalo's default Priority / Other row above the Liquid Glass filter bar";
+            chipChildren[2] = ZaloUi.toggleRow(chipGroup, context, hideNativeTabsLabel, "eye_off",
+                prefs.getBoolean(ZaxorPrefs.HIDE_NATIVE_INBOX_TABS, false), darkMode,
+                (button, checked) -> InboxFilter.setHideNativeTabsEnabled(context, checked));
+            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[2]), hideNativeTabsLabel, hideNativeTabsNote, darkMode);
+            SettingsSearch.tagKeywords(chipChildren[2], "an thanh uu tien khac goc zalo hide native priority other tab bar");
+
             String countLabel = vietnamese ? "Đếm số tin chưa đọc trên từng tab" : "Show unread counts on filter tabs";
             String countNote = vietnamese
                 ? "Hiển thị số lượng hội thoại chưa đọc ngay cạnh tên tab và tem chat (VD: Nhóm · 3)"
                 : "Displays live unread conversation counts next to each tab and chat tag (e.g. Groups · 3)";
-            chipChildren[2] = ZaloUi.toggleRow(chipGroup, context, countLabel, "notif",
+            chipChildren[3] = ZaloUi.toggleRow(chipGroup, context, countLabel, "notif",
                 prefs.getBoolean(ZaxorPrefs.INBOX_FILTER_SHOW_COUNTS, true), darkMode,
                 (button, checked) -> InboxFilter.setShowCountsEnabled(context, checked));
-            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[2]), countLabel, countNote, darkMode);
-            SettingsSearch.tagKeywords(chipChildren[2], "inbox filter count unread badge dem so chua doc tab");
+            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[3]), countLabel, countNote, darkMode);
+            SettingsSearch.tagKeywords(chipChildren[3], "inbox filter count unread badge dem so chua doc tab");
 
             String filterGlassLabel = vietnamese ? "Kính lỏng cho thanh lọc tin nhắn" : "Liquid Glass inbox filter bar";
             String filterGlassNote = vietnamese
                 ? "Phủ kính lỏng khúc xạ trực tiếp khi cuộn danh sách hội thoại phía sau thanh tab phân loại"
                 : "Renders live refractive Liquid Glass behind the filter bar as conversations scroll beneath it";
-            chipChildren[3] = ZaloUi.toggleRow(chipGroup, context, filterGlassLabel, "magic_stick",
+            chipChildren[4] = ZaloUi.toggleRow(chipGroup, context, filterGlassLabel, "magic_stick",
                 prefs.getBoolean(ZaxorPrefs.INBOX_FILTER_GLASS, true), darkMode,
                 (button, checked) -> InboxFilter.setGlassBarEnabled(context, checked));
-            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[3]), filterGlassLabel, filterGlassNote, darkMode);
-            SettingsSearch.tagKeywords(chipChildren[3], "liquid glass inbox filter bar kinh long thanh loc");
+            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[4]), filterGlassLabel, filterGlassNote, darkMode);
+            SettingsSearch.tagKeywords(chipChildren[4], "liquid glass inbox filter bar kinh long thanh loc");
 
             String swipeTabsLabel = vietnamese ? "Vuốt trái/phải để chuyển tab lọc" : "Swipe left/right to switch filter tabs";
             String swipeTabsNote = vietnamese
                 ? "Vuốt ngang trên danh sách hội thoại để chuyển giữa các tab phân loại chat thay vì chuyển thanh dock bên dưới"
                 : "Swipe horizontally on the chat list to switch inbox filter tabs instead of switching bottom dock tabs";
-            chipChildren[4] = ZaloUi.toggleRow(chipGroup, context, swipeTabsLabel, "chat",
+            chipChildren[5] = ZaloUi.toggleRow(chipGroup, context, swipeTabsLabel, "chat",
                 prefs.getBoolean(ZaxorPrefs.INBOX_FILTER_SWIPE_TABS, true), darkMode,
                 (button, checked) -> InboxFilter.setSwipeTabsEnabled(context, checked));
-            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[4]), swipeTabsLabel, swipeTabsNote, darkMode);
-            SettingsSearch.tagKeywords(chipChildren[4], "swipe vuot trai phai chuyen tab phan loai chat dock luot ngang");
+            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[5]), swipeTabsLabel, swipeTabsNote, darkMode);
+            SettingsSearch.tagKeywords(chipChildren[5], "swipe vuot trai phai chuyen tab phan loai chat dock luot ngang");
 
             String tagLabel = vietnamese ? "Tem chat tùy chỉnh (Chạy 100% nội bộ)" : "Local custom Chat Tags";
             String tagNote = vietnamese
                 ? "Tự tạo tem màu (VIP, Công việc, Khách hàng...) gắn khi nhấn giữ hội thoại & lọc ngay trên thanh tab — không cần Zalo Business"
                 : "Create custom colored tags, assign on chat long-press, and filter on the tab bar — works offline on any account";
-            chipChildren[5] = ZaloUi.toggleRow(chipGroup, context, tagLabel, "grid_view",
+            chipChildren[6] = ZaloUi.toggleRow(chipGroup, context, tagLabel, "grid_view",
                 tagsOn, darkMode,
                 (button, checked) -> {
                     ChatTags.setEnabled(context, checked);
-                    if (chipChildren[6] != null) ZaloUi.setChildRowVisible(list, chipChildren[6], checked, true);
                     if (chipChildren[7] != null) ZaloUi.setChildRowVisible(list, chipChildren[7], checked, true);
+                    if (chipChildren[8] != null) ZaloUi.setChildRowVisible(list, chipChildren[8], checked, true);
                 });
-            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[5]), tagLabel, tagNote, darkMode);
-            SettingsSearch.tagKeywords(chipChildren[5], "chat tag tem chat phan loai nhan mau custom local business");
+            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[6]), tagLabel, tagNote, darkMode);
+            SettingsSearch.tagKeywords(chipChildren[6], "chat tag tem chat phan loai nhan mau custom local business");
 
             String badgeLabel = vietnamese ? "Hiện tem màu ngay trên dòng hội thoại" : "Show colored tag pills on chat rows";
             String badgeNote = vietnamese
                 ? "Gắn viên thuốc tem màu nhỏ gọn đầu dòng xem trước tin nhắn trong danh sách hội thoại"
                 : "Displays compact colored tag pills at the start of each tagged conversation preview row";
-            chipChildren[6] = ZaloUi.toggleRow(chipGroup, context, badgeLabel, "chat",
+            chipChildren[7] = ZaloUi.toggleRow(chipGroup, context, badgeLabel, "chat",
                 prefs.getBoolean(ZaxorPrefs.CHAT_TAGS_SHOW_ROW_BADGE, true), darkMode,
                 (button, checked) -> ChatTags.setRowBadgeEnabled(context, checked));
-            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[6]), badgeLabel, badgeNote, darkMode);
-            SettingsSearch.tagKeywords(chipChildren[6], "tem chat badge pill row preview nhan mau dong chat");
+            ZaloUi.setRowNote(ZaloUi.rowTitle(chipChildren[7]), badgeLabel, badgeNote, darkMode);
+            SettingsSearch.tagKeywords(chipChildren[7], "tem chat badge pill row preview nhan mau dong chat");
 
             String manageTitle = vietnamese ? "Quản lý tab phân loại (Sửa tên / Kéo sắp xếp / Đổi màu)" : "Manage custom tabs (Rename / Reorder / Color)";
             View manageRow = ZaloUi.row(context, manageTitle, ZaloUi.zdsIcon(context, "setting", darkMode), true, darkMode, null);
@@ -2674,10 +2750,10 @@ public final class ZaxorSettingsPage {
             }));
             SettingsSearch.tagKeywords(manageRow, "manage chat tags tem chat tao sua xoa mau phan loai");
             chipGroup.addView(manageRow);
-            chipChildren[7] = manageRow;
+            chipChildren[8] = manageRow;
 
             for (int idx = 0; idx < chipChildren.length; idx++) {
-                boolean show = chipMasterOn && (idx < 6 || tagsOn);
+                boolean show = chipMasterOn && (idx < 7 || tagsOn);
                 chipChildren[idx].setVisibility(show ? View.VISIBLE : View.GONE);
             }
         }
@@ -3318,6 +3394,11 @@ public final class ZaxorSettingsPage {
             } catch (RuntimeException | LinkageError failure) {
                 ZaxorLog.e(Patch.CORE, "ZaxorSettingsPage", "settings search attach failed", failure);
             }
+            try {
+                setupCleanAccordionAndQuickReset(realList, context, darkMode, vietnamese, refreshHeroRef[0]);
+            } catch (RuntimeException | LinkageError failure) {
+                ZaxorLog.e(Patch.CORE, "ZaxorSettingsPage", "accordion setup failed", failure);
+            }
         });
         });
         });
@@ -3343,7 +3424,9 @@ public final class ZaxorSettingsPage {
     }
 
     static int countActiveSwitches(View root) {
-        if (!SettingsSearch.isNaturallyVisible(root)) return 0;
+        if (root == null) return 0;
+        boolean collapsedByAccordion = Boolean.TRUE.equals(root.getTag(0x5A584143));
+        if (!collapsedByAccordion && !SettingsSearch.isNaturallyVisible(root)) return 0;
         if (root instanceof CompoundButton) return ((CompoundButton) root).isChecked() ? 1 : 0;
         if (!(root instanceof ViewGroup)) return 0;
         ViewGroup vg = (ViewGroup) root;
@@ -3352,6 +3435,197 @@ public final class ZaxorSettingsPage {
             sum += countActiveSwitches(vg.getChildAt(i));
         }
         return sum;
+    }
+
+    private static final int TAG_ACCORDION_COLLAPSED = 0x5A584143;
+
+    private static void setupCleanAccordionAndQuickReset(
+            LinearLayout realList, Context context, boolean darkMode, boolean vietnamese, Runnable refreshHero) {
+        if (realList == null || context == null) return;
+        final List<LinearLayout> headings = new ArrayList<>();
+        final List<List<View>> sectionRows = new ArrayList<>();
+        final List<TextView> sectionBadges = new ArrayList<>();
+        final List<Boolean> expanded = new ArrayList<>();
+
+        int n = realList.getChildCount();
+        int firstHeadingIdx = -1;
+        for (int i = 0; i < n; i++) {
+            View child = realList.getChildAt(i);
+            if (ZaloUi.GROUP_HEADING_TAG.equals(child.getTag()) && child instanceof LinearLayout) {
+                if (firstHeadingIdx < 0) firstHeadingIdx = i;
+                headings.add((LinearLayout) child);
+                sectionRows.add(new ArrayList<>());
+                expanded.add(Boolean.FALSE);
+            } else if (!headings.isEmpty() && !ZaloUi.GROUP_SPACER_TAG.equals(child.getTag())) {
+                sectionRows.get(sectionRows.size() - 1).add(child);
+            }
+        }
+        if (headings.isEmpty()) return;
+
+        final AuroraTokens.AuroraPalette pal = ZaloUi.auroraPalette(context, darkMode);
+        final float r = Math.round(Math.min(20, pal.cornerRadiusDp) * context.getResources().getDisplayMetrics().density);
+
+        final Runnable updateBadges = () -> {
+            for (int s = 0; s < headings.size(); s++) {
+                int total = 0;
+                int active = 0;
+                for (View row : sectionRows.get(s)) {
+                    total += countAllSwitches(row);
+                    active += countCheckedSwitches(row);
+                }
+                TextView badge = sectionBadges.get(s);
+                boolean isExp = expanded.get(s);
+                String arrow = isExp ? " \u25BE" : " \u25B8";
+                badge.setText(total > 0 ? (active + "/" + total + arrow) : arrow.trim());
+            }
+        };
+
+        final java.util.function.BiConsumer<Integer, Boolean> applySectionState = (idx, open) -> {
+            expanded.set(idx, open);
+            for (View row : sectionRows.get(idx)) {
+                if (open) {
+                    row.setTag(TAG_ACCORDION_COLLAPSED, null);
+                    row.setVisibility(View.VISIBLE);
+                } else {
+                    row.setTag(TAG_ACCORDION_COLLAPSED, Boolean.TRUE);
+                    row.setVisibility(View.GONE);
+                }
+            }
+            LinearLayout hd = headings.get(idx);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(pal.cardFill);
+            bg.setStroke(Math.max(1, Math.round(0.75f * context.getResources().getDisplayMetrics().density)), pal.cardBorder);
+            bg.setCornerRadii(open
+                ? new float[] { r, r, r, r, 0f, 0f, 0f, 0f }
+                : new float[] { r, r, r, r, r, r, r, r });
+            hd.setBackground(bg);
+        };
+
+        for (int s = 0; s < headings.size(); s++) {
+            final int idx = s;
+            LinearLayout hd = headings.get(s);
+            TextView badge = new TextView(context);
+            badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
+            badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            badge.setTextColor(pal.accentInk);
+            int hp = Math.round(10f * context.getResources().getDisplayMetrics().density);
+            int vp = Math.round(4f * context.getResources().getDisplayMetrics().density);
+            badge.setPadding(hp, vp, hp, vp);
+            android.graphics.drawable.GradientDrawable pillBg = new android.graphics.drawable.GradientDrawable();
+            pillBg.setColor(pal.accent & 0x26FFFFFF);
+            pillBg.setCornerRadius(Math.round(12f * context.getResources().getDisplayMetrics().density));
+            badge.setBackground(pillBg);
+            hd.addView(badge);
+            sectionBadges.add(badge);
+            hd.setClickable(true);
+            hd.setOnClickListener(v -> {
+                applySectionState.accept(idx, !expanded.get(idx));
+                updateBadges.run();
+            });
+            applySectionState.accept(s, false);
+        }
+        updateBadges.run();
+
+        // Compact Quick Bar above the first category: Expand All / Collapse All / Turn Off All
+        LinearLayout quickBar = new LinearLayout(context);
+        quickBar.setOrientation(LinearLayout.HORIZONTAL);
+        int qPad = Math.round(8f * context.getResources().getDisplayMetrics().density);
+        quickBar.setPadding(0, qPad, 0, qPad);
+
+        quickBar.addView(buildQuickPill(context, pal, vietnamese ? "Mở tất cả" : "Expand all", false, () -> {
+            for (int s = 0; s < headings.size(); s++) applySectionState.accept(s, true);
+            updateBadges.run();
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        View gap1 = new View(context);
+        quickBar.addView(gap1, new LinearLayout.LayoutParams(qPad, 1));
+
+        quickBar.addView(buildQuickPill(context, pal, vietnamese ? "Thu gọn" : "Collapse", false, () -> {
+            for (int s = 0; s < headings.size(); s++) applySectionState.accept(s, false);
+            updateBadges.run();
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        View gap2 = new View(context);
+        quickBar.addView(gap2, new LinearLayout.LayoutParams(qPad, 1));
+
+        quickBar.addView(buildQuickPill(context, pal, vietnamese ? "Tắt hết" : "Turn off all", true, () -> {
+            ZaloUi.confirm(context, darkMode,
+                vietnamese ? "Tắt toàn bộ tính năng?" : "Turn off all switches?",
+                vietnamese
+                    ? "Tắt hết mọi công tắc tính năng đang bật để bạn tự chọn bật lại từng mục. Không xóa lịch sử tin thu hồi hay dữ liệu cá nhân."
+                    : "Switches off all active feature toggles so you can enable only what you want. Preserves vaults and personal data.",
+                vietnamese ? "Hủy" : "Cancel",
+                vietnamese ? "Tắt hết" : "Turn off all",
+                null,
+                () -> {
+                    int turnedOff = uncheckAllSwitches(realList);
+                    updateBadges.run();
+                    if (refreshHero != null) refreshHero.run();
+                    Toast.makeText(context,
+                        vietnamese ? "Đã tắt " + turnedOff + " công tắc!" : "Turned off " + turnedOff + " switches!",
+                        Toast.LENGTH_SHORT).show();
+                });
+        }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        int insertAt = Math.max(0, firstHeadingIdx);
+        realList.addView(quickBar, insertAt);
+        if (refreshHero != null) refreshHero.run();
+    }
+
+    private static TextView buildQuickPill(
+            Context context, AuroraTokens.AuroraPalette pal, String label, boolean warn, Runnable onClick) {
+        TextView btn = new TextView(context);
+        btn.setText(label);
+        btn.setGravity(android.view.Gravity.CENTER);
+        btn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        btn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        btn.setTextColor(warn ? 0xFFEF4444 : pal.accentInk);
+        int vp = Math.round(9f * context.getResources().getDisplayMetrics().density);
+        int hp = Math.round(10f * context.getResources().getDisplayMetrics().density);
+        btn.setPadding(hp, vp, hp, vp);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(pal.cardFill);
+        bg.setStroke(Math.max(1, Math.round(1f * context.getResources().getDisplayMetrics().density)),
+            warn ? 0x66EF4444 : pal.cardBorder);
+        bg.setCornerRadius(Math.round(14f * context.getResources().getDisplayMetrics().density));
+        btn.setBackground(bg);
+        btn.setClickable(true);
+        btn.setOnClickListener(v -> onClick.run());
+        return btn;
+    }
+
+    private static int countAllSwitches(View root) {
+        if (root instanceof CompoundButton) return 1;
+        if (!(root instanceof ViewGroup)) return 0;
+        ViewGroup vg = (ViewGroup) root;
+        int sum = 0;
+        for (int i = 0; i < vg.getChildCount(); i++) sum += countAllSwitches(vg.getChildAt(i));
+        return sum;
+    }
+
+    private static int countCheckedSwitches(View root) {
+        if (root instanceof CompoundButton) return ((CompoundButton) root).isChecked() ? 1 : 0;
+        if (!(root instanceof ViewGroup)) return 0;
+        ViewGroup vg = (ViewGroup) root;
+        int sum = 0;
+        for (int i = 0; i < vg.getChildCount(); i++) sum += countCheckedSwitches(vg.getChildAt(i));
+        return sum;
+    }
+
+    private static int uncheckAllSwitches(View root) {
+        if (root instanceof CompoundButton) {
+            CompoundButton cb = (CompoundButton) root;
+            if (cb.isChecked()) {
+                cb.setChecked(false);
+                return 1;
+            }
+            return 0;
+        }
+        if (!(root instanceof ViewGroup)) return 0;
+        ViewGroup vg = (ViewGroup) root;
+        int count = 0;
+        for (int i = 0; i < vg.getChildCount(); i++) count += uncheckAllSwitches(vg.getChildAt(i));
+        return count;
     }
 
     /** "Customize liquid glass" child row: opens the dialog; the note shows the current style. */

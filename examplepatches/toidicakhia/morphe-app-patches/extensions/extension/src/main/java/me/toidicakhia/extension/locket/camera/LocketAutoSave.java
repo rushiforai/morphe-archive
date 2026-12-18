@@ -37,6 +37,7 @@ import java.util.Locale;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 public final class LocketAutoSave {
 
@@ -55,7 +56,7 @@ public final class LocketAutoSave {
 
                 return;
             }
-            Context context = LocketSettings.getAppContext();
+            Context context = LocketPreferences.getAppContext();
             if (context == null || !source.isFile()) {
                 return;
             }
@@ -79,7 +80,7 @@ public final class LocketAutoSave {
             Uri collection = mimeType.startsWith("video/")
                     ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                     : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-                    // 🐉 auto-save-74e012
+            // 🐉 auto-save-74e012
             Uri uri = context.getContentResolver().insert(collection, values);
             if (uri == null) {
                 return null;

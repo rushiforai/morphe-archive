@@ -291,6 +291,10 @@
     <string name="voidhack_lrclib_settings_title_lyrics">Lyrics settings</string>
     <string name="voidhack_lrclib_blur_unfocused_lyrics">Blur unfocused lyrics</string>
     <string name="voidhack_lrclib_blur_unfocused_lyrics_summary">Blur unfocused lines while lyrics follow playback.</string>
+    <string name="voidhack_lrclib_frame_rate_limit">Lyrics frame rate limit</string>
+    <string name="voidhack_lrclib_frame_rate_off">OFF (default)</string>
+    <string name="voidhack_lrclib_frame_rate_fps">%1$d fps</string>
+    <string name="voidhack_lrclib_frame_rate_limit_summary">When enabled, syllable-synced lyrics use the selected limit and line-synced lyrics use 60 fps. Lower frame rates may save power.</string>
     <string name="voidhack_lrclib_settings_category_pronunciation">Pronunciation guides</string>
     <string name="voidhack_lrclib_settings_entry_pronunciation">Pronunciation guide settings</string>
     <string name="voidhack_lrclib_settings_title_pronunciation">Pronunciation guides</string>

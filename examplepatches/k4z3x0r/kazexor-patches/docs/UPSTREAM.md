@@ -73,7 +73,7 @@ Strictly following the guidance and standards set by the **Morphe Admins & Maint
 
 ### 14. SoundCloud (`com.soundcloud.android` · `2026.12.04-release` · 8 patches)
 - **Original Clean-Room Engineering:** `SoundCloudAudioStudio` (Media3 `ExoPlayerImpl` `0.5x–2.5x` speed & pitch controller, non-root 5-band `Equalizer` / `BassBoost` / `LoudnessEnhancer`, 20s logarithmic fade-out sleep timer, `Classic` / `Sunset` / `Lavender` `<activity-alias>` icon switcher), audio/queue/banner ad shield, `?si=` share tracker cleaner + `#t=` timestamp sharing, waveform comment declutter, and stream repost filter.
-- **Acknowledgements:** **[@Allvoid](https://github.com/Allvoid/arsound)**, **[@2kshoka](https://github.com/2kshoka/morphe-patches)**, **[@johninnld](https://gitlab.com/johninnld/nl-morphe-patches)**, and **Morphe Admins & Maintainers**.
+- **Acknowledgements:** **[@Allvoid](https://github.com/Allvoid/arsound)**, **[@johninnld](https://gitlab.com/johninnld/nl-morphe-patches)**, and **Morphe Admins & Maintainers**.
 
 ### 15. Spotify (`com.spotify.music` · `9.2.8.2987` · 49 patches)
 - **Original Clean-Room Engineering:** High-register (`v16..v255`) `ThreadLocal`-staged `SpotifySignatureTrust` (`#179`), non-empty `ProtobufList` Home fallback guard (`#179`), multi-category SponsorBlock podcast skipper with 1-tap `UNDO` pill (`#234`), 4-RPC Esperanto ad-slot interceptor, 4 Mega Hidden Labs, Sub-Bass/Vinyl/Reverb DSP, LRCLIB synced lyrics, and Bluetooth Multipoint loop guard.

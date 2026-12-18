@@ -214,7 +214,7 @@ private fun patchLibrary(lib: File, target: LibraryPatch) {
     if (target.machine != u16(data, 0x12)) {
         throw PatchException(
             "${target.path}: expected a 0x${target.machine.toString(16)} ELF, found " +
-                    "0x${u16(data, 0x12).toString(16)}. Patch tvQuickActions Pro 3.8.0."
+                    "0x${u16(data, 0x12).toString(16)}. Use an unmodified APK matching the selected patch's declared compatibility."
         )
     }
 
@@ -223,7 +223,7 @@ private fun patchLibrary(lib: File, target: LibraryPatch) {
     if (u(data, segments.offsetOf(target.guardAddress), target.guardWidth) != target.guardExpected) {
         throw PatchException(
             "${target.path} is not the library this patch was written for. " +
-                    "Patch tvQuickActions Pro 3.8.0."
+                    "Use an unmodified APK matching the selected patch's declared compatibility."
         )
     }
 
@@ -243,7 +243,7 @@ private fun patchLibrary(lib: File, target: LibraryPatch) {
             throw PatchException(
                 "${target.path}: expected 0x${rewrite.expected.toString(16)} at " +
                         "0x${rewrite.address.toString(16)}, found 0x${found.toString(16)}. " +
-                        "Patch tvQuickActions Pro 3.8.0."
+                        "Use an unmodified APK matching the selected patch's declared compatibility."
             )
         }
 

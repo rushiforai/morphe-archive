@@ -4,13 +4,13 @@ Extra features and privacy options for Discord on Android, patched in with **[Mo
 
 [**Add to Morphe**](https://morphe.software/add-source?github=skmedix/Neptune-Patches&name=Neptune%20Patches) · [Downloads](https://github.com/skmedix/Neptune-Patches/releases) · [What's new](CHANGELOG.md) · [Report a problem](https://github.com/skmedix/Neptune-Patches/issues)
 
-**Works with:** Discord **357.17 - Stable** (the original APKM).
+**Works with:** Discord **358.15 - Stable** (the original APKM).
 
 ## Install
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases).
 2. Tap **[Add to Morphe](https://morphe.software/add-source?github=skmedix/Neptune-Patches&name=Neptune%20Patches)**, or add `https://github.com/skmedix/Neptune-Patches` as a source.
-3. Pick the **original** Discord 357.17 APKM from [APKMirror](https://www.apkmirror.com/apk/discord/discord-chat-for-gamers/), not an already patched one. APKPure and Uptodown files only carry the parts for one kind of phone and crash as soon as Discord opens, so Neptune refuses to patch them when the parts your phone needs are missing.
+3. Pick the **original** Discord 358.15 APKM from [APKMirror](https://www.apkmirror.com/apk/discord/discord-chat-for-gamers/), not an already patched one. APKPure and Uptodown files only carry the parts for one kind of phone and crash as soon as Discord opens, so Neptune refuses to patch them when the parts your phone needs are missing.
 4. Make Neptune Patches your only Discord source: turn off Venus Patches and other Venus forks under **Sources**. They add the same patches again, and Venus Patches only supports Discord 351.11, so patching fails.
 5. Keep the default selection (everything except **Custom branding**), then patch and install.
 6. Open **Discord Settings → Neptune → Features** and turn on what you want. Everything starts off.
@@ -119,8 +119,11 @@ Selected by default in Morphe; nothing to turn on. Patch again to change them.
 
 ## For developers
 
+Needs Java 17 or newer, Node.js and Python 3; Gradle downloads every other tool, pinned by checksum.
+
 ```bash
-python3 scripts/build.py    # builds and tests patches/build/libs/*.mpp
+./gradlew build             # builds and tests patches/build/libs/*.mpp
+./gradlew patchApk          # patches the newest apks/*.apkm with every patch (-Papk=<path> for another)
 ```
 
 ## License

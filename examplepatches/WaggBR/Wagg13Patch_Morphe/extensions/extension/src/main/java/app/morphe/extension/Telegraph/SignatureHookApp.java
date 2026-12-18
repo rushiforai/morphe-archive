@@ -19,7 +19,6 @@ import java.util.Map;
  *
  * Técnica igual à que o próprio MorpheApp usa no patch "Spoof signature" do Reddit
  * (extensions/reddit/.../SpoofSignaturePatch.java), por sua vez baseada no
- * ApkSignatureKillerEx (L-JINBIN). As duas etapas que faltavam no patch anterior, e que
  * provavelmente são a causa de ele não ter resolvido o crash, estão aqui:
  *
  *  1) HiddenApiBypass.addHiddenApiExemptions: sem isso, a partir do Android 9+ (e de forma

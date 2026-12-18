@@ -28,7 +28,8 @@ import java.util.function.*;
  * (Voice typing -> Rambler voice typing or Voice typing -> Rambler Enhancements).
  */
 public final class RamblerEnhancementsActivity extends Activity {
-    private static final int REQ_IMPORT_WORDS = 4101, REQ_EXPORT_WORDS = 4102, REQ_CONTACTS_PERMISSION = 4103, PREVIEW_WORD_LIMIT = 8;
+    private static final int REQ_IMPORT_WORDS = 4101, REQ_EXPORT_WORDS = 4102, REQ_CONTACTS_PERMISSION = 4103,
+            REQ_IMPORT_HEXWORDS = 4104, REQ_EXPORT_HEXWORDS = 4105, REQ_MIC_PERMISSION = 4201, PREVIEW_WORD_LIMIT = 8;
     private static final String TAG = "RamblerEnhancements", EXPORT_FILE_NAME = "rambler-voice-dictionary.txt";
     static final int MAX_SAF_READ_BYTES = 5 * 1024 * 1024; // 5 MB hard cap for SAF imports
     private static final String SAF_FILE_TOO_LARGE_MSG = "File is too large (maximum supported size is 5 MB).";
@@ -40,9 +41,11 @@ public final class RamblerEnhancementsActivity extends Activity {
     static final String TAG_HUB_SEARCH_INPUT = "rambler_hub_search_input", TAG_HUB_SEARCH_CLEAR = "rambler_hub_search_clear",
             TAG_HUB_SEARCH_RESULTS = "rambler_hub_search_results", TAG_HUB_BODY = "rambler_hub_body";
 
-    public static final String EXTRA_SECTION = "section", EXTRA_OPEN_MANAGER = "open_manager";
-    public static final String SECTION_BANGLA = "bangla", SECTION_AI_ENGINE = "ai_engine", SECTION_PLAYGROUND = "playground",
-            SECTION_WAVEFORM = "waveform", SECTION_VOICE_ORB = "voice_orb", SECTION_CUSTOM_INSTRUCTIONS = "custom_instructions",
+    public static final String EXTRA_SECTION = "section", EXTRA_OPEN_MANAGER = "open_manager",
+            EXTRA_REQUEST_MIC_PERMISSION = "dev.abotmaker.ramblerenhancements.REQUEST_MIC_PERMISSION";
+    public static final String SECTION_BANGLA = "bangla", SECTION_BANGLA_AI = "bangla_ai", SECTION_AI_ENGINE = "ai_engine", SECTION_PLAYGROUND = "playground",
+            SECTION_WAVEFORM = "waveform", SECTION_VOICE_ORB = "voice_orb", SECTION_OFFLINE_VOICE = "offline_voice",
+            SECTION_CUSTOM_INSTRUCTIONS = "custom_instructions",
             SECTION_BEHAVIOR = "behavior", SECTION_PRODUCTIVITY = "productivity", SECTION_DICTIONARY = "dictionary",
             SECTION_CONTACTS = "contacts", SECTION_HISTORY = "history", SECTION_HISTORY_LIST = "history_list",
             SECTION_PERSONALIZED_STRIP = "personalized_strip", SECTION_UPDATES = "updates";
@@ -187,6 +190,8 @@ public final class RamblerEnhancementsActivity extends Activity {
     };
     private static final Map<String, String> SECTION_TITLES = Map.ofEntries(
             Map.entry(SECTION_BANGLA, "Rambler Bangla (engine & modes)"),
+            Map.entry(SECTION_BANGLA_AI, "On-Device Bangla AI"),
+            Map.entry(SECTION_OFFLINE_VOICE, "Offline Voice Studio"),
             Map.entry(SECTION_AI_ENGINE, "Optional Cloud AI (API Key)"),
             Map.entry(SECTION_PLAYGROUND, "Live Dictation Playground"),
             Map.entry(SECTION_WAVEFORM, "Voice animations"),
@@ -293,6 +298,8 @@ public final class RamblerEnhancementsActivity extends Activity {
 
     private static final SettingsSearchEntry[] SETTINGS_SEARCH_INDEX = {
             se("Bangla script correction (3-keyboard modes)", "বাংলা 100% Unicode, Mixed abc→বাংলা & English (US) phonetic dictation modes.", SECTION_BANGLA, "bangla bengali phonetic mixed english script modes keyboard engine"),
+            se("On-Device Bangla AI", "Offline rewrite, summarize, smart replies, context suggestions & private local writing-style learning.", SECTION_BANGLA_AI, "bangla ai rewrite summarize smart reply context style learning writing profile"),
+            se("Offline Voice Studio", "100% on-device voice typing with the Rambler+ Toolbar & Orb interface.", SECTION_OFFLINE_VOICE, "offline voice on-device hex humming shobdo translate"),
             se("Bengali numerals (০-৯) on Bangla keyboard", "Convert spoken numbers and percentages to Bengali digits on the native বাংলা keyboard.", SECTION_BANGLA, "digits numerals numbers bangla ascii zero nine percent"),
             se("Spoken Bangla ITN (numbers, currency & dates)", "Normalize spoken Bengali number phrases, taka amounts, percentages, and dates.", SECTION_BANGLA, "itn inverse text normalization numbers taka currency dates percentage"),
             se("Auto-punctuation (smart dari & questions)", "Restore Bengali dari (।) or question marks (?) when dictated sentences finish.", SECTION_BANGLA, "punctuation autopunct auto-punctuation dari question mark smart"),
@@ -322,7 +329,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         if (normalized == null) return true;
         return switch (normalized) {
             case SECTION_BANGLA -> RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT || RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC;
-            case SECTION_AI_ENGINE, SECTION_PLAYGROUND, SECTION_UPDATES -> true;
+            case SECTION_BANGLA_AI, SECTION_OFFLINE_VOICE, SECTION_AI_ENGINE, SECTION_PLAYGROUND, SECTION_UPDATES -> true;
             case SECTION_WAVEFORM -> RamblerDynamicConfig.FEATURE_WAVEFORM;
             case SECTION_VOICE_ORB -> RamblerDynamicConfig.FEATURE_VOICE_ORB || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
             case SECTION_CUSTOM_INSTRUCTIONS -> RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS;
@@ -393,6 +400,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         handleUpdateInstallIntent(launchIntent);
         if (launchIntent != null && RamblerAutoUpdater.ACTION_INSTALL_RESULT.equals(launchIntent.getAction())) launchIntent.setAction(null);
         refreshUi(); maybeAutoOpenStripManager(); maybeRunAutoUpdateCheck();
+        maybeHandleMicPermissionIntent(launchIntent);
     }
 
     @Override
@@ -420,6 +428,7 @@ public final class RamblerEnhancementsActivity extends Activity {
             intent.removeExtra(EXTRA_OPEN_MANAGER);
             maybeAutoOpenStripManager();
         } else finishOnStripManagerDismiss = false;
+        maybeHandleMicPermissionIntent(intent);
     }
 
     @Override
@@ -852,6 +861,47 @@ public final class RamblerEnhancementsActivity extends Activity {
                 else toastOnMain(writeTextToUri(uri, RamblerMuseStatsBridge.formatExportText(words))
                         ? "Exported Rambler voice dictionary." : "Failed to write export file.");
             });
+        } else if (requestCode == REQ_IMPORT_HEXWORDS) {
+            runAsync(() -> {
+                BoundedReadResult read = readTextFromUri(uri);
+                if (read.tooLarge) { toastOnMain(SAF_FILE_TOO_LARGE_MSG); return; }
+                if (read.readError) { toastOnMain("Could not read selected .hexwords file."); return; }
+                HexVocabularyStore.ImportSummary summary = HexVocabularyStore.importHexWordsJson(this, read.content);
+                postUi(() -> { showToast(summary.message); refreshUi(); });
+            });
+        } else if (requestCode == REQ_EXPORT_HEXWORDS) {
+            runAsync(() -> {
+                String json = HexVocabularyStore.exportHexWordsJson(HexVocabularyStore.snapshot(this));
+                toastOnMain(writeTextToUri(uri, json)
+                        ? "Exported .hexwords vocabulary." : "Failed to write .hexwords file.");
+            });
+        }
+    }
+
+    public static boolean hasRecordAudioPermission(Context ctx) {
+        if (ctx == null) return false;
+        try {
+            return ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    void requestMicrophonePermissionFromStudio() {
+        if (hasRecordAudioPermission(this)) {
+            refreshUi();
+            return;
+        }
+        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC_PERMISSION);
+    }
+
+    private void maybeHandleMicPermissionIntent(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(EXTRA_REQUEST_MIC_PERMISSION, false)) {
+            return;
+        }
+        intent.removeExtra(EXTRA_REQUEST_MIC_PERMISSION);
+        if (!hasRecordAudioPermission(this)) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC_PERMISSION);
         }
     }
 
@@ -861,6 +911,26 @@ public final class RamblerEnhancementsActivity extends Activity {
         if (requestCode == REQ_CONTACTS_PERMISSION) {
             if (grantResults != null && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) syncContactsNow();
             else { showToast("Contacts permission not granted."); refreshUi(); }
+        } else if (requestCode == REQ_MIC_PERMISSION) {
+            if (grantResults != null && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                showToast("Microphone permission granted.");
+                refreshUi();
+            } else if (!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
+                showTrackedDialog(this, new AlertDialog.Builder(this)
+                        .setTitle("Microphone permission required")
+                        .setMessage("Microphone access is currently blocked. Open App Settings to allow Microphone permission for offline dictation.")
+                        .setPositiveButton("App Settings", (d, w) -> {
+                            Intent settingsIntent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", getPackageName(), null))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            try { startActivity(settingsIntent); } catch (Throwable ignored) {}
+                        })
+                        .setNegativeButton("Cancel", null));
+                refreshUi();
+            } else {
+                showToast("Microphone permission not granted.");
+                refreshUi();
+            }
         }
     }
 
@@ -894,6 +964,19 @@ public final class RamblerEnhancementsActivity extends Activity {
         } else {
             switch (activeSection) {
                 case SECTION_BANGLA -> buildBanglaSection();
+                case SECTION_BANGLA_AI -> RamblerBanglaAiSection.build(this, contentContainer, this::refreshUi);
+                case SECTION_OFFLINE_VOICE -> HexOfflineStudioSection.build(this, contentContainer, new HexOfflineStudioSection.SafHost() {
+                    @Override public void launchImportHexWords() {
+                        launchSafDoc(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),
+                                REQ_IMPORT_HEXWORDS, "Could not open .hexwords file picker.");
+                    }
+                    @Override public void launchExportHexWords() {
+                        launchSafDoc(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                                .setType("application/json").putExtra(Intent.EXTRA_TITLE, HexVocabularyStore.EXPORT_FILE_NAME),
+                                REQ_EXPORT_HEXWORDS, "Could not open .hexwords save dialog.");
+                    }
+                    @Override public void refreshUi() { RamblerEnhancementsActivity.this.refreshUi(); }
+                });
                 case SECTION_AI_ENGINE -> buildAiEngineSection();
                 case SECTION_PLAYGROUND -> RamblerPlaygroundSection.build(this, contentContainer, playgroundState, mainHandler);
                 case SECTION_WAVEFORM -> buildWaveformSection();
@@ -953,8 +1036,16 @@ public final class RamblerEnhancementsActivity extends Activity {
                 return;
             }
             for (SettingsSearchEntry entry : matches) {
-                RamblerUiFactory.addSettingsRow(this, searchResultsBox, entry.title, entry.summary, titleForSection(entry.section),
-                        true, () -> { hubSearchQuery = ""; openSection(entry.section); }).setTag(entry.section);
+                if (SECTION_OFFLINE_VOICE.equals(entry.section)
+                        && !RamblerEnhancementsSettings.isOfflineVoiceAvailable(this)) {
+                    RamblerUiFactory.addDisabledRowWithSecretTap(
+                                    this, searchResultsBox, entry.title, entry.summary, "Coming soon",
+                                    () -> RamblerOfflineDevUnlockHelper.handleSecretTap(this, this::refreshUi))
+                            .setTag(entry.section);
+                } else {
+                    RamblerUiFactory.addSettingsRow(this, searchResultsBox, entry.title, entry.summary, titleForSection(entry.section),
+                            true, () -> { hubSearchQuery = ""; openSection(entry.section); }).setTag(entry.section);
+                }
             }
         };
         RamblerUiFactory.onTextChanged(search.input, text -> { hubSearchQuery = text; applyFilter.run(); });
@@ -976,6 +1067,36 @@ public final class RamblerEnhancementsActivity extends Activity {
             String base = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC ? "3-keyboard modes, ITN & auto-punctuation" : "Lite Bangla script policy";
             addNavRow("Rambler Bangla (engine & modes)", converted > 0 ? (base + " · " + converted + " converted") : base,
                     GboardRamblerScriptFixSettings.isEnabled(this) ? "ON" : "OFF", SECTION_BANGLA);
+        }
+        if (isSectionAvailable(SECTION_BANGLA_AI)) {
+            RamblerBanglaAiSettings.Snapshot aiSnap = RamblerBanglaAiSettings.snapshot(this);
+            int activeAiCount = (aiSnap.rewriteEnabled ? 1 : 0)
+                    + (aiSnap.smartRepliesEnabled ? 1 : 0)
+                    + (aiSnap.contextSuggestionsEnabled ? 1 : 0)
+                    + (aiSnap.styleLearningEnabled ? 1 : 0);
+            String aiBadge = !aiSnap.anyEnabled() ? "Off"
+                    : (activeAiCount > 0 ? (activeAiCount + " active") : "On");
+            addNavRow("On-Device Bangla AI",
+                    "Offline rewrite & summarize, smart replies, context suggestions & writing profile",
+                    aiBadge, SECTION_BANGLA_AI);
+        }
+        if (!RamblerEnhancementsSettings.isOfflineVoiceAvailable(this)) {
+            RamblerUiFactory.addDisabledRowWithSecretTap(
+                    this,
+                    contentContainer,
+                    "Offline Voice Studio",
+                    "Coming soon \u2014 100% on-device voice typing with the Rambler+ interface.",
+                    "Coming soon",
+                    () -> RamblerOfflineDevUnlockHelper.handleSecretTap(this, this::refreshUi));
+        } else {
+            String activeMode = RamblerEnhancementsSettings.readVoiceTypingMode(this);
+            HexOfflineSettings.Snapshot hexSnap = HexOfflineSettings.snapshot(this);
+            String offlineBadge = RamblerEnhancementsSettings.VOICE_MODE_OFFLINE.equals(activeMode)
+                    ? ("Active \u00B7 " + HexOfflineSettings.displayStyleName(hexSnap.style))
+                    : (RamblerEnhancementsSettings.VOICE_MODE_STANDARD.equals(activeMode) ? "Standard" : "Rambler+");
+            addNavRow("Offline Voice Studio",
+                    "On-device dictation, 5 Hex styles, .hexwords vocab & Universal Translation",
+                    offlineBadge, SECTION_OFFLINE_VOICE);
         }
         if (isSectionAvailable(SECTION_VOICE_ORB)) {
             boolean floatingOn = RamblerEnhancementsSettings.readFloatingVoiceToolbarEnabled(this);
@@ -1183,7 +1304,9 @@ public final class RamblerEnhancementsActivity extends Activity {
         }
 
         addSectionHeader("Cloud mic on Spacebar hold (optional)");
-        boolean directOn = RamblerEnhancementsSettings.readDirectAsrEnabled(this), nativeOk = RamblerDirectAsrModelManager.hasNativeRuntimeSupport(this);
+        boolean directOn = RamblerEnhancementsSettings.readDirectAsrEnabled(this);
+        boolean nativeOk = RamblerDirectAsrModelManager.hasNativeRuntimeSupport(this);
+        boolean sherpaAllowed = nativeOk && RamblerEnhancementsSettings.isOfflineVoiceAvailable(this);
         addToggle("Use Gemini / Whisper mic on Spacebar hold", "Replaces Gboard / Rambler+ when you long-press Spacebar and sends your voice straight to Gemini or Whisper. Requires an API key.",
                 directOn, checked -> {
                     RamblerEnhancementsSettings.writeDirectAsrEnabled(this, checked);
@@ -1191,7 +1314,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                 });
         if (directOn) {
             String asrMode = RamblerEnhancementsSettings.readDirectAsrMode(this);
-            if (!nativeOk && RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(asrMode)) {
+            if (!sherpaAllowed && RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(asrMode)) {
                 asrMode = RamblerDirectAsrEngine.MODE_GEMINI_AUDIO;
                 RamblerEnhancementsSettings.writeDirectAsrMode(this, asrMode);
             }
@@ -1202,10 +1325,10 @@ public final class RamblerEnhancementsActivity extends Activity {
             String activeMode = asrMode;
             String modeLabel = RamblerDirectAsrEngine.MODE_WHISPER_API.equals(activeMode) ? "Whisper API"
                     : (RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(activeMode) ? "On-Device Pack" : "Gemini Audio");
-            addRow("Audio service", nativeOk ? "Tap to switch: Gemini Audio, Whisper API, or On-Device Pack." : "Tap to switch between Google Gemini Audio and Whisper API.",
+            addRow("Audio service", sherpaAllowed ? "Tap to switch: Gemini Audio, Whisper API, or On-Device Pack." : "Tap to switch between Google Gemini Audio and Whisper API.",
                     modeLabel, true, () -> {
                         String next = RamblerDirectAsrEngine.MODE_GEMINI_AUDIO.equals(activeMode) ? RamblerDirectAsrEngine.MODE_WHISPER_API
-                                : (nativeOk && RamblerDirectAsrEngine.MODE_WHISPER_API.equals(activeMode) ? RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA : RamblerDirectAsrEngine.MODE_GEMINI_AUDIO);
+                                : (sherpaAllowed && RamblerDirectAsrEngine.MODE_WHISPER_API.equals(activeMode) ? RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA : RamblerDirectAsrEngine.MODE_GEMINI_AUDIO);
                         RamblerEnhancementsSettings.writeDirectAsrMode(this, next);
                         RamblerEnhancementsSettings.writeDirectAsrModel(this, "");
                         showToast("Audio service: " + next);
@@ -1227,8 +1350,10 @@ public final class RamblerEnhancementsActivity extends Activity {
         }
 
         List<RamblerDirectAsrModelManager.ModelPackDescriptor> availablePacks = new ArrayList<>();
-        for (RamblerDirectAsrModelManager.ModelPackDescriptor pack : RamblerDirectAsrModelManager.getCatalog()) {
-            if (RamblerDirectAsrModelManager.isPackInstalled(this, pack) || (nativeOk && pack.hasValidSha256())) availablePacks.add(pack);
+        if (RamblerEnhancementsSettings.isOfflineVoiceAvailable(this)) {
+            for (RamblerDirectAsrModelManager.ModelPackDescriptor pack : RamblerDirectAsrModelManager.getCatalog()) {
+                if (RamblerDirectAsrModelManager.isPackInstalled(this, pack) || (sherpaAllowed && pack.hasValidSha256())) availablePacks.add(pack);
+            }
         }
         if (!availablePacks.isEmpty()) {
             addSectionHeader("On-device model packs");
@@ -1377,11 +1502,12 @@ public final class RamblerEnhancementsActivity extends Activity {
             View swatch = new View(this);
             swatch.setBackground(RamblerWaveformDialogs.colorBadgeDrawable(this, colorSwatchValue, isProcessingSlot, false));
             LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(dp(14), dp(14));
-            swLp.rightMargin = dp(6);
+            swLp.setMarginEnd(dp(6));
             top.addView(swatch, swLp);
         }
         top.addView(RamblerUiFactory.text(this, eyebrow, 11f, pal.secondary, true), RamblerUiFactory.weight1());
-        top.addView(RamblerUiFactory.text(this, "\u203a", 14f, enabled ? pal.accent : pal.secondary, true));
+        boolean rtl = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        top.addView(RamblerUiFactory.text(this, rtl ? "\u2039" : "\u203a", 14f, enabled ? pal.accent : pal.secondary, true));
         card.addView(top);
         card.addView(RamblerUiFactory.text(this, valueText, 13.5f, pal.primary, true), RamblerUiFactory.matchWrap(this, 3, 0));
         return card;
@@ -1557,7 +1683,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         sw.setShape(GradientDrawable.OVAL);
         swatch.setBackground(sw);
         LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(dp(14), dp(14));
-        swLp.rightMargin = dp(7);
+        swLp.setMarginEnd(dp(7));
         topRow.addView(swatch, swLp);
         topRow.addView(RamblerUiFactory.text(this, pack.label, 13.5f, pal.primary, true), RamblerUiFactory.weight1());
         if (selected) topRow.addView(RamblerUiFactory.text(this, "\u2713", 13f, pack.accent, true));

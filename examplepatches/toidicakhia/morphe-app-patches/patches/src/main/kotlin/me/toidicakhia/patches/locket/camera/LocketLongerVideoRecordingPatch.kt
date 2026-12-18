@@ -35,9 +35,9 @@ import me.toidicakhia.patches.locket.LocketGoldAccessFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private val videoDurationParserFingerprint = Fingerprint(
-    definingClass = "Ldn9;",
+    definingClass = "Lnn9;",
     name = "a0",
-    parameters = listOf("Lu95;", "Ljava/lang/String;", "J"),
+    parameters = listOf("Lx95;", "Ljava/lang/String;", "J"),
     returnType = "J"
 )
 
@@ -80,7 +80,7 @@ private fun replaceWideConstant(
 @Suppress("unused")
 val locketLongerVideoRecordingPatch = bytecodePatch(
     name = "Longer video recording",
-    description = "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.5.1 instead of capping recordings at 10 seconds.",
+    description = "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.5.2 instead of capping recordings at 10 seconds.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -109,7 +109,7 @@ val locketLongerVideoRecordingPatch = bytecodePatch(
             throw PatchException("Expected 1 gold duration default in the GoldAccess builder, found $goldDefaultCount.")
         }
 
-        val goldModelClass = mutableClassDefBy("Ljr6;")
+        val goldModelClass = mutableClassDefBy("Lrr6;")
         val constructor = goldModelClass.methods.firstOrNull { method ->
             method.name == "<init>" && method.parameterTypes.isEmpty()
         } ?: throw PatchException("Could not locate the no-argument GoldAccess constructor.")

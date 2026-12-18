@@ -3,9 +3,10 @@ package app.morphe.patches.pvzfree
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.returnEarly
 
+// Sem `name`: fix essencial oculto. Todo patch visível do PvZFree faz dependsOn nele,
+// então ele é aplicado sempre (AGENTS.md, "Patch selection").
 @Suppress("unused")
 val pvzFreeFixNotificationPatch = bytecodePatch(
-    name = "Fix notification registration",
     description = "Stops the game crashing on startup on phones that don't have Google's old notification service.",
     default = true,
 ) {

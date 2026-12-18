@@ -7,6 +7,16 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class GlassTopNavColorAndSwipeTest {
+    @Test public void acceptsFloatingHazeButtonsAndSearchButNotPanelsOrDecorations() {
+        assertTrue(GlassTabletPolicy.isHazeControl(16f, 38f, 38f));
+        assertTrue(GlassTabletPolicy.isHazeControl(20f, 454f, 56f));
+        assertTrue(GlassTabletPolicy.isHazeControl(20f, 48f, 48f));
+        assertFalse(GlassTabletPolicy.isHazeControl(20f, 454f, 180f));
+        assertFalse(GlassTabletPolicy.isHazeControl(5f, 144f, 48f));
+        assertFalse(GlassTabletPolicy.isHazeControl(16f, 0f, 38f));
+        assertFalse(GlassTabletPolicy.isHazeControl(20f, Float.POSITIVE_INFINITY, 56f));
+    }
+
     @Test public void unpacksComposeSrgbColorAndRejectsTransparentOrNonSrgb() {
         long appleBlueDark = 0xff0091ffL << 32;
         long appleBlueLight = 0xff0088ffL << 32;

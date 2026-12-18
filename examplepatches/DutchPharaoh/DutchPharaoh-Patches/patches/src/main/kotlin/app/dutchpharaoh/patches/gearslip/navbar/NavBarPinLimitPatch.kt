@@ -15,8 +15,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val DEFAULT_PIN_LIMIT = 3
 
-/** Gearslip 0.4.0-alpha string resource "Nav bar is full (%1$d pinned)". */
-private const val NAV_BAR_FULL_STRING_ID = 0x7f10032b
+/** Gearslip 0.5.4-alpha string resource "Nav bar is full (%1$d pinned)". */
+private const val NAV_BAR_FULL_STRING_ID = 0x7f100380
 
 /**
  * The app menu on the car: `pinned.size() >= 3` disables "Pin to nav bar".

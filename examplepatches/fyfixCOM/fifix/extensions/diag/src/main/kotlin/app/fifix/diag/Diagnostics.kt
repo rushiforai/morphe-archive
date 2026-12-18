@@ -70,6 +70,8 @@ object Diagnostics {
     private const val PENDING = "crash-pending.txt"
     private const val LAST = "crash-last.txt"
     private const val SEEN = "crash-exit-seen.txt"
+    // Diagnostic-only snapshot of the previous Discord process, captured after restart on Android 11+.
+    private const val PREVIOUS_EXIT = "previous-exit-diagnostic.txt"
     private const val STRINGS = "fifix-crash-strings.json"
     private const val JS_LOG = "fifix-log.txt"
     private const val BOOT_GUARD = "boot-guard.txt"
@@ -100,6 +102,7 @@ object Diagnostics {
     @Volatile private var showing = false
     @Volatile private var current: WeakReference<Activity>? = null
     private val main = Handler(Looper.getMainLooper())
+    private val previousGuard = PreviousCaptureGuard()
 
     /** Right after Application.onCreate's super call. Any problem here leaves Discord exactly as it was. */
     @JvmStatic
@@ -119,6 +122,8 @@ object Diagnostics {
                 try { File(folder(c), BOOT_GUARD).delete() } catch (_: Throwable) { }
             } }, BOOT_STABLE_MS)
             // Android 11+ remembers why the last process ended: native crashes and ANRs never reach a Java handler.
+            // Remove snapshots created by older diagnostic builds unless explicitly captured again.
+            try { previousGuard.cancelAndDelete(Runnable { File(folder(c), PREVIOUS_EXIT).delete() }) } catch (_: Throwable) { }
             if (Build.VERSION.SDK_INT >= 30) Thread(object : Runnable { override fun run() { checkExitReasons(c) } }, "fifix-exit-reasons").start()
         } catch (_: Throwable) { }
     }
@@ -478,6 +483,37 @@ object Diagnostics {
 
     // ---------------------------------------------------------------- native crashes and ANRs (Android 11+)
 
+    // Best effort only: Android may not retain the old process, its description, trace or logcat.
+    // On explicit request, restrict to this package's most recent main process and
+    // a 30-minute window. No credentials are intentionally collected; raw OS logs may contain private data.
+    private fun capturePreviousExit(c: Context, ticket: Long): Boolean {
+        if (Build.VERSION.SDK_INT < 30) return false
+        return try {
+            val am = c.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val list = am.getHistoricalProcessExitReasons(c.packageName, 0, 16)
+            val now = System.currentTimeMillis()
+            val info = list.firstOrNull { it.processName == c.packageName && it.pid != Process.myPid() &&
+                it.timestamp <= now && now - it.timestamp <= 30 * 60 * 1000L } ?: return false
+            val marker = "pid=" + info.pid + " timestamp=" + info.timestamp
+            val file = File(folder(c), PREVIOUS_EXIT)
+            val out = java.lang.StringBuilder()
+            out.append(marker).append('\n')
+            line(out, "Happened at", stamp(info.timestamp))
+            line(out, "Android exit reason", info.reason)
+            line(out, "Status", info.status)
+            line(out, "Description", info.description ?: "(Android supplied none)")
+            if (info.reason == ApplicationExitInfo.REASON_ANR || info.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) {
+                val trace = try { val input = info.traceInputStream; if (input == null) "" else readAll(input, 64 * 1024) } catch (_: Throwable) { "" }
+                if (trace.isNotEmpty()) { section(out, "Android exit trace"); out.append(trace).append('\n') }
+            }
+            val args = arrayOf("logcat", "-d", "-v", "threadtime", "-b", "main,system,crash", "-t", "2000", "--pid", info.pid.toString())
+            val log = try { squeeze(run(args, 1024 * 1024)) } catch (_: Throwable) { "" }
+            section(out, "Previous Discord process logcat (may be empty or incomplete)")
+            out.append(if (log.isNotEmpty()) cap(log, 160 * 1024) else "(not available)\n")
+            previousGuard.commit(ticket, Runnable { write(file, cap(out.toString(), 240 * 1024)) })
+        } catch (_: Throwable) { false }
+    }
+
     private fun checkExitReasons(c: Context) {
         if (Build.VERSION.SDK_INT < 30) return
         try {
@@ -639,6 +675,9 @@ object Diagnostics {
     private fun troubleshootingReport(): String {
         val out = java.lang.StringBuilder(128 * 1024)
         header(out, "Troubleshooting report")
+        section(out, "Previous process diagnostic (only if explicitly captured; review for private data)")
+        val previous = try { previousGuard.readSnapshot(java.util.concurrent.Callable { val c = app; val f = if (c != null) File(folder(c), PREVIOUS_EXIT) else null; if (f != null && f.isFile) read(f) else "" }) } catch (_: Throwable) { "" }
+        out.append(if (previous.isNotEmpty()) previous else "(not available: Android may not have retained the previous process)\n")
         details(out)
         threads(out, null)
         section(out, "Logcat (this process, last 5000 lines, repeated stack traces shortened)")
@@ -966,7 +1005,29 @@ object Diagnostics {
             "views" -> main.post(object : Runnable { override fun run() {
                 try { promise.resolve(views(argument ?: "")) } catch (error: Throwable) { promise.reject("FIFIX_DIAG", error.toString()) }
             } })
-            "forget" -> { try { File(folder(c), LAST).delete() } catch (_: Throwable) { }; promise.resolve("ok") }
+            "previous:capture" -> {
+                if (Build.VERSION.SDK_INT < 30) { promise.reject("FIFIX_DIAG", "Android 11 or newer required"); return true }
+                val ticket = previousGuard.start()
+                Thread(object : Runnable { override fun run() {
+                    try {
+                        if (capturePreviousExit(c, ticket)) promise.resolve("ok")
+                        else promise.reject("FIFIX_DIAG", "Previous process data unavailable or capture cancelled")
+                    } catch (error: Throwable) { promise.reject("FIFIX_DIAG", error.toString()) }
+                } }, "fifix-previous-exit").start()
+            }
+            "previous:delete" -> {
+                try {
+                    previousGuard.cancelAndDelete(Runnable {
+                        val f = File(folder(c), PREVIOUS_EXIT)
+                        if (f.isFile && !f.delete()) throw IllegalStateException("Could not delete diagnostic")
+                    })
+                    promise.resolve("ok")
+                } catch (error: Throwable) { promise.reject("FIFIX_DIAG", error.toString()) }
+            }
+            "forget" -> {
+                try { File(folder(c), LAST).delete(); previousGuard.cancelAndDelete(Runnable { File(folder(c), PREVIOUS_EXIT).delete() }) } catch (_: Throwable) { }
+                promise.resolve("ok")
+            }
             "screen:on", "screen:off" -> { screenOn = action == "screen:on"; promise.resolve("ok") }
             "strings" -> {
                 try { if (argument != null && argument.length < 64 * 1024) write(File(folder(c), STRINGS), JSONObject(argument).toString()) } catch (_: Throwable) { }

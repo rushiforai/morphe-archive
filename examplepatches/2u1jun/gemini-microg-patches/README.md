@@ -1,10 +1,19 @@
 # Gemini microG patches
 
+> [!WARNING]
+> **End of Updates / Discontinued (December 2026)**
+>
+> This repository is **no longer maintained or updated**. **`v0.4.5`** (Google `17.76.14.ve.arm64` / Gemini `1.0.1009090390`) is the **final release** — no future version updates, bug fixes, or new patches are planned. Existing releases remain available as-is. For an actively maintained alternative, you can check the upstream project [ryuya0124/gemini-microg-patches](https://github.com/ryuya0124/gemini-microg-patches).
+>
+> **업데이트 중단 안내 (2026년 12월)**
+>
+> 본 저장소의 **모든 업데이트 및 유지보수가 중단**되었습니다. **`v0.4.5`**(Google `17.76.14.ve.arm64` / Gemini `1.0.1009090390`)가 **최종 버전**이며, 이후 버전 대응·버그 수정·신규 패치는 제공되지 않습니다. 기존 릴리스는 그대로 유지되며, 계속 업데이트되는 대안이 필요한 경우 상위 저장소 [ryuya0124/gemini-microg-patches](https://github.com/ryuya0124/gemini-microg-patches)를 참고하세요.
+
 Morphe patches for running an isolated Gemini + Google app clone (`com.google.android.apps.bard.morphe` / `com.google.android.googlequicksearchbox.morphe`) with **microG**, allowing a completely separate Google account from the system Google app on Android (User 0, Work Profile, and Samsung Secure Folder).
 
 시스템 Google 앱 계정과 분리된 별도 계정을 microG 기반으로 사용하기 위한 Gemini / Google 앱 Morphe 패치 저장소입니다.
 
-> **Latest verified target (`v0.4.5`):** Google `17.76.14.ve.arm64` (`301838050`) + Gemini `1.0.1009090390` (`353`) — live-verified on Android User 0 with microG RE `7.5.0` (hybrid Google Drive file attachment, multi-account switching, OAuth token issuance, login, chatting with Location permission enabled, model picker upsell lock, thinking level selector, Chat/Task toggle, left drawer + Customize/Discover/Connectors/Skills, Schedules, full Chat + Task-mode conversation history persistence, and generated GIF/video playback & sharing).
+> **Final verified target (`v0.4.5` — Discontinued):** Google `17.76.14.ve.arm64` (`301838050`) + Gemini `1.0.1009090390` (`353`) — live-verified on Android User 0 with microG RE `7.5.0` (hybrid Google Drive file attachment, multi-account switching, OAuth token issuance, login, chatting with Location permission enabled, model picker upsell lock, thinking level selector, Chat/Task toggle, left drawer + Customize/Discover/Connectors/Skills, Schedules, full Chat + Task-mode conversation history persistence, and generated GIF/video playback & sharing).
 
 ---
 

@@ -13,7 +13,7 @@ import java.util.Base64
  */
 @Suppress("unused")
 val instantsIconPatch = resourcePatch {
-    compatibleWith(INSTANTS_COMPATIBILITY)
+    compatibleWith(INSTANTS_457_COMPATIBILITY)
 
     execute {
         // One image per density: the system picks the closest one, so all are replaced.

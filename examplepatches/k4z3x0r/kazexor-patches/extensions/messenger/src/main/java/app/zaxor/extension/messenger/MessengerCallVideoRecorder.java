@@ -82,6 +82,8 @@ public final class MessengerCallVideoRecorder {
 
     private static HandlerThread captureThread;
     private static Handler captureHandler;
+    private static HandlerThread pixelCopyCallbackThread;
+    private static Handler pixelCopyCallbackHandler;
     private static MediaCodec videoEncoder;
     private static Surface inputSurface;
     private static MediaMuxer videoMuxer;
@@ -191,6 +193,9 @@ public final class MessengerCallVideoRecorder {
                 captureThread = new HandlerThread("zaxor-msg-call-vid");
                 captureThread.start();
                 captureHandler = new Handler(captureThread.getLooper());
+                pixelCopyCallbackThread = new HandlerThread("zaxor-msg-call-pxcb");
+                pixelCopyCallbackThread.start();
+                pixelCopyCallbackHandler = new Handler(pixelCopyCallbackThread.getLooper());
                 FRAME_IN_FLIGHT.set(false);
 
                 frameTicker = new Runnable() {
@@ -256,7 +261,8 @@ public final class MessengerCallVideoRecorder {
             final List<TextureView> textureViews = new ArrayList<>();
             collectVideoViews(decor, surfaceViews, textureViews);
             if (!surfaceViews.isEmpty()) {
-                captureCompositeSurfaceViews(decor, surfaceViews, textureViews, bmp, h);
+                Handler cbHandler = pixelCopyCallbackHandler != null ? pixelCopyCallbackHandler : h;
+                captureCompositeSurfaceViews(win, decor, surfaceViews, textureViews, bmp, cbHandler);
                 return;
             }
         }
@@ -334,12 +340,14 @@ public final class MessengerCallVideoRecorder {
      * the remote caller is never recorded as a black screen (#235).
      */
     private static void captureCompositeSurfaceViews(
+            final Window win,
             final View decor,
             final List<SurfaceView> surfaceViews,
             final List<TextureView> textureViews,
             final Bitmap outBmp,
-            final Handler h
+            final Handler cbHandler
     ) {
+        boolean handedOffFallback = false;
         try {
             final int decorW = Math.max(1, decor.getWidth());
             final int decorH = Math.max(1, decor.getHeight());
@@ -373,10 +381,11 @@ public final class MessengerCallVideoRecorder {
                     svBmp = Bitmap.createBitmap(dstW, dstH, Bitmap.Config.ARGB_8888);
                     final CountDownLatch latch = new CountDownLatch(1);
                     final AtomicBoolean ok = new AtomicBoolean(false);
+                    // Deliver PixelCopy callback on dedicated cbHandler (never captureHandler) so latch.await never deadlocks!
                     PixelCopy.request(sv, svBmp, res -> {
                         if (res == PixelCopy.SUCCESS) ok.set(true);
                         latch.countDown();
-                    }, h);
+                    }, cbHandler);
                     if (latch.await(90L, TimeUnit.MILLISECONDS) && ok.get()) {
                         canvas.drawBitmap(svBmp, dstX, dstY, paint);
                         copiedCount++;
@@ -390,6 +399,7 @@ public final class MessengerCallVideoRecorder {
             }
 
             // Overlay any TextureView (e.g., local camera PiP) at its exact window bounds.
+            final int[] textureCopied = new int[1];
             if (!textureViews.isEmpty() && ACTIVE.get()) {
                 final CountDownLatch tvLatch = new CountDownLatch(1);
                 MAIN.post(() -> {
@@ -404,6 +414,7 @@ public final class MessengerCallVideoRecorder {
                                 tv.getLocationInWindow(tLoc);
                                 canvas.drawBitmap(tBmp, Math.round(tLoc[0] * scaleX), Math.round(tLoc[1] * scaleY), paint);
                                 tBmp.recycle();
+                                textureCopied[0]++;
                             }
                         }
                     } catch (Throwable ignored) {
@@ -414,14 +425,28 @@ public final class MessengerCallVideoRecorder {
                 tvLatch.await(80L, TimeUnit.MILLISECONDS);
             }
 
-            if (copiedCount > 0 && ACTIVE.get()) {
+            if ((copiedCount > 0 || textureCopied[0] > 0) && ACTIVE.get()) {
                 pixelCopyFailCount = 0;
                 encodeBitmapFrame(outBmp);
+            } else if (ACTIVE.get() && win != null) {
+                // Fallback to window-level PixelCopy if SurfaceView layers were momentarily detached
+                handedOffFallback = true;
+                PixelCopy.request(win, outBmp, copyResult -> {
+                    try {
+                        if (copyResult == PixelCopy.SUCCESS && ACTIVE.get()) {
+                            encodeBitmapFrame(outBmp);
+                        }
+                    } finally {
+                        FRAME_IN_FLIGHT.set(false);
+                    }
+                }, cbHandler);
             }
         } catch (Throwable t) {
             lastErrorReason = "composite_sv:" + t.getClass().getSimpleName();
         } finally {
-            FRAME_IN_FLIGHT.set(false);
+            if (!handedOffFallback) {
+                FRAME_IN_FLIGHT.set(false);
+            }
         }
     }
 
@@ -605,6 +630,11 @@ public final class MessengerCallVideoRecorder {
             captureThread = null;
         }
         captureHandler = null;
+        if (pixelCopyCallbackThread != null) {
+            try { pixelCopyCallbackThread.quitSafely(); } catch (Throwable ignored) {}
+            pixelCopyCallbackThread = null;
+        }
+        pixelCopyCallbackHandler = null;
         frameTicker = null;
         FRAME_IN_FLIGHT.set(false);
 
@@ -619,6 +649,81 @@ public final class MessengerCallVideoRecorder {
      * Muxes the recorded H.264 video file with the captured dual-track WebRTC PCM audio (encoded to
      * AAC) and saves the resulting {@code .mp4} to {@code Movies/MessengerAurora/}.
      */
+    private static final int[] STANDARD_WEBRTC_RATES = { 8000, 16000, 24000, 32000, 44100, 48000 };
+
+    /**
+     * Issue #235: Infers the true PCM16-mono sample rate from captured byte count and elapsed
+     * recording duration so a 16kHz/24kHz mic track is never mis-encoded at 48kHz (which played
+     * twice as fast for the first half followed by silence).
+     */
+    public static int inferSampleRateFromBytesAndDuration(long pcmBytes, long elapsedMs, int fallbackRate) {
+        int safeFallback = fallbackRate >= 8000 && fallbackRate <= 48000 ? fallbackRate : 48000;
+        if (pcmBytes <= 0L || elapsedMs < 1000L) return safeFallback;
+        double observedHz = (pcmBytes / 2.0) / (elapsedMs / 1000.0);
+        if (observedHz < 6000.0 || observedHz > 60000.0) return safeFallback;
+        int best = safeFallback;
+        double bestRelDiff = Double.MAX_VALUE;
+        for (int candidate : STANDARD_WEBRTC_RATES) {
+            double relDiff = Math.abs(observedHz - candidate) / (double) candidate;
+            if (relDiff < bestRelDiff) {
+                bestRelDiff = relDiff;
+                best = candidate;
+            }
+        }
+        return bestRelDiff <= 0.25 ? best : safeFallback;
+    }
+
+    /** Linearly resamples a 16-bit little-endian mono PCM file from {@code srcRate} to {@code dstRate}. */
+    static boolean resamplePcm16MonoFile(File srcFile, int srcRate, File dstFile, int dstRate) {
+        if (srcFile == null || !srcFile.isFile() || dstFile == null || srcRate <= 0 || dstRate <= 0) return false;
+        long totalSrcSamples = srcFile.length() / 2L;
+        if (totalSrcSamples <= 1L) return false;
+        try (InputStream in = new BufferedInputStream(new FileInputStream(srcFile), 32768);
+             OutputStream out = new java.io.BufferedOutputStream(new FileOutputStream(dstFile), 32768)) {
+            int srcCount = (int) Math.min(totalSrcSamples, 32_000_000L);
+            short[] src = new short[srcCount];
+            byte[] raw = new byte[8192];
+            int idx = 0;
+            while (idx < srcCount) {
+                int toRead = Math.min(raw.length, (srcCount - idx) * 2);
+                int r = in.read(raw, 0, toRead);
+                if (r <= 1) break;
+                int pairs = r / 2;
+                for (int i = 0; i < pairs && idx < srcCount; i++) {
+                    src[idx++] = (short) ((raw[i * 2] & 0xFF) | ((raw[i * 2 + 1] & 0xFF) << 8));
+                }
+            }
+            if (idx <= 1) return false;
+            long dstCount = Math.max(1L, Math.round((double) idx * (double) dstRate / (double) srcRate));
+            double ratio = (double) srcRate / (double) dstRate;
+            byte[] outChunk = new byte[8192];
+            int oPos = 0;
+            for (long d = 0; d < dstCount; d++) {
+                double sPos = d * ratio;
+                int s0 = (int) sPos;
+                if (s0 >= idx - 1) s0 = idx - 2;
+                double frac = sPos - s0;
+                if (frac < 0.0) frac = 0.0;
+                else if (frac > 1.0) frac = 1.0;
+                int interp = (int) Math.round(src[s0] * (1.0 - frac) + src[s0 + 1] * frac);
+                if (interp > 32767) interp = 32767;
+                else if (interp < -32768) interp = -32768;
+                outChunk[oPos++] = (byte) (interp & 0xFF);
+                outChunk[oPos++] = (byte) ((interp >> 8) & 0xFF);
+                if (oPos >= outChunk.length) {
+                    out.write(outChunk, 0, oPos);
+                    oPos = 0;
+                }
+            }
+            if (oPos > 0) out.write(outChunk, 0, oPos);
+            out.flush();
+            return true;
+        } catch (Throwable t) {
+            MessengerLogger.w("resamplePcm16MonoFile failed: " + t.getMessage());
+            return false;
+        }
+    }
+
     public static boolean muxAndSaveMp4NonRoot(
             Context ctx,
             String displayName,
@@ -628,17 +733,55 @@ public final class MessengerCallVideoRecorder {
             int sampleRate,
             boolean stereo
     ) {
+        return muxAndSaveMp4NonRoot(ctx, displayName, videoOnlyMp4, farPcm, nearPcm, sampleRate, sampleRate, stereo);
+    }
+
+    public static boolean muxAndSaveMp4NonRoot(
+            Context ctx,
+            String displayName,
+            File videoOnlyMp4,
+            File farPcm,
+            File nearPcm,
+            int farSampleRate,
+            int nearSampleRate,
+            boolean stereo
+    ) {
         if (ctx == null || videoOnlyMp4 == null || !videoOnlyMp4.isFile() || videoOnlyMp4.length() == 0) {
             return false;
         }
         File aacFile = null;
         File muxedOut = null;
+        File resampledFar = null;
+        File resampledNear = null;
         try {
-            boolean hasAudio = (farPcm != null && farPcm.isFile() && farPcm.length() > 0)
-                    || (nearPcm != null && nearPcm.isFile() && nearPcm.length() > 0);
+            boolean hasFar = farPcm != null && farPcm.isFile() && farPcm.length() > 0;
+            boolean hasNear = nearPcm != null && nearPcm.isFile() && nearPcm.length() > 0;
+            boolean hasAudio = hasFar || hasNear;
+            int outRate = (hasFar && hasNear)
+                    ? Math.max(farSampleRate, nearSampleRate)
+                    : (hasNear ? nearSampleRate : farSampleRate);
+            if (outRate < 8000 || outRate > 48000) outRate = 48000;
+
+            File effectiveFar = farPcm;
+            File effectiveNear = nearPcm;
+            if (hasFar && farSampleRate > 0 && farSampleRate != outRate) {
+                resampledFar = new File(ctx.getCacheDir(), "zaxor_call_far_rs_" + System.currentTimeMillis() + ".pcm");
+                if (resamplePcm16MonoFile(farPcm, farSampleRate, resampledFar, outRate)) {
+                    effectiveFar = resampledFar;
+                }
+            }
+            if (hasNear && nearSampleRate > 0 && nearSampleRate != outRate) {
+                resampledNear = new File(ctx.getCacheDir(), "zaxor_call_near_rs_" + System.currentTimeMillis() + ".pcm");
+                if (resamplePcm16MonoFile(nearPcm, nearSampleRate, resampledNear, outRate)) {
+                    effectiveNear = resampledNear;
+                }
+            }
             if (hasAudio) {
                 aacFile = new File(ctx.getCacheDir(), "zaxor_call_aac_" + System.currentTimeMillis() + ".m4a");
-                if (!encodePcmToM4a(farPcm, nearPcm, sampleRate, stereo, aacFile)) {
+                // Only use dual-channel stereo when BOTH far and near tracks captured audio;
+                // if only one side is present, mix to mono so both earbuds hear it at 1.0x speed.
+                boolean effectiveStereo = stereo && hasFar && hasNear;
+                if (!encodePcmToM4a(effectiveFar, effectiveNear, outRate, effectiveStereo, aacFile)) {
                     //noinspection ResultOfMethodCallIgnored
                     aacFile.delete();
                     aacFile = null;
@@ -654,6 +797,12 @@ public final class MessengerCallVideoRecorder {
             MessengerLogger.e("muxAndSaveMp4NonRoot failed", t);
             return false;
         } finally {
+            if (resampledFar != null) { //noinspection ResultOfMethodCallIgnored
+                resampledFar.delete();
+            }
+            if (resampledNear != null) { //noinspection ResultOfMethodCallIgnored
+                resampledNear.delete();
+            }
             if (aacFile != null) { //noinspection ResultOfMethodCallIgnored
                 aacFile.delete();
             }

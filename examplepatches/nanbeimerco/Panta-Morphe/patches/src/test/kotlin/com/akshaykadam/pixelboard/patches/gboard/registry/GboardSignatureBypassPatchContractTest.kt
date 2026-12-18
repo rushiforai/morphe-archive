@@ -105,7 +105,7 @@ class GboardSignatureBypassPatchContractTest {
         const val TARGET_VERSION_1853_RELEASE = "18.5.3.993608717-release-arm64-v8a"
         const val TARGET_VERSION_1863_RELEASE = "18.6.3.1002251336-release-arm64-v8a"
         const val SIGNATURE_BYPASS_DESCRIPTION =
-            "Bypass Gboard signature whitelist checks and force them to pass."
+            "Gboard の署名チェック（許可リストの確認）を常に通るようにします。"
         const val SIGNATURE_PATCH_PATH =
             "patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/features/" +
                 "signaturebypass/GboardSignatureBypassBytecodePatch.kt"

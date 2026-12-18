@@ -1217,29 +1217,19 @@ public final class MapsX0RSettingsActivity extends Activity {
         boolean has = MapsParkingSpot.hasSpot(this);
         java.util.List<String> items = new java.util.ArrayList<>();
         java.util.List<Runnable> actions = new java.util.ArrayList<>();
-        items.add(t("Lưu vị trí đỗ xe tại đây (Đồng hồ 60 phút)", "Save parked car here (60m meter)"));
+        items.add(t("Lưu vị trí đỗ xe tại đây (Chọn thời gian / Không giới hạn)", "Save parked car here (Choose timer / Unlimited)"));
         actions.add(() -> {
             Location loc = MapsLiveHud.resolveBestKnownLocation(this);
             if (loc == null) {
                 Toast.makeText(this, t("Chưa có tín hiệu GPS — hãy bật GPS ngoài trời", "No GPS fix available yet"), Toast.LENGTH_LONG).show();
                 return;
             }
-            MapsParkingSpot.saveSpot(this, loc.getLatitude(), loc.getLongitude(), "", 60);
-            Toast.makeText(this, t("Đã lưu vị trí đỗ xe (60 phút)!", "Parked spot saved (60m timer)!"), Toast.LENGTH_SHORT).show();
-            recreate();
-        });
-        items.add(t("Lưu vị trí đỗ xe (Không hẹn giờ)", "Save parked car here (No timer)"));
-        actions.add(() -> {
-            Location loc = MapsLiveHud.resolveBestKnownLocation(this);
-            if (loc == null) {
-                Toast.makeText(this, t("Chưa có tín hiệu GPS — hãy bật GPS ngoài trời", "No GPS fix available yet"), Toast.LENGTH_LONG).show();
-                return;
-            }
-            MapsParkingSpot.saveSpot(this, loc.getLatitude(), loc.getLongitude(), "", 0);
-            Toast.makeText(this, t("Đã lưu vị trí đỗ xe!", "Parked spot saved!"), Toast.LENGTH_SHORT).show();
-            recreate();
+            MapsParkingSpot.showSaveSpotTimerDialog(this, loc.getLatitude(), loc.getLongitude(), this::recreate);
         });
         if (has) {
+            items.add(t("Sửa thời gian đồng hồ đỗ xe (" + MapsParkingSpot.hudBadge(this) + ")",
+                    "Edit parked car timer (" + MapsParkingSpot.hudBadge(this) + ")"));
+            actions.add(() -> MapsParkingSpot.showEditTimerDialog(this, this::recreate));
             items.add(t("Dẫn đường đi bộ quay lại xe", "Walk back to parked car"));
             actions.add(() -> MapsParkingSpot.navigateBack(this));
             items.add(t("Xóa vị trí đỗ xe đã lưu", "Clear saved parking spot"));

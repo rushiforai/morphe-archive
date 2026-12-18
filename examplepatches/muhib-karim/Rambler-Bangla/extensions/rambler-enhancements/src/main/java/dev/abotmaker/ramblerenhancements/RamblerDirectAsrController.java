@@ -162,6 +162,11 @@ public final class RamblerDirectAsrController {
             postListener(mainHandler, listener, l -> l.onError("Direct ASR configuration unavailable."));
             return false;
         }
+        if (RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(cfg.asrConfig.mode)
+                && !RamblerEnhancementsSettings.isOfflineVoiceAvailable(ctx)) {
+            postListener(mainHandler, listener, l -> l.onError("Offline on-device voice is coming soon."));
+            return false;
+        }
         EditorInfo startInfo = ims.getCurrentInputEditorInfo();
         if (RamblerTextPipeline.isSensitiveOrIncognitoField(startInfo)) {
             postListener(mainHandler, listener, l -> l.onError(

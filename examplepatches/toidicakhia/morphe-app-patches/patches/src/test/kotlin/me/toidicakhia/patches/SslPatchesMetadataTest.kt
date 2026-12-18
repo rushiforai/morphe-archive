@@ -15,12 +15,7 @@ import me.toidicakhia.patches.cloudflare.warp.disableSslPinningPatch
 import me.toidicakhia.patches.ezviz.ezvizRemoveAdsPatch
 import me.toidicakhia.patches.ezviz.ezvizSslUnpinningPatch
 import me.toidicakhia.patches.ezviz.injectLegacySslBeforeBuild
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class SslPatchesMetadataTest {
     @Suppress("UNCHECKED_CAST")
@@ -83,9 +78,9 @@ class SslPatchesMetadataTest {
         val insns = method.instructions.toList()
         fun indexOfCall(owner: String, name: String): Int = insns.indexOfFirst {
             it is ReferenceInstruction &&
-                (it.reference as? MethodReference)?.let { ref ->
-                    ref.definingClass == owner && ref.name == name
-                } == true
+                    (it.reference as? MethodReference)?.let { ref ->
+                        ref.definingClass == owner && ref.name == name
+                    } == true
         }
 
         val initIdx = indexOfCall("Lokhttp3/OkHttpClient\$Builder;", "<init>")
@@ -101,9 +96,18 @@ class SslPatchesMetadataTest {
         assertEquals(3, hvCall.registerC, "hostnameVerifier must invoke on actual builderReg (v3)")
 
         val liveOrBuilder = setOf(0, 1, 2, 3)
-        assertFalse(sslCall.registerD in liveOrBuilder, "sslReg (${sslCall.registerD}) must not clobber live/builder regs")
-        assertFalse(sslCall.registerE in liveOrBuilder, "trustManagerReg (${sslCall.registerE}) must not clobber live/builder regs")
-        assertFalse(hvCall.registerD in liveOrBuilder, "hostnameVerifier reg (${hvCall.registerD}) must not clobber live/builder regs")
+        assertFalse(
+            sslCall.registerD in liveOrBuilder,
+            "sslReg (${sslCall.registerD}) must not clobber live/builder regs"
+        )
+        assertFalse(
+            sslCall.registerE in liveOrBuilder,
+            "trustManagerReg (${sslCall.registerE}) must not clobber live/builder regs"
+        )
+        assertFalse(
+            hvCall.registerD in liveOrBuilder,
+            "hostnameVerifier reg (${hvCall.registerD}) must not clobber live/builder regs"
+        )
         assertNotEquals(sslCall.registerD, sslCall.registerE, "sslReg and trustManagerReg must be distinct")
     }
 

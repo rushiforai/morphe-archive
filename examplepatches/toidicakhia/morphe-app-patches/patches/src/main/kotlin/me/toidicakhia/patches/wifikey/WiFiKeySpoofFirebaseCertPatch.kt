@@ -3,9 +3,9 @@ package me.toidicakhia.patches.wifikey
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
+import me.toidicakhia.patches.shared.option.certSha1Option
 
 private const val ORIGINAL_CERT_SHA1 = "0227113EC27989FCF07860430D8D7FB2ADB5E150"
 private val SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
@@ -25,22 +25,22 @@ private val SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
 val wifiKeySpoofFirebaseCertPatch = bytecodePatch(
     name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests " +
-        "after repackaging, so Firebase registration and Google Sign-In keep working.",
+            "after repackaging, so Firebase registration and Google Sign-In keep working.",
     default = true
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
 
-    val originalCert by stringOption(
+    val originalCert by certSha1Option(
         key = "originalCertSha1",
         default = ORIGINAL_CERT_SHA1,
         title = "Original Firebase SHA-1",
         description = "SHA-1 of WiFi Master's original signing certificate, sent as X-Android-Cert. " +
-            "Keep in sync with the MicroG-RE support patch.",
+                "Keep in sync with the MicroG-RE support patch.",
         required = true
     )
 
     execute {
-        val sha1 = originalCert?.trim()?.uppercase()
+        val sha1 = originalCert
             ?: throw PatchException("Enter the original Firebase SHA-1.")
         if (!SHA1_HEX.matches(sha1)) {
             throw PatchException("The certificate SHA-1 must be exactly 40 hex characters.")

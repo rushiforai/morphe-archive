@@ -65,6 +65,7 @@ public final class GboardFrostedGlassRuntime {
     // One-handed mode narrows this untagged holder inside the full-width root. The root blur
     // already covers the margin beside it; only the body tint the holder carries is missing.
     private static final int TARGET_HOLDER = 8;
+    private static final int TARGET_CHIP = 16;
     private static final String KEYBOARD_HOLDER_CLASS =
             "com.google.android.libraries.inputmethod.widgets.KeyboardHolder";
     // Gboard paints its own strip in InputView from this SDK; below it the strip is the
@@ -1222,6 +1223,9 @@ public final class GboardFrostedGlassRuntime {
             }
             if ((target.kinds & TARGET_KEY) != 0 && state.customKeyOpacity >= 0) {
                 applyKeyOpacity(view, view.getBackground(), state);
+            } else if ((target.kinds & TARGET_CHIP) != 0 && customOpacity >= 0) {
+                int chipAlpha = Math.min(180, Math.max(96, customOpacity));
+                applySurfaceOpacity(view, chipAlpha, state);
             }
             // The action-key fill can be an image separate from its foreground icon.
             if ((target.kinds & TARGET_ACTION_KEY) != 0 && state.customKeyOpacity >= 0) {
@@ -1464,6 +1468,11 @@ public final class GboardFrostedGlassRuntime {
         if (tag.equals(".background-icon.for-action-key")
                 || tag.startsWith(".background-icon.for-action-key.")) {
             kinds |= TARGET_ACTION_KEY;
+        }
+        if (hasSelectorToken(tag, ".bg-chip-item-suggestion")
+                || hasSelectorToken(tag, ".bg-chip-item-suggestion-widget")
+                || hasSelectorToken(tag, ".keyboard-clipboard-item")) {
+            kinds |= TARGET_CHIP;
         }
         if (isThemeSurfaceTag(tag)) kinds |= TARGET_SURFACE;
         return kinds;

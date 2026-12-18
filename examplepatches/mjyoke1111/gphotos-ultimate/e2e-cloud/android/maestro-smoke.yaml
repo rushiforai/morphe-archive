@@ -1,0 +1,8 @@
+appId: ${APP_ID}
+# Declarative Maestro smoke journey executed in CI when STOCK_GPHOTOS_APK_URL / R2_* secrets are configured.
+---
+- launchApp:
+    clearState: false
+- assertVisible:
+    text: ".*"
+- takeScreenshot: maestro-home

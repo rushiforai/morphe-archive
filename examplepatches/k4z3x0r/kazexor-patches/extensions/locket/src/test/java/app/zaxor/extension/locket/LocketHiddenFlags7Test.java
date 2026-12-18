@@ -53,9 +53,9 @@ public class LocketHiddenFlags7Test {
         String upgradedRollcall = LocketNative223ConfigBridge.resolveOverrideWithGate(
                 "android_rollcall_rendition_config", stockRollcall, allOn);
         assertTrue(upgradedRollcall.contains("\"bucket\":\"rc-prod\""));
-        assertTrue(upgradedRollcall.contains("0.95"));
-        assertTrue(upgradedRollcall.contains("2160"));
-        assertTrue(upgradedRollcall.contains("0.9"));
+        assertTrue(upgradedRollcall.contains("0.86"));
+        assertTrue(upgradedRollcall.contains("1440"));
+        assertTrue(upgradedRollcall.contains("0.85"));
 
         String stockRewind = "{\"id\":\"2026-q4\",\"enabled\":false}";
         String upgradedRewind = LocketNative223ConfigBridge.resolveOverrideWithGate(

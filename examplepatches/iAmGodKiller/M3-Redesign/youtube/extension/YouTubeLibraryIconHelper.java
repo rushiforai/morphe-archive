@@ -775,19 +775,23 @@ final class YouTubeLibraryIconHelper {
             String style = YouTubeAddonSettings.LIBRARY_ICON_STYLE.get();
 
             if (YouTubeNavIconShadowHelper.isActive()) {
-                final int rev = YouTubeNavIconShadowHelper.getSettingsRevision();
-                if (cachedShadowBitmap == null
-                        || cachedShadowBitmap.isRecycled()
-                        || cachedShadowW != w
-                        || cachedShadowH != h
-                        || cachedShadowColor != color
-                        || cachedShadowFilled != filled
-                        || cachedShadowRevision != rev
-                        || (style != null ? !style.equals(cachedShadowStyle) : cachedShadowStyle != null)) {
-                    rebuildShadowBitmap(w, h, ox, oy, scale, color, filled, style, rev);
-                }
-                if (cachedShadowBitmap != null && !cachedShadowBitmap.isRecycled()) {
-                    canvas.drawBitmap(cachedShadowBitmap, -cachedShadowPad, -cachedShadowPad, null);
+                try {
+                    final int rev = YouTubeNavIconShadowHelper.getSettingsRevision();
+                    if (cachedShadowBitmap == null
+                            || cachedShadowBitmap.isRecycled()
+                            || cachedShadowW != w
+                            || cachedShadowH != h
+                            || cachedShadowColor != color
+                            || cachedShadowFilled != filled
+                            || cachedShadowRevision != rev
+                            || (style != null ? !style.equals(cachedShadowStyle) : cachedShadowStyle != null)) {
+                        rebuildShadowBitmap(w, h, ox, oy, scale, color, filled, style, rev);
+                    }
+                    if (cachedShadowBitmap != null && !cachedShadowBitmap.isRecycled()) {
+                        canvas.drawBitmap(cachedShadowBitmap, -cachedShadowPad, -cachedShadowPad, null);
+                    }
+                } catch (Throwable t) {
+                    Logger.printDebug(() -> "LibraryIconView shadow skipped: " + t.getMessage());
                 }
             } else if (cachedShadowBitmap != null) {
                 releaseShadowCache();

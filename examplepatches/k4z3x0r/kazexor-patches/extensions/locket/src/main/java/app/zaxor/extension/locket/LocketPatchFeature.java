@@ -2373,6 +2373,71 @@ public enum LocketPatchFeature {
             false,
             "Foldable Cover Screen & Compact Viewfinder",
             "Adapts camera viewfinder spacing and control margins automatically for foldable cover screens, compact phones, and split-screen windows."
+    ),
+    PORTRAIT_SKIN_GLOW(
+            "portrait_skin_glow",
+            "portrait_skin_glow",
+            "lp_w16_portrait_skin_glow",
+            null,
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_sparkle",
+            false,
+            "Soft-Skin & Portrait Glow Enhancer",
+            "Applies an adjustable natural soft-skin smoothing and warm portrait lighting pass to captured Locket photos."
+    ),
+    GRADIENT_CAPTION_STUDIO(
+            "gradient_caption_studio",
+            "gradient_caption_studio",
+            "lp_w16_gradient_caption_studio",
+            null,
+            false,
+            Section.GOLD_APPEARANCE,
+            ToggleMode.LIVE,
+            "ic_palette",
+            false,
+            "Gradient & Glass Caption Pill Studio",
+            "Brings WebApp-style custom gradient, neon, and liquid-glass caption pills with emoji prefixes directly into Locket."
+    ),
+    SEND_CIRCLES_PRESETS(
+            "send_circles_presets",
+            "send_circles_presets",
+            "lp_w16_send_circles_presets",
+            null,
+            false,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_friends",
+            false,
+            "One-Tap Close-Friend Send Circles",
+            "Saves named recipient circles locally so you can select close friends, partner, or family in a single tap."
+    ),
+    SMART_CAPTION_CHIPS(
+            "smart_caption_chips",
+            "smart_caption_chips",
+            "lp_w16_smart_caption_chips",
+            null,
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_sparkle",
+            false,
+            "Smart Quick-Fill Caption Chips",
+            "Provides one-tap chips to insert Now Playing music, current time, battery level, or location/weather into captions."
+    ),
+    ON_THIS_DAY_MEMORIES(
+            "on_this_day_memories",
+            "on_this_day_memories",
+            "lp_w16_on_this_day_memories",
+            null,
+            false,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_clock",
+            false,
+            "On This Day Offline Memory Deck",
+            "Surfaces saved Locket photos from this exact day in previous months or years offline in a scrollable memory deck."
     );
 
     public enum Section {

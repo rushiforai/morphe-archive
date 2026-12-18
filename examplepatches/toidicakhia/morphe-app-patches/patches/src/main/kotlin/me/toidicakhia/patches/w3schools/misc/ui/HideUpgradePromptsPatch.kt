@@ -3,14 +3,10 @@ package me.toidicakhia.patches.w3schools.misc.ui
 
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private val STREAK_FREEZE_UPSELL_REGEX = Regex(
     """(,)((?:!?$IDENT(?:\|\||&&))*!?$IDENT)(\?null:\(0,$IDENT\.jsx\)\($IDENT,\{freezesAvailable:$IDENT\.freezeAvailable\}\))""",
@@ -70,8 +66,8 @@ internal fun hideUpgradePromptsRules(): List<ChunkRule> {
             id = "HideUpgradePrompts.settingsBillingButton",
             prefilter = {
                 it.contains("redirectWebToPathfinderBilling") &&
-                    it.contains("ChevronRightIcon") &&
-                    it.contains("\"Billing\"")
+                        it.contains("ChevronRightIcon") &&
+                        it.contains("\"Billing\"")
             },
             regex = SETTINGS_BILLING_BUTTON_REGEX,
             transform = { match ->

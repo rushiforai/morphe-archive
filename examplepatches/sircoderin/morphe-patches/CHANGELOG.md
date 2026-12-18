@@ -1,3 +1,9 @@
+## [1.3.10](https://github.com/sircoderin/morphe-patches/compare/v1.3.9...v1.3.10) (2026-12-17)
+
+### 🚀 Updated App Support
+
+* **twilight:** support Twilight 15.4 ([055a7bb](https://github.com/sircoderin/morphe-patches/commit/055a7bb27d83202aea77f99da0bf012e8595a129))
+
 ## [1.3.9](https://github.com/sircoderin/morphe-patches/compare/v1.3.8...v1.3.9) (2026-12-11)
 
 ### 🚀 Updated App Support

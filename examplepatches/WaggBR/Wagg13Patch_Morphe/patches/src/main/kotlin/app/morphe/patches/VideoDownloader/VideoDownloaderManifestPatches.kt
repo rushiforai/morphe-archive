@@ -2,7 +2,6 @@
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Portados de FTL-Patches (VideoDownLoader/SkipSplash.kt, RemoveBrowserRegistrationPatch.kt,
  * DisableDownloadHandlerPatch.kt; GPL-3.0, repositório removido do GitHub). Estrutura do
  * AndroidManifest conferida no 2.7.9 (decodificado do base.apk).
  */

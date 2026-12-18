@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.util.logging.Logger
 
-internal const val EXTENSION_STREMIO_PLAYER = "L$EXTENSION_PACKAGE/StremioPlayer;"
+private val STREMIO_PLAYER = extensionType("StremioPlayer")
 
 /**
  * Hooks Stremio's own player interface (`n65` in 2.7.0), which its ExoPlayer, libVLC and mpv
@@ -23,9 +23,10 @@ internal const val EXTENSION_STREMIO_PLAYER = "L$EXTENSION_PACKAGE/StremioPlayer
  *   also names its fields;
  * - the interface has `(Uri, long)` (load at a position), `(track)` (select a track) and the
  *   methods getDuration, isPlaying, pause, stop and release, whose names it shares with media3;
- * Only release() ends a stream: libVLC's stop() only pauses.
  * - seek and the subtitle delay are both `(long)`: their mpv and libVLC implementations tell them
  *   apart (mpv properties "time-pos" and "sub-delay", libVLC setTime and setSpuDelay).
+ *
+ * Only release() ends a stream: libVLC's stop() only pauses.
  */
 internal object StremioPlayerHooks {
     private val logger = Logger.getLogger(StremioPlayerHooks::class.java.name)
@@ -47,9 +48,9 @@ internal object StremioPlayerHooks {
 
         val player = classes.firstOrNull { c ->
             AccessFlags.INTERFACE.isSet(c.accessFlags) &&
-                c.methods.any { signature(it) == "($URI J)V" } &&
-                c.methods.any { signature(it) == "($track)V" } &&
-                listOf("getDuration()J", "isPlaying()Z", "pause()V", "release()V", "stop()V").all { k -> c.methods.any { key(it) == k } }
+                c.methods.any { descriptor(it) == "(${URI}J)V" } &&
+                c.methods.any { descriptor(it) == "($track)V" } &&
+                listOf("getDuration()J", "isPlaying()Z", "pause()V", "release()V", "stop()V").all { k -> c.methods.any { methodKey(it) == k } }
         } ?: return null.also { logger.info("Cast button: no player interface using $track") }
 
         val implementations = implementationsOf(player.type, classes)
@@ -57,17 +58,17 @@ internal object StremioPlayerHooks {
         fun unique(role: String, filter: (Method) -> Boolean) {
             player.methods.filter(filter).singleOrNull()?.let { roles[role] = it }
         }
-        unique("load") { signature(it) == "($URI J)V" }
-        unique("track") { signature(it) == "($track)V" }
-        unique("tracks") { signature(it) == "(Ljava/util/ArrayList;)V" || signature(it) == "(Ljava/util/List;)V" }
-        unique("position") { signature(it) == "()J" && it.name != "getDuration" }
-        unique("play") { signature(it) == "()V" && it.name !in setOf("pause", "release", "stop") }
-        unique("pause") { key(it) == "pause()V" }
-        unique("stop") { key(it) == "stop()V" }
-        unique("release") { key(it) == "release()V" }
+        unique("load") { descriptor(it) == "(${URI}J)V" }
+        unique("track") { descriptor(it) == "($track)V" }
+        unique("tracks") { descriptor(it) == "(Ljava/util/ArrayList;)V" || descriptor(it) == "(Ljava/util/List;)V" }
+        unique("position") { descriptor(it) == "()J" && it.name != "getDuration" }
+        unique("play") { descriptor(it) == "()V" && it.name !in setOf("pause", "release", "stop") }
+        unique("pause") { methodKey(it) == "pause()V" }
+        unique("stop") { methodKey(it) == "stop()V" }
+        unique("release") { methodKey(it) == "release()V" }
         // Seek and subtitle delay: told apart by what their implementations call.
-        for (method in player.methods.filter { signature(it) == "(J)V" }) {
-            val uses = implementations.flatMap { c -> c.methods.filter { key(it) == key(method) } }.flatMap(::uses)
+        for (method in player.methods.filter { descriptor(it) == "(J)V" }) {
+            val uses = implementations.flatMap { c -> c.methods.filter { methodKey(it) == methodKey(method) } }.flatMap(::uses)
             when {
                 "time-pos" in uses || "setTime" in uses || "nativeSetTime" in uses -> roles.putIfAbsent("seek", method)
                 "sub-delay" in uses || uses.any { it.contains("SpuDelay") } -> roles.putIfAbsent("subDelay", method)
@@ -81,17 +82,17 @@ internal object StremioPlayerHooks {
             "tracks" to "onTracks(Ljava/lang/Object;Ljava/lang/Object;)V",
             "track" to "onTrack(Ljava/lang/Object;Ljava/lang/Object;)V",
             "subDelay" to "onSubtitleDelay(Ljava/lang/Object;J)V",
-            "release" to "onStop(Ljava/lang/Object;)V",
+            "release" to "onRelease(Ljava/lang/Object;)V",
         )
         var hooked = 0
         for (implementation in implementations) {
             val mutable by lazy { mutableClassDefBy(implementation.type) }
             for ((role, hook) in hooks) {
                 val wanted = roles[role] ?: continue
-                if (implementation.methods.none { key(it) == key(wanted) && it.implementation != null }) continue
-                val method = mutable.methods.first { key(it) == key(wanted) }
+                if (implementation.methods.none { methodKey(it) == methodKey(wanted) && it.implementation != null }) continue
+                val method = mutable.methods.first { methodKey(it) == methodKey(wanted) }
                 val last = wanted.parameterTypes.map { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }.sum()
-                method.addInstructions(0, "invoke-static/range { p0 .. p$last }, $EXTENSION_STREMIO_PLAYER->$hook")
+                method.addInstructions(0, "invoke-static/range { p0 .. p$last }, $STREMIO_PLAYER->$hook")
                 hooked++
             }
         }
@@ -108,7 +109,7 @@ internal object StremioPlayerHooks {
 
     /** Fields of a class whose toString prints `Track(type=…, label=…)`, by label. */
     private fun trackFieldsOf(classDef: ClassDef): Map<String, String>? {
-        val toString = classDef.methods.firstOrNull { key(it) == "toString()Ljava/lang/String;" } ?: return null
+        val toString = classDef.methods.firstOrNull { methodKey(it) == "toString()Ljava/lang/String;" } ?: return null
         val instructions = toString.implementation?.instructions?.toList() ?: return null
         val first = instructions.firstNotNullOfOrNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
         if (first?.startsWith("Track(type=") != true) return null
@@ -148,7 +149,4 @@ internal object StremioPlayerHooks {
             else -> null
         }
     }.orEmpty()
-
-    private fun signature(method: Method) = method.parameterTypes.joinToString(" ", "(", ")") + method.returnType
-    private fun key(method: Method) = method.name + method.parameterTypes.joinToString("", "(", ")") + method.returnType
 }

@@ -163,7 +163,8 @@ public final class CarInfoCard {
             Bundle all = new Bundle(values);
             all.putBoolean("dark", dark());
             all.putBoolean("compact", compact);
-            if (Destroyer05.is(values.getString("model"))) all.putBundle("destroyer05", Destroyer05.values(preferences));
+            Bundle info = values.getBundle("info");
+            if (Destroyer05.is(info)) all.putBundle("destroyer05", Destroyer05.values(preferences, info));
             module.update(view, all);
         } catch (Throwable error) {
             Log.w(CarInfo.TAG, "could not update the card", error);

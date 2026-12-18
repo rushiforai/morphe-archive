@@ -1,0 +1,21 @@
+name: Kiểm tra tài liệu
+on:
+  push:
+    branches: [dev, main]
+    paths: ['README.md', 'ROADMAP.md', '.github/brand/**', '.github/check_public_docs.py', '.github/workflows/public-docs.yml']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '13 3 * * 1'
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/check_public_docs.py
+      - name: Kiểm tra trang công khai
+        if: github.event_name == 'schedule'
+        run: curl --fail --show-error --silent --location --retry 3 --max-time 30 https://k4z3x0r.github.io/ -o /dev/null

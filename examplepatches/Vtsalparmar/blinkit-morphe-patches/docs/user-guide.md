@@ -19,7 +19,7 @@ Android may require uninstalling a differently signed installation. Back up impo
 | App | Version | Build | Format |
 |---|---|---|---|
 | Blinkit | 18.45.1 | 280180451 | APKM |
-| Blinkit Lit | 18.43.0 | 280180430 | APK |
+| Blinkit Lit | 18.45.1 | 280180451 | APK |
 
 Both ARM64-v8a targets passed owner-reported device testing with the unified candidate. Other builds are not supported. [Patch reference](../PATCHES.md).
 

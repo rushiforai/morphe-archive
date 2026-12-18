@@ -15,43 +15,23 @@ import android.view.ViewConfiguration;
 /**
  * Circular time selector. The value is one continuous angle (see {@link SleepTimerMath}), so
  * every full turn adds 60 minutes in either direction and nothing resets at the 60 mark.
- *
- * Gestures: a touch jumps the handle to the finger by the shortest way, dragging follows the
- * finger by deltas (any number of turns), lifting the finger starts an inertial fling that then
- * settles on a whole minute, and holding the finger still saves the value as a favourite.
- *
- * While a timer is running the view is a read-only countdown: the centre shows the time left.
- *
- * The view keeps no reference to an Activity other than the Context it was created with, and it
- * removes all its callbacks when it is detached from the window.
  */
 final class SleepTimerDial extends View {
     interface Listener {
-        /** Called every time the selected whole minute changes. */
         void onMinutesChanged(int minutes);
-
-        /** Called when the finger is held on the dial. */
         void onLongPressSave(int minutes);
-
-        /** A tap in the centre: starts the timer, or stops it while it runs. */
         void onCenterTap();
-
-        /** The "+5 min" button, shown instead of the caption while the timer runs. */
         void onAddTime();
     }
 
-    private static final int ACCENT = 0xFFFF5500; // SoundCloud orange
-    /** Haptics fire per minute change but never more often than this (see the audit notes). */
+    private static final int ACCENT = 0xFFFF5500;
     private static final long HAPTIC_MIN_INTERVAL_MS = 25;
     private static final double SNAP_RATE = 18.0;
     private static final double JUMP_RATE = 9.0;
-    /** Hold time to save a value; the indicator starts after a short delay so that taps stay clean. */
     private static final long HOLD_MS = 800;
     private static final long HOLD_INDICATOR_DELAY_MS = 120;
     private static final long HOLD_FADE_MS = 320;
-    /** While the timer runs the handle glides to the time left with the same easing as a jump. */
     private static final double FOLLOW_RATE = 9.0;
-    private static final String ADD_LABEL = "+5 мин";
     private static final int RUN_NONE = 0;
     private static final int RUN_PILL = 1;
     private static final int RUN_CENTRE = 2;
@@ -59,6 +39,10 @@ final class SleepTimerDial extends View {
     private static final int PHASE_IDLE = 0;
     private static final int PHASE_FLING = 1;
     private static final int PHASE_ANIMATE = 2;
+
+    private final boolean ru;
+    private final String addLabel;
+    private final String minUnit;
 
     private final int trackColor;
     private final int tickColor;
@@ -117,7 +101,6 @@ final class SleepTimerDial extends View {
     private double animTarget;
     private double animRate = SNAP_RATE;
 
-    // running countdown: the displayed handle angle glides towards the angle of the time left
     private double runDeg;
     private double runTarget;
     private boolean following;
@@ -125,12 +108,14 @@ final class SleepTimerDial extends View {
     private int runGesture = RUN_NONE;
     private boolean pillPressed;
 
-    // hold-to-save indicator
     private long holdStartAt;
     private long holdDoneAt;
 
-    SleepTimerDial(Context context, boolean dark) {
+    SleepTimerDial(Context context, boolean dark, boolean ru) {
         super(context);
+        this.ru = ru;
+        this.addLabel = ru ? "+5 мин" : "+5 min";
+        this.minUnit = ru ? "мин" : "min";
         density = context.getResources().getDisplayMetrics().density;
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         trackColor = dark ? 0x33FFFFFF : 0x1F000000;
@@ -165,7 +150,9 @@ final class SleepTimerDial extends View {
         pillTextPaint.setTypeface(Typeface.DEFAULT_BOLD);
         pillTextPaint.setColor(ACCENT);
         setHapticFeedbackEnabled(true);
-        setContentDescription("Круговой выбор времени таймера сна");
+        setContentDescription(ru
+                ? "Круговой выбор времени таймера сна"
+                : "Circular sleep timer selector");
     }
 
     void setListener(Listener listener) {
@@ -173,14 +160,11 @@ final class SleepTimerDial extends View {
     }
 
     int getSelectedMinutes() {
-        // While the handle glides to a chosen value, the chosen value is already the selection.
         return SleepTimerMath.minutesOf(phase == PHASE_ANIMATE ? animTarget : drag.total);
     }
 
-    /** Selects a value; with animate=true the handle glides there (any number of turns). */
     void setSelectedMinutes(int minutes, boolean animate) {
         if (running) {
-            // The countdown shows the time left; only remember what to return to after a stop.
             drag.total = SleepTimerMath.degreesOf(minutes);
             lastMinute = SleepTimerMath.minutesOf(drag.total);
             if (listener != null) listener.onMinutesChanged(lastMinute);
@@ -200,24 +184,16 @@ final class SleepTimerDial extends View {
         if (listener != null) listener.onMinutesChanged(lastMinute);
     }
 
-    /**
-     * Switches between the selector and the countdown. While running, the handle glides to the
-     * angle of the time left (so "+5 min" and a restart with another value are animated) and the
-     * dial is no longer dragged. When the timer ends or is stopped, the handle glides back to the
-     * value that was selected.
-     */
     void setRunning(boolean running, long remainingMillis) {
         boolean was = this.running;
         this.remainingMillis = Math.max(0, remainingMillis);
         if (running) {
             runTarget = this.remainingMillis / 60_000.0 * SleepTimerMath.DEGREES_PER_MINUTE;
             if (!was) {
-                // keep a glide that is still going on: the chosen value is its target
                 double selection = phase == PHASE_ANIMATE ? animTarget : drag.total;
                 double shown = drag.total;
                 stopMotion();
                 drag.total = selection;
-                // a window that opens on an already running timer starts at the time left, no glide
                 runDeg = everSynced ? shown : runTarget;
             }
             this.running = true;
@@ -225,7 +201,6 @@ final class SleepTimerDial extends View {
         } else if (was) {
             this.running = false;
             stopFollow();
-            // glide from the countdown position back to the selected value
             double selection = drag.total;
             drag.total = SleepTimerMath.clampDegrees(runDeg);
             animTarget = selection;
@@ -237,8 +212,6 @@ final class SleepTimerDial extends View {
         everSynced = true;
         invalidate();
     }
-
-    // ---- geometry ----------------------------------------------------------------------------
 
     private float dp(float v) {
         return v * density;
@@ -290,8 +263,6 @@ final class SleepTimerDial extends View {
         }
     }
 
-    // ---- drawing -----------------------------------------------------------------------------
-
     @Override
     protected void onDraw(Canvas canvas) {
         double total = running ? Math.max(0, runDeg) : drag.total;
@@ -321,8 +292,7 @@ final class SleepTimerDial extends View {
 
         int minutes = SleepTimerMath.minutesOf(drag.total);
         String main = String.valueOf(minutes);
-        String sub = "мин";
-        String sub2 = minutes >= 60 ? SleepTimerMath.formatMinutes(minutes) : null;
+        String sub2 = minutes >= 60 ? SleepTimerMath.formatMinutes(minutes, ru) : null;
         mainTextPaint.setTextSize(Math.min(getWidth(), getHeight()) * (main.length() > 3 ? 0.17f : 0.22f));
         Paint.FontMetrics mf = mainTextPaint.getFontMetrics();
         Paint.FontMetrics sf = subTextPaint.getFontMetrics();
@@ -333,11 +303,10 @@ final class SleepTimerDial extends View {
         float top = cy - block / 2f;
         canvas.drawText(main, cx, top - mf.ascent, mainTextPaint);
         float y = top + mainH + gap;
-        canvas.drawText(sub, cx, y - sf.ascent, subTextPaint);
+        canvas.drawText(minUnit, cx, y - sf.ascent, subTextPaint);
         if (sub2 != null) canvas.drawText(sub2, cx, y + subH + gap - sf.ascent, subTextPaint);
     }
 
-    /** Ring that fills while the finger is held (after a short delay) and fades out once saved. */
     private void drawHoldIndicator(Canvas canvas) {
         if (running) return;
         long now = SystemClock.uptimeMillis();
@@ -358,7 +327,6 @@ final class SleepTimerDial extends View {
         }
     }
 
-    /** Centre while the timer runs: the clock and a "+5 min" button instead of a caption. */
     private void drawCountdownCentre(Canvas canvas) {
         float size = Math.min(getWidth(), getHeight());
         String main = SleepTimerMath.formatClock(remainingMillis);
@@ -371,7 +339,7 @@ final class SleepTimerDial extends View {
         float textH = pf.descent - pf.ascent;
         float padX = size * 0.045f;
         float padY = size * 0.02f;
-        float pillW = pillTextPaint.measureText(ADD_LABEL) + 2 * padX;
+        float pillW = pillTextPaint.measureText(addLabel) + 2 * padX;
         float pillH = textH + 2 * padY;
         float gap = size * 0.03f;
 
@@ -383,16 +351,14 @@ final class SleepTimerDial extends View {
         pillFillPaint.setColor((ACCENT & 0x00FFFFFF) | (pillPressed ? 0x66000000 : 0x26000000));
         canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, pillFillPaint);
         canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, pillStrokePaint);
-        canvas.drawText(ADD_LABEL, cx, pillTop + padY - pf.ascent, pillTextPaint);
+        canvas.drawText(addLabel, cx, pillTop + padY - pf.ascent, pillTextPaint);
     }
 
     private boolean pillHit(float x, float y) {
         float m = dp(8);
         return running && x >= pillRect.left - m && x <= pillRect.right + m
-            && y >= pillRect.top - m && y <= pillRect.bottom + m;
+                && y >= pillRect.top - m && y <= pillRect.bottom + m;
     }
-
-    // ---- touch -------------------------------------------------------------------------------
 
     private final Runnable longPress = new Runnable() {
         @Override
@@ -421,7 +387,6 @@ final class SleepTimerDial extends View {
                 if (dist > outerTouchRadius) return false;
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 boolean centre = dist < centreRadius;
-                // A tap in the centre must not disturb a glide that is still going on.
                 if (!centre) stopMotion();
                 velocity.clear();
                 touchedCentre = centre;
@@ -445,10 +410,9 @@ final class SleepTimerDial extends View {
                     moved = true;
                     tapCandidate = false;
                     cancelHold();
-                    if (touchedCentre) stopMotion(); // a drag that started in the centre takes over
+                    if (touchedCentre) stopMotion();
                 }
                 if (dist >= innerTouchRadius && (!touchedCentre || moved)) {
-                    // Leaving the centre mid-gesture starts following from the current finger angle.
                     if (touchedCentre) {
                         drag.down(SleepTimerMath.angleOf(dx, dy));
                         touchedCentre = false;
@@ -474,7 +438,7 @@ final class SleepTimerDial extends View {
                     if (listener != null) listener.onCenterTap();
                     return true;
                 }
-                if (touchedCentre && !moved) { // held (or cancelled) in the centre without any drag
+                if (touchedCentre && !moved) {
                     invalidate();
                     return true;
                 }
@@ -496,7 +460,6 @@ final class SleepTimerDial extends View {
         }
     }
 
-    /** While the timer runs the dial is not dragged: the centre stops it, the pill adds time. */
     private boolean onRunningTouch(MotionEvent event, double dist) {
         float x = event.getX();
         float y = event.getY();
@@ -543,8 +506,6 @@ final class SleepTimerDial extends View {
                 return true;
         }
     }
-
-    // ---- motion ------------------------------------------------------------------------------
 
     private final Runnable frame = new Runnable() {
         @Override
@@ -667,12 +628,11 @@ final class SleepTimerDial extends View {
         phase = PHASE_IDLE;
     }
 
-    /** Notifies on every new whole minute; the haptic tick is tied to this change only. */
     private void notifyMinuteChange(boolean haptic) {
         int minutes = SleepTimerMath.minutesOf(drag.total);
         if (minutes == lastMinute) return;
         lastMinute = minutes;
-        if (phase == PHASE_ANIMATE) return; // gliding to an already announced value
+        if (phase == PHASE_ANIMATE) return;
         if (haptic) tick();
         if (listener != null) listener.onMinutesChanged(minutes);
     }
@@ -682,8 +642,8 @@ final class SleepTimerDial extends View {
         if (now - lastHapticAt < HAPTIC_MIN_INTERVAL_MS) return;
         lastHapticAt = now;
         performHapticFeedback(Build.VERSION.SDK_INT >= 34
-            ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
-            : HapticFeedbackConstants.CLOCK_TICK);
+                ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+                : HapticFeedbackConstants.CLOCK_TICK);
     }
 
     @Override

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.15.3",
+  "version": "1.15.4",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -70,12 +70,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -104,12 +104,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -138,12 +138,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -266,12 +266,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -300,12 +300,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -550,12 +550,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -584,12 +584,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -650,12 +650,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -888,12 +888,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -971,6 +971,74 @@
       "options": []
     },
     {
+      "name": "Camera Pro Mode",
+      "description": "Adds a PRO button on the camera preview to adjust exposure (EV), focus, ISO, shutter speed, and white balance.",
+      "default": false,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Camera Styles",
+      "description": "Adds film, digital, instant and specialty camera effects (including a live Fisheye preview warp), picked from the small button in the preview's bottom-left corner or Locket Extra. Preview framing on front/rear cameras still needs on-device verification.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Camera brightness boost",
       "description": "Raises screen brightness to full while Locket is open (selfie fill-light / QR helper). A Locket Extra switch controls it.",
       "default": true,
@@ -988,12 +1056,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1022,12 +1090,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1056,12 +1124,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Camera timer",
+      "description": "Adds a countdown timer button in the preview's bottom-right corner. Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped for you. Controlled by a Locket Extra switch (off by default).",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1090,12 +1192,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1124,12 +1226,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat long-press preview",
+      "description": "Hold on a conversation in the Chat list to preview messages in a popup without opening the chat or marking it as seen.",
+      "default": true,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1158,12 +1294,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1240,7 +1376,7 @@
       "name": "Clone app",
       "description": "Install Locket alongside the original with separate app data. Use a unique package name for each clone. Some sign-in methods and app links may not work.",
       "default": false,
-      "category": "System",
+      "category": "Expert",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -1254,12 +1390,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1372,12 +1508,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1406,12 +1542,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1474,12 +1610,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1518,12 +1654,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1596,6 +1732,40 @@
       ]
     },
     {
+      "name": "Custom friend nicknames",
+      "description": "Lets you set custom display nicknames for friends in Locket Extra.",
+      "default": false,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Custom home screen widget",
       "description": "Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra.",
       "default": false,
@@ -1613,12 +1783,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1647,12 +1817,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1731,12 +1901,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1810,6 +1980,40 @@
       ]
     },
     {
+      "name": "Data saver",
+      "description": "Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra.",
+      "default": false,
+      "category": "Network",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Default quick reaction",
       "description": "Chooses which emoji appears first in the quick-reaction row. Applies after restart.",
       "default": false,
@@ -1827,12 +2031,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1912,12 +2116,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2005,12 +2209,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2073,12 +2277,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2241,12 +2445,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2392,6 +2596,52 @@
       "options": []
     },
     {
+      "name": "Disable app & watch update prompts",
+      "description": "Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable daily reminders",
       "description": "Stops Locket's scheduled daily reminder notifications. Applies after restart.",
       "default": true,
@@ -2409,12 +2659,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2443,12 +2693,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2494,6 +2744,62 @@
       "options": []
     },
     {
+      "name": "Disable signature & license verification",
+      "description": "Disables APK signing certificate verification, invalid-install redirect checks, and PairIP license verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "xiaomiDirectBle",
+          "title": "Use Direct BLE/SPP for Xiaomi transport",
+          "description": "Routes Xiaomi watch communication directly over BLE/SPP when a direct pairing profile exists, falling back to Mi Fitness XMS otherwise.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Disable store review prompts",
       "description": "Stops Locket asking you to review it on the Play Store. Applies after restart.",
       "default": true,
@@ -2511,12 +2817,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2554,6 +2860,52 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry & traffic traces",
+      "description": "Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2768,12 +3120,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2802,12 +3154,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2904,12 +3256,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2938,12 +3290,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2972,12 +3324,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3048,12 +3400,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3082,12 +3434,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3150,12 +3502,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3184,12 +3536,80 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Friend last locket timestamp",
+      "description": "Tracks and displays the date and relative time ago of your friends' latest Lockets.",
+      "default": false,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Friend list username, UID & user info",
+      "description": "Shows each friend's @username and UID in the Friends list; tap to view full user info and copy UID/username.",
+      "default": true,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3218,12 +3638,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3252,12 +3672,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3286,12 +3706,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3320,12 +3740,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3354,12 +3774,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3388,12 +3808,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3422,12 +3842,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3456,12 +3876,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3490,12 +3910,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide email & phone in settings",
+      "description": "Covers your email address and phone number on the stock settings screen with opaque overlays. Best effort via the semantics tree; controlled by a Locket Extra switch (off by default).",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3524,12 +3978,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3558,12 +4012,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3708,12 +4162,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3742,16 +4196,62 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Ignore single-device forced sign-out",
+      "description": "Prevents forced sign-out banners and local session wipes when using the same account across multiple devices.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -3810,12 +4310,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3844,12 +4344,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3878,12 +4378,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3912,12 +4412,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4014,12 +4514,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4048,12 +4548,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4066,7 +4566,7 @@
     },
     {
       "name": "Longer video recording",
-      "description": "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.5.1 instead of capping recordings at 10 seconds.",
+      "description": "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.5.2 instead of capping recordings at 10 seconds.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -4082,12 +4582,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4151,6 +4651,75 @@
           "required": true,
           "type": "kotlin.String",
           "default": "a2fc9db5a6a9fe2e3694a33cf32aaa9941fd5a1d",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of G Navigation's original signing certificate, presented by MicroG for Google Sign-In.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "177dee4a9790e7bf529b45c16c11c68065445f70",
           "values": null
         }
       ]
@@ -4335,12 +4904,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4369,12 +4938,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4403,12 +4972,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4437,12 +5006,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4471,12 +5040,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4522,6 +5091,80 @@
       "options": []
     },
     {
+      "name": "Navigation & UX tweaks",
+      "description": "Optional navigation and UX tweaks: preserve unpaved road routing preference, auto-accept privacy consent checks, and force both road sign display sources.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "preserveUnpavedRoadSetting",
+          "title": "Preserve unpaved road setting",
+          "description": "Prevents G Navigation from resetting ALLOW/AVOID_LONG unpaved road routing preferences back to AVOID_ALL on settings load.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "autoAcceptPrivacyConsent",
+          "title": "Auto-accept privacy consent",
+          "description": "Treats privacy consent checks and stored consent generation as accepted so first-run consent prompts and call service guards pass automatically.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "forceRoadSignDisplay",
+          "title": "Force road sign display",
+          "description": "Forces the remote road sign display feature switch to BOTH regardless of server-side configuration.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Notification privacy shield",
       "description": "Silences push notifications (no sender or message previews) while on; widget updates pause too. Controlled by a Locket Extra switch (off by default).",
       "default": false,
@@ -4539,12 +5182,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4573,12 +5216,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pure black for OLED screens",
+      "description": "Applies pure #000000 black backgrounds to dark surfaces and system bars for OLED displays. Toggleable in Locket Extra.",
+      "default": false,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4607,12 +5284,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4641,12 +5318,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Quick snap",
+      "description": "Instagram-style instant capture: pressing the shutter immediately sends the Locket without stopping on the review screen. Toggleable in Locket Extra.",
+      "default": false,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4709,12 +5420,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4743,12 +5454,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4855,12 +5566,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5116,12 +5827,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5184,12 +5895,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5218,12 +5929,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5252,12 +5963,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5364,12 +6075,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5442,12 +6153,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5589,6 +6300,40 @@
       "options": []
     },
     {
+      "name": "Spoof location (weather)",
+      "description": "Reports custom coordinates to the weather/location overlays, so weather and place names show for the spoofed location. Set coordinates in Locket Extra.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Spoof purchase success",
       "description": "Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches.",
       "default": true,
@@ -5623,6 +6368,74 @@
       "options": []
     },
     {
+      "name": "Spoof streak",
+      "description": "Shows a custom streak day count instead of the real one, wherever streaks are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof time",
+      "description": "Freezes the app-level clock (time overlay, weather timestamps, caches) at a custom date/time set in Locket Extra. Display/data only; the device clock and server time are unchanged.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Streak & nudge silencer",
       "description": "Silences daily streak reminder nudges. Off by default in Locket Extra.",
       "default": true,
@@ -5640,12 +6453,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5674,12 +6487,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Thumbnail and cache cleaner",
+      "description": "Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra.",
+      "default": false,
+      "category": "Debug",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5776,12 +6623,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5810,12 +6657,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5912,16 +6759,62 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock G Navigation Premium",
+      "description": "Unlocks all client-side premium features (phone & watch navigation, route preview, voice reply, voice notes, account sync, and Zepp tickets) and preserves entitlement across restarts and sign-outs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -5946,16 +6839,62 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Huawei Health host",
+      "description": "Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -5980,12 +6919,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6029,6 +6968,62 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Unlock Mi Fitness host & watch models",
+      "description": "Allows modded or alternate-signed Mi Fitness hosts, removes the Xiaomi/Redmi watch model blocklist, and optionally defaults hidden Mi Fitness tools to enabled.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "enableHiddenTools",
+          "title": "Enable hidden Mi Fitness tools",
+          "description": "Defaults the hidden Mi Fitness tools preference to ON when unset while keeping it user-toggleable.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Unlock Plus",
@@ -6262,12 +7257,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6296,12 +7291,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6398,12 +7393,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6432,12 +7427,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6466,12 +7461,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Upload motion photos as videos",
+      "description": "Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6500,12 +7529,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6534,12 +7563,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6568,12 +7597,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6602,12 +7631,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6689,12 +7718,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6723,250 +7752,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1",
+              "version": "2.5.2",
               "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "[Indev] Camera Styles",
-      "description": "[Indev] Adds film, digital, instant and specialty camera effects (including a live Fisheye preview warp), picked from the small button in the preview's bottom-left corner or Locket Extra. Preview framing on front/rear cameras still needs on-device verification.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.1",
-              "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "[Indev] Camera timer",
-      "description": "[Indev] Adds a countdown timer button in the preview's bottom-right corner. Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped for you. Controlled by a Locket Extra switch (off by default).",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.1",
-              "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "[Indev] Hide email & phone in settings",
-      "description": "[Indev] Covers your email address and phone number on the stock settings screen with opaque overlays. Best effort via the semantics tree; controlled by a Locket Extra switch (off by default).",
-      "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.1",
-              "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "[Indev] Spoof location (weather)",
-      "description": "[Indev] Reports custom coordinates to the weather/location overlays, so weather and place names show for the spoofed location. Set coordinates in Locket Extra.",
-      "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.1",
-              "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "[Indev] Spoof streak",
-      "description": "[Indev] Shows a custom streak day count instead of the real one, wherever streaks are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
-      "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.1",
-              "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "[Indev] Spoof time",
-      "description": "[Indev] Freezes the app-level clock (time overlay, weather timestamps, caches) at a custom date/time set in Locket Extra. Display/data only; the device clock and server time are unchanged.",
-      "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.1",
-              "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "[Indev] Upload motion photos as videos",
-      "description": "[Indev] Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.1",
-              "versionCodes": {
-                "ARM64_V8A": 680,
-                "ARMEABI_V7A": 680,
-                "X86_64": 680,
-                "X86": 680
+                "ARM64_V8A": 682,
+                "ARMEABI_V7A": 682,
+                "X86_64": 682,
+                "X86": 682
               },
               "isExperimental": false,
               "minSdk": 27,

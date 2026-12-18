@@ -1,0 +1,433 @@
+package dev.jason.gboardpatches.extension.shiftcase;
+
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.inputmethodservice.InputMethodService;
+import android.os.Build;
+import android.os.SystemClock;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.Selection;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.widget.EditText;
+
+import java.util.Locale;
+
+import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarCursorSender;
+import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarKeyHitTester;
+import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarLanguageNavigator;
+import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntime;
+
+/**
+ * SwiftKey-style post-word Shift tap handler.
+ * When tapping Shift with no active selection while the cursor is at the end of or inside a word,
+ * capitalizes the word or cycles its case (word -> Word -> WORD -> word) without toggling Shift.
+ */
+public final class GboardShiftCaseRuntime {
+    private static final long MAX_TAP_DURATION_MS = 420L;
+    private static final int PROBE_CHARS = 64;
+
+    private static final ThreadLocal<Boolean> CANCELLING =
+            ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    private static int trackingPointerId = MotionEvent.INVALID_POINTER_ID;
+    private static float downRawX;
+    private static float downRawY;
+    private static long downTimeMs;
+
+    private GboardShiftCaseRuntime() {
+    }
+
+    public static final class WordBounds {
+        public final int leftLen;
+        public final int rightLen;
+        public final String word;
+
+        public WordBounds(int leftLen, int rightLen, String word) {
+            this.leftLen = leftLen;
+            this.rightLen = rightLen;
+            this.word = word;
+        }
+    }
+
+    public static boolean onHolderTouch(View holder, MotionEvent event) {
+        if (Boolean.TRUE.equals(CANCELLING.get()) || holder == null || event == null) {
+            return false;
+        }
+        Context context = holder.getContext();
+        if (!GboardShiftCaseSettings.isEnabled(context)) {
+            resetTracking();
+            return false;
+        }
+
+        int action = event.getActionMasked();
+        switch (action) {
+            case MotionEvent.ACTION_DOWN: {
+                resetTracking();
+                float rawX = event.getRawX();
+                float rawY = event.getRawY();
+                View key = GboardSpacebarKeyHitTester.findSoftKeyViewAt(holder, rawX, rawY);
+                if (isShiftSoftKeyView(key)) {
+                    trackingPointerId = event.getPointerId(0);
+                    downRawX = rawX;
+                    downRawY = rawY;
+                    downTimeMs = event.getEventTime();
+                }
+                return false;
+            }
+            case MotionEvent.ACTION_POINTER_DOWN: {
+                resetTracking();
+                return false;
+            }
+            case MotionEvent.ACTION_MOVE: {
+                if (trackingPointerId == MotionEvent.INVALID_POINTER_ID) {
+                    return false;
+                }
+                int idx = event.findPointerIndex(trackingPointerId);
+                if (idx < 0) {
+                    resetTracking();
+                    return false;
+                }
+                float slop = ViewConfiguration.get(context).getScaledTouchSlop();
+                float dx = getRawX(event, idx) - downRawX;
+                float dy = getRawY(event, idx) - downRawY;
+                if (dx * dx + dy * dy > slop * slop) {
+                    resetTracking();
+                }
+                return false;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                resetTracking();
+                return false;
+            }
+            case MotionEvent.ACTION_UP: {
+                if (trackingPointerId == MotionEvent.INVALID_POINTER_ID) {
+                    return false;
+                }
+                int idx = event.findPointerIndex(trackingPointerId);
+                long elapsed = event.getEventTime() - downTimeMs;
+                resetTracking();
+                if (idx < 0 || elapsed > MAX_TAP_DURATION_MS) {
+                    return false;
+                }
+                String mode = GboardShiftCaseSettings.getMode(context);
+                if (tryApplyShiftCase(holder, mode)) {
+                    dispatchSyntheticCancel(holder, event);
+                    return true;
+                }
+                return false;
+            }
+            default:
+                return false;
+        }
+    }
+
+    static boolean isShiftSoftKeyView(View softKeyView) {
+        if (softKeyView == null) {
+            return false;
+        }
+        int keycode = GboardSpacebarKeyHitTester.extractPressKeycode(softKeyView);
+        if (keycode == KeyEvent.KEYCODE_SHIFT_LEFT || keycode == KeyEvent.KEYCODE_SHIFT_RIGHT) {
+            return true;
+        }
+        if (keycode == KeyEvent.KEYCODE_SPACE
+                || keycode == KeyEvent.KEYCODE_DEL
+                || keycode == KeyEvent.KEYCODE_ENTER) {
+            return false;
+        }
+        int id = softKeyView.getId();
+        if (id != View.NO_ID) {
+            try {
+                String entry = softKeyView.getResources().getResourceEntryName(id);
+                if (entry != null && entry.toLowerCase(Locale.ROOT).contains("shift")) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        CharSequence desc = softKeyView.getContentDescription();
+        if (desc != null) {
+            String lower = desc.toString().toLowerCase(Locale.ROOT);
+            return lower.contains("shift")
+                    || lower.contains("caps")
+                    || lower.contains("верхний регистр")
+                    || lower.contains("заглавн");
+        }
+        return false;
+    }
+
+    private static boolean tryApplyShiftCase(View holder, String mode) {
+        InputMethodService service = resolveInputMethodService(holder);
+        Locale locale = resolveActiveLocale(service, holder.getContext());
+
+        EditText internalEditor = findVisibleInternalImeEditor(holder);
+        if (internalEditor != null) {
+            if (isPasswordInputType(internalEditor.getInputType())) {
+                return false;
+            }
+            Editable editable = internalEditor.getText();
+            if (editable == null) {
+                return false;
+            }
+            int selStart = Selection.getSelectionStart(editable);
+            int selEnd = Selection.getSelectionEnd(editable);
+            if (selStart < 0 || selStart != selEnd) {
+                return false;
+            }
+            CharSequence before = editable.subSequence(Math.max(0, selStart - PROBE_CHARS), selStart);
+            CharSequence after = editable.subSequence(selStart, Math.min(editable.length(), selStart + PROBE_CHARS));
+            WordBounds bounds = extractWordAroundCursor(before, after);
+            if (bounds == null) {
+                return false;
+            }
+            String transformed = transformWordCase(bounds.word, mode, locale);
+            if (transformed == null || transformed.equals(bounds.word)) {
+                return false;
+            }
+            int start = selStart - bounds.leftLen;
+            int end = selStart + bounds.rightLen;
+            editable.replace(start, end, transformed);
+            int targetSel = Math.min(editable.length(), start + bounds.leftLen);
+            internalEditor.setSelection(targetSel);
+            return true;
+        }
+
+        if (service == null) {
+            return false;
+        }
+        EditorInfo editorInfo = service.getCurrentInputEditorInfo();
+        if (GboardTextShortcutsRuntime.isPasswordEditor(editorInfo)) {
+            return false;
+        }
+        InputConnection ic = service.getCurrentInputConnection();
+        if (ic == null) {
+            return false;
+        }
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) {
+            return false;
+        }
+        CharSequence before = ic.getTextBeforeCursor(PROBE_CHARS, 0);
+        CharSequence after = ic.getTextAfterCursor(PROBE_CHARS, 0);
+        WordBounds bounds = extractWordAroundCursor(before, after);
+        if (bounds == null) {
+            return false;
+        }
+        String transformed = transformWordCase(bounds.word, mode, locale);
+        if (transformed == null || transformed.equals(bounds.word)) {
+            return false;
+        }
+        ic.beginBatchEdit();
+        try {
+            ic.finishComposingText();
+            ic.deleteSurroundingText(bounds.leftLen, bounds.rightLen);
+            ic.commitText(transformed, 1);
+            if (bounds.rightLen > 0) {
+                GboardSpacebarCursorSender.sendHorizontalSteps(ic, -bounds.rightLen);
+            }
+        } finally {
+            ic.endBatchEdit();
+        }
+        return true;
+    }
+
+    public static WordBounds extractWordAroundCursor(CharSequence before, CharSequence after) {
+        if (before == null || before.length() == 0) {
+            return null;
+        }
+        int bLen = before.length();
+        int leftStart = bLen;
+        while (leftStart > 0 && isWordChar(before.charAt(leftStart - 1))) {
+            leftStart--;
+        }
+        while (leftStart < bLen && !Character.isLetter(before.charAt(leftStart))) {
+            leftStart++;
+        }
+        int leftLen = bLen - leftStart;
+        if (leftLen <= 0) {
+            return null;
+        }
+
+        int aLen = after == null ? 0 : after.length();
+        int rightEnd = 0;
+        while (rightEnd < aLen && isWordChar(after.charAt(rightEnd))) {
+            rightEnd++;
+        }
+        while (rightEnd > 0 && !Character.isLetter(after.charAt(rightEnd - 1))) {
+            rightEnd--;
+        }
+
+        String left = before.subSequence(leftStart, bLen).toString();
+        String right = rightEnd > 0 ? after.subSequence(0, rightEnd).toString() : "";
+        String word = left + right;
+        if (!hasCaseLetters(word)) {
+            return null;
+        }
+        return new WordBounds(leftLen, rightEnd, word);
+    }
+
+    public static String transformWordCase(String word, String mode, Locale locale) {
+        if (word == null || word.isEmpty() || !hasCaseLetters(word)) {
+            return word;
+        }
+        Locale loc = locale == null ? Locale.ROOT : locale;
+        String lower = word.toLowerCase(loc);
+        String upper = word.toUpperCase(loc);
+        String capitalized = capitalizeFirstLetter(lower, loc);
+
+        if (GboardShiftCaseSettings.MODE_CAPITALIZE.equals(mode)) {
+            return word.equals(capitalized) ? word : capitalized;
+        }
+
+        // Cycle: lowercase/mixed -> Capitalized -> ALL_UPPER -> lowercase
+        boolean isAllUpper = word.equals(upper) && !word.equals(lower);
+        boolean isCapitalized = word.equals(capitalized);
+        if (isAllUpper) {
+            return lower;
+        }
+        if (isCapitalized) {
+            return upper.equals(capitalized) ? lower : upper;
+        }
+        return capitalized;
+    }
+
+    private static String capitalizeFirstLetter(String lower, Locale locale) {
+        int len = lower.length();
+        for (int i = 0; i < len; ) {
+            int cp = lower.codePointAt(i);
+            int charCount = Character.charCount(cp);
+            if (Character.isLetter(cp)) {
+                String head = lower.substring(0, i);
+                String first = lower.substring(i, i + charCount).toUpperCase(locale);
+                String tail = lower.substring(i + charCount);
+                return head + first + tail;
+            }
+            i += charCount;
+        }
+        return lower;
+    }
+
+    private static boolean hasCaseLetters(String word) {
+        for (int i = 0; i < word.length(); ) {
+            int cp = word.codePointAt(i);
+            if (Character.isLetter(cp)
+                    && (Character.isLowerCase(cp) || Character.isUpperCase(cp) || Character.isTitleCase(cp))) {
+                return true;
+            }
+            i += Character.charCount(cp);
+        }
+        return false;
+    }
+
+    private static boolean isWordChar(char ch) {
+        return Character.isLetter(ch) || ch == '\'' || ch == '\u2019' || ch == '-';
+    }
+
+    private static Locale resolveActiveLocale(InputMethodService service, Context fallback) {
+        try {
+            String tag = GboardSpacebarLanguageNavigator.resolveCurrentLanguageTag(service);
+            if (tag != null && !tag.isEmpty()) {
+                return Locale.forLanguageTag(tag);
+            }
+        } catch (Throwable ignored) {
+        }
+        if (fallback != null) {
+            return fallback.getResources().getConfiguration().getLocales().get(0);
+        }
+        return Locale.getDefault();
+    }
+
+    private static void resetTracking() {
+        trackingPointerId = MotionEvent.INVALID_POINTER_ID;
+        downRawX = 0f;
+        downRawY = 0f;
+        downTimeMs = 0L;
+    }
+
+    private static float getRawX(MotionEvent event, int pointerIndex) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                return event.getRawX(pointerIndex);
+            } catch (Throwable ignored) {
+            }
+        }
+        return event.getRawX();
+    }
+
+    private static float getRawY(MotionEvent event, int pointerIndex) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                return event.getRawY(pointerIndex);
+            } catch (Throwable ignored) {
+            }
+        }
+        return event.getRawY();
+    }
+
+    private static void dispatchSyntheticCancel(View holder, MotionEvent sourceEvent) {
+        MotionEvent cancel = MotionEvent.obtain(sourceEvent);
+        cancel.setAction(MotionEvent.ACTION_CANCEL);
+        CANCELLING.set(Boolean.TRUE);
+        try {
+            holder.dispatchTouchEvent(cancel);
+        } finally {
+            CANCELLING.remove();
+            cancel.recycle();
+        }
+    }
+
+    private static InputMethodService resolveInputMethodService(View holder) {
+        if (holder == null) return null;
+        Context ctx = holder.getContext();
+        while (ctx instanceof ContextWrapper wrapper) {
+            if (ctx instanceof InputMethodService ims) {
+                return ims;
+            }
+            ctx = wrapper.getBaseContext();
+        }
+        return ctx instanceof InputMethodService ims ? ims : null;
+    }
+
+    private static EditText findVisibleInternalImeEditor(View holder) {
+        if (holder == null) return null;
+        View root = holder.getRootView();
+        if (root == null) return null;
+        View focused = root.findFocus();
+        if (focused instanceof EditText et && et.isShown()) {
+            return et;
+        }
+        return findFirstVisibleEditText(root);
+    }
+
+    private static EditText findFirstVisibleEditText(View view) {
+        if (view == null || !view.isShown()) return null;
+        if (view instanceof EditText et) return et;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                EditText found = findFirstVisibleEditText(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isPasswordInputType(int inputType) {
+        int clazz = inputType & InputType.TYPE_MASK_CLASS;
+        int variation = inputType & InputType.TYPE_MASK_VARIATION;
+        if (clazz == InputType.TYPE_CLASS_TEXT) {
+            return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+        }
+        if (clazz == InputType.TYPE_CLASS_NUMBER) {
+            return variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+        }
+        return false;
+    }
+}

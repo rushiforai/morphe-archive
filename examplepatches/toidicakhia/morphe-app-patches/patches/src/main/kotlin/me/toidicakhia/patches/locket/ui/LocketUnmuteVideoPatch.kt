@@ -28,7 +28,8 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketPlayerVolumeFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 @Suppress("unused")
@@ -41,12 +42,12 @@ val locketUnmuteVideoPatch = bytecodePatch(
     category(LocketCategories.APPEARANCE)
 
     execute {
-    // 🐉 unmute-video-patch-ff7bd7
+        // 🐉 unmute-video-patch-ff7bd7
         val method = LocketPlayerVolumeFingerprint.matchSingle().method
         val body = method.instructions.toList()
         val index = body.indexOfFirst { instruction ->
             instruction.opcode == Opcode.IPUT &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lt04;->H:F"
+                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lw04;->H:F"
         }
         if (index < 0) {
             throw PatchException("Could not locate the player volume write.")

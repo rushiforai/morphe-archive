@@ -13,14 +13,7 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +44,6 @@ public final class FontController {
 
     private static volatile long cachedVersion = -1L;
     private static volatile Set<Integer> lyricsViewIds;
-    private static volatile WeakReference<Activity> settingsOwner = new WeakReference<>(null);
 
     private FontController() {}
 
@@ -444,110 +436,11 @@ public final class FontController {
     // Hook 4: Apple Music Settings integration
     // -------------------------------------------------------------------------
 
-    public static void attachSettings(Object fragment) {
-        if (fragment == null) return;
-        try {
-            Method m = fragment.getClass().getMethod("getActivity");
-            Object act = m.invoke(fragment);
-            if (act instanceof Activity) {
-                settingsOwner = new WeakReference<>((Activity) act);
-            }
-        } catch (Throwable ignored) {
-        }
+    public static String settingsTitle(Context context) {
+        return FontStrings.text(context, "settings_entry");
     }
 
-    public static List<?> withSettings(List<?> items) {
-        Activity act = settingsOwner.get();
-        if (act == null || act.isFinishing()) return items;
-        try {
-            final WeakReference<Activity> ref = settingsOwner;
-            Object category = createSettingsCategory(
-                    FontStrings.text(act, "settings_category"),
-                    FontStrings.text(act, "settings_entry"),
-                    () -> {
-                        Activity current = ref.get();
-                        if (current != null && !current.isFinishing()) {
-                            FontUi.openSettings(current);
-                        }
-                    }
-            );
-            List<Object> result = new ArrayList<>(items);
-            result.add(Math.min(1, result.size()), category);
-            return result;
-        } catch (Throwable t) {
-            Log.w(TAG, "Could not add Custom Font settings category", t);
-            return items;
-        }
-    }
-
-    private static Object createSettingsCategory(String categoryTitle, String entryTitle, Runnable onClick)
-            throws ReflectiveOperationException {
-        Class<?> actionClass = Class.forName("com.apple.android.music.settings2.model.b$b$b");
-        Class<?> categoryClass = Class.forName("com.apple.android.music.settings2.model.b$a");
-
-        Constructor<?> actionCtor = null;
-        Class<?> function0Interface = null;
-        for (Constructor<?> ctor : actionClass.getDeclaredConstructors()) {
-            Class<?>[] params = ctor.getParameterTypes();
-            if (params.length == 7
-                    && params[0] == String.class
-                    && params[2] == boolean.class
-                    && params[5].isInterface()
-                    && params[6] == int.class) {
-                actionCtor = ctor;
-                function0Interface = params[5];
-                break;
-            }
-        }
-        if (actionCtor == null || function0Interface == null) {
-            throw new NoSuchMethodException("Could not locate settings2 action constructor");
-        }
-        actionCtor.setAccessible(true);
-
-        Object unitInstance = getKotlinUnitInstance();
-        Object callback = Proxy.newProxyInstance(
-                function0Interface.getClassLoader(),
-                new Class<?>[]{function0Interface},
-                (proxy, method, args) -> {
-                    if (method.getDeclaringClass() == Object.class) {
-                        if ("toString".equals(method.getName())) return "CustomFontSettingsAction";
-                        if ("hashCode".equals(method.getName())) return System.identityHashCode(proxy);
-                        if ("equals".equals(method.getName())) return proxy == (args != null && args.length > 0 ? args[0] : null);
-                    }
-                    onClick.run();
-                    return unitInstance;
-                }
-        );
-
-        Object actionItem = actionCtor.newInstance(entryTitle, null, false, null, null, callback, 382);
-
-        Constructor<?> categoryCtor = null;
-        for (Constructor<?> ctor : categoryClass.getDeclaredConstructors()) {
-            Class<?>[] params = ctor.getParameterTypes();
-            if (params.length == 4
-                    && params[0] == String.class
-                    && List.class.isAssignableFrom(params[1])
-                    && params[3] == int.class) {
-                categoryCtor = ctor;
-                break;
-            }
-        }
-        if (categoryCtor == null) {
-            throw new NoSuchMethodException("Could not locate settings2 category constructor");
-        }
-        categoryCtor.setAccessible(true);
-        return categoryCtor.newInstance(categoryTitle, Collections.singletonList(actionItem), null, 58);
-    }
-
-    private static Object getKotlinUnitInstance() throws ReflectiveOperationException {
-        Class<?> unitClass = Class.forName("kotlin.Unit");
-        for (Field f : unitClass.getDeclaredFields()) {
-            if (Modifier.isStatic(f.getModifiers()) && f.getType() == unitClass) {
-                f.setAccessible(true);
-                Object val = f.get(null);
-                if (val != null) return val;
-            }
-        }
-        throw new NoSuchFieldException("kotlin.Unit singleton not found");
+    public static void openSettings(Activity activity) {
+        FontUi.openSettings(activity);
     }
 }

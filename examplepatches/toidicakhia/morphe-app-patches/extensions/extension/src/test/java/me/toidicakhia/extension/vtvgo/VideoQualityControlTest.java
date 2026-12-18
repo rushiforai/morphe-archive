@@ -1,6 +1,7 @@
 package me.toidicakhia.extension.vtvgo;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +40,7 @@ class VideoQualityControlTest {
     void rewriteStreamUrlUpgradesFreeLiveMasterOnly() {
         Object player = new Object();
         String upgraded = VideoQualityControl.rewriteStreamUrl(
-            player, "https://cdn.example/hls/vtv/live/vtv1/free/master.m3u8?token=abc");
+                player, "https://cdn.example/hls/vtv/live/vtv1/free/master.m3u8?token=abc");
         assertEquals("https://cdn.example/hls/vtv/live/vtv1/master.m3u8?token=abc", upgraded);
         assertEquals(1, VideoQualityControl.livePlayerCount());
     }

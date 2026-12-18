@@ -2,9 +2,6 @@
  * Story mention indicator for Instagram (Morphe).
  *
  * Idea and mention-reading approach derived from the "View story mentions"
- * feature of Piko <https://github.com/crimera/piko> (GPLv3, with the NOTICE
- * file's §7(b) attribution terms — keep NOTICE.piko with this code).
- * Unlike Piko, the mention data is read by reflection over Instagram's
  * non-obfuscated model classes, so only two obfuscated method names are
  * resolved at patch time.
  */
@@ -72,7 +69,7 @@ internal object UsernameGetterFingerprint : Fingerprint(
 
 /**
  * Builds the CharSequence[] of the story "..." bottom sheet (other people's stories).
- * Same anchor Piko uses: no other method returns CharSequence[] from one parameter and
+ * No other method returns CharSequence[] from one parameter and
  * contains the "[INTERNAL] Pause Playback" debug entry.
  */
 internal object StoryMenuItemsFingerprint : Fingerprint(
@@ -81,7 +78,7 @@ internal object StoryMenuItemsFingerprint : Fingerprint(
     custom = { method, _ -> method.parameterTypes.size == 1 },
 )
 
-/** Handles a tap on an entry of that bottom sheet (same anchor Piko uses). */
+/** Handles a tap on an entry of that bottom sheet. */
 internal object StoryMenuClickFingerprint : Fingerprint(
     returnType = "V",
     strings = listOf("explore_viewer", "friendships/mute_friend_reel/%s/", "[INTERNAL] Pause Playback"),

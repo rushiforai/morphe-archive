@@ -6,7 +6,7 @@
 | Application | Dormant / Underutilized Stock Capability | Classification | Engineering Disposition |
 |---|---|---|---|
 | **1.1.1.1 WARP** (`6.38.12`) | `DiagnosticsActivity`, `ConnectionInfoActivity`, `DnsLogActivity`, `SplitTunnelRoutesActivity`, `TrustedNetworksActivity`, `FamiliesSettingsActivity` | `LOCAL_DIAGNOSTIC_UI` | **Exposed** in WARP Command Deck & Edge Trace Studio (`default = true`). |
-| **1.1.1.1 WARP** (`6.38.12`) | `WarpPlusState.UNLIMITED` (`AccountData`) & `CertificatePinner` bypass | `SERVER_ENTITLEMENT / SECURITY` | **EXCLUDED & REMOVED** per Section 6.3 & Section 22. |
+| **1.1.1.1 WARP** (`6.38.12`) | `WarpPlusState.UNLIMITED` (`AccountData`) & `CertificatePinner` bypass | `SERVER_ENTITLEMENT / SECURITY` | **EXCLUDED & REMOVED** per Section 6.3 & . |
 | **Facebook** (`590.1.0.55.111`) | Built-in `<activity-alias>` launcher icon variants & notification badging channels | `LOCAL_PRESENTATION` | **Exposed** via Launcher Icon Studio & Vivo/OEM Zero-Badge Sync (#248). |
 | **SoundCloud** (`2026.12.04-release`) | Built-in `Sunset` & `Lavender` `<activity-alias>` launcher icons + ExoPlayer `PlaybackParameters` speed/pitch | `LOCAL_PRESENTATION / AUDIO` | **Exposed** in `SoundCloudAudioStudio` (`0.5x–2.5x` speed/pitch + icon switcher). |
 | **CapCut** (`20.6.0`) | Timeline default-ending (`MultiTrackLayout.setNeedEpilogue(false)`) vs `com.vega.subscriptionapi` Pro assets | `LOCAL_PREF vs SERVER_PRO` | **Free-tier Epilogue toggle exposed**; paid `GeneratorRemoveWatermarkConfig` **EXCLUDED & REMOVED**. |

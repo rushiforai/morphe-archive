@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-17T01:40:00",
+  "description": "### ✨ v1.0.1\n\n* **Package Rename (default on)**: Installs side-by-side as `dev.coloros17.gboard` (`Gboard ColorOS 17`) so non-root devices don't hit package conflicts with preinstalled system Gboard (disable if root-mounting or using `Gboard-patches`'s own Package Rename).\n* **Rambler / Voice Icons**: Added a clean ColorOS `X` close icon for the left Rambler button and renamed the setting to **ColorOS 17 icons**.",
+  "download_url": "https://github.com/lunar-os/coloros17-gboard-patches/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "signature_download_url": "",
+  "version": "1.0.1"
+}

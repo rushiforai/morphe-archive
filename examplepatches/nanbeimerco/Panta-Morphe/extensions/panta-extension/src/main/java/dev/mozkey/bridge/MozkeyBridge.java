@@ -352,6 +352,21 @@ public final class MozkeyBridge {
         }
     }
 
+    private static volatile boolean insertMissing;
+
+    /** A long-press insert sent as segments: 1 done, -1 refused (not at the end), 0 not yet. */
+    static int takeInsertResult() {
+        if (!bound || insertMissing) return -1;
+        try {
+            return nativeTakeInsertResult();
+        } catch (UnsatisfiedLinkError e) {
+            insertMissing = true;  // an older libmozkey.so: commit instead
+            return -1;
+        }
+    }
+
+    private static native int nativeTakeInsertResult();
+
     private static native void nativeRequestCompletionList(byte[] spec);
 
     private static native int nativeTakeCompletionPick();

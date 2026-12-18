@@ -27,8 +27,8 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketAllShareDestinationsPatch = locketConfigTogglePatch(
     name = "All History share destinations",
     description = "Offers every share destination (WhatsApp, Telegram, Messenger, Line, " +
-        "KakaoTalk, Zalo, Instagram and more) when sharing from History. " +
-        "Applies after restart.",
+            "KakaoTalk, Zalo, Instagram and more) when sharing from History. " +
+            "Applies after restart.",
     category = LocketCategories.HISTORY,
     markMethod = "markAllShareDestinationsPatchApplied",
 )

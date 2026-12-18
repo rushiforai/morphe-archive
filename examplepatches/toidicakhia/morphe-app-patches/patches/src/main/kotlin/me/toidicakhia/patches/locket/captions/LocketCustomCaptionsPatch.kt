@@ -44,7 +44,7 @@ private const val CAPTION_PRESETS =
 val locketCustomCaptionsPatch = bytecodePatch(
     name = "Custom captions studio",
     description = "Adds a Custom Captions Studio in Locket Extra to design up to 16 custom " +
-        "emoji and 2/3-stop gradient caption cards merged into the caption picker.",
+            "emoji and 2/3-stop gradient caption cards merged into the caption picker.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -58,7 +58,7 @@ val locketCustomCaptionsPatch = bytecodePatch(
         default = "",
         title = "Initial custom caption cards",
         description = "Optional semicolon-separated emoji|text|#from|#to[|#mid[|#text]] cards " +
-            "preloaded into the studio."
+                "preloaded into the studio."
     )
 
     execute {

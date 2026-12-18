@@ -106,6 +106,32 @@ public class BookingExtensionTest {
                 BookingPropertyIntel.parseWatchEntry(101, "Rex Hotel|USD|120.0|108.0|108.0|120.0|1700000000");
         assertTrue(entry != null);
         assertEquals(-10.0, entry.deltaPctFromFirst(), 0.01);
+
+        // FX / DCC Markup Detector
+        BookingPropertyIntel.FxMarkupAudit dccTrap =
+                BookingPropertyIntel.auditFxMarkup("USD", 100.0, "VND", 2680000.0);
+        assertTrue(dccTrap.applicable);
+        assertTrue(dccTrap.warnDccTrap);
+        assertTrue(dccTrap.markupPct > 5.0);
+
+        // Anti-Catfish Street View & Clean Group Itinerary
+        String sv = BookingPropertyIntel.buildStreetViewUrl(10.7758, 106.7018, "Rex Hotel", "HCMC");
+        assertTrue(sv.contains("map_action=pano"));
+        BookingPropertyIntel.PropertySnapshot snap = new BookingPropertyIntel.PropertySnapshot(
+                88, "Rex Hotel", "HCMC", "141 Nguyen Hue",
+                "https://www.booking.com/hotel/vn/rex.html?aid=12345&sid=999&checkin=2027-01-15",
+                10.7758, 106.7018, "VND", 2500000.0, 2827440.0, 327440.0, 4000000.0,
+                "USD", 100.0, "VND", 2680000.0, 1, 2, 0, "Free cancellation",
+                8.8, 1200, "Fabulous", 2, false, 1700000000L);
+        String itin = BookingPropertyIntel.formatCleanItinerary(snap, true);
+        assertTrue(itin.contains("Rex Hotel"));
+        assertTrue(itin.contains("2,827,440 VND"));
+        assertFalse(itin.contains("aid=12345"));
+
+        BookingPropertyIntel.ShortlistEntry se =
+                BookingPropertyIntel.parseShortlistEntry(88, "Rex Hotel|HCMC|VND|2827440.0|8.8|1200|2|1700000000");
+        assertTrue(se != null);
+        assertEquals(2, se.preferredTier);
     }
 
     @Test
@@ -150,5 +176,16 @@ public class BookingExtensionTest {
         assertEquals("f_recent_desc", BookingHooks.resolveReviewSortOption(null, "f_relevance"));
         assertEquals("f_recent_desc", BookingHooks.resolveReviewSortOption(null, ""));
         assertEquals("f_score_asc", BookingHooks.resolveReviewSortOption(null, "f_score_asc"));
+
+        // Geo-Pricing shield respects isApplied & live country code switch
+        assertEquals(null, BookingHooks.getSpoofedCountryCodeIfActive());
+        assertFalse(BookingHooks.shouldOverrideUsPricing());
+        BookingSettings.markApplied(BookingPatchFeature.GEO_PRICING_SHIELD.id);
+        BookingSettings.setFeatureEnabled(BookingPatchFeature.GEO_PRICING_SHIELD, true);
+        assertEquals("sg", BookingHooks.getSpoofedCountryCodeIfActive());
+        assertFalse(BookingHooks.getSpoofedIsUserFromUS());
+        BookingSettings.setSpoofCountryCode("US");
+        assertEquals("us", BookingHooks.getSpoofedCountryCodeIfActive());
+        assertTrue(BookingHooks.getSpoofedIsUserFromUS());
     }
 }

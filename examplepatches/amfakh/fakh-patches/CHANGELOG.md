@@ -1,3 +1,18 @@
+## [2.32.2](https://github.com/amfakh/fakh-patches/compare/v2.32.1...v2.32.2) (2026-12-17)
+
+### Bug Fixes
+
+* **GitHub:** the custom font applies to all text, including issues, pull requests and READMEs ([86384bd](https://github.com/amfakh/fakh-patches/commit/86384bda11bf8bf81eb76280932c1253d761576c))
+* **Goodreads:** the custom font applies to all text, not only the home tiles ([2f6408c](https://github.com/amfakh/fakh-patches/commit/2f6408c2ce30e9b70296b9181c906e64f5869052)), closes [#47](https://github.com/amfakh/fakh-patches/issues/47)
+* **GitHub:** keep issue form text when the editor closes with back and hide the keyboard over dropdown choices ([b5cfc79](https://github.com/amfakh/fakh-patches/commit/b5cfc79b60c3863a0ffca9104d8d6f5d2801a320)), closes [#44](https://github.com/amfakh/fakh-patches/issues/44)
+* **GitHub:** run as a clone of the app ([cc3dadb](https://github.com/amfakh/fakh-patches/commit/cc3dadb18816b37a9f5ab5ef16a4bcdef553d4de)), closes [#49](https://github.com/amfakh/fakh-patches/issues/49)
+* **Genius:** block SafeDK and Mixpanel ([584d7ba](https://github.com/amfakh/fakh-patches/commit/584d7ba643010c48e1df27ea4af05c00222d68fc))
+
+### Updated App Support
+
+* **Genius:** add support for `8.3.0` ([584d7ba](https://github.com/amfakh/fakh-patches/commit/584d7ba643010c48e1df27ea4af05c00222d68fc))
+* **LinkedIn:** add support for `4.1.1285` and `4.1.1287` ([d815fb4](https://github.com/amfakh/fakh-patches/commit/d815fb421375e72e63d985c441b31005e59cc56f))
+
 ## [2.32.1](https://github.com/amfakh/fakh-patches/compare/v2.32.0...v2.32.1) (2026-12-16)
 
 ### Bug Fixes

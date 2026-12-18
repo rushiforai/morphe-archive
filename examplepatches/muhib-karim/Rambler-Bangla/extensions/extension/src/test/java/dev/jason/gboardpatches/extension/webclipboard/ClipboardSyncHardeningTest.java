@@ -163,6 +163,32 @@ public final class ClipboardSyncHardeningTest {
                 openSseSockets.add(socket);
             }
 
+            // attachEventClient() flushes the initial meta SSE frame before adding the client to
+            // eventClients under clientsLock; wait until all clients are actually registered so
+            // the overflow probe does not race the last registration.
+            Field lockField = ClipboardSyncWebPortal.class.getDeclaredField("clientsLock");
+            lockField.setAccessible(true);
+            Object clientsLock = lockField.get(portal);
+            Field clientsField = ClipboardSyncWebPortal.class.getDeclaredField("eventClients");
+            clientsField.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            List<?> eventClients = (List<?>) clientsField.get(portal);
+            long deadlineNanos = System.nanoTime() + 5_000_000_000L;
+            int registered = 0;
+            while (System.nanoTime() < deadlineNanos) {
+                synchronized (clientsLock) {
+                    registered = eventClients.size();
+                }
+                if (registered >= ClipboardSyncWebPortal.MAX_EVENT_CLIENTS) {
+                    break;
+                }
+                Thread.sleep(10L);
+            }
+            Assert.assertEquals(
+                    "All SSE clients should be registered before overflow probe",
+                    ClipboardSyncWebPortal.MAX_EVENT_CLIENTS,
+                    registered);
+
             int overflowStatus = requestStatus(
                     portal.getPort(),
                     "GET /events?clientId=c-overflow HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n",

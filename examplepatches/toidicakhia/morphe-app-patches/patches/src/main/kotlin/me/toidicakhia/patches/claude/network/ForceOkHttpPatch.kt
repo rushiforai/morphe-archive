@@ -60,8 +60,8 @@ internal fun forceInternalFlagSmali(propertyIndex: Int, label: String): String =
 val claudeForceOkHttpPatch = bytecodePatch(
     name = "Force OkHttp engine",
     description = "Skips the Cronet engine and uses OkHttp for all traffic, so user " +
-        "certificates from the network security config are honoured. Trade-off: " +
-        "no QUIC/Cronet benefits on connections that used it.",
+            "certificates from the network security config are honoured. Trade-off: " +
+            "no QUIC/Cronet benefits on connections that used it.",
     default = false
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)

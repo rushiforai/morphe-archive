@@ -1,4 +1,4 @@
-package app.template.patches.picsart
+package app.morphe.patches.picsart
 
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
@@ -126,6 +126,17 @@ val picsartAmoledThemePatch = resourcePatch {
                             val background = root.getAttribute("android:background").trim().lowercase()
                             if (file.name in AMOLED_BLACK_LAYOUT_ROOTS || background in LIGHT_LAYOUT_BACKGROUNDS) {
                                 root.setAttribute("android:background", AMOLED_BLACK)
+                            }
+
+                            // Popular-search cards: CardView fill follows its light default (theme2 A.4.2).
+                            if (file.name == "popular_card_item_view.xml") {
+                                check(root.tagName == "androidx.cardview.widget.CardView") {
+                                    "PicsArt: popular_card_item_view root changed: ${root.tagName}"
+                                }
+                                if (root.getAttribute("xmlns:app").isEmpty()) {
+                                    root.setAttribute("xmlns:app", "http://schemas.android.com/apk/res-auto")
+                                }
+                                root.setAttribute("app:cardBackgroundColor", AMOLED_BLACK)
                             }
 
                             if (file.name == "home_toolbar_layout.xml" || file.name == "feed_content_fragment_layout.xml") {

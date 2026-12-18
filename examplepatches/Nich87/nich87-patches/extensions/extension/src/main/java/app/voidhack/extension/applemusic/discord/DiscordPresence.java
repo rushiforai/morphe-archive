@@ -106,7 +106,7 @@ public final class DiscordPresence {
                     first(metadata, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST,
                             MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE),
                     metadata.getString(MediaMetadata.METADATA_KEY_ALBUM),
-                    artwork.from(metadata),
+                    artwork.from(metadata, context.getPackageName()),
                     metadata.getString(APPLE_METADATA + "METADATA_KEY_MEDIA_ID"),
                     metadata.getLong(APPLE_METADATA + "PERSISTENT_ID"),
                     playback.getState() == PlaybackState.STATE_PLAYING, playback.getPosition(),

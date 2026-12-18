@@ -66,34 +66,53 @@ internal fun MutableMethod.applyZhuyinCustomSymbolsHistoryDelegate(): MutableMet
         implementation.registerCount,
         parameterRegisterCount = 2,
     )
-    check(historyWrite.registerC != 6 && historyWrite.registerD != 6) {
-        "History redirect scratch v6 aliases an input"
+    val scratchRegister = if (historyWrite.registerC != 6 && historyWrite.registerD != 6) {
+        6
+    } else {
+        maxOf(historyWrite.registerC, historyWrite.registerD) + 1
     }
+    val localRegisterCount = implementation.registerCount - 2
+    check(
+        scratchRegister != historyWrite.registerC &&
+            scratchRegister != historyWrite.registerD &&
+            scratchRegister < localRegisterCount,
+    ) {
+        "History redirect scratch v$scratchRegister aliases an input or is not a local"
+    }
+    val scratchRegisterName = smaliRegisterName(
+        scratchRegister,
+        implementation.registerCount,
+        parameterRegisterCount = 2,
+    )
     addInstructionsWithLabels(
         historyWriteIndex,
-        HISTORY_WRITE_DELEGATE.format(historyManagerRegister, symbolRegister),
+        historyWriteDelegate(scratchRegisterName, historyManagerRegister, symbolRegister),
         ExternalLabel("jasondev_history_handled", instructions[historyWriteIndex + 1]),
     )
     return this
 }
 
 /*
- * The result goes into v6, which held only the `this` just handed to the interceptor and is dead
- * afterwards. It used to go into p1, which clobbered accept()'s Object argument that the code after
- * the history write still dereferences; the verifier then rejected the class with "register has
- * type Boolean but expected Reference Object" (VerifyError in EmoticonKeyboardM2's lambda).
+ * The result goes into a scratch local that is dead after the interceptor call. It used to go
+ * into p1, which clobbered accept()'s Object argument that the code after the history write still
+ * dereferences. 18.8.3 keeps the symbol argument in v6, so the scratch register is chosen
+ * dynamically instead of hardcoding v6.
  */
-private val HISTORY_WRITE_DELEGATE = """
-    move-object/from16 v6, p0
+private fun historyWriteDelegate(
+    scratch: String,
+    historyManager: String,
+    symbol: String,
+): String = """
+    move-object/from16 $scratch, p0
 
     ${RuntimeCallEmitter.invoke(
         RuntimeCallId.ADD_SYMBOLS_RUNTIME_INTERCEPT_HISTORY_WRITE,
-        "v6, %s, %s",
+        "$scratch, $historyManager, $symbol",
     )}
 
-    move-result v6
+    move-result $scratch
 
-    if-nez v6, :jasondev_history_handled
+    if-nez $scratch, :jasondev_history_handled
 """.trimIndent()
 
 private fun smaliRegisterName(

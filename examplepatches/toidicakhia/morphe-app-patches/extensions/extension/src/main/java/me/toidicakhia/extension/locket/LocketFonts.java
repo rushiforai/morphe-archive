@@ -29,7 +29,7 @@ public final class LocketFonts {
     }
 
     public static Typeface overrideForResource(Object resourceFont) {
-        if (resourceFont == null || !LocketSettings.isCustomFontActive()) {
+        if (resourceFont == null || !LocketSettings.CUSTOM_FONT.isApplied() || LocketSettings.isPaused() || LocketSettings.CUSTOM_FONT.get().isEmpty()) {
             return null;
         }
         int style = Typeface.NORMAL;
@@ -41,25 +41,25 @@ public final class LocketFonts {
             valueField.setAccessible(true);
             Object value = valueField.get(weight);
             if (value instanceof Number && ((Number) value).intValue() >= 600) {
-            // 🐉 fonts-a7ddf0
+                // 🐉 fonts-a7ddf0
                 style = Typeface.BOLD;
             }
         } catch (Throwable ignored) {
 
         }
         try {
-            return Typeface.create(LocketSettings.getCustomFont(), style);
+            return Typeface.create(LocketSettings.CUSTOM_FONT.get(), style);
         } catch (RuntimeException ignored) {
             return null;
         }
     }
 
     public static Typeface override(int style) {
-        if (!LocketSettings.isCustomFontActive()) {
+        if (!LocketSettings.CUSTOM_FONT.isApplied() || LocketSettings.isPaused() || LocketSettings.CUSTOM_FONT.get().isEmpty()) {
             return null;
         }
         try {
-            return Typeface.create(LocketSettings.getCustomFont(), style);
+            return Typeface.create(LocketSettings.CUSTOM_FONT.get(), style);
         } catch (RuntimeException ignored) {
             return null;
         }

@@ -22,6 +22,11 @@ object Constants {
             // Version the patches were developed against.
             AppTarget(
                 version = "18.5.4.993608717-release-arm64-v8a"
+            ),
+            // Gboard 18.8.3.1022711984 moved the settings resources but remains
+            // compatible with the patched behavior.
+            AppTarget(
+                version = "18.8.3.1022711984-release-arm64-v8a"
             )
         )
     )

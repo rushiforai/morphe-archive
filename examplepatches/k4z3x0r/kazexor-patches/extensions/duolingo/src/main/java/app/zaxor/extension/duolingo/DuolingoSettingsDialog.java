@@ -142,23 +142,36 @@ public final class DuolingoSettingsDialog {
                     1, v -> DuolingoStudyStudio.show(activity)));
         }
 
-        content.addView(AuroraComponents.makeButton(activity, p,
-                AuroraI18n.localize(langMode, "🧘 Open Native Duolingo Focus Mode Settings", "🧘 Mở Trang Cài Đặt Focus Mode Ẩn"),
-                1, v -> DuolingoStudyStudio.launchFocusModeSettings(activity, vi)));
+        if (DuolingoHiddenLab.isAnyHiddenLabFeatureApplied()) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode,
+                            "🧬 Open Hidden Features & Sandbox Lab (DuoWorld · Chess · Math · Music · Flags · Icons)",
+                            "🧬 Mở Phòng Thí Nghiệm Tính Năng Ẩn (DuoWorld · Cờ Vua · Toán · Nhạc · Cờ A/B · Icon)"),
+                    1, v -> DuolingoHiddenLab.show(activity)));
+        }
 
-        content.addView(AuroraComponents.makeButton(activity, p,
-                AuroraI18n.localize(langMode, "🧪 Open Hidden Duolingo Debug & Country Lab", "🧪 Mở Menu Ẩn Duolingo Debug & Country Override"),
-                1, v -> {
-                    try {
-                        Intent i = new Intent();
-                        i.setClassName(activity.getPackageName(), "com.duolingo.debug.DebugActivity");
-                        activity.startActivity(i);
-                    } catch (Throwable ignored) {
-                        Toast.makeText(activity,
-                                AuroraI18n.localize(langMode, "Hidden debug menu restricted on this build", "Menu ẩn bị hạn chế trên bản build này"),
-                                Toast.LENGTH_SHORT).show();
-                    }
-                }));
+        if (DuolingoSettings.isApplied(DuolingoPatchFeature.FOCUS_MODE_APP_BLOCKER)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "🧘 Open Native Duolingo Focus Mode Settings", "🧘 Mở Trang Cài Đặt Focus Mode Ẩn"),
+                    1, v -> DuolingoStudyStudio.launchFocusModeSettings(activity, vi)));
+        }
+
+        if (DuolingoSettings.isApplied(DuolingoPatchFeature.ENABLE_DEBUG_MODE)
+                || DuolingoSettings.isApplied(DuolingoPatchFeature.EXPERIMENT_FLAGS_LAB)) {
+            content.addView(AuroraComponents.makeButton(activity, p,
+                    AuroraI18n.localize(langMode, "🧪 Open Hidden Duolingo Debug & Country Lab", "🧪 Mở Menu Ẩn Duolingo Debug & Country Override"),
+                    1, v -> {
+                        try {
+                            Intent i = new Intent();
+                            i.setClassName(activity.getPackageName(), "com.duolingo.debug.DebugActivity");
+                            activity.startActivity(i);
+                        } catch (Throwable ignored) {
+                            Toast.makeText(activity,
+                                    AuroraI18n.localize(langMode, "Hidden debug menu restricted on this build", "Menu ẩn bị hạn chế trên bản build này"),
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }));
+        }
 
         for (DuolingoPatchFeature.Section sec : DuolingoPatchFeature.Section.values()) {
             List<DuolingoPatchFeature> secFeatures = new ArrayList<>();

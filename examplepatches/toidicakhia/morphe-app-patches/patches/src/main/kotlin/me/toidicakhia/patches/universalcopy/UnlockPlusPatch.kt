@@ -1,7 +1,5 @@
 package me.toidicakhia.patches.universalcopy
 
-import me.toidicakhia.patches.shared.Constants.UNIVERSAL_COPY_APKM_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.UNIVERSAL_COPY_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -15,6 +13,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import me.toidicakhia.patches.shared.Constants.UNIVERSAL_COPY_APKM_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.UNIVERSAL_COPY_COMPATIBILITY
 
 @Suppress("unused")
 val unlockPlusPatch = bytecodePatch(
@@ -46,9 +46,9 @@ val unlockPlusPatch = bytecodePatch(
         // covering both fresh purchases and the cached premium path.
         val updateIndex = purchaseCheck.method.indexOfFirstInstructionOrThrow {
             opcode == Opcode.INVOKE_VIRTUAL &&
-                getReference<MethodReference>()?.let {
-                    it.name == "f" && it.parameterTypes.singleOrNull()?.toString() == "Z"
-                } == true
+                    getReference<MethodReference>()?.let {
+                        it.name == "f" && it.parameterTypes.singleOrNull()?.toString() == "Z"
+                    } == true
         }
         val update = purchaseCheck.method.getInstruction<FiveRegisterInstruction>(updateIndex)
         purchaseCheck.method.addInstructions(
@@ -63,7 +63,7 @@ val unlockPlusPatch = bytecodePatch(
         // arrives, so set the flag there as well to unlock the UI early.
         val onCreate = baseActivity.methods.single {
             it.name == "onCreate" &&
-                it.parameterTypes.singleOrNull()?.toString() == "Landroid/os/Bundle;"
+                    it.parameterTypes.singleOrNull()?.toString() == "Landroid/os/Bundle;"
         }
         val onCreateIndex = onCreate.indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_BOOLEAN && getReference<FieldReference>()?.name == premiumField.name

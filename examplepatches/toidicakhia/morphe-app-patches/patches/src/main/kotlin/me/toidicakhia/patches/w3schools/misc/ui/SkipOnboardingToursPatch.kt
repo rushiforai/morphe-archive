@@ -4,15 +4,10 @@ package me.toidicakhia.patches.w3schools.misc.ui
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "Skip onboarding tours"
 
@@ -94,7 +89,7 @@ internal fun skipOnboardingToursRules(
             id = "SkipOnboardingTours.leagueWelcomeRedirect",
             prefilter = {
                 it.contains("/curriculum/league-welcome") &&
-                    it.contains("returningFromCurriculumAutoWalk")
+                        it.contains("returningFromCurriculumAutoWalk")
             },
             regex = LEAGUE_WELCOME_REDIRECT_REGEX,
             ownerPatch = PATCH_NAME,

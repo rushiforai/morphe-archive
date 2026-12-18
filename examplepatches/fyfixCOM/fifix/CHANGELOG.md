@@ -1,3 +1,21 @@
+## [0.1.24](https://github.com/fyfixCOM/fifix/compare/v0.1.23...v0.1.24) (2026-12-07)
+
+### ✨ New Features
+
+* **Discord - Server settings viewer:** Added a local viewer and an experimental native settings mode, thanks to @itserenx for the suggestion and Roles testing; native mode simulates client permissions and write blocking is best-effort, so do not edit, save, or delete settings ([#21](https://github.com/fyfixCOM/fifix/issues/21))
+* **Discord - Viewer and media controls:** Added optional image zoom, GIF favorites tags and search, and Hub background choices; Android device testing is still needed
+* **Discord - Translation, bookmarks and diagnostics:** Added translation scope controls, bookmark tags and filters, backup preview, health and performance information, and opt-in previous-process diagnostics which may contain private data
+
+### 🐛 Bug Fixes
+
+* **Discord - Diagnostics:** Fixed deletion racing an in-flight previous-process capture and prevented failed captures from reporting stale results
+* **Discord - Audit and test setup:** Fixed contract audit cache initialization on clean checkouts and APKM resolution in UI setup
+
+### 🔧 Improvements
+
+* **Discord - Testing status:** Real-device behavior remains unverified for several features; session loss after minimizing ([#22](https://github.com/fyfixCOM/fifix/issues/22)) and animated emoji corners ([#23](https://github.com/fyfixCOM/fifix/issues/23)) remain under investigation and are not fixed
+* **Discord - Sensitive media:** Complete cross-view privacy controls are not included; existing settings should not be treated as a full-coverage protection policy
+
 ## [0.1.23](https://github.com/fyfixCOM/fifix/compare/v0.1.22...v0.1.23) (2026-12-07)
 
 ### 🐛 Bug Fixes

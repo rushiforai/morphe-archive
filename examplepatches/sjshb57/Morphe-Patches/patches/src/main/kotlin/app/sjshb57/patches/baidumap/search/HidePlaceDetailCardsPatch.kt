@@ -28,7 +28,7 @@ private val placeDetailCardsPatch = patch {
                 it.name == "success" && it.returnType == "V" &&
                     it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
             }.getMutableMethod().addInstructions(0, """
-                invoke-static/range {p1 .. p1}, $PLACE_DETAIL_FILTER->$filter(Ljava/lang/String;)Ljava/lang/String;
+                invoke-static {p1}, $PLACE_DETAIL_FILTER->$filter(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object p1
             """.trimIndent())
         } finally {

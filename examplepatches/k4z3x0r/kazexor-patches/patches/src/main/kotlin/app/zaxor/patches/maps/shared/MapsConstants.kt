@@ -35,8 +35,8 @@ internal object MapsConstants {
     const val GOOGLE_MAPS_V3_SHA1 = "bd32424203e0fb25f36b57e5aa356f9bdd1da998"
     const val GOOGLE_MAPS_V3_SHA256 = "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053"
 
-    const val MAPS_LATEST_VERSION = "26.49.00.1032234246"
-    const val MAPS_LATEST_VERSION_CODE = 1068916962
+    const val MAPS_LATEST_VERSION = "26.50.01.1037654286"
+    const val MAPS_LATEST_VERSION_CODE = 1068929364
 
     const val CATEGORY_SETTINGS = "00 · Core Settings Hub"
     const val CATEGORY_COCKPIT = "01 · Cockpit HUD & Road-Trip"

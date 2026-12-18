@@ -25,16 +25,7 @@ public final class VideoViewerSettings {
     }
     static boolean inlineNetworkAllowed(Context context){
         if(!prefs(context).getBoolean(INLINE_WIFI,false))return true;
-        try{
-            android.net.ConnectivityManager manager=(android.net.ConnectivityManager)context.getSystemService(Context.CONNECTIVITY_SERVICE);
-            if(manager==null)return false;
-            if(android.os.Build.VERSION.SDK_INT>=23){
-                android.net.NetworkCapabilities caps=manager.getNetworkCapabilities(manager.getActiveNetwork());
-                return caps!=null&&caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI);
-            }
-            android.net.NetworkInfo info=manager.getActiveNetworkInfo();
-            return info!=null&&info.isConnected()&&info.getType()==android.net.ConnectivityManager.TYPE_WIFI;
-        }catch(RuntimeException unavailable){return false;}
+        return MobileMediaPolicy.wifiTransportAvailable();
     }
     static int inlineLimit(Context context){return Math.max(1,Math.min(8,prefs(context).getInt(INLINE_LIMIT,2)));}
     static int inlineMaxMb(Context context){return Math.max(1,Math.min(64,prefs(context).getInt(INLINE_MB,8)));}

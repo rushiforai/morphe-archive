@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T15:47:46",
-  "description": "## [1.6.0](https://github.com/mirbyte/morphe-patches/compare/v1.5.0...v1.6.0) (2026-11-29)\n\n### ✨ New Features\n\n* Add Bloomberg 6.72 patch support ([f151f27](https://github.com/mirbyte/morphe-patches/commit/f151f278698a947991058e0af1b2156d98593b43))",
-  "download_url": "https://github.com/mirbyte/morphe-patches/releases/download/v1.6.0/patches-1.6.0.mpp",
+  "created_at": "2026-12-17T16:30:03",
+  "description": "## [1.7.0](https://github.com/mirbyte/morphe-patches/compare/v1.6.0...v1.7.0) (2026-12-17)\n\n### ✨ New Features\n\n* Add Bloomberg 6.73 patch support ([1f9931f](https://github.com/mirbyte/morphe-patches/commit/1f9931f0910f4960c326a4fd747ba07741d05ebf))",
+  "download_url": "https://github.com/mirbyte/morphe-patches/releases/download/v1.7.0/patches-1.7.0.mpp",
   "signature_download_url": "",
-  "version": "1.6.0"
+  "version": "1.7.0"
 }

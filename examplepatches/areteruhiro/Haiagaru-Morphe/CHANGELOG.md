@@ -1,3 +1,166 @@
+# Haiagaru 1.77.2 (2026-12-17)
+
+### 修正
+
+- 226／242で並べ替えたスレの★変更をカテゴリに反映する
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+[Siki PC版との同期プラグイン](https://github.com/areteruhiro/siki-haiagaru-sync)
+
+## 更新内容
+
+# Haiagaru 1.77.1 (2026-12-17)
+
+### 修正
+
+### 前回の公式リリース 1.76.4 からの主な変更
+
+- 書き込み履歴の件数制限は191／226／242で送信済みだけに適用します。0件でも未送信の下書きを保持します。
+- Sync2chで同期する板を設定できるようにしました。設定すると選んだ板だけがお気に入りと★0履歴の送受信対象になります。「Sync2chで★0の閲覧履歴と既読位置も同期する」は初期オフです。
+- MEGA復元では履歴・お気に入りのスレに必要な板、お気に入り板、登録済みの外部板を引き継ぎます。
+- Haiagaru UIのカテゴリを整理し、設定検索の結果から対象行へ直接移動できるようにしました。選択式の設定に現在値を表示します。両UIで基準値と異なる項目に「個別設定」と表示します。
+- エッヂ過去ログのビューア2の「調整」から専用ビューア1／2を選べます。Siki同期に前回の同期日時と同期元を表示します。
+- 191の巡回中に画面を離れる際のANRを修正しました。ANRログのメインスレッド情報の補助記録も改善しました。
+- 全板スレ検索、履歴・未読一覧、投稿者強調、連鎖NG、外部板とBBSMENUの解析を見直しました。Wi-Fiとモバイル通信の切り替え時のメディア自動取得判定を改善しました。
+- たぬき板のメニュー表記から「試験中」を外しました。
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+[Siki PC版との同期プラグイン](https://github.com/areteruhiro/siki-haiagaru-sync)
+
+## 更新内容
+
+# Haiagaru 1.77.0-dev.2 (2026-12-17)
+
+### 追加機能
+
+Siki PC版とのMEGA同期に、このスマホでの前回同期日時と共有データの同期元（PC／スマホ）を表示。
+
+両方の設定UIで「個別設定」の対象を拡大し、印を外して文字で表示。エッヂ過去ログのビューア2では「調整」からビューア1／2を選択。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.77.0-dev.1 (2026-12-17)
+
+### 追加機能
+
+設定トップを用途別に整理し、検索結果から対象設定へ直接移動できる操作を追加。選択式の行に現在値を表示し、ビューア2の「表示」から専用ビューア1／2を切り替えられるようにする。
+
+191の巡回中に画面を離れる際のANR修正と、1.76.4以降の設定検索・外部板・履歴・メディア・NG判定・ANRログの改善を含む検証版。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
 # Haiagaru 1.76.4 (2026-12-15)
 
 ### 改善

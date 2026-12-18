@@ -1,5 +1,5 @@
 {
-  "version": "2.1.2",
+  "version": "2.3.1",
   "patches": [
     {
       "name": "Backspace Repeat Haptic Feedback",
@@ -17,8 +17,38 @@
       "options": []
     },
     {
+      "name": "Custom Keyboard Colors",
+      "description": "Customize keyboard background, toolbar, letter keys, modifier keys, spacebar, Enter key, and label/icon colors with an HSV Color Wheel + Hex picker (stacks cleanly with Frosted Glass).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a",
+          "18.8.3",
+          "18.0.3.954559732-release-arm64-v8a",
+          "18.0.3"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Disable One-Handed Mode on Long-Press Enter",
       "description": "Prevents long-pressing the Enter key from triggering one-handed mode while keeping toolbar and settings one-handed mode working (live toggleable under Encarnian Patches).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a",
+          "18.8.3",
+          "18.0.3.954559732-release-arm64-v8a",
+          "18.0.3"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Encarnian Frosted Glass",
+      "description": "Real-time behind-keyboard Frosted Glass blur with background & keycap transparency and Seamless Navigation Bar (ported from jasonwu1994/Gboard-patches, seamlessly integrated with Encarnian toolbar height fix & Custom Keyboard Colors).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

@@ -26,14 +26,15 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketDeletedMomentsQueryFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 @Suppress("unused")
 val locketKeepDeletedLocketsPatch = bytecodePatch(
     name = "Keep deleted Lockets",
     description = "Keeps Moments that are already cached in History after they are deleted. " +
-        "Deleted media that was not cached may not load.",
+            "Deleted media that was not cached may not load.",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -52,8 +53,8 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
         // 🐉 keep-deleted-lockets-51cdab
         if (stringSites.size != 1) {
             throw PatchException(
-                "Expected 1 deleted_moments query in pg4.invokeSuspend, " +
-                    "found ${stringSites.size}."
+                "Expected 1 deleted_moments query in df4.invokeSuspend, " +
+                        "found ${stringSites.size}."
             )
         }
 
@@ -66,7 +67,7 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
 
         val getter = body.getOrNull(addIndex - 2) as? ReferenceInstruction
             ?: throw PatchException("Unexpected deleted-moment id loop shape.")
-        if (getter.reference.toString().contains("Lwl4;->f()Ljava/lang/String;") != true ||
+        if (getter.reference.toString().contains("Lzl4;->f()Ljava/lang/String;") != true ||
             body[addIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT
         ) {
             throw PatchException("Unexpected deleted-moment id loop shape.")

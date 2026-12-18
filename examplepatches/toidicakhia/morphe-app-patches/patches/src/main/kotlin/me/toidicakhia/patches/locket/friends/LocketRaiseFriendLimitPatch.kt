@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketRaiseFriendLimitPatch = locketConfigTogglePatch(
     name = "Raise friend limit",
     description = "Raises the client-side friend cap from 20 to 1000. " +
-        "The server limit may still apply. Applies after restart.",
+            "The server limit may still apply. Applies after restart.",
     category = LocketCategories.FRIENDS,
     markMethod = "markRaiseFriendLimitPatchApplied",
 )

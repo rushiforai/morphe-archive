@@ -560,4 +560,24 @@ public final class ZaxorSettings {
     public static void attachDeleteAllChatMedia(View root, View anchor) {
         ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_DELETE_ALL_CHAT_MEDIA);
     }
+
+    public static void attachScheduledMessages(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_SCHEDULED_MESSAGES);
+    }
+
+    public static void attachCallAutomation(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_CALL_AUTOMATION);
+    }
+
+    public static void attachVoiceNoteDsp(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_VOICE_NOTE_DSP);
+    }
+
+    public static void attachMediaAutoPurge(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_MEDIA_AUTO_PURGE);
+    }
+
+    public static void attachHiddenChatShield(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_HIDDEN_CHAT_SHIELD);
+    }
 }

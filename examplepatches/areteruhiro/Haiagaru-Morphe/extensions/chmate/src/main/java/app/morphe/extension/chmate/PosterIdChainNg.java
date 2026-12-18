@@ -182,7 +182,8 @@ public final class PosterIdChainNg {
 
     private static boolean matches(RuleGroup group, MatchWorker worker, String body) {
         synchronized (group.bodyMatches) {
-            if (group.bodyMatches.containsKey(body)) return Boolean.TRUE.equals(group.bodyMatches.get(body));
+            Boolean cached = group.bodyMatches.get(body);
+            if (cached != null) return cached;
         }
         boolean matched = worker.matches(body);
         synchronized (group.bodyMatches) { group.bodyMatches.put(body, matched); }
@@ -190,13 +191,26 @@ public final class PosterIdChainNg {
     }
 
     private static final class MatchWorker {
-        private final Matcher[] matchers;
+        private final Pattern[] patterns;
+        private Matcher[] matchers;
+
         MatchWorker(Pattern[] patterns) {
-            matchers = new Matcher[patterns.length];
-            for (int i = 0; i < patterns.length; i++) matchers[i] = patterns[i].matcher("");
+            this.patterns = patterns;
         }
+
         boolean matches(String body) {
-            for (Matcher matcher : matchers) if (matcher.reset(body).find()) return true;
+            // A new adapter can reuse every cached body without creating any Matcher.
+            if (matchers == null) matchers = new Matcher[patterns.length];
+            for (int i = 0; i < patterns.length; i++) {
+                Matcher matcher = matchers[i];
+                if (matcher == null) {
+                    matcher = patterns[i].matcher(body);
+                    matchers[i] = matcher;
+                } else {
+                    matcher.reset(body);
+                }
+                if (matcher.find()) return true;
+            }
             return false;
         }
     }

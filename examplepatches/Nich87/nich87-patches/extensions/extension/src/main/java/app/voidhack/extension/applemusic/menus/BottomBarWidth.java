@@ -17,8 +17,10 @@ public final class BottomBarWidth implements View.OnLayoutChangeListener {
     }
 
     public static void update(View bar, List<?> original, List<?> visible, Integer limit) {
-        int originalCount = Math.min(limit, original.size());
-        int visibleCount = Math.min(limit, visible.size());
+        fitVisibleTabs(bar, Math.min(limit, original.size()), Math.min(limit, visible.size()));
+    }
+
+    public static void fitVisibleTabs(View bar, int originalCount, int visibleCount) {
         if (bar == null || !(bar.getParent() instanceof View parent)
                 || !(bar.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)
                 || bar.getId() == View.NO_ID) return;

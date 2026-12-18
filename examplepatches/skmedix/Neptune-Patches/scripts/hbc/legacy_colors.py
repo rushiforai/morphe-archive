@@ -69,10 +69,10 @@ def main():
         if any_cell: rows.append("        %s:[%s]" % (token, ", ".join(cells)))
     text = "{\n" + ",\n".join(rows) + "\n    }"
     count = len(rows)
-    src = open(BOOTSTRAP).read()
+    src = open(BOOTSTRAP, encoding='utf-8', newline='').read()
     new, n = re.subn(r'(const LEGACY_TOKEN_RAWS = )(?:"[^"]*"|\{[^}]*\});', lambda m: m.group(1) + text + ";", src)
     if n != 1: sys.exit("legacy_colors: LEGACY_TOKEN_RAWS not found in bootstrap.js")
-    open(BOOTSTRAP, "w").write(new)
+    open(BOOTSTRAP, 'w', encoding='utf-8', newline='').write(new)
     print("LEGACY_TOKEN_RAWS: %d tokens" % count)
 
 

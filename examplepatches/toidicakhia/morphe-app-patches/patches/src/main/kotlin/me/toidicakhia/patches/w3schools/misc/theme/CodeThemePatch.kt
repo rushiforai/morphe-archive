@@ -2,17 +2,11 @@
 package me.toidicakhia.patches.w3schools.misc.theme
 
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
-import me.toidicakhia.patches.w3schools.shared.CssWorkspace
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "Code syntax theme"
 private const val CODE_THEME_MARKER = "html.akira-code-dracula{"
@@ -36,11 +30,91 @@ internal data class CodePalette(
 )
 
 internal val CODE_THEME_PALETTES = listOf(
-    CodePalette("dracula", "Dracula", "#282a36", "#21222c", "#44475a", "#bd93f9", "#f8f8f2", "#6272a4", "#ff79c6", "#f1fa8c", "#bd93f9", "#50fa7b", "#8be9fd", "#ff79c6", "#ffb86c"),
-    CodePalette("tokyo-night", "Tokyo Night", "#1a1b26", "#16161e", "#292e42", "#7aa2f7", "#c0caf5", "#565f89", "#bb9af7", "#9ece6a", "#ff9e64", "#73daca", "#2ac3de", "#f7768e", "#e0af68"),
-    CodePalette("one-dark", "One Dark", "#282c34", "#21252b", "#3e4451", "#61afef", "#abb2bf", "#5c6370", "#c678dd", "#98c379", "#d19a66", "#d19a66", "#56b6c2", "#e06c75", "#e5c07b"),
-    CodePalette("monokai", "Monokai", "#272822", "#1e1f1c", "#49483e", "#a6e22e", "#f8f8f2", "#75715e", "#f92672", "#e6db74", "#ae81ff", "#a6e22e", "#66d9ef", "#f92672", "#fd971f"),
-    CodePalette("github-dark", "GitHub Dark", "#0d1117", "#161b22", "#30363d", "#58a6ff", "#e6edf3", "#8b949e", "#ff7b72", "#a5d6ff", "#79c0ff", "#79c0ff", "#ffa657", "#7ee787", "#d2a8ff"),
+    CodePalette(
+        "dracula",
+        "Dracula",
+        "#282a36",
+        "#21222c",
+        "#44475a",
+        "#bd93f9",
+        "#f8f8f2",
+        "#6272a4",
+        "#ff79c6",
+        "#f1fa8c",
+        "#bd93f9",
+        "#50fa7b",
+        "#8be9fd",
+        "#ff79c6",
+        "#ffb86c"
+    ),
+    CodePalette(
+        "tokyo-night",
+        "Tokyo Night",
+        "#1a1b26",
+        "#16161e",
+        "#292e42",
+        "#7aa2f7",
+        "#c0caf5",
+        "#565f89",
+        "#bb9af7",
+        "#9ece6a",
+        "#ff9e64",
+        "#73daca",
+        "#2ac3de",
+        "#f7768e",
+        "#e0af68"
+    ),
+    CodePalette(
+        "one-dark",
+        "One Dark",
+        "#282c34",
+        "#21252b",
+        "#3e4451",
+        "#61afef",
+        "#abb2bf",
+        "#5c6370",
+        "#c678dd",
+        "#98c379",
+        "#d19a66",
+        "#d19a66",
+        "#56b6c2",
+        "#e06c75",
+        "#e5c07b"
+    ),
+    CodePalette(
+        "monokai",
+        "Monokai",
+        "#272822",
+        "#1e1f1c",
+        "#49483e",
+        "#a6e22e",
+        "#f8f8f2",
+        "#75715e",
+        "#f92672",
+        "#e6db74",
+        "#ae81ff",
+        "#a6e22e",
+        "#66d9ef",
+        "#f92672",
+        "#fd971f"
+    ),
+    CodePalette(
+        "github-dark",
+        "GitHub Dark",
+        "#0d1117",
+        "#161b22",
+        "#30363d",
+        "#58a6ff",
+        "#e6edf3",
+        "#8b949e",
+        "#ff7b72",
+        "#a5d6ff",
+        "#79c0ff",
+        "#79c0ff",
+        "#ffa657",
+        "#7ee787",
+        "#d2a8ff"
+    ),
 )
 
 internal val VALID_CODE_THEME_PALETTES = CODE_THEME_PALETTES.mapTo(LinkedHashSet()) { it.id }
@@ -137,7 +211,7 @@ val codeThemePatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val defaultPalette by stringOption(
+    val defaultPalette by choiceOption(
         key = "defaultPalette",
         default = "dracula",
         values = CODE_THEME_PALETTES.associate { p ->
@@ -149,7 +223,7 @@ val codeThemePatch = rawResourcePatch(
         validator = { isValidCodeThemePalette(it) },
     )
 
-    val defaultFontSize by stringOption(
+    val defaultFontSize by choiceOption(
         key = "defaultFontSize",
         default = "13",
         values = mapOf(
@@ -167,8 +241,8 @@ val codeThemePatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        val resolvedPalette = defaultPalette?.trim()?.takeIf { it in VALID_CODE_THEME_PALETTES } ?: "dracula"
-        val resolvedSize = defaultFontSize?.trim()?.takeIf { it in VALID_CODE_FONT_SIZES } ?: "13"
+        val resolvedPalette = defaultPalette
+        val resolvedSize = defaultFontSize
 
         CssWorkspace.appendToPrimaryStylesheet(this, CODE_THEME_MARKER, CODE_THEME_CSS)
         JsChunkWorkspace.registerToggle(codeThemeToggle(resolvedPalette, resolvedSize))

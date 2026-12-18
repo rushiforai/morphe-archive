@@ -49,6 +49,12 @@ boot() {
 }
 step setup setup
 step build python3 scripts/build.py
+audit_regressions() {
+  python3 tests/audit_contracts_clean.py &&
+  work/tools/kotlinc/bin/kotlinc extensions/diag/src/main/kotlin/app/fifix/diag/PreviousCaptureGuard.kt tests/native/PreviousCaptureGuardTest.kt -d work/previous-capture-test.jar &&
+  java -cp work/previous-capture-test.jar:work/tools/morphe.jar app.fifix.diag.PreviousCaptureGuardTestKt
+}
+step audit audit_regressions
 step port python3 scripts/hbc/port_check.py
 step ui ui
 step boot boot

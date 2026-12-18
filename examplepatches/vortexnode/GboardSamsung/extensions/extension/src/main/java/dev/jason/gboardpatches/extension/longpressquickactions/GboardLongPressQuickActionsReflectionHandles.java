@@ -289,6 +289,78 @@ public final class GboardLongPressQuickActionsReflectionHandles {
                 : 0;
     }
 
+
+    public Object extractLongPressAction(Object metadata) throws Throwable {
+        return findExactAction(metadata, longPressActionType);
+    }
+
+    public Object[] extractLongPressEntries(Object action) throws IllegalAccessException {
+        return extractEntries(action);
+    }
+
+    public String[] extractLongPressPopupLabels(Object action) throws IllegalAccessException {
+        return popupLabels(action);
+    }
+
+    public int[] extractLongPressPopupIcons(Object action) throws IllegalAccessException {
+        return popupIcons(action);
+    }
+
+    public Object filterLongPressAction(Object metadata, Object existingAction, boolean[] keepMask)
+            throws Throwable {
+        if (metadata == null || existingAction == null || keepMask == null) {
+            return null;
+        }
+        Object[] existingEntries = extractEntries(existingAction);
+        if (existingEntries.length != keepMask.length) {
+            return null;
+        }
+        int keepCount = 0;
+        for (boolean keep : keepMask) {
+            if (keep) {
+                keepCount++;
+            }
+        }
+        if (keepCount == existingEntries.length) {
+            return null;
+        }
+        String[] existingLabels = popupLabels(existingAction);
+        int[] existingIcons = popupIcons(existingAction);
+
+        Object actionBuilder = actionBuilderConstructor.newInstance();
+        copyActionMethod.invoke(actionBuilder, existingAction);
+
+        Object updatedEntries = Array.newInstance(actionEntryClass, keepCount);
+        String[] normalizedLabels = normalizeLabels(existingLabels, existingEntries.length);
+        int[] normalizedIcons = normalizeIcons(existingIcons, existingEntries.length);
+        String[] updatedLabels = new String[keepCount];
+        int[] updatedIcons = new int[keepCount];
+
+        int writeIndex = 0;
+        for (int index = 0; index < existingEntries.length; index++) {
+            if (!keepMask[index]) {
+                continue;
+            }
+            Array.set(updatedEntries, writeIndex, existingEntries[index]);
+            updatedLabels[writeIndex] = normalizedLabels[index];
+            updatedIcons[writeIndex] = normalizedIcons[index];
+            writeIndex++;
+        }
+
+        setActionEntriesMethod.invoke(actionBuilder, updatedEntries);
+        setPopupLabelsMethod.invoke(actionBuilder, (Object) updatedLabels);
+        actionBuilderIconsField.set(actionBuilder, updatedIcons);
+
+        Object patchedAction = buildActionMethod.invoke(actionBuilder);
+        if (patchedAction == null) {
+            return null;
+        }
+        Object metadataBuilder = metadataBuilderConstructor.newInstance();
+        copyMetadataMethod.invoke(metadataBuilder, metadata);
+        putActionMethod.invoke(metadataBuilder, patchedAction);
+        return buildMetadataMethod.invoke(metadataBuilder);
+    }
+
     public void scheduleLongPress(Object pointerTracker) throws Throwable {
         if (pointerTracker != null) {
             scheduleLongPressMethod.invoke(pointerTracker);

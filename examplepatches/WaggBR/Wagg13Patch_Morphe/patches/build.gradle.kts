@@ -33,7 +33,7 @@ tasks {
         // The generator reads patches/build/libs/*.mpp, so the bundle has to be built first.
         dependsOn("buildAndroid")
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
-        mainClass.set("util.PatchListGeneratorKt")
+        mainClass.set("app.morphe.patches.util.PatchListGeneratorKt")
     }
 
     publish {

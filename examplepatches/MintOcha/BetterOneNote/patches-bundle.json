@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T05:24:36",
-  "description": "## [1.5.4](https://github.com/MintOcha/BetterOneNote/compare/v1.5.3...v1.5.4) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* only show bottom sync status pill on errors and conflicts ([4bf3f45](https://github.com/MintOcha/BetterOneNote/commit/4bf3f454d479a2cbdcda87a7ea7a23250b5b26be))",
-  "download_url": "https://github.com/MintOcha/BetterOneNote/releases/download/v1.5.4/patches-1.5.4.mpp",
+  "created_at": "2026-12-17T06:23:42",
+  "description": "## [1.6.1](https://github.com/MintOcha/BetterOneNote/compare/v1.6.0...v1.6.1) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* neutral settings rows, top-bar banner crop, and compact color picker ([ef9baf8](https://github.com/MintOcha/BetterOneNote/commit/ef9baf877bac5dc8816390ae57823f18388ce2ef)), closes [#RRGGBB](https://github.com/MintOcha/BetterOneNote/issues/RRGGBB)",
+  "download_url": "https://github.com/MintOcha/BetterOneNote/releases/download/v1.6.1/patches-1.6.1.mpp",
   "signature_download_url": "",
-  "version": "1.5.4"
+  "version": "1.6.1"
 }

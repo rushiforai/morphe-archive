@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketKeepHolidayCaptionsPatch = locketConfigTogglePatch(
     name = "Keep holiday captions",
     description = "Keeps holiday and other dated Remote Config captions available outside " +
-        "their date window. Applies after restart.",
+            "their date window. Applies after restart.",
     category = LocketCategories.CAPTIONS,
     markMethod = "markKeepHolidayCaptionsPatchApplied",
 )

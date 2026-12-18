@@ -108,10 +108,17 @@ jobs:
 
       - name: Sync manifests to main
         run: |
+          cp patches-bundle.json /tmp/patches-bundle.json
+          cp patches-list.json /tmp/patches-list.json
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git fetch origin main
-          git checkout main
+          # Clean up generated files before checkout to avoid "would be overwritten" error
+          rm -f patches-bundle.json patches-list.json
+          git checkout -f main
+          git reset --hard origin/main
+          cp /tmp/patches-bundle.json patches-bundle.json
+          cp /tmp/patches-list.json patches-list.json
           git add patches-bundle.json patches-list.json
           git commit -m "chore(release): sync manifests to ${GITHUB_REF_NAME}" || true
           git push origin main || true

@@ -8,7 +8,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -19,7 +18,6 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val IMM = "Lapp/voidhack/extension/applemusic/immersive/ImmersivePlayerController;"
-private const val SETTINGS = "Lapp/voidhack/extension/applemusic/immersive/ImmersiveSettings;"
 private const val VIEW = "Landroid/view/View;"
 private const val EVENT = "Landroid/view/MotionEvent;"
 private const val ART = "Lcom/apple/android/music/player/PlayerTransitionImageView"
@@ -63,23 +61,7 @@ internal val playerTouchDispatch = bytecodePatch {
     }
 }
 
-private val immersiveResources = resourcePatch {
-    execute {
-        for (dir in listOf("values", "values-ja")) {
-            val path = "/applemusic/immersive/$dir/voidhack_immersive_player.xml"
-            checkNotNull(DeliveredBitmap::class.java.getResourceAsStream(path)).use { input ->
-                document(input).use { source ->
-                    document("res/$dir/strings.xml").use { target ->
-                        val strings = source.getElementsByTagName("string")
-                        for (i in 0 until strings.length) {
-                            target.documentElement.appendChild(target.importNode(strings.item(i), true))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+private val immersiveResources = settingsStrings("immersive", "voidhack_immersive_player")
 
 @Suppress("unused")
 val immersivePlayerPatch = bytecodePatch(
@@ -88,7 +70,7 @@ val immersivePlayerPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(appleMusicCompatibility)
-    dependsOn(appleMusicLibraryBindings, immersiveResources, playerTouchDispatch)
+    dependsOn(appleMusicSettingsPatch, immersiveResources, playerTouchDispatch)
     execute {
         DeliveredBitmap.method.apply {
             val outer = instructions.withIndex().single { (_, i) ->
@@ -150,17 +132,6 @@ val immersivePlayerPatch = bytecodePatch(
             return v0
         """, ExternalLabel("pass", dispatch.getInstruction(0)))
 
-        bindSettingsMutableState(SETTINGS)
-        LibrarySettingsCreated.method.addInstruction(0,
-            "invoke-static/range {p0 .. p0}, Lapp/voidhack/extension/applemusic/library/LibrarySettings;->attach(Ljava/lang/Object;)V")
-        LibrarySettingsItems.method.apply {
-            instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.reversed().forEach { (i, insn) ->
-                val r = (insn as OneRegisterInstruction).registerA
-                addInstructions(i, """
-                    invoke-static/range {v$r .. v$r}, $SETTINGS->withPreferences(Ljava/util/List;)Ljava/util/List;
-                    move-result-object v$r
-                """)
-            }
-        }
+        enableSettingsEntry("immersive")
     }
 }

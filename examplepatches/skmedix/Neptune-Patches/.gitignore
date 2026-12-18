@@ -98,6 +98,7 @@ fabric.properties
 
 ### Gradle template
 .gradle
+.kotlin/
 **/build/
 !src/**/build/
 
@@ -139,3 +140,6 @@ local.properties
 __pycache__/
 *.pyc
 /work-build.log
+
+/AGENTS.md
+/apks/

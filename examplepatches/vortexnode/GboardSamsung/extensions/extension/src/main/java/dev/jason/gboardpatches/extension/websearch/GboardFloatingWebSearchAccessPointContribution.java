@@ -1,6 +1,8 @@
 package dev.jason.gboardpatches.extension.websearch;
 
 import android.content.Context;
+import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -58,7 +60,9 @@ public final class GboardFloatingWebSearchAccessPointContribution {
             Object builder = active.descriptorBuilderFactory.invoke(null);
             active.builderTokenMethod.invoke(builder, TOKEN);
             active.builderIconResourceMethod.invoke(builder, GOOGLE_G_DRAWABLE_ID);
-            active.builderLabelTextField.set(builder, "Web Search");
+            active.builderLabelTextField.set(builder,
+                    GboardAccessPointContributionsRuntime.resolveKeyboardTileLabel(
+                            safeContext, R.string.gboard_patches_floating_web_search_tile_label));
             active.builderRunnableMethod.invoke(builder, new OpenAction(safeContext));
             Object descriptor = active.builderBuildMethod.invoke(builder);
             active.controllerRegisterMethod.invoke(controller, descriptor, false);

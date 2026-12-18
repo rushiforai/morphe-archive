@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-16T02:58:56",
-  "description": "## [2.32.1](https://github.com/amfakh/fakh-patches/compare/v2.32.0...v2.32.1) (2026-12-16)\n\n### Bug Fixes\n\n* **GitHub:** the contribution graph card matches the page color in light mode ([ff365f9](https://github.com/amfakh/fakh-patches/commit/ff365f989b3b9f3dba8728b49427f62981dce80e))",
-  "download_url": "https://github.com/amfakh/fakh-patches/releases/download/v2.32.1/patches-2.32.1.mpp",
+  "created_at": "2026-12-17T15:35:25",
+  "description": "## [2.32.2](https://github.com/amfakh/fakh-patches/compare/v2.32.1...v2.32.2) (2026-12-17)\n\n### Bug Fixes\n\n* **GitHub:** the custom font applies to all text, including issues, pull requests and READMEs ([86384bd](https://github.com/amfakh/fakh-patches/commit/86384bda11bf8bf81eb76280932c1253d761576c))\n* **Goodreads:** the custom font applies to all text, not only the home tiles ([2f6408c](https://github.com/amfakh/fakh-patches/commit/2f6408c2ce30e9b70296b9181c906e64f5869052)), closes [#47](https://github.com/amfakh/fakh-patches/issues/47)\n* **GitHub:** keep issue form text when the editor closes with back and hide the keyboard over dropdown choices ([b5cfc79](https://github.com/amfakh/fakh-patches/commit/b5cfc79b60c3863a0ffca9104d8d6f5d2801a320)), closes [#44](https://github.com/amfakh/fakh-patches/issues/44)\n* **GitHub:** run as a clone of the app ([cc3dadb](https://github.com/amfakh/fakh-patches/commit/cc3dadb18816b37a9f5ab5ef16a4bcdef553d4de)), closes [#49](https://github.com/amfakh/fakh-patches/issues/49)\n* **Genius:** block SafeDK and Mixpanel ([584d7ba](https://github.com/amfakh/fakh-patches/commit/584d7ba643010c48e1df27ea4af05c00222d68fc))\n\n### Updated App Support\n\n* **Genius:** add support for `8.3.0` ([584d7ba](https://github.com/amfakh/fakh-patches/commit/584d7ba643010c48e1df27ea4af05c00222d68fc))\n* **LinkedIn:** add support for `4.1.1285` and `4.1.1287` ([d815fb4](https://github.com/amfakh/fakh-patches/commit/d815fb421375e72e63d985c441b31005e59cc56f))",
+  "download_url": "https://github.com/amfakh/fakh-patches/releases/download/v2.32.2/patches-2.32.2.mpp",
   "signature_download_url": "",
-  "version": "2.32.1",
+  "version": "2.32.2",
   "public_key": "nc1YwEs3krD1RUOqS0yPCgPBbEghEwaSuL+204GzCV4="
 }

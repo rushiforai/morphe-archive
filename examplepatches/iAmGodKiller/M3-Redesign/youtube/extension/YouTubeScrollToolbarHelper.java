@@ -50,6 +50,14 @@ final class YouTubeScrollToolbarHelper {
     private static final HashMap<Class<?>, Method> SET_EXPANDED_CACHE = new HashMap<>();
     private static final HashMap<Class<?>, Method> TOTAL_SCROLL_RANGE_CACHE = new HashMap<>();
     private static final Method NO_METHOD;
+    private static volatile String lastDebugSignature = "";
+
+    private static void logDebugOnce(String sig, String msg) {
+        if (!sig.equals(lastDebugSignature)) {
+            lastDebugSignature = sig;
+            Logger.printDebug(() -> "[ScrollToolbar] " + msg);
+        }
+    }
 
     static {
         Method sentinel = null;
@@ -352,6 +360,26 @@ final class YouTubeScrollToolbarHelper {
         state.cachedPaneContainerRef = new WeakReference<>(pane);
     }
 
+    static void syncDiscoveredAppBar(
+            Activity activity,
+            YouTubeFullscreenFilter.ActivityState state,
+            ViewGroup appBar
+    ) {
+        if (!isActive() || activity == null || state == null || appBar == null) {
+            return;
+        }
+        if (state.hookedAppBars.containsKey(appBar)) {
+            return;
+        }
+        WeakReference<Activity> actRef = new WeakReference<>(activity);
+        YouTubeFullscreenFilter.MAIN_HANDLER.post(() -> {
+            Activity act = actRef.get();
+            if (isActive() && act != null && !act.isFinishing() && !act.isDestroyed()) {
+                attachAndSyncAllAppBars(act, state);
+            }
+        });
+    }
+
     static boolean attachAndSyncAllAppBars(
             Activity activity,
             YouTubeFullscreenFilter.ActivityState state
@@ -375,6 +403,7 @@ final class YouTubeScrollToolbarHelper {
         ArrayList<ViewGroup> appBars = new ArrayList<>(4);
         collectAppBarLayouts(searchRoot, appBars);
         if (appBars.isEmpty()) {
+            logDebugOnce("no_appbars", "No AppBarLayouts found under searchRoot=" + searchRoot.getClass().getSimpleName());
             return false;
         }
 
@@ -414,8 +443,8 @@ final class YouTubeScrollToolbarHelper {
                     }
                 };
                 View.OnLayoutChangeListener listener = (v, l, t, r, b, ol, ot, or, ob) -> {
-                    // Strictly zero work while scrolling or translating vertically (t < 0 or t != ot).
-                    if (t < 0 || t != ot || !(v instanceof ViewGroup)) {
+                    // Strictly zero work while translating vertically (t != ot).
+                    if (t != ot || !(v instanceof ViewGroup)) {
                         return;
                     }
                     ViewGroup vg = (ViewGroup) v;
@@ -424,6 +453,13 @@ final class YouTubeScrollToolbarHelper {
                         return;
                     }
                     boolean childCountChanged = vg.getChildCount() != h.lastChildCount;
+                    if (childCountChanged) {
+                        h.requestLayoutCount = 0;
+                        h.lastRequestLayoutMs = 0L;
+                    }
+                    if (t < 0 && !childCountChanged) {
+                        return;
+                    }
                     boolean needsOneShotAtRest = h.pendingLayoutRefresh && (b - t) > 0;
                     boolean rePinnedToZero = false;
                     if (!childCountChanged && !needsOneShotAtRest && (b - t) > 0
@@ -540,6 +576,9 @@ final class YouTubeScrollToolbarHelper {
             }
             ScrollFlagsAccessor accessor = getScrollFlagsAccessor(appBar, lp);
             if (accessor == null || !accessor.isValid()) {
+                logDebugOnce("no_accessor_" + lp.getClass().getName(),
+                        "No scrollFlags accessor for lp=" + lp.getClass().getName()
+                                + " appBar=" + appBar.getClass().getSimpleName());
                 continue;
             }
             try {

@@ -3,12 +3,13 @@ package dev.jason.gboardpatches.patches.gboard.features.addsymbols
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import dev.jason.gboardpatches.patches.gboard.shared.GBOARD_EXPRESSION_CORPUS_18_8_3
+import dev.jason.gboardpatches.patches.gboard.shared.GBOARD_EXPRESSION_CORPUS_FINGERPRINTS_18_8_3
 import dev.jason.gboardpatches.patches.gboard.shared.GboardExpressionCorpusPatchState
 import dev.jason.gboardpatches.patches.gboard.shared.findMutableMethodOrThrow
 import dev.jason.gboardpatches.patches.gboard.shared.indexOfFirstMoveResultAfter
 import dev.jason.gboardpatches.patches.gboard.shared.invokeRegisters
 import dev.jason.gboardpatches.patches.gboard.shared.isMethodReference
-import dev.jason.gboardpatches.patches.gboard.shared.isOpcode
 import dev.jason.gboardpatches.patches.gboard.shared.isRegisterOperation
 import dev.jason.gboardpatches.patches.gboard.shared.methodCallIndices
 import dev.jason.gboardpatches.patches.gboard.shared.requireGboardExpressionCorpusPatchState
@@ -45,7 +46,10 @@ internal fun MutableMethod.applyZhuyinCustomSymbolsCorpusDelegate(): MutableMeth
         "Refusing non-target Custom Symbols corpus method " +
             "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
     }
-    val state = requireGboardExpressionCorpusPatchState()
+    val state = requireGboardExpressionCorpusPatchState(
+        GBOARD_EXPRESSION_CORPUS_18_8_3,
+        GBOARD_EXPRESSION_CORPUS_FINGERPRINTS_18_8_3,
+    )
     val instructions = implementation?.instructions
         ?: error("No instructions available in gzo.a")
     val collectCallIndices = methodCallIndices(
@@ -54,8 +58,8 @@ internal fun MutableMethod.applyZhuyinCustomSymbolsCorpusDelegate(): MutableMeth
         returnType = "Ljava/lang/Object;",
         parameterTypes = listOf("Lj$/util/stream/Collector;")
     )
-    check(collectCallIndices.size == 1) {
-        "Expected exactly one Stream.collect call in gzo.a"
+    check(collectCallIndices.size == 2) {
+        "Expected exactly two Stream.collect calls in gzo.a, found ${collectCallIndices.size}"
     }
     val customReferences = instructions.count {
         it.isMethodReference(CUSTOM_SYMBOLS_RUNTIME_DESCRIPTOR)
@@ -77,8 +81,10 @@ internal fun MutableMethod.applyZhuyinCustomSymbolsCorpusDelegate(): MutableMeth
     val moveResultIndex = indexOfFirstMoveResultAfter(collectCallIndex)
     check(moveResultIndex >= 0) { "Could not resolve final collect() move-result in gzo.a" }
     val resultRegister = returnRegisterAt(moveResultIndex)
-    check(instructions.getOrNull(moveResultIndex + 1)?.isOpcode("CHECK_CAST") == true) {
-        "Final collect() result in gzo.a is not cast to vwx"
+    check(instructions.getOrNull(moveResultIndex + 1)?.isRegisterOperation(
+        "CHECK_CAST", resultRegister,
+    ) == true) {
+        "Final collect() result in gzo.a is not cast to Lwyx;"
     }
     addInstructions(moveResultIndex + 2, buildCorpusAppendDelegate(resultRegister))
     validateCustomSymbolsCorpusDelegate()
@@ -93,8 +99,8 @@ private fun MutableMethod.validateCustomSymbolsCorpusDelegate() {
         returnType = "Ljava/lang/Object;",
         parameterTypes = listOf("Lj$/util/stream/Collector;")
     )
-    check(collectCallIndices.size == 1) {
-        "Expected exactly one Stream.collect call in gzo.a"
+    check(collectCallIndices.size == 2) {
+        "Expected exactly two Stream.collect calls in gzo.a, found ${collectCallIndices.size}"
     }
     val moveResultIndex = indexOfFirstMoveResultAfter(collectCallIndices.last())
     check(moveResultIndex >= 0) { "Could not resolve final collect() move-result in gzo.a" }

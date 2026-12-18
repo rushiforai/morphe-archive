@@ -73,9 +73,14 @@ internal class NativeSettingsCategory(
         categoryBodies.getOrPut(category) {
             Haiagaru.settingsCategory(host, category.source).also(::prepareSettingsBindings)
         }
+    private val destinationsByControl = mutableMapOf<View, SettingsGroup>()
+    private val categoryIntentSetter by lazy(LazyThreadSafetyMode.NONE) {
+        preference.getMethod(when (version) { 191 -> "HQ_"; 226 -> "a"; else -> "d" }, Intent::class.java)
+    }
     private val categoryDetails = categories.associateWith { category ->
-        Button(host).apply {
-            text = if (english) "${category.title(true)} details" else "${category.title(false)}の詳細設定"
+        // This control only provides an action and identity. ChMate renders the actual row.
+        View(host).apply {
+            destinationsByControl[this] = category
             setOnClickListener { host.startActivity(NativeSettingsPage.categoryIntent(host, category.source, "")) }
         }
     }
@@ -95,6 +100,7 @@ internal class NativeSettingsCategory(
             if (query == next) return
             query = next
             surface?.removeCallbacks(loadSearchCategory)
+            searchMatches.clear()
             searchOrder = emptyList()
             scheduleRefresh(if (next.isBlank()) 0L else 110L)
         }
@@ -111,9 +117,11 @@ internal class NativeSettingsCategory(
             SettingsCopy.copy(host, "Haiagaru設定\n$hierarchy")
         }
     }
-    private val homeSearchActions = if (rootPage) settingsHomeSearchActions(host, english) {
-        SettingsImportActivity.chooseFile(host)
-    } else emptyList()
+    private val homeSearchActions by lazy(LazyThreadSafetyMode.NONE) {
+        if (rootPage) settingsHomeSearchActions(host, english) {
+            SettingsImportActivity.chooseFile(host)
+        } else emptyList()
+    }
 
 
     private val mounted = mutableListOf<Row>()
@@ -124,7 +132,6 @@ internal class NativeSettingsCategory(
     private var surface: View? = null
     private var blink: View? = null
     private var pendingHighlight: View? = null
-    private var titleLayoutListener: View.OnLayoutChangeListener? = null
     private val preferences = settingsScreenPreferences(host)
     private val searchTexts = object : LinkedHashMap<String, SettingsSearchTerms.SearchText>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SettingsSearchTerms.SearchText>?): Boolean =
@@ -133,7 +140,15 @@ internal class NativeSettingsCategory(
     private var customizedKeys: Set<String>? = null
     private var settingsChanged = false
     private var searchOrder = emptyList<SettingsGroup>()
-    private val searchRows = mutableMapOf<SettingsGroup, List<BoundSetting>>()
+    // Retain only matches during the incremental category load. A normal
+    // refresh rebuilds them from the live form after values or the query change.
+    private val searchMatches = mutableMapOf<SettingsGroup, List<RankedSetting>>()
+    private data class RankedSetting(val item: BoundSetting, val rank: Int)
+    private val loadingNotice by lazy(LazyThreadSafetyMode.NONE) { View(host).apply { isEnabled = false } }
+    private val searchNotice by lazy(LazyThreadSafetyMode.NONE) { View(host).apply { isEnabled = false } }
+    private val categoryNames by lazy(LazyThreadSafetyMode.NONE) {
+        categories.associate { it.source to it.title(english) }
+    }
     private val loadSearchCategory = Runnable {
         if (surface == null || host.isFinishing || query.isBlank()) return@Runnable
         val started = android.os.SystemClock.uptimeMillis()
@@ -144,7 +159,7 @@ internal class NativeSettingsCategory(
         }
         // Category creation can register additional setting defaults.
         customizedKeys = null
-        refresh(reuseSearchRows = true)
+        refresh(reuseSearchMatches = true)
     }
     private val update = Runnable { refresh() }
     private fun scheduleRefresh(delay: Long = 32L) {
@@ -157,6 +172,7 @@ internal class NativeSettingsCategory(
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         settingsChanged = true
         customizedKeys = null
+        searchMatches.clear()
         scheduleRefresh()
     }
     private val themedContext = context
@@ -234,13 +250,11 @@ internal class NativeSettingsCategory(
             if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnGlobalLayoutListener(listener)
         }
         optionGlobalLayoutListener = null
-        titleLayoutListener?.let { listener -> NativeSettingsNavigation.recycler(view)?.removeOnLayoutChangeListener(listener) }
-        titleLayoutListener = null
         view.removeCallbacks(update)
         view.removeCallbacks(loadSearchCategory)
-        searchRows.clear()
+        searchMatches.clear()
         preferences.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) }
-        NativeSettingsSearchBar.remove(host)
+        NativeSettingsSearchBar.remove(host, view)
         if (insetView === view) {
             originalPadding?.let { view.setPadding(it[0], it[1], it[2], it[3]) }
             originalPadding = null
@@ -253,8 +267,7 @@ internal class NativeSettingsCategory(
     }
 
     /** Let long option names wrap instead of being clipped to one line. */
-    private fun enableFullPreferenceTitles(view: View) {
-        val list = NativeSettingsNavigation.recycler(view) ?: return
+    private fun updatePreferenceTitles(node: View) {
         fun updateTitles(node: View) {
             if (node.id == android.R.id.title && node is TextView &&
                 (node.isSingleLine || node.maxLines == 1 || node.ellipsize != null)) {
@@ -265,20 +278,19 @@ internal class NativeSettingsCategory(
             }
             if (node is ViewGroup) for (index in 0 until node.childCount) updateTitles(node.getChildAt(index))
         }
-        val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            for (index in 0 until list.childCount) {
-                val child = list.getChildAt(index)
-                updateTitles(child)
-                bindOptionLongPress(child, view)
-            }
-        }
-        titleLayoutListener = listener
-        list.addOnLayoutChangeListener(listener)
-        list.post { for (index in 0 until list.childCount) {
+        updateTitles(node)
+    }
+
+    private fun enableFullPreferenceTitles(view: View) {
+        val list = NativeSettingsNavigation.recycler(view) ?: return
+        // The child-attach callback handles rows as they are recycled. Preparing
+        // only the visible rows here avoids a recursive tree walk on every list
+        // layout, which otherwise repeats while settings are scrolled or animated.
+        for (index in 0 until list.childCount) {
             val child = list.getChildAt(index)
-            updateTitles(child)
+            updatePreferenceTitles(child)
             bindOptionLongPress(child, view)
-        } }
+        }
     }
 
     /** Bind handlers when RecyclerView creates/reuses a preference row. */
@@ -295,7 +307,12 @@ internal class NativeSettingsCategory(
                 "toString" -> "HaiagaruSettingsLongPress"
                 "onChildViewAttachedToWindow" -> {
                     (args?.firstOrNull() as? View)?.let { child ->
-                        root.post { if (surface === root) bindOptionLongPress(child, root) }
+                        root.post {
+                            if (surface === root) {
+                                updatePreferenceTitles(child)
+                                bindOptionLongPress(child, root)
+                            }
+                        }
                     }
                     null
                 }
@@ -396,7 +413,7 @@ internal class NativeSettingsCategory(
      * category, and flash the exact ChMate preference row blue. */
     private fun bindOptionLongPress(itemView: View, root: View) {
         val title = itemView.findViewById<TextView>(android.R.id.title)?.text?.toString()?.removePrefix(CUSTOM_MARKER) ?: return
-        val list = NativeSettingsNavigation.recycler(root)
+        val list = optionAttachList ?: NativeSettingsNavigation.recycler(root)
         if (mounted.none { it.label == title && it.view !is SettingsSection }) return
         itemView.setOnLongClickListener {
             val currentTitle = itemView.findViewById<TextView>(android.R.id.title)?.text?.toString()?.removePrefix(CUSTOM_MARKER)
@@ -433,11 +450,13 @@ internal class NativeSettingsCategory(
         view.setPadding(view.paddingLeft, top, view.paddingRight, view.paddingBottom)
     }
 
+    fun usesLegacyBackKey(): Boolean = version == 226
+
     private fun bindSearchField(view: View) {
         val hint = if (rootPage) {
             if (english) "Search settings" else "設定を検索"
         } else if (english) "Search settings in this category" else "この画面の設定を検索"
-        val field = NativeSettingsSearchBar.mount(host, view, hint) ?: return
+        val field = NativeSettingsSearchBar.mount(host, fragment, view, hint) ?: return
         if (inlineSearch === field) return
         inlineSearch?.removeTextChangedListener(searchWatcher)
         inlineSearch = field
@@ -451,16 +470,15 @@ internal class NativeSettingsCategory(
         val control = item.control
         val isToggle = control is CompoundButton && control !is android.widget.RadioButton
         val native = if (isToggle) toggle.newInstance(themedContext, null) else plain.newInstance(themedContext)
-        order.invoke(native, nextOrder++)
+        nextOrder++
         val key = stock242?.key(native, nextOrder)
         val state = if (control is CompoundButton && isToggle && key != null)
             checkNotNull(stock242).toggle(key, control) {
                 scheduleRefresh()
             } else null
-        val category = categoryDetails.entries.firstOrNull { it.value === control }?.key
+        val category = destinationsByControl[control]
         if (category != null) {
-            val setter = preference.getMethod(when (version) { 191 -> "HQ_"; 226 -> "a"; else -> "d" }, Intent::class.java)
-            setter.invoke(native, NativeSettingsPage.categoryIntent(host, category.source, ""))
+            categoryIntentSetter.invoke(native, NativeSettingsPage.categoryIntent(host, category.source, ""))
         }
         if (isToggle && state == null) change.invoke(native, callback(changeType) { args ->
             val desired = args[1] as Boolean
@@ -490,10 +508,10 @@ internal class NativeSettingsCategory(
             }
         }
 
-    private fun refresh() = refresh(reuseSearchRows = false)
+    private fun refresh() = refresh(reuseSearchMatches = false)
 
-    private fun refresh(reuseSearchRows: Boolean) {
-        if (!reuseSearchRows) searchRows.clear()
+    private fun refresh(reuseSearchMatches: Boolean) {
+        if (!reuseSearchMatches) searchMatches.clear()
         val indexOnly = rootPage && !flatIndex && query.isBlank()
         val terms = query.takeIf { it.isNotBlank() }?.let { SettingsSearchTerms.Query(it) }
         if (rootPage && !flatIndex && terms != null && categoryBodies.size < categories.size) {
@@ -504,57 +522,101 @@ internal class NativeSettingsCategory(
             }
         }
         var changed = false
-        fun flatten(items: List<BoundSetting>): List<BoundSetting> =
-            items.flatMap { listOf(it) + flatten(it.children.orEmpty()) }
+        fun flatten(items: List<BoundSetting>): List<BoundSetting> = buildList {
+            fun appendRows(rows: List<BoundSetting>) {
+                for (row in rows) {
+                    add(row)
+                    row.children?.let(::appendRows)
+                }
+            }
+            appendRows(items)
+        }
         val copy = BoundSetting(copyPath, copyPath.text.toString())
         val body = model
-        val visibleItems = when {
-            body != null -> flatten(settingsRows(body)) + copy
-            indexOnly -> {
-                detailDestinations = emptyMap()
-                categories.map { category ->
-                    BoundSetting(categoryDetails.getValue(category), category.title(english),
-                        description = if (english) category.enSummary else category.summary)
-                } + copy
+        val displayed = when {
+            rootPage && !flatIndex && terms != null -> {
+                val ranked = List(5) { mutableListOf<BoundSetting>() }
+                val destinations = mutableMapOf<View, String>()
+                fun addIfMatched(item: BoundSetting) {
+                    if (item.available()) item.searchRank(terms, searchTexts)?.let { ranked[it].add(item) }
+                }
+                for (category in categories) {
+                    categoryBodies[category]?.let { form ->
+                        val matches = searchMatches.getOrPut(category) {
+                            flatten(settingsRows(form)).mapNotNull { item ->
+                                item.searchRank(terms, searchTexts)?.let { RankedSetting(item, it) }
+                            }
+                        }
+                        for ((item, rank) in matches) {
+                            if (!item.available()) continue
+                            destinations[item.control] = category.source
+                            ranked[rank].add(item)
+                        }
+                    }
+                    addIfMatched(detailRow(category))
+                }
+                addIfMatched(copy)
+                homeSearchActions.forEach(::addIfMatched)
+                detailDestinations = destinations
+                ranked.flatten()
             }
             else -> {
-                val destinations = mutableMapOf<View, String>()
-                val items = categories.flatMap { category ->
-                    val body = if (flatIndex) categoryBody(category) else categoryBodies[category]
-                    val options = when {
-                        body == null -> emptyList()
-                        flatIndex -> flatten(settingsRows(body))
-                        else -> searchRows.getOrPut(category) { flatten(settingsRows(body)) }
+                val visibleItems = when {
+                    body != null -> flatten(settingsRows(body)) + copy
+                    indexOnly -> {
+                        detailDestinations = emptyMap()
+                        categories.map { category ->
+                            BoundSetting(categoryDetails.getValue(category), category.title(english),
+                                description = if (english) category.enSummary else category.summary)
+                        } + copy
                     }
-                    val button = categoryDetails.getValue(category)
-                    val details = BoundSetting(button, button.text.toString())
-                    if (query.isBlank()) {
-                        val heading = BoundSetting(categoryHeadings.getValue(category), category.title(english),
-                            description = if (english) category.enSummary else category.summary)
-                        listOf(heading) + options + details
-                    } else {
-                        for (row in options) destinations[row.control] = category.source
-                        options + details
+                    else -> {
+                        val destinations = mutableMapOf<View, String>()
+                        val items = categories.flatMap { category ->
+                            val options = flatten(settingsRows(categoryBody(category)))
+                            val details = detailRow(category)
+                            if (query.isBlank()) {
+                                val heading = BoundSetting(categoryHeadings.getValue(category), category.title(english),
+                                    description = if (english) category.enSummary else category.summary)
+                                listOf(heading) + options + details
+                            } else {
+                                for (row in options) destinations[row.control] = category.source
+                                options + details
+                            }
+                        }
+                        detailDestinations = destinations
+                        items + copy + if (query.isBlank()) emptyList() else homeSearchActions
                     }
                 }
-                detailDestinations = destinations
-                items + copy + if (query.isBlank()) emptyList() else homeSearchActions
+                if (terms == null) visibleItems else {
+                    val ranked = List(5) { mutableListOf<BoundSetting>() }
+                    for (item in visibleItems) {
+                        if (item.available()) item.searchRank(terms, searchTexts)?.let { ranked[it].add(item) }
+                    }
+                    ranked.flatten()
+                }
             }
         }
         val customized = if (indexOnly) emptySet() else
             customizedKeys ?: SettingsProfiles.customizedKeys(host).also { customizedKeys = it }
-        val displayed = if (terms == null) visibleItems else {
-            visibleItems.asSequence().filter { it.available() }.mapNotNull { item ->
-                item.searchRank(terms, searchTexts)?.let { it to item }
-            }.sortedBy { it.first }.map { it.second }.toList()
-        }
         val showActions = query.isBlank()
         if (rootActionsVisible != showActions) {
             rootActionsVisible = showActions
             rootActions.forEach { if (showActions) add.invoke(screen, it) else remove.invoke(screen, it) }
             changed = true
         }
-        val visible = displayed.mapIndexed { index, item ->
+        val results = if (terms != null && displayed.isEmpty()) {
+            val loading = rootPage && !flatIndex && categoryBodies.size < categories.size
+            val message = when {
+                loading -> if (english) "Searching…" else "検索中…"
+                !rootPage -> if (english) "No matches here. Go back to search all settings."
+                    else "このカテゴリに該当する設定はありません。戻ると全カテゴリを検索できます。"
+                else -> if (english) "No settings found. Try a shorter word."
+                    else "見つかりませんでした。短い言葉で探してみてください。"
+            }
+            listOf(BoundSetting(if (loading) loadingNotice else searchNotice, message))
+        } else displayed
+        val visible = results.mapIndexed { index, item ->
                 val row = row(item)
                 val view = row.view
                 val desiredOrder = index + 10
@@ -575,9 +637,12 @@ internal class NativeSettingsCategory(
                 val settingKey = view.getTag(SettingLinkEntry.KEY_TAG) as? String
                 val custom = settingKey != null && settingKey in customized
                 val status = if (custom) {
-                    if (english) "🟠 Custom value" else "🟠 個別設定"
+                    if (english) "Custom value" else "個別設定"
                 } else ""
-                val description = listOf(status, value, item.description)
+                val categoryName = if (terms != null && rootPage)
+                    detailDestinations[view]?.let { categoryNames[it] } else null
+                val context = listOfNotNull(categoryName, status.takeIf { it.isNotBlank() }).joinToString(" ・ ")
+                val description = listOf(context, value, item.description)
                     .filter { it.isNotBlank() }.joinToString("\n\n").ifEmpty { null }
                 if (!row.initialized || row.renderedTitle != item.label) {
                     title.invoke(row.native, item.label)
@@ -603,13 +668,15 @@ internal class NativeSettingsCategory(
                 row.initialized = true
                 row
         }
-        val wanted = visible.toSet()
-        mounted.filterNot { it in wanted }.forEach { remove.invoke(screen, it.native) }
-        val present = mounted.toSet()
-        visible.filterNot { it in present }.forEach { add.invoke(screen, it.native) }
-        changed = changed || mounted != visible
-        mounted.clear()
-        mounted.addAll(visible)
+        if (mounted != visible) {
+            val wanted = visible.toSet()
+            mounted.filterNot { it in wanted }.forEach { remove.invoke(screen, it.native) }
+            val present = mounted.toSet()
+            visible.filterNot { it in present }.forEach { add.invoke(screen, it.native) }
+            changed = true
+            mounted.clear()
+            mounted.addAll(visible)
+        }
         if (changed) stock242?.invalidate()
         // RecyclerView can replace children after an adapter update without
         // changing its own bounds, so its layout-change callback is not enough
@@ -625,6 +692,9 @@ internal class NativeSettingsCategory(
             surface?.let { root -> root.post { reveal(root, target) } }
         }
     }
+
+    private fun detailRow(category: SettingsGroup) = BoundSetting(categoryDetails.getValue(category),
+        if (english) "${category.title(true)} details" else "${category.title(false)}の詳細設定")
 
     private fun activate(item: BoundSetting) {
         when (val control = item.control) {
@@ -644,6 +714,7 @@ internal class NativeSettingsCategory(
                         BoundSettingRow(form.value) { form.value = item.refreshed() }
                     }
                 }).setPositiveButton(android.R.string.ok, null).setOnDismissListener { scheduleRefresh() }.show()
+            in destinationsByControl -> { control.performClick() }
             is TextView -> {
                 if (control.performClick()) { scheduleRefresh(); return }
                 val text = control.text as? android.text.Spanned
@@ -678,37 +749,33 @@ internal class NativeSettingsCategory(
             mounted[position].key?.let(stock::highlight)
             return
         }
+        revealLegacy(view, mounted[position], 0)
+    }
+
+    private fun revealLegacy(view: View, target: Row, attempt: Int) {
+        if (surface !== view || host.isFinishing) return
+        val position = mounted.indexOf(target)
+        if (position < 0) return
         val list = NativeSettingsNavigation.recycler(view)
+        val title = findTitle(view, target.label)
+        if (title != null && title.isShown && title.getGlobalVisibleRect(android.graphics.Rect())) {
+            var row: View = title
+            var parent = title.parent
+            var depth = 0
+            while (parent is ViewGroup && depth++ < 10) {
+                row = parent
+                if (parent === list || parent.isClickable || parent.isLongClickable) break
+                parent = parent.parent
+            }
+            if (row === list) row = title
+            flashRow(row, null, position, -1, target.label)
+            return
+        }
+        // Native preference adapters can publish new rows after refresh() returns.
+        // Retry only for a requested highlight and only while its screen is attached.
+        if (attempt >= 5) return
         if (list != null) NativeSettingsNavigation.scroll(list, position)
-        view.postDelayed({
-            if (surface !== view) return@postDelayed
-            var flashed = false
-            if (list != null) for (index in 0 until list.childCount) {
-                val child = list.getChildAt(index)
-                val title = child.findViewById<TextView>(android.R.id.title)
-                val childPosition = try {
-                    list.javaClass.getMethod("getChildAdapterPosition", View::class.java).invoke(list, child) as Int
-                } catch (_: ReflectiveOperationException) { -1 }
-                if (childPosition >= 0 && childPosition != position) continue
-                if (childPosition < 0 && title?.text?.toString()?.removePrefix(CUSTOM_MARKER) != rowLabel) continue
-                flashRow(child, list, position, childPosition, rowLabel)
-                flashed = true
-                break
-            }
-            if (!flashed) {
-                val title = findTitle(view, rowLabel) ?: return@postDelayed
-                title.requestRectangleOnScreen(android.graphics.Rect(0, 0, title.width, title.height), true)
-                var row: View = title
-                var parent = title.parent
-                var depth = 0
-                while (parent is ViewGroup && depth++ < 10) {
-                    row = parent
-                    if (parent.isClickable || parent.isLongClickable) break
-                    parent = parent.parent
-                }
-                flashRow(row, null, position, -1, rowLabel)
-            }
-        }, 100)
+        view.postDelayed({ revealLegacy(view, target, attempt + 1) }, 100)
     }
 
     private fun findTitle(root: View, label: String): TextView? {

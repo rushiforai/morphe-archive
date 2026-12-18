@@ -243,6 +243,30 @@ public final class GboardAccessPointContributionsRuntime {
                     }
                 } catch (Throwable ignored) {
                 }
+                try {
+                    if (hasFeature(effective, GboardPatchesFeatureAvailability.FEATURE_SECOND_TOOLBAR)) {
+                        GboardSecondToolbarToggleAccessPointContribution.INSTANCE.register(controller, effective);
+                    }
+                } catch (Throwable ignored) {
+                }
+                try {
+                    if (hasFeature(effective, GboardPatchesFeatureAvailability.FEATURE_EDITING_ACCESS_POINTS)) {
+                        GboardEditingAccessPointsContribution.INSTANCE.register(controller, effective);
+                    }
+                } catch (Throwable ignored) {
+                }
+                try {
+                    if (hasFeature(effective, GboardPatchesFeatureAvailability.FEATURE_FLOATING_WEB_SEARCH)) {
+                        GboardFloatingWebSearchAccessPointContribution.INSTANCE.register(controller, effective);
+                    }
+                } catch (Throwable ignored) {
+                }
+                try {
+                    if (hasFeature(effective, GboardPatchesFeatureAvailability.FEATURE_MANUAL_INCOGNITO)) {
+                        GboardManualIncognitoRuntime.afterAccessPointControllerCreated(controller, effective);
+                    }
+                } catch (Throwable ignored) {
+                }
             }
         } catch (Throwable ignored) {
         }

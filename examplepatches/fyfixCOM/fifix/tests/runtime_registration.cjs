@@ -2,15 +2,8 @@
 /**
  * Does the runtime actually register anything? Runs Fifix's real bootstrap against a small fake Metro.
  *
- * This is the check that was missing when 0.1.3, 0.4 and every build before them shipped with Settings showing no
- * Fifix entry: module 120 (React Native's initializer) had been left out of the hooked-module list, so the wrapper
- * that flips `environmentReady` never ran. Every other hook then waited forever in `deferred` - the app booted,
- * patched, verified and looked healthy while no hook did anything at all. Nothing in the test suite asked the
- * question "did any hook run?", so nothing noticed.
- *
- * Two assertions:
- *   1. with React Native's initializer (120) as Discord runs it, the settings registry ends up with Fifix nodes;
- *   2. without it, nothing registers - which is the failure this file exists to catch.
+ * Test source AND the compacted runtime that ships: registration and list insertion must work
+ * whether React Native's initializer finishes first or target modules are imported early.
  *
  * Run: node tests/runtime_registration.cjs
  */
@@ -26,6 +19,7 @@ async function run({ withInitializer }) {
   const defs = {}, cache = {};
   const registry = { ACCOUNT: { IconComponent: null }, APPEARANCE: {} };
   const g = globalThis;
+  delete g.__fifixPatches;
   g.__d = (factory, id) => { defs[id] = factory; };
   g.__r = id => {
     if (cache[id]) return cache[id].exports;
@@ -50,7 +44,8 @@ async function run({ withInitializer }) {
     writeFile() { return Promise.resolve(); }, clearFolder() { return Promise.resolve(); } } };
   g.__d((global, req, imp, impAll, module) => { module.exports = nativeFiles; }, 1149);
   if (withInitializer) g.__d((global, req, imp, impAll, module) => { module.exports = { default() { return 'rn'; } }; }, 120);
-  g.__d((global, req, imp, impAll, module) => { module.exports = { SETTING_RENDERER_CONFIG: registry }; }, 17062);
+  g.__d((global, req, imp, impAll, module) => { module.exports = { SETTING_RENDERER_CONFIG: Object.freeze(registry) }; }, 17062);
+  g.__d((global, req, imp, impAll, module) => { module.exports = { createList: config => config }; }, 12408);
   g.__d((global, req, imp, impAll, module) => { module.exports = { SettingsList: { list: true } }; }, 17216);
   if (withInitializer) g.__r(120).default();                    // Discord's startup calls RN's initializer
   g.__r(1149);                                                  // ... and needs NativeFileModule early
@@ -59,11 +54,13 @@ async function run({ withInitializer }) {
   await done();
   const config = g.__r(17062).SETTING_RENDERER_CONFIG;          // the Settings screen reads this module
   const nodes = Object.keys(config || {}).filter(key => key.startsWith('FIFIX'));
+  const list = g.__r(12408).createList({sections:[{settings:['ACCOUNT']},{settings:['SHOP']}]});
+  const menuEntry = list.sections.some(s => s.settings.includes('FIFIX_PLUGINS'));
   const status = (g.__fifixPatches && g.__fifixPatches.status) || {};
   const storage = typeof status.storage === 'string' ? status.storage : '';
   delete g.__d; delete g.__r;
   const hooks = (g.__fifixPatches && g.__fifixPatches.patchHits) ? Object.keys(g.__fifixPatches.patchHits).length : 0;
-  return { nodes, menu: !!status.menu, storage, hooks };
+  return { nodes, menu: !!status.menu, menuEntry, storage, hooks };
 }
 
 const problems = [];
@@ -72,20 +69,21 @@ const good = await run({ withInitializer: true });
 if (good.nodes.length === 0) problems.push('no Fifix node reached SETTING_RENDERER_CONFIG even with RN initializer 120 present');
 if (!good.nodes.includes('FIFIX_GENERAL')) problems.push('FIFIX_GENERAL (the settings section root) is missing');
 if (!good.menu) problems.push('status.menu never turned true, so Fifix believes it has no menu');
+if (!good.menuEntry) problems.push('FIFIX_PLUGINS was not inserted into the settings list');
 // Storage is the other silent killer: it stays "waiting" unless NativeFileModule (1149) was instrumented, and with it
 // the crash screen preview, Export logs and every settings write fail with nothing in the log.
 if (good.storage !== 'ready') problems.push(`storage did not come up (status.storage = "${good.storage}"): NativeFileModule (1149) is not being picked up, so the crash screen, Export logs and every saved setting fail`);
 if (!good.nodes.includes('FIFIX_HIDEANYTHING')) problems.push('a plain on-by-default feature did not get a settings row: the registry hook is not running the feature list');
 
-// The regression guard: without module 120 nothing should register, which is exactly how the bug shipped.
-const broken = await run({ withInitializer: false });
-if (broken.nodes.length !== 0) problems.push('expected no registration without module 120, control run was not isolated');
+// Modules can be loaded before the initializer completes. Hooks must still work in that order.
+const early = await run({ withInitializer: false });
+if (!early.nodes.includes('FIFIX_GENERAL') || !early.menuEntry) problems.push('early imports without RN initializer did not register the Fifix settings menu');
 
 if (problems.length) {
   console.error('runtime registration FAILED:\n  ' + problems.join('\n  '));
   process.exit(1);
 }
 console.log(`runtime registration OK: ${good.nodes.length} Fifix nodes registered (incl. ${good.nodes.filter(n=>n.startsWith('FIFIX_')).length} feature rows), status.menu true, storage "${good.storage}", ${good.hooks} feature switches wired ` +
-  `(control run without RN initializer: ${broken.nodes.length}, the bug this guards)`);
+  `(early imports without RN initializer: ${early.nodes.length} nodes)`);
 process.exit(0);   // the runtime leaves timers behind; the check is done
 })();

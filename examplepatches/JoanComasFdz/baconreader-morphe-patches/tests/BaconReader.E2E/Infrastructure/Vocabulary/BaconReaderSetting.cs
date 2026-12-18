@@ -21,6 +21,9 @@ public partial record BaconReaderSetting
     /// <summary>In "Detail View": off by default, and BaconReader shows no media in a post's detail view until it is on.</summary>
     public partial record ShowLargeImage;
 
+    /// <summary>In "Detail View": on by default; BaconReader leaves blocked users' comments out of a thread.</summary>
+    public partial record HideBlockedUserComments;
+
     /// <summary>In "Other": on by default; off, BaconReader opens the links in a text in the browser.</summary>
     public partial record OpenLinksInsideApp;
 
@@ -34,7 +37,7 @@ public partial record BaconReaderSetting
 /// <summary>What the app shows for each <see cref="BaconReaderSetting"/>: the only place those strings live.</summary>
 public static class BaconReaderSettingShowing
 {
-    private static readonly BaconReaderSetting[] Listed = [new BaconReaderSetting.HideRedditAwards(), new BaconReaderSetting.ShowNsfwPosts(), new BaconReaderSetting.ShowNsfwImages(), new BaconReaderSetting.ShowLargeImage(), new BaconReaderSetting.OpenLinksInsideApp(), new BaconReaderSetting.Theme()];
+    private static readonly BaconReaderSetting[] Listed = [new BaconReaderSetting.HideRedditAwards(), new BaconReaderSetting.ShowNsfwPosts(), new BaconReaderSetting.ShowNsfwImages(), new BaconReaderSetting.ShowLargeImage(), new BaconReaderSetting.HideBlockedUserComments(), new BaconReaderSetting.OpenLinksInsideApp(), new BaconReaderSetting.Theme()];
 
     /// <summary>What the app shows for <paramref name="value"/>.</summary>
     public static string ToShownText(this BaconReaderSetting value) =>
@@ -43,6 +46,7 @@ public static class BaconReaderSettingShowing
             showNsfwPosts => "Show NSFW posts",
             showNsfwImages => "Show NSFW images",
             showLargeImage => "Show large image",
+            hideBlockedUserComments => "Hide Blocked User comments",
             openLinksInsideApp => "Open links inside app",
             theme => "Theme",
             unlisted => unlisted.Shown);

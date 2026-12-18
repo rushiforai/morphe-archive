@@ -6,6 +6,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -29,33 +30,17 @@ import java.lang.ref.WeakReference;
 import java.util.List;
 
 /**
- * The sleep timer window: a circular selector and a grid of saved values. There are no buttons:
- *
- *  - a tap in the centre of the dial starts the timer, and stops it while it runs;
- *  - a tap on a saved value starts the timer with that value at once (also while one is running,
- *    which restarts it);
- *  - while the timer runs, "+5 min" in the centre adds five minutes;
- *  - holding the finger on the dial saves the selected value;
- *  - tapping outside the card (or Back) closes the window. Closing never touches the timer.
- *
- * It is a plain {@link Dialog} (not an AlertDialog) with a programmatically built layout, and it
- * talks to the existing timer only through {@link SleepTimer} (via {@link SleepTimerController}).
- *
- * Lifetime: one window at a time (a second open() replaces the first). It is dismissed when its
- * Activity is destroyed, all callbacks are removed on dismiss, and only weak references are kept
- * in statics, so neither the Activity nor the Window can leak.
+ * Sleep timer dialog: circular selector, fade-out slider, and saved preset grid.
  */
 final class SleepTimerDialog {
-    private static final String PREFS = "morphe_sleep_timer";
+    private static final String PREFS = SleepTimer.PREFS;
     private static final String KEY_FAVORITES = "favorites";
-    private static final int ACCENT = 0xFFFF5500;
     private static final String KEY_LAST_MINUTES = "last_minutes";
-    private static final int DEFAULT_MINUTES = 30; // only the very first time
+    private static final String KEY_HIDE_HINT = "hide_hint";
+    private static final int ACCENT = 0xFFFF5500;
+    private static final int DEFAULT_MINUTES = 30;
     private static final int COLUMNS = 4;
     private static final int VISIBLE_ROWS = 2;
-
-    private static final String HINT_IDLE = "Нажмите в центре, чтобы запустить. Удерживайте, чтобы сохранить время.";
-    private static final String HINT_RUNNING = "Нажмите в центре, чтобы остановить.";
 
     private static WeakReference<Dialog> showing = new WeakReference<>(null);
 
@@ -68,12 +53,18 @@ final class SleepTimerDialog {
     private final Activity activity;
     private final Context app;
     private final boolean dark;
+    private final boolean amoled;
+    private final boolean ru;
     private final float density;
     private final SharedPreferences prefs;
     private final List<Integer> favorites;
     private final SleepTimerController controller;
 
+    private final String hintIdleText;
+    private final String hintRunningText;
+
     private final int surfaceColor;
+    private final int surfaceStrokeColor;
     private final int textColor;
     private final int subTextColor;
     private final int chipColor;
@@ -85,28 +76,51 @@ final class SleepTimerDialog {
     private ScrollView gridScroll;
     private LinearLayout gridColumn;
     private LinearLayout.LayoutParams gridParams;
+    private int cardInnerWidth;
+    private boolean hintHidden;
     private boolean lastRunning;
 
     private SleepTimerDialog(Activity activity) {
         this.activity = activity;
         this.app = activity.getApplicationContext();
         this.dark = isDark(activity);
+        this.amoled = dark && isAmoledTheme(activity);
+        this.ru = SleepTimer.isRussian(activity);
         this.density = activity.getResources().getDisplayMetrics().density;
         this.prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         this.favorites = SleepTimerMath.parseFavorites(prefs.getString(KEY_FAVORITES, ""));
+        this.hintHidden = prefs.getBoolean(KEY_HIDE_HINT, false);
         this.controller = new SleepTimerController(new SleepTimerController.Backend() {
             @Override public boolean isRunning() { return SleepTimer.isRunning(); }
             @Override public void start(int minutes) { SleepTimer.start(app, minutes); }
             @Override public void stop() { SleepTimer.stop(app); }
             @Override public void extend(int minutes) { SleepTimer.extend(app, minutes); }
         });
-        surfaceColor = dark ? 0xFF1E1E1E : 0xFFFFFFFF;
+
+        hintIdleText = ru
+                ? "Нажмите в центре, чтобы запустить. Удерживайте, чтобы сохранить время."
+                : "Tap the center to start. Hold to save time.";
+        hintRunningText = ru
+                ? "Нажмите в центре, чтобы остановить."
+                : "Tap the center to stop.";
+
+        if (amoled) {
+            surfaceColor = 0xFF000000;
+            surfaceStrokeColor = 0xFF232329;
+            chipColor = 0xFF141419;
+        } else if (dark) {
+            surfaceColor = 0xFF1E1E1E;
+            surfaceStrokeColor = 0;
+            chipColor = 0xFF303030;
+        } else {
+            surfaceColor = 0xFFFFFFFF;
+            surfaceStrokeColor = 0;
+            chipColor = 0xFFEFEFEF;
+        }
         textColor = dark ? 0xFFFFFFFF : 0xFF1A1A1A;
         subTextColor = dark ? 0xB3FFFFFF : 0x99000000;
-        chipColor = dark ? 0xFF303030 : 0xFFEFEFEF;
     }
 
-    /** SoundCloud has its own light/dark setting, so the theme's background colour decides first. */
     private static boolean isDark(Context context) {
         TypedValue value = new TypedValue();
         if (context.getTheme().resolveAttribute(android.R.attr.colorBackground, value, true)
@@ -117,7 +131,41 @@ final class SleepTimerDialog {
             return luminance < 128;
         }
         return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-            == Configuration.UI_MODE_NIGHT_YES;
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private static boolean isAmoledTheme(Context context) {
+        TypedValue value = new TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.colorBackground, value, true)
+                && value.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+            if (isPureBlack(value.data)) return true;
+        }
+        Resources res = context.getResources();
+        String pkg = context.getPackageName();
+        String[] keys = {
+                "dialog_dark",
+                "dark_mode_surface",
+                "design_dark_default_color_surface",
+                "design_dark_default_color_background"
+        };
+        for (String name : keys) {
+            int id = res.getIdentifier(name, "color", pkg);
+            if (id != 0) {
+                try {
+                    if (isPureBlack(res.getColor(id, context.getTheme()))) return true;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isPureBlack(int color) {
+        return Color.alpha(color) >= 240
+                && Color.red(color) <= 4
+                && Color.green(color) <= 4
+                && Color.blue(color) <= 4;
     }
 
     private int dp(float v) {
@@ -143,61 +191,82 @@ final class SleepTimerDialog {
     private void display() {
         DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
         int width = Math.min(dp(360), metrics.widthPixels - dp(32));
-        // The dial is a square: bounded by the width and, in landscape, by the available height.
-        int dialSize = (int) Math.min(dp(300), Math.min(width - dp(40), metrics.heightPixels * 0.5f));
+        cardInnerWidth = width - dp(40);
+        int dialSize = (int) Math.min(dp(300), Math.min(cardInnerWidth, metrics.heightPixels * 0.5f));
 
         root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(rounded(surfaceColor, 28));
+        GradientDrawable cardBg = rounded(surfaceColor, 28);
+        if (surfaceStrokeColor != 0) {
+            cardBg.setStroke(dp(1), surfaceStrokeColor);
+        }
+        root.setBackground(cardBg);
         root.setPadding(dp(20), dp(18), dp(20), dp(18));
 
-        TextView title = text("Таймер сна", 18, textColor, true);
+        TextView title = text(ru ? "Таймер сна" : "Sleep timer", 18, textColor, true);
         title.setGravity(Gravity.CENTER);
         root.addView(title, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        dial = new SleepTimerDial(activity, dark);
+        dial = new SleepTimerDial(activity, dark, ru);
         LinearLayout.LayoutParams dialParams = new LinearLayout.LayoutParams(dialSize, dialSize);
         dialParams.gravity = Gravity.CENTER_HORIZONTAL;
         dialParams.topMargin = dp(10);
         root.addView(dial, dialParams);
 
-        // Two lines are always reserved, so the card does not jump when the text changes.
-        hint = text(HINT_IDLE, 12, subTextColor, false);
+        hint = text(hintIdleText, 12, subTextColor, false);
         hint.setGravity(Gravity.CENTER);
         hint.setMinLines(2);
+        hint.setPadding(dp(4), dp(4), dp(4), dp(2));
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hintParams.topMargin = dp(6);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hintParams.topMargin = dp(4);
+        if (hintHidden) {
+            hint.setVisibility(View.GONE);
+        } else {
+            hint.setClickable(true);
+            hint.setOnClickListener(v -> {
+                hintHidden = true;
+                prefs.edit().putBoolean(KEY_HIDE_HINT, true).apply();
+                hint.setVisibility(View.GONE);
+            });
+        }
         root.addView(hint, hintParams);
 
-        TextView savedTitle = text("Сохранённые", 13, subTextColor, true);
+        SleepTimerFadeSlider fadeSlider = new SleepTimerFadeSlider(
+                activity, dark, ru, SleepTimer.getFadeSeconds(app));
+        fadeSlider.setListener(seconds -> SleepTimer.setFadeSeconds(app, seconds));
+        LinearLayout.LayoutParams fadeParams = new LinearLayout.LayoutParams(
+                dialSize, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fadeParams.gravity = Gravity.CENTER_HORIZONTAL;
+        fadeParams.topMargin = dp(8);
+        root.addView(fadeSlider, fadeParams);
+
+        TextView savedTitle = text(ru ? "Сохранённые" : "Saved", 13, subTextColor, true);
         savedTitle.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams savedTitleParams = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        savedTitleParams.topMargin = dp(12);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        savedTitleParams.topMargin = dp(10);
         root.addView(savedTitle, savedTitleParams);
 
-        // 4 x 2 grid; more saved values scroll vertically, row by row.
         gridColumn = new LinearLayout(activity);
         gridColumn.setOrientation(LinearLayout.VERTICAL);
         gridScroll = new ScrollView(activity);
         gridScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         gridScroll.setOnTouchListener((v, e) -> {
-            // the card itself may scroll in landscape; the grid keeps its own vertical drags
             if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
             return false;
         });
         gridScroll.addView(gridColumn, new ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         gridParams = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, chipHeight());
+                ViewGroup.LayoutParams.MATCH_PARENT, chipHeight());
         gridParams.topMargin = dp(8);
         root.addView(gridScroll, gridParams);
 
-        ScrollView scroll = new ScrollView(activity); // keeps everything reachable in landscape
+        ScrollView scroll = new ScrollView(activity);
         scroll.addView(root, new ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         dial.setSelectedMinutes(loadLastMinutes(), false);
         dial.setListener(new SleepTimerDial.Listener() {
@@ -217,7 +286,7 @@ final class SleepTimerDialog {
         dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(scroll);
-        dialog.setCanceledOnTouchOutside(true); // a tap outside the card closes the window
+        dialog.setCanceledOnTouchOutside(true);
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -233,9 +302,8 @@ final class SleepTimerDialog {
         final Application application = activity.getApplication();
         final Application.ActivityLifecycleCallbacks closeWithActivity = new DismissWithActivity(activity, dialog);
         if (application != null) application.registerActivityLifecycleCallbacks(closeWithActivity);
-        // Dismissing only removes this window's own callbacks; the timer itself keeps running.
         dialog.setOnDismissListener(d -> {
-            rememberSelection(); // whatever was set last is what the window opens with next time
+            rememberSelection();
             root.removeCallbacks(tick);
             if (application != null) application.unregisterActivityLifecycleCallbacks(closeWithActivity);
             if (showing.get() == dialog) showing.clear();
@@ -247,11 +315,10 @@ final class SleepTimerDialog {
         root.postDelayed(tick, 1000);
     }
 
-    /** The value that was set last time, or the default on the very first open. */
     private int loadLastMinutes() {
         int saved = prefs.getInt(KEY_LAST_MINUTES, DEFAULT_MINUTES);
         return saved >= SleepTimerMath.MIN_MINUTES && saved <= SleepTimerMath.MAX_MINUTES
-            ? saved : DEFAULT_MINUTES;
+                ? saved : DEFAULT_MINUTES;
     }
 
     private void rememberSelection() {
@@ -266,23 +333,20 @@ final class SleepTimerDialog {
         return dp(8);
     }
 
-    /** Syncs the window with the real timer once a second (it may also finish while this is open). */
     private void refresh() {
         controller.sync();
         boolean running = SleepTimer.isRunning();
         dial.setRunning(running, SleepTimer.remainingMillis());
         if (running != lastRunning) {
             lastRunning = running;
-            hint.setText(running ? HINT_RUNNING : HINT_IDLE);
+            if (!hintHidden) {
+                hint.setText(running ? hintRunningText : hintIdleText);
+            }
         }
         updateChipSelection();
     }
 
-    // ---- saved values ------------------------------------------------------------------------
-
     private void startPreset(int minutes) {
-        // Idle: the handle glides to the value. Running: only the value to return to is updated and
-        // the countdown handle glides to the new time left.
         dial.setSelectedMinutes(minutes, true);
         controller.onPreset(minutes);
         rememberSelection();
@@ -293,10 +357,11 @@ final class SleepTimerDialog {
         if (SleepTimerMath.addFavorite(favorites, minutes)) {
             persist();
             rebuildChips();
-            Toast.makeText(app, "Сохранено: " + minutes + " мин", Toast.LENGTH_SHORT).show();
+            String msg = ru ? ("Сохранено: " + minutes + " мин") : ("Saved: " + minutes + " min");
+            Toast.makeText(app, msg, Toast.LENGTH_SHORT).show();
         } else {
             if (Build.VERSION.SDK_INT >= 30) dial.performHapticFeedback(HapticFeedbackConstants.REJECT);
-            Toast.makeText(app, "Уже сохранено", Toast.LENGTH_SHORT).show();
+            Toast.makeText(app, ru ? "Уже сохранено" : "Already saved", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -304,7 +369,8 @@ final class SleepTimerDialog {
         if (SleepTimerMath.removeFavorite(favorites, minutes)) {
             persist();
             rebuildChips();
-            Toast.makeText(app, "Удалено: " + minutes + " мин", Toast.LENGTH_SHORT).show();
+            String msg = ru ? ("Удалено: " + minutes + " мин") : ("Removed: " + minutes + " min");
+            Toast.makeText(app, msg, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -316,45 +382,55 @@ final class SleepTimerDialog {
         gridColumn.removeAllViews();
         int count = favorites.size();
         if (count == 0) {
-            TextView empty = text("Пока пусто", 13, subTextColor, false);
+            TextView empty = text(ru ? "Пока пусто" : "Empty", 13, subTextColor, false);
             empty.setGravity(Gravity.CENTER);
             gridColumn.addView(empty, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, chipHeight()));
+                    ViewGroup.LayoutParams.MATCH_PARENT, chipHeight()));
             gridParams.height = chipHeight();
             gridScroll.setLayoutParams(gridParams);
             return;
         }
 
+        int gap = chipGap();
+        int chipWidth = Math.max(dp(48), (cardInnerWidth - (COLUMNS - 1) * gap) / COLUMNS);
         int rows = (count + COLUMNS - 1) / COLUMNS;
         for (int r = 0; r < rows; r++) {
             LinearLayout row = new LinearLayout(activity);
             row.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, chipHeight());
-            rowParams.topMargin = r == 0 ? 0 : chipGap();
+                    ViewGroup.LayoutParams.MATCH_PARENT, chipHeight());
+            rowParams.topMargin = r == 0 ? 0 : gap;
             gridColumn.addView(row, rowParams);
 
-            for (int c = 0; c < COLUMNS; c++) {
-                int index = r * COLUMNS + c;
-                LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, chipHeight(), 1f);
-                cell.leftMargin = c == 0 ? 0 : chipGap() / 2;
-                cell.rightMargin = c == COLUMNS - 1 ? 0 : chipGap() / 2;
-                if (index < count) {
+            int itemsInRow = Math.min(COLUMNS, count - r * COLUMNS);
+            if (itemsInRow == COLUMNS) {
+                for (int c = 0; c < COLUMNS; c++) {
+                    int index = r * COLUMNS + c;
+                    LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, chipHeight(), 1f);
+                    cell.leftMargin = c == 0 ? 0 : gap / 2;
+                    cell.rightMargin = c == COLUMNS - 1 ? 0 : gap / 2;
                     row.addView(newChip(favorites.get(index)), cell);
-                } else {
-                    row.addView(new View(activity), cell); // keeps the last row aligned to the columns
+                }
+            } else {
+                // Center rows with fewer than 4 items instead of left-aligning them.
+                row.setGravity(Gravity.CENTER_HORIZONTAL);
+                for (int c = 0; c < itemsInRow; c++) {
+                    int index = r * COLUMNS + c;
+                    LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(chipWidth, chipHeight());
+                    if (c > 0) cell.leftMargin = gap;
+                    row.addView(newChip(favorites.get(index)), cell);
                 }
             }
         }
 
         int visibleRows = Math.min(rows, VISIBLE_ROWS);
-        gridParams.height = visibleRows * chipHeight() + (visibleRows - 1) * chipGap();
+        gridParams.height = visibleRows * chipHeight() + (visibleRows - 1) * gap;
         gridScroll.setLayoutParams(gridParams);
         updateChipSelection();
     }
 
     private TextView newChip(final int minutes) {
-        TextView chip = text(minutes + " мин", 13, textColor, false);
+        TextView chip = text(minutes + (ru ? " мин" : " min"), 13, textColor, false);
         chip.setTag(minutes);
         chip.setGravity(Gravity.CENTER);
         chip.setSingleLine(true);
@@ -370,7 +446,6 @@ final class SleepTimerDialog {
     }
 
     private void updateChipSelection() {
-        // Idle: the value selected on the dial. Running: the saved value that was started, if any.
         int highlighted = SleepTimer.isRunning() ? controller.startedPreset() : dial.getSelectedMinutes();
         for (int r = 0; r < gridColumn.getChildCount(); r++) {
             View rowView = gridColumn.getChildAt(r);
@@ -387,7 +462,6 @@ final class SleepTimerDialog {
         }
     }
 
-    /** Closes the window together with its Activity, so no Window is ever leaked. */
     private static final class DismissWithActivity implements Application.ActivityLifecycleCallbacks {
         private final WeakReference<Activity> target;
         private final WeakReference<Dialog> dialog;

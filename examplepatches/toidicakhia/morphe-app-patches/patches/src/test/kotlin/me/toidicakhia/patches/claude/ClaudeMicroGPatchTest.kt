@@ -6,23 +6,10 @@ import me.toidicakhia.patches.claude.network.claudeSpoofFirebaseCertPatch
 import me.toidicakhia.patches.claude.system.CLAUDE_ORIGINAL_CERT_SHA1
 import me.toidicakhia.patches.claude.system.claudeMicroGSupportPatch
 import me.toidicakhia.patches.locket.network.locketSpoofFirebaseCertPatch
-import me.toidicakhia.patches.shared.gms.CERT_SHA1_HEX
-import me.toidicakhia.patches.shared.gms.GmsConstants
-import me.toidicakhia.patches.shared.gms.MicroGResourceSession
-import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
-import me.toidicakhia.patches.shared.gms.isValidSha1Hex
-import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
-import me.toidicakhia.patches.shared.gms.microGResourcePatch
-import me.toidicakhia.patches.shared.gms.microGExactStringReplacements
+import me.toidicakhia.patches.shared.gms.*
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class ClaudeMicroGPatchTest {
     private fun parseXml(xml: String): org.w3c.dom.Document =
@@ -186,7 +173,10 @@ class ClaudeMicroGPatchTest {
         )
         assertEquals(
             "org.microg.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
-            microGExactStringReplacements("org.microg", permReplacements)["com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"],
+            microGExactStringReplacements(
+                "org.microg",
+                permReplacements
+            )["com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"],
         )
         assertNull(replacements["com.google.android.libraries.identity.googleid.BUNDLE_KEY_SERVER_CLIENT_ID"])
         assertNull(replacements["com.google.android.libraries.identity.googleid.siwg.BUNDLE_KEY_SERVER_CLIENT_ID"])

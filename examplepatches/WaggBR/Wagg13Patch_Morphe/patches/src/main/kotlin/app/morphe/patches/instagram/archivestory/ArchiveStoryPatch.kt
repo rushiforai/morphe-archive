@@ -15,6 +15,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.instagram.common.COMPATIBILITY_INSTAGRAM_452
 import app.morphe.patches.instagram.common.EXTENSION_FILE
+import app.morphe.patches.instagram.restoretrust.restoreTrustPatch
 
 private const val AVATAR_MENU_CLASS = "Lapp/morphe/extension/wagg13/stories/StoryAvatarMenu;"
 
@@ -31,6 +32,7 @@ val archiveCurrentStoryPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM_452)
+    dependsOn(restoreTrustPatch)
 
     extendWith(EXTENSION_FILE)
 

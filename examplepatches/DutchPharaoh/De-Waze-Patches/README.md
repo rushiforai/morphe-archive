@@ -14,7 +14,7 @@ Morphe Manager shows each app's patches when you patch that app.
 
 | App | Package | Supported version | APK |
 | --- | --- | --- | --- |
-| [Gearslip](https://github.com/twinksoftware/Gearslip) | `app.seb3thehacker.gearslip` | `0.4.0-alpha` | official universal APK |
+| [Gearslip](https://github.com/twinksoftware/Gearslip) | `app.seb3thehacker.gearslip` | `0.5.4-alpha` | official universal APK |
 | Sofascore | `com.sofascore.results` | `26.11.23` | APKMirror bundle (`.apkm`) |
 | Waze | `com.waze` | `5.27.4.900` | APKMirror bundle (`.apkm`) |
 
@@ -26,32 +26,32 @@ A patched APK has a different signature, so it cannot update an official install
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v2.0.6](https://github.com/DutchPharaoh/DutchPharaoh-Patches/releases/tag/v2.0.6)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v2.1.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/releases/tag/v2.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**15 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Gearslip**](PATCHES.md#gearslip-appseb3thehackergearslip) | 13 | `0.4.0-alpha` | [`app.seb3thehacker.gearslip`](https://play.google.com/store/apps/details?id=app.seb3thehacker.gearslip) |
+| 1 | [**Gearslip**](PATCHES.md#gearslip-appseb3thehackergearslip) | 11 | `0.5.4-alpha` | [`app.seb3thehacker.gearslip`](https://play.google.com/store/apps/details?id=app.seb3thehacker.gearslip) |
 | 2 | [**Sofascore**](PATCHES.md#sofascore-comsofascoreresults) | 2 | `26.11.23` | [`com.sofascore.results`](https://play.google.com/store/apps/details?id=com.sofascore.results) |
 | 3 | [**Waze**](PATCHES.md#waze-comwaze) | 2 | `5.27.4.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
 <!-- PATCHES_END -->
 
 ## 🚗 Gearslip
 
+For Gearslip `0.5.4-alpha`. Gearslip 0.5 does a few things on its own that needed a patch on 0.4: it picks the largest video size up to 1080p, shows the arrival time in the phone's 12- or 24-hour format, and draws the turn arrows itself.
+
 | Patch | What it does |
 | --- | --- |
-| **High resolution video** | On cars whose touchscreen reports a smaller size than their best video format, such as the 2025 Hyundai Kona (touch 800x480, video up to 1920x1080), Gearslip picks the 800x480 format and the car upscales it. This patch picks the largest offered format up to 1920x1080; the car sends touches in that format's coordinates, so Gearslip's own touch handling stays as it is. A resolution set in `vehicles.json` still wins. Set **Screen size** to **From the car**. |
 | **Nav bar pin limit** | Lets you pin 5 apps to the car's nav bar instead of 3 (option: 4, 5 or 6). |
-| **24-hour arrival time** | Shows the arrival time of navigation apps as 21:03 instead of 9:03 p.m. |
 | **Waze map buttons** | Keeps Waze's trip bar on the right edge of the map clear. For Waze only, the report button moves to the front of the top row (left of search), the zoom button moves to the bottom right, and the pan button is removed. Dragging the map still works. |
 | **Waze hide sound button** | Removes Waze's sound button from the top row. Its place stays free, so the other buttons don't move and the Waze alerts bar can start in the top-right corner. In split screen (music player beside the map) the three-dots button moves one place left for the same reason. |
 | **Notifications button** | Adds a bell to the car's nav bar, left of the clock, that opens a screen with only the phone's notifications. It lights up when a notification comes in, until the notifications have been on screen (here or on the dashboard). The dashboard (weather, agenda, notifications) stays as it is. |
 | **Audio with a locked phone** | With audio through Gearslip, the car stays silent when the phone is still locked as it connects: Android's audio consent never reaches Gearslip behind the lock screen. Gearslip now shows over the lock screen only for that moment, then steps aside to the lock screen again. |
 | **Lanes image** | Shows the lanes image a navigation app sends (as Android Auto does) instead of Gearslip's own drawing of the lane list. Waze puts one placeholder lane, a right arrow, in that list at every turn; the real lanes are only in the image. |
 | **No route auto-start** | Removes the 5-second countdown on the Go button of a route preview (alternative routes in Waze), so the route only starts when you tap Go, as in Android Auto. |
-| **Wireless video quality** (off by default) | Over a wireless connection Gearslip sends 30 fps at about a third of the cable's bitrate (at most 8 Mbit/s). This sends 60 fps when the car offers it, at 60% of the cable's bitrate (at most 15 Mbit/s). Use it with Adaptive video quality on. |
+| **Sharper video** (off by default) | Gearslip 0.5 sends the car at most 8 Mbit/s, over a cable too, to keep the phone cool. This sends up to 25 Mbit/s over a cable and 15 Mbit/s over Wi-Fi, as Gearslip 0.4 did. Gearslip still lowers it when the phone gets hot. For 60 fps over Wi-Fi, set **Video quality** to **High**. |
 | **Directions on the car's dashboard** | Shows the directions on the car's instrument cluster, as Android Auto does: claims the car's navigation focus while an app navigates, and sends the turns and distances in the newer messages (0x8006 / 0x8007) that cars on protocol 1.6+ read, such as Hyundai and Kia. |
 | **Waze pinch to zoom** | Pinch to zoom works in Waze, as in Android Auto. Gearslip sends both a scroll and a zoom for every pinch step, and every scroll ends Waze's pinch. For Waze only, Gearslip now sends just the zoom while you pinch. Other apps are unchanged. |
-| **Keep music player entries** | For apps that also add a car Settings screen, such as YT Music Morphe, Gearslip 0.4 shows only that Settings screen in the drawer and drops the music player. This patch drops the Settings screen when the same app also has a music player, so the drawer shows the player. Based on JohninNL's patch of the same name from `nl-morphe-patches`, rewritten for Gearslip `0.4.0-alpha`. |
+| **Keep music player entries** | For apps that also add a car Settings screen, such as YT Music Morphe, Gearslip shows only that Settings screen in the drawer and drops the music player. This patch drops the Settings screen when the same app also has a music player, so the drawer shows the player. Based on JohninNL's patch of the same name from `nl-morphe-patches`, rewritten for Gearslip. |
 
 ## ⚽ Sofascore
 

@@ -15,6 +15,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
@@ -462,6 +463,85 @@ val photosDeviceProfileSpoofPatch = patch(
                         )
                     }
                 }
+            }
+        }
+
+        // 1d. Native OneGoogle Bento "Unlimited storage" pill in Account Menu:
+        //     Structurally locate StorageState enum (UNLIMITED / OUT_OF_STORAGE / LOW_STORAGE_MODERATE)
+        //     and StorageInfo (toString contains "StorageInfo{state=") so the Account Menu cleanly renders
+        //     the native Google Cloud "Unlimited storage" pill (localized by Google Photos, zero progress bar / upsell)
+        //     whenever an Unlimited Pixel backup profile (Auto, Hybrid, Pixel XL, Pixel 5) is active.
+        run {
+            var storageStateEnumType: String? = null
+            var unlimitedStateField: String? = null
+            classDefForEach { cls ->
+                if (storageStateEnumType != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+                if (!AccessFlags.ENUM.isSet(cls.accessFlags)) return@classDefForEach
+                if (!cls.photosHasString("UNLIMITED") ||
+                    !cls.photosHasString("OUT_OF_STORAGE") ||
+                    !cls.photosHasString("LOW_STORAGE_MODERATE")
+                ) {
+                    return@classDefForEach
+                }
+                val clinit = cls.methods.firstOrNull { it.name == "<clinit>" } ?: return@classDefForEach
+                val insns = clinit.implementation?.instructions?.toList() ?: return@classDefForEach
+                for (i in insns.indices) {
+                    if (insns[i].photosStringRef() == "UNLIMITED") {
+                        for (j in (i + 1) until minOf(insns.size, i + 8)) {
+                            if (insns[j].opcode == Opcode.SPUT_OBJECT) {
+                                val fRef = insns[j].photosFieldRef()
+                                if (fRef != null && fRef.definingClass == cls.type && fRef.type == cls.type) {
+                                    storageStateEnumType = cls.type
+                                    unlimitedStateField = fRef.name
+                                    break
+                                }
+                            }
+                        }
+                        if (unlimitedStateField != null) break
+                    }
+                }
+            }
+            val stateEnum = storageStateEnumType
+            val unlField = unlimitedStateField
+            if (stateEnum != null && unlField != null) {
+                var hookedStorageInfo = false
+                classDefForEach { cls ->
+                    if (hookedStorageInfo || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+                    val looksLikeStorageInfo = cls.photosHasString("StorageInfo{state=") ||
+                        (cls.photosHasString("StorageInfo") && cls.fields.any { it.type == stateEnum })
+                    if (!looksLikeStorageInfo) return@classDefForEach
+                    val ctor = cls.methods.firstOrNull { m ->
+                        m.name == "<init>" && m.parameterTypes.any { it.toString() == stateEnum }
+                    } ?: return@classDefForEach
+                    val insns = ctor.implementation?.instructions?.toList() ?: return@classDefForEach
+                    val stateField = insns.firstOrNull { insn ->
+                        insn.opcode == Opcode.IPUT_OBJECT &&
+                            insn.photosFieldRef()?.definingClass == cls.type &&
+                            insn.photosFieldRef()?.type == stateEnum
+                    }?.photosFieldRef()?.name ?: return@classDefForEach
+                    val returnIdx = insns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+                    if (returnIdx < 1) return@classDefForEach
+                    val mutCtor = mutableClassDefBy(cls.type).methods.single {
+                        it.name == "<init>" &&
+                            it.parameterTypes.map(CharSequence::toString) == ctor.parameterTypes.map(CharSequence::toString)
+                    }
+                    val mutInsns = mutCtor.implementation?.instructions ?: return@classDefForEach
+                    val returnInsn = mutInsns[returnIdx]
+                    mutCtor.addInstructionsWithLabels(
+                        returnIdx,
+                        """
+                            invoke-static {}, $HOOKS_CLASS->shouldShowUnlimitedStorageCard()Z
+                            move-result p1
+                            if-eqz p1, :kazexor_keep_storage_state
+                            sget-object p1, $stateEnum->$unlField:$stateEnum
+                            iput-object p1, p0, ${cls.type}->$stateField:$stateEnum
+                        """.trimIndent(),
+                        ExternalLabel("kazexor_keep_storage_state", returnInsn),
+                    )
+                    hookedStorageInfo = true
+                }
+                // Issue #277: Google Photos 8.4.0+ may refactor the cosmetic OneGoogle StorageInfo
+                // pill constructor; never fail the entire Spoof Pixel device profile patch over it.
             }
         }
     }

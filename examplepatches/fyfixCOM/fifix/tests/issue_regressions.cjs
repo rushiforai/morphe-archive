@@ -77,7 +77,7 @@ function createHarness(opts = {}) {
     ctx.global = ctx;
 
     const marker = 'global.__fifixPatches = Object.freeze(';
-    const probe = 'global.__fifixTest = { localBookmarksMap, reopenDiscord, settingsSnapshot, nitroThemeSet, nitroTheme, settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings };\n    ';
+    const probe = 'global.__fifixTest = { settingsSections, status, hubBackgroundColor, hubBackgroundValue, HubBackgroundControls, FifixHubPage, serverNativeExperiment, serverNativePrepare, serverNativeStop, serverNativeOpen, ImageZoomSheet, imageZoomClamp, imageZoomFit, imageZoomBound, imageZoomAt, imageZoomAttachment, favouriteTagsClean, favouriteTagsSet, favouriteTags, favouriteGifKey, favouriteFilter, favouriteTagSheet, FavouriteGifTagsEditor, favouriteGifEvent, favouriteGifInit, favouriteGifSearch, favouriteGifNoResults, translateScopeTargetsClean, translateScopeSet, translateScopeTarget, translateTarget, translateRow, translateReply, translateBatch, translate, translateScopeBlocked, translateToggleScope, bookmarkCleanTags, localBookmarkSetTags, serverSettingsOverview, serverSettingsRequestMembers, draftPreviewParts, serverHiddenBarProps, sentHistory, sentHistoryLoad, sentHistoryRecord, sentHistoryKey, sentHistoryData, serverEdits, serverEditSet, serverEditClean, serverEditData, serverSettingsSnapshot, serverInfoMenu, localBookmarksImportJson, persistentDraftsInit, listeners, notify, localBookmarkSetNote, localBookmarksSanitize, localBookmarksMap, reopenDiscord, settingsSnapshot, nitroThemeSet, nitroTheme, settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings };\n    ';
     const instrumented = SRC
         .replace('const features = /*__FEATURES__*/{};', 'const features = new Proxy({}, { get: (t, k) => k === "toJSON" ? undefined : true });')
         .replace(marker, probe + marker);
@@ -236,6 +236,21 @@ async function run() {
         fd.unsubscribe(testType, boom);
         assert.equal(subs.get(testType).size, 0);
         ok('fifixFlux isolates throwing subscribers and preserves unsubscribe identity');
+
+        // #22: exercise Fifix's dispatcher hooks on an ordinary foreground/background round trip.
+        // This is a mocked Flux-level check, not an Android lifecycle or server-authentication test.
+        delivered.length = 0;
+        const beforeResets = socketResets;
+        for (const state of ['inactive', 'background', 'active']) {
+            await dispatchOrReset({ type: 'APP_STATE_UPDATE', state });
+        }
+        assert.deepEqual(delivered, ['APP_STATE_UPDATE', 'APP_STATE_UPDATE', 'APP_STATE_UPDATE'],
+            'a mocked lifecycle round trip must forward events without synthesizing LOGOUT');
+        assert.equal(socketResets, beforeResets, 'mocked lifecycle events must not reject dispatch');
+        delivered.length = 0;
+        await dispatchOrReset({ type: 'LOGOUT' });
+        assert.equal(delivered.filter(type => type === 'LOGOUT').length, 1, 'an intentional LOGOUT must still reach Discord once');
+        ok('#22 mocked app-state events are forwarded, and intentional logout is not blocked');
 
         // status.archive initialized to "off" without spurious archive writes
         const fresh = createHarness();
@@ -4134,7 +4149,12 @@ async function run() {
         const last = createHarness(); last.internal.initFiles(fm); await last.flush();
         assert.equal(last.internal.settings.localBookmarks, false);
         assert.equal(last.internal.localBookmarksMap.size, 1);
-        ok('bookmark switch and legacy bookmarks survive independently across restarts');
+        const key = item.channelId + ':' + item.id;
+        assert.equal(last.internal.localBookmarkSetNote(key, 'Important'), true);
+        await last.flush();
+        const withNote = createHarness(); withNote.internal.initFiles(fm); await withNote.flush();
+        assert.equal(withNote.internal.localBookmarksMap.get(key).note, 'Important', 'bookmark note survives restart');
+        ok('bookmark switch, notes and legacy bookmarks survive independently across restarts');
     }
 
     // Restart must wait for both settings restoration and all queued writes.
@@ -4193,6 +4213,493 @@ async function run() {
             if (failure === 'read') assert.equal(events.includes('write'), false, 'failed read cannot overwrite preferences');
         }
         ok('failed settings reads or writes prevent restart and data loss');
+    }
+
+    // Backup includes local Nitro theme data and bookmarks, including raw settings migrations.
+    {
+        const uid = '10000000000000001', cid = '10000000000000002', mid = '10000000000000003';
+        const h = createHarness();
+        h.internal.settings.nitroThemes = true;
+        h.internal.settings.localBookmarks = true;
+        h.internal.nitroTheme.users[uid] = {preset: 42, theme: 1};
+        h.internal.localBookmarksMap.set(cid + ':' + mid, {key:cid + ':' + mid, channelId:cid, id:mid, content:'private text'});
+        assert.equal(h.internal.localBookmarkSetNote(cid + ':' + mid, '  important  '), true);
+        assert.equal(h.internal.localBookmarkSetNote('missing', 'no'), false);
+        assert.equal(h.internal.localBookmarksMap.get(cid + ':' + mid).note, 'important');
+        const backup = h.internal.backupText(), raw = JSON.parse(backup);
+        const settingsOnly = JSON.parse(h.internal.backupText(true));
+        assert.equal(settingsOnly.localBookmarks, undefined, 'settings-only backup excludes saved message content');
+        const selective = JSON.parse(h.internal.backupText(false, {localBookmarks:true}));
+        assert.equal(selective.localBookmarks, undefined, 'selective backup excludes chosen collection');
+        assert.ok(selective.nitroThemeData, 'selective backup retains unexcluded collections');
+        assert.equal(settingsOnly.nitroThemeData, undefined, 'settings-only backup excludes theme collection');
+        assert.ok(settingsOnly.settings && h.internal.backupParse(JSON.stringify(settingsOnly)).values, 'settings-only backup is restorable');
+        assert.equal(raw.nitroThemeData.users[uid].preset, 42);
+        assert.equal(raw.localBookmarks[0].content, 'private text');
+        const dest = createHarness();
+        dest.internal.backupApply(dest.internal.backupParse(backup), false);
+        assert.equal(dest.internal.settings.nitroThemes, true);
+        assert.equal(dest.internal.nitroTheme.users[uid].preset, 42);
+        assert.equal(dest.internal.localBookmarksMap.get(cid + ':' + mid).content, 'private text');
+        assert.equal(dest.internal.localBookmarksMap.get(cid + ':' + mid).note, 'important');
+        assert.equal(dest.internal.localBookmarksSanitize([{channelId:cid,id:mid,note:'x'.repeat(600)}])[0].note.length, 500);
+        assert.deepEqual(Array.from(dest.internal.bookmarkCleanTags(' #Work,work, Foo, , #Foo ')), ['Work','Foo']);
+        assert.equal(dest.internal.localBookmarkSetTags(cid + ':' + mid, 'Work, Test'), true);
+        const withTags = JSON.parse(dest.internal.backupText()).localBookmarks[0];
+        assert.deepEqual(Array.from(withTags.tags), ['Work','Test'], 'tags persist in full backup');
+        assert.equal(dest.internal.localBookmarksSanitize([withTags])[0].tags.length, 2);
+        const legacy = dest.internal.backupParse(JSON.stringify({nitroThemes:{users:{[uid]:{preset:7,theme:1}, 'bad':{preset:8}}}, localBookmarks:[{channelId:cid,id:mid,content:'old'}], picker:false, debugLogDefaultOn:true}));
+        assert.equal(legacy.nitroThemeData.users[uid].preset, 7);
+        assert.equal(legacy.nitroThemeData.users.bad, undefined);
+        assert.equal(legacy.localBookmarks[0].content, 'old');
+        assert.equal(legacy.values.nitroThemes, undefined, 'lost switch is not guessed');
+        ok('backups round-trip Nitro themes and bookmarks, sanitize legacy settings');
+    }
+
+    // A bad UI subscriber must not block notifications and poison the settings save queue.
+    {
+        const h = createHarness(); let called = 0;
+        h.internal.listeners.add({key:null, fn:() => { throw new Error('render listener failed'); }});
+        h.internal.listeners.add({key:null, fn:() => { called++; }});
+        assert.doesNotThrow(() => h.internal.notify('nitroThemes'));
+        assert.equal(called, 1, 'later subscribers are still notified');
+        let writes = 0;
+        h.internal.initFiles({getConstants:() => ({DocumentsDirPath:'/docs'}), fileExists:() => Promise.resolve(false),
+            readFile:() => Promise.resolve(null), writeFile:() => { writes++; return Promise.resolve(); }});
+        await h.flush();
+        h.internal.setSetting('nitroThemes', true); await h.flush();
+        h.internal.setSetting('nitroThemes', false); await h.flush();
+        assert.ok(writes >= 2, 'saving continues after listener exceptions');
+        ok('throwing settings subscribers do not block subsequent listeners or saves');
+    }
+
+    // A draft cleared while the on-disk read is pending must not be resurrected.
+    {
+        const h = createHarness(), handlers = new Map();
+        let finishRead;
+        const cid = '10000000000000001';
+        h.internal.initFiles({getConstants:() => ({DocumentsDirPath:'/docs'}),
+            fileExists:p => Promise.resolve(String(p).endsWith('/fifix-drafts.json')),
+            readFile:p => String(p).endsWith('/fifix-drafts.json') ? new Promise(resolve => { finishRead = resolve; }) : Promise.resolve(null),
+            writeFile:() => Promise.resolve()});
+        await h.flush();
+        h.internal.setSetting('persistentDrafts', true);
+        h.internal.persistentDraftsInit({subscribe:(type,fn) => handlers.set(type,fn)});
+        await h.flush();
+        assert.equal(typeof finishRead, 'function');
+        handlers.get('DRAFT_CLEAR')({channelId:cid});
+        finishRead(JSON.stringify({[cid]:'stale secret'}));
+        await h.flush();
+        assert.equal(h.internal.persistDraftState.map[cid], undefined, 'late disk read must not restore a cleared draft');
+        ok('late draft restore does not resurrect drafts cleared while loading');
+    }
+
+    {
+        const h = createHarness();
+        const cid = '10000000000000001', id = '10000000000000002';
+        const text = JSON.stringify([{channelId:cid,id,content:'hello',note:'private'}]);
+        assert.equal(h.internal.localBookmarksImportJson(text), 1);
+        assert.equal(h.internal.localBookmarksImportJson(text), 0, 'does not duplicate or replace');
+        assert.equal(h.internal.localBookmarksMap.get(cid+':'+id).note, 'private');
+        assert.throws(() => h.internal.localBookmarksImportJson('{broken'));
+        assert.throws(() => h.internal.localBookmarksImportJson(JSON.stringify([{id:'invalid'}])));
+        assert.equal(h.internal.localBookmarksMap.size, 1, 'invalid import does not mutate');
+        ok('bookmark JSON import validates and merges without overwriting');
+    }
+
+    {
+        const h = createHarness(), handlers = new Map(), pending = [], writes = [];
+        const cid = '10000000000000001';
+        h.internal.initFiles({getConstants:() => ({DocumentsDirPath:'/docs'}), fileExists:() => Promise.resolve(false), readFile:() => Promise.resolve(null),
+            writeFile:(dir,name,text) => name === 'fifix-drafts.json' ? new Promise(resolve => { writes.push(JSON.parse(text)); pending.push(resolve); }) : Promise.resolve()});
+        await h.flush(); h.internal.setSetting('persistentDrafts', true);
+        h.internal.persistentDraftsInit({subscribe:(type,fn) => handlers.set(type,fn)}); await h.flush();
+        handlers.get('DRAFT_CHANGE')({channelId:cid,draft:'first'}); h.advance(600); await h.flush();
+        assert.equal(writes.length, 1);
+        handlers.get('DRAFT_CHANGE')({channelId:cid,draft:'second'}); h.advance(600); await h.flush();
+        assert.equal(writes.length, 1, 'second write waits for first');
+        pending.shift()(); await h.flush();
+        assert.equal(writes.length, 2);
+        assert.equal(writes[1][cid], 'second'); pending.shift()(); await h.flush();
+        h.internal.setSetting('persistentDrafts', false);
+        handlers.get('DRAFT_CLEAR')({channelId:cid});
+        assert.equal(h.internal.persistDraftState.map[cid], 'second', 'disabled feature must not delete saved drafts');
+        ok('draft writes are serialized and newest edit is last');
+    }
+
+    {
+        const h = createHarness(), channel = '10000000000000001', guild = '10000000000000002';
+        assert.equal(h.internal.translateScopeBlocked(channel, guild), false);
+        assert.equal(h.internal.translateToggleScope(guild), true);
+        assert.equal(h.internal.translateScopeBlocked(channel, guild), true);
+        assert.equal(h.internal.translateScopeBlocked(channel, null), false);
+        assert.equal(h.internal.translateToggleScope(guild), true);
+        assert.equal(h.internal.translateScopeBlocked(channel, guild), false);
+        assert.equal(h.internal.translateToggleScope('invalid'), false);
+        ok('translation exclusions validate IDs and respect server and channel scope');
+    }
+
+    {
+        const h = createHarness(), f = h.internal, c = '10000000000000001', g = '10000000000000002';
+        h.ctx.__d((global, require, id, imports, module) => { module.exports = {default:{getChannel:channel => channel === c ? {id:c,guild_id:g} : null}}; }, 5155, []);
+        h.__r(5155);
+        assert.equal(f.translateScopeSet('guild', g, 'ja'), true);
+        assert.equal(f.translateScopeTarget(c, g), 'ja');
+        assert.equal(f.translateTarget(c), 'ja', 'the real target resolver looks up the channel server');
+        f.setSetting('translate', true);
+        const source = {id:'message',channel_id:c,content:'hello world',author:{id:'someone'}};
+        const row = {id:'message',channelId:c,content:[{type:'text',content:'hello world'}]};
+        f.translateRow(row, source, c, source.id);
+        assert.ok(Array.from(f.translate.cache.values()).some(entry => entry.target === 'ja'), 'message path queues server target');
+        assert.equal(f.translateScopeSet('channel', c, 'id'), true);
+        assert.equal(f.translateScopeTarget(c, g), 'id');
+        assert.equal(f.translateScopeTarget(c, null), 'id');
+        assert.equal(f.translateTarget(c), 'id');
+        assert.equal(f.translateScopeSet('channel', c, null), true);
+        assert.equal(f.translateScopeTarget(c, g), 'ja');
+        assert.equal(f.translateScopeSet('guild', g, null), true);
+        assert.equal(f.translateScopeTarget(c, g), null);
+        assert.equal(f.translateScopeSet('channel', c, 'not-a-language'), false);
+        assert.equal(f.translateScopeSet('guild', 'bad', 'en'), false);
+        assert.equal(f.acceptedSetting('translateScopeTargets', '{broken'), undefined);
+        const cleaned = JSON.parse(f.translateScopeTargetsClean(JSON.stringify({['channel:'+c]:'fr', evil:'en', ['guild:'+g]:'invalid'})));
+        assert.deepEqual(Object.keys(cleaned), ['channel:'+c]);
+        assert.equal(cleaned['channel:'+c], 'fr');
+        assert.equal(f.setSetting('translateScopeTargets', JSON.stringify(cleaned)), true);
+        const backup = JSON.parse(f.backupText(true));
+        assert.equal(JSON.parse(backup.settings.translateScopeTargets)['channel:'+c], 'fr');
+        const state = f.translate; state.queue.length = 0; state.cache.clear();
+        for (const [key,target] of [['a','fr'],['b','ja'],['c','ja']]) { state.cache.set(key, {state:'queued',text:'hello',target}); state.queue.push(key); }
+        let batch = f.translateBatch(); assert.equal(batch.target,'fr'); assert.deepEqual(Array.from(batch.keys),['a']);
+        batch = f.translateBatch(); assert.equal(batch.target,'ja'); assert.deepEqual(Array.from(batch.keys),['b','c']);
+        state.cache.set('d',{state:'sending'}); state.cache.set('e',{state:'queued'}); state.queue.push('e');
+        const generation = state.generation; f.translateScopeSet('channel',c,'de');
+        assert.equal(state.generation,generation+1); assert.equal(state.queue.length,0); assert.equal(state.cache.has('d'),false); assert.equal(state.cache.has('e'),false);
+        ok('translation scope preferences validate, persist, prioritize and isolate batches and in-flight work');
+    }
+
+    {
+        const h = createHarness(), f = h.internal, url = 'https://cdn.discordapp.com/attachments/1/2/cat.gif?sig=abc', key = url.split('?')[0];
+        const calls = [], handlers = {};
+        const ce = (type, props, ...kids) => ({type, props:Object.assign({},props || {},kids.length ? {children:kids.length === 1 ? kids[0] : kids} : {})});
+        const clone = (element, props, ...kids) => ce(element.type,Object.assign({},element.props,props || {}),...(kids.length ? kids : [element.props.children]));
+        h.ctx.__d((g,r,i,a,m) => {m.exports={createElement:ce,cloneElement:clone,useState:v=>[typeof v==='function'?v():v,()=>{}],useEffect:()=>{},useMemo:fn=>fn()};},19,[]);
+        h.ctx.__d((g,r,i,a,m) => {m.exports={View:'View',Text:'Text',Modal:'Modal',TextInput:'TextInput',Pressable:'Pressable'};},17,[]);
+        h.ctx.__d((g,r,i,a,m) => {m.exports={GIFPickerResultTypes:{SEARCH:'search',FAVORITES:'favorites'}};},1072,[]);
+        h.ctx.__d((g,r,i,a,m) => {m.exports={gifUrlKey:u=>u.split('?')[0],search:(...args)=>calls.push(args),addFavoriteGIF:()=>{}};},11339,[]);
+        h.__r(19); h.__r(17); h.__r(1072); h.__r(11339);
+        f.setSetting('favouriteAnything',true);
+        assert.equal(f.featureFor('favouriteAnythingTags'),'favouriteAnything');
+        assert.equal(f.favouriteTagsSet(url,'Cat, happy, CAT'),true);
+        assert.deepEqual(Array.from(f.favouriteTags().get(key)),['Cat','happy']);
+        const items=[{url:key,src:'x'}, {url:'https://example.com/other.gif',src:'y'}];
+        const native=(list, query)=>list.filter(x=>x.url.includes(query));
+        h.ctx.__d((g,r,i,a,m)=>{m.exports={filterFavoriteGIFsByQuery:native};},11344,[]);
+        h.ctx.__d((g,r,i,a,m)=>{m.exports={useFavoriteGIFsMobile:()=>({favorites:items,favoritesCategory:{src:'x'}})};},11342,[]);
+        const favorites = h.__r(11342).useFavoriteGIFsMobile().favorites;
+        assert.deepEqual(Array.from(h.__r(11344).filterFavoriteGIFsByQuery(favorites,'HAPP')),[items[0]],'native picker hook searches saved tag');
+        assert.deepEqual(Array.from(f.favouriteFilter(native,null,[items,'HAPP'])),[items[0]]);
+        assert.deepEqual(Array.from(f.favouriteFilter(native,null,[items,'other'])),[items[1]]);
+        assert.equal(JSON.parse(f.backupText(true)).settings.favouriteAnythingTags,f.settings.favouriteAnythingTags);
+        assert.equal(f.acceptedSetting('favouriteAnythingTags','broken'),undefined);
+        assert.equal(f.favouriteTagsSet('file:///private','cat'),false);
+        const tree=ce('BottomSheet',{},ce('View',{},ce('Image',{})));
+        h.ctx.__d((g,r,i,a,m)=>{m.exports={default:()=>tree};},11351,[]);
+        const sheet=h.__r(11351).default({item:{url}});
+        assert.equal(sheet.props.children.props.children[1].type,f.FavouriteGifTagsEditor,'editor is attached to native item sheet');
+        let selected; const nativeSelect = item => { selected=item; };
+        h.ctx.__d((g,r,i,a,m)=>{m.exports={default:props=>props.onPressGIF(props.item,0)};},11350,[]);
+        h.__r(11350).default({item:favorites[0],onPressGIF:nativeSelect});
+        assert.equal(selected,items[0],'tag search preserves the native selection item and callback');
+        f.favouriteGifInit({subscribe:(type,cb)=>{handlers[type]=cb;}});
+        handlers.GIF_PICKER_QUERY({type:'GIF_PICKER_QUERY',query:'cat'});
+        assert.equal(f.favouriteGifSearch.status,'loading');
+        handlers.GIF_PICKER_QUERY_FAILURE({type:'GIF_PICKER_QUERY_FAILURE',query:'old'});
+        assert.equal(f.favouriteGifSearch.status,'loading','stale failure ignored');
+        handlers.GIF_PICKER_QUERY_FAILURE({type:'GIF_PICKER_QUERY_FAILURE',query:'cat'});
+        assert.equal(f.favouriteGifSearch.status,'error');
+        const error=f.favouriteGifNoResults(()=>ce('Empty',{}),null,[{categoryType:'search'}]);
+        assert.equal(error.type,'View'); error.props.children[1].props.onPress();
+        assert.deepEqual(calls[0],['cat','search',true]);
+        assert.equal(f.favouriteGifNoResults(()=>tree,null,[{categoryType:'favorites'}]),tree,'favorite empty is not a network error');
+        handlers.GIF_PICKER_QUERY_SUCCESS({type:'GIF_PICKER_QUERY_SUCCESS',query:'cat'});
+        assert.equal(f.favouriteGifSearch.status,'ready');
+        assert.equal(f.favouriteTagsSet(url,''),true); assert.equal(f.favouriteTags().has(key),false);
+        ok('GIF tags attach to native sheet, normalize favorite keys, search, backup and handle network failure retry');
+    }
+
+    {
+        let disk = JSON.stringify({debugLogDefaultOn:true});
+        const fm = {getConstants:()=>({DocumentsDirPath:'/docs'}), fileExists:p=>Promise.resolve(String(p).endsWith('/fifix-settings.json')),
+            readFile:()=>Promise.resolve(disk), writeFile:(dir,file,text)=>{if(file==='fifix-settings.json')disk=text; return Promise.resolve();}};
+        const first=createHarness(); first.internal.initFiles(fm); await first.flush(); const f=first.internal;
+        assert.equal(f.hubBackgroundValue('default','#ffffff'),null);
+        assert.equal(f.hubBackgroundValue('midnight','#ffffff'),'#172640');
+        assert.equal(f.hubBackgroundColor('#ABCDEF'),'#abcdef');
+        assert.equal(f.setSetting('hubBackgroundColor','#GG0000'),false);
+        assert.equal(f.setSetting('hubBackgroundMode','unknown'),false);
+        assert.equal(f.setSetting('hubBackgroundColor','#A1B2C3'),true);
+        assert.equal(f.setSetting('hubBackgroundMode','custom'),true); await first.flush();
+        assert.equal(JSON.parse(disk).hubBackgroundColor,'#a1b2c3');
+        assert.equal(JSON.parse(disk).hubBackgroundMode,'custom');
+        const next=createHarness(); next.internal.initFiles(fm); await next.flush();
+        assert.equal(next.internal.hubBackgroundValue(next.internal.settings.hubBackgroundMode,next.internal.settings.hubBackgroundColor),'#a1b2c3','restores on startup');
+        assert.equal(next.internal.backupIsDefault(),false);
+        const backup=next.internal.backupParse(next.internal.backupText(true));
+        assert.equal(backup.values.hubBackgroundMode,'custom');
+        assert.equal(backup.values.hubBackgroundColor,'#a1b2c3');
+        next.internal.setSetting('hubBackgroundMode','forest');
+        next.internal.backupApply(backup,false); await next.flush();
+        assert.equal(next.internal.settings.hubBackgroundMode,'custom','restores through backup');
+        next.internal.setSetting('hubBackgroundMode','default'); next.internal.setSetting('hubBackgroundColor','#22334a'); await next.flush();
+        const after=createHarness(); after.internal.initFiles(fm); await after.flush();
+        assert.equal(after.internal.settings.hubBackgroundMode,'default'); assert.equal(after.internal.settings.hubBackgroundColor,'#22334a');
+        ok('dashboard background validates, saves, restores, backs up and resets');
+    }
+
+    {
+        const h = createHarness(), f = h.internal, box = {width:300,height:400,imageWidth:600,imageHeight:400};
+        const fit = f.imageZoomFit(300,400,600,400);
+        assert.equal(fit.width,300); assert.equal(fit.height,200);
+        let z = f.imageZoomBound({scale:100,x:10000,y:-10000},box);
+        assert.equal(z.scale,4); assert.equal(z.x,450); assert.equal(z.y,-200);
+        z = f.imageZoomBound({scale:0,x:200,y:200},box);
+        assert.equal(z.scale,1); assert.equal(z.x,0); assert.equal(z.y,0);
+        z = f.imageZoomAt({scale:1,x:0,y:0}, 2, {x:60,y:0}, {x:60,y:0},box);
+        assert.equal(z.scale,2); assert.equal(z.x,-60); assert.equal(z.y,0);
+        z = f.imageZoomAt(z,1,{x:60,y:0},{x:60,y:0},box);
+        assert.equal(z.scale,1); assert.equal(z.x,0); assert.equal(z.y,0);
+        const image = {url:'https://cdn.discordapp.com/attachments/1/2/a.png',content_type:'image/png',width:600,height:400};
+        assert.equal(f.imageZoomAttachment({attachments:[image]}).url,image.url);
+        assert.equal(f.imageZoomAttachment({attachments:[{...image,filename:'SPOILER_secret.png'}]}),null);
+        assert.equal(f.imageZoomAttachment({attachments:[{...image,url:'https://example.com/a.png'}]}),null);
+        assert.equal(f.imageZoomAttachment({attachments:[{...image,content_type:'video/mp4',url:'https://cdn.discordapp.com/attachments/1/2/a.mp4'}]}),null);
+        ok('image zoom clamps scale and pan, anchors focal zoom, and rejects spoilers and non-Discord images');
+    }
+    {
+        const h = createHarness(); let handlers, latest, cleanup;
+        const ce = (type, props, ...children) => ({type,props:Object.assign({},props || {},{children})});
+        h.ctx.__d((g,r,id,ia,m) => {m.exports = {createElement:ce, useRef:value=>({current:value}),
+            useState:value=>[value,v=>{latest=v;}], useMemo:fn=>fn(), useEffect:fn=>{cleanup=fn();},useCallback:fn=>fn};},19,[]);
+        h.ctx.__d((g,r,id,ia,m) => {m.exports = {View:'View',Text:'Text',Modal:'Modal',Image:'Image',Pressable:'Pressable',
+            Dimensions:{get:()=>({height:800})}, PanResponder:{create:h=>{handlers=h;return {panHandlers:{}};}}};},17,[]);
+        h.__r(19); h.__r(17);
+        const tree = h.internal.ImageZoomSheet({item:{url:'https://cdn.discordapp.com/attachments/1/2/a.png',width:600,height:400}});
+        const viewport = tree.props.children[1]; viewport.props.onLayout({nativeEvent:{layout:{width:300,height:400}}});
+        const touch=(x,y)=>({pageX:x,pageY:y});
+        const event=(touches,changed=touches)=>({nativeEvent:{touches,changedTouches:changed}});
+        handlers.onPanResponderGrant(event([touch(100,200),touch(200,200)]));
+        handlers.onPanResponderMove(event([touch(50,200),touch(250,200)]));
+        assert.equal(latest.scale,2,'pinch doubles scale');
+        handlers.onPanResponderMove(event([touch(100,200)]));
+        handlers.onPanResponderMove(event([touch(130,200)]));
+        assert.equal(latest.x,30,'one-finger pan works after lifting pinch');
+        handlers.onPanResponderRelease(event([], [touch(130,200)]));
+        handlers.onPanResponderGrant(event([touch(150,200)]));
+        handlers.onPanResponderRelease(event([], [touch(150,200)]));
+        h.advance(100);
+        handlers.onPanResponderGrant(event([touch(150,200)]));
+        handlers.onPanResponderRelease(event([], [touch(150,200)]));
+        assert.equal(latest.scale,1,'double tap resets enlarged image');
+        handlers.onPanResponderGrant(event([touch(150,200)])); handlers.onPanResponderRelease(event([], [touch(150,200)]));
+        h.advance(100);
+        handlers.onPanResponderGrant(event([touch(150,200)])); handlers.onPanResponderRelease(event([], [touch(150,200)]));
+        assert.equal(latest.scale,2,'double tap zooms in');
+        cleanup(); const prior = latest;
+        handlers.onPanResponderTerminate(); assert.strictEqual(latest,prior,'no state writes after unmount');
+        ok('image zoom responder handles pinch, pan, double tap and unmount cleanup');
+    }
+
+    // #21: inspect cached roles without faking permissions or mutating Discord stores.
+    {
+        const h = createHarness(), gid = '10000000000000001', uid = '10000000000000002', rid = '10000000000000003';
+        const roles = {[rid]:{id:rid,name:'Helper',position:4,permissions:'8'}};
+        const members = [{userId:uid,roles:[rid]}], before = JSON.stringify({roles,members});
+        h.ctx.__d((g,r,id,ia,m) => { m.exports = {default:{getUnsafeMutableRoles:x => x === gid ? roles : null}}; }, 5212, []);
+        h.ctx.__d((g,r,id,ia,m) => { m.exports = {default:{getMembers:x => x === gid ? members : null}}; }, 5218, []);
+        h.ctx.__d((g,r,id,ia,m) => { m.exports = {default:{getUser:x => x === uid ? {username:'A user'} : null}}; }, 1388, []);
+        h.ctx.__d((g,r,id,ia,m) => { m.exports = {Permissions:{ADMINISTRATOR:8n, MANAGE_GUILD:32n}}; }, 1083, []);
+        h.__r(5212); h.__r(5218); h.__r(1388); h.__r(1083);
+        const snap = h.internal.serverSettingsSnapshot(gid);
+        assert.equal(snap.roles.length, 1);
+        assert.equal(snap.roles[0].name, 'Helper');
+        assert.equal(snap.roles[0].members[0].name, 'A user');
+        assert.ok(snap.roles[0].flags.includes('Administrator'));
+        assert.equal(JSON.stringify({roles,members}), before, 'never mutate cached Discord records');
+        assert.equal(h.internal.serverSettingsSnapshot('other').roles.length, 0);
+        h.internal.setSetting('serverInfo', true);
+        const rows = h.internal.serverInfoMenu(() => [], null, [gid]);
+        assert.equal(rows.length, 2);
+        h.internal.setSetting('serverInfo', false);
+        assert.equal(h.internal.serverInfoMenu(() => [], null, [gid]).length, 0);
+        ok('#21: cached server role viewer is read-only and respects the feature switch');
+    }
+
+    {
+        const h = createHarness(), uid = '10000000000000001', cid = '20000000000000001';
+        h.ctx.__d((g,r,id,ia,m) => { m.exports = {default:{getCurrentUser:() => ({id:uid})}}; }, 1388, []); h.__r(1388);
+        h.internal.setSetting('persistentDrafts', true);
+        const event = n => ({message:{id:String(30000000000000000n + BigInt(n)), channel_id:cid, author:{id:uid}, content:'sent '+n}});
+        h.internal.sentHistoryRecord({...event(1), optimistic:true});
+        h.internal.sentHistoryRecord({message:{...event(1).message, author:{id:'40000000000000001'}}});
+        assert.equal(h.internal.sentHistory.size, 0);
+        for (let n = 1; n <= 12; n++) h.internal.sentHistoryRecord(event(n));
+        h.internal.sentHistoryRecord(event(12));
+        const key = uid+':'+cid;
+        assert.equal(h.internal.sentHistory.get(key).length, 10);
+        assert.equal(h.internal.sentHistory.get(key)[0].text, 'sent 3');
+        const saved = JSON.parse(JSON.stringify(h.internal.sentHistoryData()));
+        h.internal.sentHistory.clear(); h.internal.sentHistoryLoad(saved);
+        assert.equal(h.internal.sentHistory.get(key).length, 10);
+        assert.equal(JSON.parse(h.internal.backupText()).sentHistory, undefined);
+        h.internal.setSetting('persistentDrafts', false); h.internal.sentHistoryRecord(event(13));
+        assert.equal(h.internal.sentHistory.get(key).length, 10);
+        ok('sent history records only confirmed own messages, bounds, reloads and stays out of backup');
+    }
+    {
+        const h = createHarness(), gid='10000000000000001';
+        h.internal.serverEditSet(gid,{name:'local',icon:'',wallpaper:'https://example.com/bg.png',accent:'#224466'});
+        const disk = h.internal.serverEditData(false), backup = h.internal.serverEditData(true);
+        assert.equal(disk[gid].w,'https://example.com/bg.png');
+        assert.equal(h.internal.serverEditClean(backup,true).get(gid).accent,'#224466');
+        assert.equal(h.internal.serverEditClean({[gid]:{w:'file:///secret',a:'red'}},true).size,0);
+        ok('server appearance round-trips safely and rejects invalid URLs and colors');
+    }
+
+    {
+        const h = createHarness(), gid='10000000000000001';
+        h.internal.setSetting('serverEdit',true);
+        h.internal.serverEditSet(gid,{hidden:true});
+        let calls=0;
+        const original=() => ({listDataProps:{itemSize:()=>56,renderItem:(_section,i) => { calls++; return {props:{guildId:i ? '20000000000000001' : gid}}; }}});
+        const data=h.internal.serverHiddenBarProps(original,null,[]).listDataProps;
+        assert.equal(data.itemSize(7,0),0); assert.equal(data.renderItem(7,0),null);
+        assert.equal(data.itemSize(7,1),56); assert.ok(data.renderItem(7,1));
+        h.internal.serverEditSet(gid,{hidden:false}); calls=0; assert.equal(data.itemSize(7,0),56); assert.equal(calls,0);
+        assert.equal(h.internal.serverEditClean({[gid]:{h:true}},true).get(gid).hidden,true);
+        h.internal.setSetting('serverEdit',false);
+        assert.equal(h.internal.serverHiddenBarProps(original,null,[]).listDataProps.itemSize(7,0),56);
+        ok('hidden servers remove only matching server-bar rows and can be restored');
+    }
+    {
+        const h=createHarness();
+        const parts=h.internal.draftPreviewParts('**bold** ||secret|| [site](https://example.com) <@10000000000000001>');
+        assert.ok(parts.some(x => x.kind==='bold' && x.text==='bold'));
+        assert.ok(parts.some(x => x.kind==='spoiler' && !x.text.includes('secret')));
+        assert.ok(parts.some(x => x.kind==='link' && x.text==='site ↗'));
+        assert.ok(parts.some(x => x.kind==='mention'));
+        ok('approximate preview styles safe tokens without exposing spoiler text');
+    }
+
+    {
+        const h=createHarness(), calls=[], gid='10000000000000001', rid='20000000000000001';
+        h.ctx.__d((g,r,id,ia,m) => { m.exports={requestMembersForRole:(...args) => {calls.push(args); return Promise.resolve(3);}}; },7893,[]);
+        assert.equal(await h.internal.serverSettingsRequestMembers(gid,rid),3);
+        assert.deepEqual(calls,[[gid,rid,false]],'uses Discord action without faking permissions');
+        await assert.rejects(h.internal.serverSettingsRequestMembers('invalid',rid));
+        assert.equal(calls.length,1);
+        const fail=createHarness();
+        fail.ctx.__d((g,r,id,ia,m) => { m.exports={requestMembersForRole:() => Promise.reject(new Error('403'))}; },7893,[]);
+        await assert.rejects(fail.internal.serverSettingsRequestMembers(gid,rid));
+        ok('#21 requests role members only when asked and propagates denied requests');
+    }
+
+    {
+        const h=createHarness(), gid='10000000000000001', rid='20000000000000001', bad='20000000000000002';
+        const roles={[gid]:{id:gid,name:'@everyone',permissions:'0'},[rid]:{id:rid,name:'Team',permissions:'8'},[bad]:{id:bad,name:'Broken',permissions:'invalid'}};
+        const members=Array.from({length:5201},(_,i) => ({userId:String(30000000000000000n+BigInt(i)),roles:[rid,rid]}));
+        h.ctx.__d((g,r,id,ia,m) => {m.exports={default:{getUnsafeMutableRoles:() => roles}};},5212,[]);
+        h.ctx.__d((g,r,id,ia,m) => {m.exports={default:{getMembers:() => members}};},5218,[]);
+        h.ctx.__d((g,r,id,ia,m) => {m.exports={default:{getUser:() => null}};},1388,[]);
+        h.ctx.__d((g,r,id,ia,m) => {m.exports={Permissions:{ADMINISTRATOR:8n}};},1083,[]);
+        const snapshot=h.internal.serverSettingsSnapshot(gid);
+        assert.equal(snapshot.roles.find(r => r.id===gid).members.length,5201);
+        assert.equal(snapshot.roles.find(r => r.id===rid).members.length,5201,'no 200 or 5000 member cap; duplicate roles counted once');
+        assert.equal(snapshot.roles.find(r => r.id===bad).flags,null,'invalid masks are unavailable, never shown as zero permissions');
+        ok('#21 indexes all cached members efficiently and does not misreport invalid permissions');
+    }
+
+    {
+        const h=createHarness();
+        const rows=h.internal.serverSettingsOverview({id:'10000000000000001', name:'Real', verificationLevel:0, afkTimeout:300, systemChannelFlags:0});
+        assert.equal(rows.find(r=>r.key==='verification').value,'0');
+        assert.equal(rows.find(r=>r.key==='afkTimeout').value,'300');
+        assert.equal(rows.find(r=>r.key==='systemFlags').value,'0');
+        assert.equal(rows.some(r=>r.key==='mfa'),false,'missing values are not invented');
+        assert.equal(h.internal.serverSettingsOverview(null).length,0);
+        ok('#21 native overview values are read-only and missing settings are not invented');
+    }
+
+    {
+        const h=createHarness(), gid='10000000000000001', other='10000000000000002', uid='10000000000000003';
+        const perm={can:()=>false,canAccessGuildSettings:()=>false,canAccessMemberSafetyPage:()=>false,canBasicChannel:()=>false,canImpersonateRole:()=>false,canManageUser:()=>false,canWithPartialContext:()=>false,isRoleHigher:()=>false,getGuildPermissions:()=>0n,getChannelPermissions:()=>0n,computePermissions:()=>0n,computeBasicPermissions:()=>0n,getGuildPermissionProps:g => ({guild:g,isOwner:false,canManageRoles:false})};
+        let guild={id:gid,ownerId:other};
+        const guilds={getGuild:id=>id===gid?guild:{id,ownerId:other}},
+            methods={post:()=>Promise.resolve('post'),put:()=>Promise.resolve('put'),patch:()=>Promise.resolve('patch'),del:()=>Promise.resolve('del')},
+            http={HTTP:Object.assign({},methods),...methods}, actions={open:()=>Promise.resolve(),close:()=>42};
+        h.ctx.__d((g,r,id,ia,m)=>{m.exports={default:{getCurrentUser:()=>({id:uid})}};},1388,[]);
+        h.ctx.__d((g,r,id,ia,m)=>{m.exports={default:perm};},5238,[]);
+        h.ctx.__d((g,r,id,ia,m)=>{m.exports={default:guilds};},5177,[]);
+        h.ctx.__d((g,r,id,ia,m)=>{m.exports=http;},1285,[]);
+        h.ctx.__d((g,r,id,ia,m)=>{m.exports={default:actions};},8404,[]);
+        h.__r(1388); h.internal.setSetting('serverInfo',true);
+        const p=h.__r(5238).default, gs=h.__r(5177).default, ht=h.__r(1285), ac=h.__r(8404).default;
+        const oldCan=p.can, oldPost=ht.HTTP.post, oldOpen=ac.open, oldClose=ac.close;
+        const opened=h.internal.serverNativePrepare(gid);
+        assert.equal(opened,ac); assert.equal(h.internal.serverNativeExperiment.active,true);
+        assert.equal(p.can(0,{}),true); assert.equal(p.getGuildPermissions({id:gid}),~0n);
+        assert.equal(p.getGuildPermissionProps({id:gid}).canManageRoles,true);
+        assert.equal(gs.getGuild(gid).ownerId,uid); assert.equal(guild.ownerId,other,'does not mutate real guild record');
+        assert.strictEqual(gs.getGuild(gid),gs.getGuild(gid),'unchanged guild must preserve identity to avoid repeated React updates');
+        const firstCopy=gs.getGuild(gid); guild={id:gid,ownerId:other,name:'updated'};
+        assert.notStrictEqual(gs.getGuild(gid),firstCopy,'new store record must invalidate cached copy');
+        assert.equal(gs.getGuild(gid).name,'updated');
+        assert.equal(gs.getGuild(other).ownerId,other);
+        for (const fn of ['post','put','patch','del']) { await assert.rejects(ht.HTTP[fn]()); await assert.rejects(ht[fn]()); }
+        assert.equal(ac.close(),42);
+        assert.equal(h.internal.serverNativeExperiment.active,false); assert.equal(p.can,oldCan); assert.equal(ht.HTTP.post,oldPost);
+        assert.equal(ac.close,oldClose); assert.equal(ac.open,oldOpen); assert.equal(await ht.HTTP.post(),'post');
+        assert.equal(h.internal.serverNativeOpen(gid),true);
+        assert.equal(h.internal.serverNativeExperiment.active,true);
+        h.advance(10000);
+        assert.equal(h.internal.serverNativeExperiment.active,false,'watchdog restores checks if the native modal never mounts');
+        assert.equal(p.can,oldCan); assert.equal(ht.HTTP.post,oldPost);
+        ok('#21 experimental native mode blocks tested writes, simulates permissions and restores on close or failed open');
+    }
+    {
+        const h=createHarness(), gid='10000000000000001', uid='10000000000000003';
+        const http={HTTP:{post:()=>1,put:()=>1,patch:()=>1,del:()=>1},post:()=>1,put:()=>1,patch:()=>1,del:()=>1};
+        const oldPost=http.HTTP.post;
+        h.ctx.__d((g,r,id,ia,m)=>{m.exports={default:{getCurrentUser:()=>({id:uid})}};},1388,[]);
+        h.ctx.__d((g,r,id,ia,m)=>{m.exports={default:{can:()=>false}};},5238,[]);
+        h.ctx.__d((g,r,id,ia,m)=>{m.exports={default:{getGuild:()=>({id:gid})}};},5177,[]);
+        h.ctx.__d((g,r,id,ia,m)=>{m.exports=http;},1285,[]);
+        h.ctx.__d((g,r,id,ia,m)=>{m.exports={default:{open:()=>{},close:()=>{}}};},8404,[]);
+        h.__r(1388); h.internal.setSetting('serverInfo',true); h.__r(1285);
+        const before=http.HTTP.post;
+        assert.throws(()=>h.internal.serverNativePrepare(gid),/Missing hook/);
+        assert.equal(http.HTTP.post,before,'partial safety hooks must be rolled back');
+        assert.equal(h.internal.serverNativeExperiment.active,false); assert.equal(h.internal.serverNativeExperiment.undo.length,0);
+        ok('#21 experimental mode refuses to start and rolls back if any required hook is missing');
+    }
+
+    {
+        const h=createHarness(), registry={ACCOUNT:{IconComponent:null}}, configs=[];
+        h.ctx.__d((g,r,id,ia,m) => {m.exports={SETTING_RENDERER_CONFIG:registry};},17062,[]);
+        const original=function(cfg){configs.push(cfg); return cfg;};
+        h.ctx.__d((g,r,id,ia,m) => {m.exports={createList:original};},12408,[]);
+        const createList=h.__r(12408).createList;
+        const unrelated={sections:[{settings:['APPEARANCE']}]};
+        assert.equal(createList(unrelated),unrelated,'other lists must not load registry');
+        assert.equal(h.internal.status.menu,false);
+        const stock={sections:[{label:'Account Settings',settings:['ACCOUNT']},{label:'Payment Settings',settings:['SHOP']}]};
+        const result=createList(stock);
+        assert.equal(h.internal.status.menu,true,'settings list must load Fifix registry even if Discord asks for the list first');
+        assert.ok(result.sections.some(section => section.settings.includes('FIFIX_PLUGINS')),'Features entry appears');
+        assert.equal(stock.sections.length,2,'never mutate Discord input');
+        assert.ok(h.__r(17062).SETTING_RENDERER_CONFIG.FIFIX_PLUGINS);
+        assert.equal(createList(result).sections.filter(section => section.settings.includes('FIFIX_PLUGINS')).length,1,'do not duplicate section');
+        ok('settings list recovers when registry loads after the initial list');
     }
 
     console.log(`\nissue regressions OK: ${passed}/${passed} passed`);

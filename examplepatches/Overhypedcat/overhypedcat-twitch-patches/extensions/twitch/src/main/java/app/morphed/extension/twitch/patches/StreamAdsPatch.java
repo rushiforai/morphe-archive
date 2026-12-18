@@ -84,6 +84,21 @@ public final class StreamAdsPatch {
         }
     }
 
+    /** A preview's player goes on as the stream watched: its ads are blocked from now on ({@link PreviewHandover}). */
+    static void previewWatched(String url, String list) {
+        if (!Included.adBlock()) return;
+        try {
+            AD_BLOCKER.previewWatched(url, list);
+        } catch (Throwable t) {
+            PROBLEMS.report(Problem.PROCESSING_FAILED, "a preview watched: " + t);
+        }
+    }
+
+    /** That player is muted again: its stream is no longer the one watched. */
+    static void previewLeft(String url) {
+        if (Included.adBlock()) AD_BLOCKER.previewLeft(url);
+    }
+
     /** Whether an ad break is on in the stream watched (its waiting isn't the connection's doing then). */
     public static boolean inBreak() {
         try {

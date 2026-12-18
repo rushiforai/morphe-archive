@@ -1,5 +1,6 @@
 package app.venus.patches
 
+import app.neptune.patches.DiscordBuild
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
@@ -195,7 +196,7 @@ internal object NativePrivacy {
         Target("Lcom/swmansion/rnscreens/ScreenTransitionNotifier;", "notifyScreenDidAppear", listOf("Ljava/lang/String;"), "V", Result.VOID),
         // Native startup markers and ART profile telemetry only feed TTI analytics.
         Target("Lcom/discord/tti_manager/react/ReactMarkerListener;", "logMarker", listOf("Lcom/facebook/react/bridge/ReactMarkerConstants;", "Ljava/lang/String;", "I"), "V", Result.VOID),
-        Target("Lcom/discord/tti_manager/TTIMetrics;", "record", listOf("J", "Ljava/lang/String;", "Ljava/lang/String;", "Z"), "V", Result.VOID),
+        Target("Lcom/discord/tti_manager/TTIMetrics;", "record", listOf("Z", "Ljava/lang/String;", "Ljava/lang/String;", "J"), "V", Result.VOID),
         Target("Lcom/discord/tti_manager/TTIModule;", "getAndroidArtProfileTelemetry", listOf("Lcom/facebook/react/bridge/Promise;"), "V", Result.PROMISE_NULL),
         Target("Lcom/discord/tti_manager/TTIManagerModule;", "getAllNativeTimestamps", listOf("Lcom/facebook/react/bridge/Promise;"), "V", Result.PROMISE_EMPTY_ARRAY),
         Target("Lcom/discord/tti_manager/TTIManagerModule;", "trackTTILogged", listOf(), "V", Result.VOID),
@@ -250,16 +251,16 @@ val disableAnalytics = rawResourcePatch(
     compatibleWith(discord)
     section(PRIVACY)
     dependsOn(passkeyErrorHint, packagedDiscordBundle)
-    execute { HbcPrivacy.apply(get("assets/index.android.bundle"), HbcPrivacy.analytics) }
+    execute { HbcPrivacy.apply(get("assets/index.android.bundle"), DiscordBuild.analytics) }
 }
 
 private val crashTransport = rawResourcePatch {
     dependsOn(packagedDiscordBundle)
-    execute { HbcPrivacy.apply(get("assets/index.android.bundle"), HbcPrivacy.crash) }
+    execute { HbcPrivacy.apply(get("assets/index.android.bundle"), DiscordBuild.crash) }
 }
 private val telemetryProducers = rawResourcePatch {
     dependsOn(packagedDiscordBundle)
-    execute { HbcPrivacy.apply(get("assets/index.android.bundle"), HbcPrivacy.telemetry) }
+    execute { HbcPrivacy.apply(get("assets/index.android.bundle"), DiscordBuild.telemetry) }
 }
 
 @Suppress("unused")

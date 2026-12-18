@@ -76,6 +76,64 @@ public final class SwipeFullscreenPatch {
     // ---- called from injected smali ----
 
     /** XApplication.onCreate start. */
+    private static Object pipFlow;
+
+    /**
+     * One shared always-true StateFlow for the PiP gate. Creating a new flow on every
+     * recomposition restarted PiP registration repeatedly and made the PiP window
+     * oscillate between portrait and landscape aspect ratios.
+     */
+    public static Object pipFlow() {
+        if (pipFlow == null) {
+            try {
+                Class<?> factory = Class.forName("kotlinx.coroutines.flow.f3");
+                pipFlow = factory.getMethod("c", Object.class).invoke(null, Boolean.TRUE);
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+        return pipFlow;
+    }
+
+    private static Object pipSize;
+    private static long pipSizeArea;
+    private static long pipSizeAt;
+    private static Float pipAspect;
+    private static long pipAspectAt;
+
+    /**
+     * The PiP source rect is built from the composition size. Once PiP opens, that size
+     * becomes the PiP window itself, so the rect feeds back and the window oscillates
+     * between portrait and landscape. Keep the first full-size value while it is fresh;
+     * a much smaller size is the PiP window talking, not the viewer.
+     */
+    public static Object pipSize(Object size) {
+        if (size == null) return null;
+        try {
+            long w = ((Number) size.getClass().getMethod("f").invoke(size)).longValue();
+            long h = ((Number) size.getClass().getMethod("c").invoke(size)).longValue();
+            long area = w * h;
+            long now = System.currentTimeMillis();
+            if (pipSize == null || now - pipSizeAt > 15000 || area >= pipSizeArea * 0.5) {
+                pipSize = size;
+                pipSizeArea = area;
+                pipSizeAt = now;
+            }
+            return pipSize;
+        } catch (Throwable t) {
+            return size;
+        }
+    }
+
+    public static Float pipAspect(Float aspect) {
+        long now = System.currentTimeMillis();
+        if (aspect != null && (pipAspect == null || now - pipAspectAt > 15000)) {
+            pipAspect = aspect;
+            pipAspectAt = now;
+        }
+        return pipAspect != null && now - pipAspectAt <= 15000 ? pipAspect : aspect;
+    }
+
     public static void install(Application app) {
         try {
             app.registerActivityLifecycleCallbacks(new Lifecycle());
@@ -119,28 +177,6 @@ public final class SwipeFullscreenPatch {
         closeEvent = event;
     }
 
-    private static volatile Object pipAlwaysFlow;
-
-    /**
-     * A StateFlow that always reads true, for the PiP eligibility gate in
-     * com.x.media.playback.ui.b.b: X only registers PiP params when the background-playback
-     * state flow is true, which short videos never get (long ones do). Created by reflection
-     * because the coroutines classes are X's, obfuscated in name only at the type level here.
-     */
-    public static Object pipAlwaysFlow() {
-        Object flow = pipAlwaysFlow;
-        if (flow == null) {
-            try {
-                flow = Class.forName("kotlinx.coroutines.flow.StateFlowKt")
-                        .getMethod("MutableStateFlow", Object.class)
-                        .invoke(null, Boolean.TRUE);
-                pipAlwaysFlow = flow;
-            } catch (Throwable ignored) {
-                return null;
-            }
-        }
-        return flow;
-    }
 
     // ---- internals ----
 

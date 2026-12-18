@@ -9,8 +9,8 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 @Suppress("unused")
 val locketMotionPhotoVideoPatch = bytecodePatch(
-    name = "[Indev] Upload motion photos as videos",
-    description = "[Indev] Optional toggle that extracts the embedded video from a user-uploaded " +
+    name = "Upload motion photos as videos",
+    description = "Optional toggle that extracts the embedded video from a user-uploaded " +
         "gallery motion (live) photo and sends it through the video pipeline instead of a still " +
         "photo. Requires the gallery videos patch. Known issue: still uploads still photo on " +
         "some devices/versions; conversion is being investigated.",

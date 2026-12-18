@@ -675,6 +675,26 @@ public final class MapsX0RRuntime {
         return false;
     }
 
+    private static final int TAG_SETTINGS_WATCHER_KEY = 0x5A584D50;
+
+    private static void installSettingsFragmentWatcher(final Activity activity) {
+        if (activity == null || activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
+        Window w = activity.getWindow();
+        final View decor = w != null ? w.getDecorView() : null;
+        if (decor == null || Boolean.TRUE.equals(decor.getTag(TAG_SETTINGS_WATCHER_KEY))) return;
+        decor.setTag(TAG_SETTINGS_WATCHER_KEY, Boolean.TRUE);
+        final long[] lastCheckMs = new long[] { 0L };
+        final WeakReference<Activity> actRef = new WeakReference<>(activity);
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastCheckMs[0] < 450L) return;
+            lastCheckMs[0] = now;
+            Activity act = actRef.get();
+            if (act == null || act.isFinishing() || act.isDestroyed()) return;
+            syncExclusiveSettingsEntry(act);
+        });
+    }
+
     private static void syncExclusiveSettingsEntry(final Activity activity) {
         if (activity == null || activity instanceof MapsX0RSettingsActivity || activity instanceof MapsOledPowerSaverActivity) return;
         if (!ZaxorMapsPrefs.auroraHubPatched()) return;
@@ -814,6 +834,35 @@ public final class MapsX0RRuntime {
             final boolean vi = "vi".equalsIgnoreCase(MapsI18n.t(activity, "vi", "en"));
             java.util.List<String> labels = new java.util.ArrayList<>();
             java.util.List<Runnable> actions = new java.util.ArrayList<>();
+
+            // Issue #286: Expose the full 1-touch GPS Toolkit, Coordinates & Parked-Car menu directly
+            // from the Main Floating Hub Pill so users do NOT have to enable the Live GPS HUD pill.
+            if (!ZaxorMapsPrefs.isMasterPaused()) {
+                labels.add(vi ? "Bộ công cụ GPS, Tọa độ & Đỗ xe (1 chạm)…" : "GPS Toolkit, Coordinates & Parked Car…");
+                actions.add(() -> MapsLiveHud.showCoordinateActions(activity));
+            }
+            if (ZaxorMapsPrefs.parkingSpotPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
+                if (MapsParkingSpot.hasSpot(activity)) {
+                    labels.add(vi ? "Sửa đồng hồ đỗ xe (" + MapsParkingSpot.hudBadge(activity) + ")"
+                            : "Edit Parked-Car Timer (" + MapsParkingSpot.hudBadge(activity) + ")");
+                    actions.add(() -> MapsParkingSpot.showEditTimerDialog(activity, MapsLiveHud::refreshIfAttached));
+                    labels.add(vi ? "Dẫn đường quay lại xe đã đỗ" : "Walk Back to Parked Car");
+                    actions.add(() -> MapsParkingSpot.navigateBack(activity));
+                } else {
+                    labels.add(vi ? "Lưu vị trí đỗ xe tại đây (Chọn thời gian / Không giới hạn)"
+                            : "Save Parked Car Here (Choose Timer / Unlimited)");
+                    actions.add(() -> {
+                        android.location.Location loc = MapsLiveHud.resolveBestKnownLocation(activity);
+                        if (loc == null) {
+                            android.widget.Toast.makeText(activity,
+                                    vi ? "Chưa có tín hiệu GPS" : "Waiting for GPS fix",
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        MapsParkingSpot.showSaveSpotTimerDialog(activity, loc.getLatitude(), loc.getLongitude(), MapsLiveHud::refreshIfAttached);
+                    });
+                }
+            }
 
             if (ZaxorMapsPrefs.windshieldHudPatched() && !ZaxorMapsPrefs.isMasterPaused()) {
                 labels.add(MapsWindshieldHudProjector.isActive()
@@ -983,6 +1032,7 @@ public final class MapsX0RRuntime {
                 MapsApiIdentityBridge.maybeRequestMicroGLocationFromForeground(activity);
                 attachFloatingPill(activity);
                 syncExclusiveSettingsEntry(activity);
+                installSettingsFragmentWatcher(activity);
                 maybeShowFirstHubDiscoveryHint(activity);
                 if (activity.getWindow() != null) {
                     activity.getWindow().getDecorView().postDelayed(
@@ -993,8 +1043,13 @@ public final class MapsX0RRuntime {
                         "kazexor_maps_settings",
                         "Maps X0R",
                         "Maps X0R Settings Hub",
-                        DEEP_LINK_SCHEME + "://" + DEEP_LINK_HOST
+                        DEEP_LINK_SCHEME + "://" + DEEP_LINK_HOST,
+                        MapsX0RSettingsActivity.class.getName()
                 );
+                if (app.zaxor.aurora.AuroraExclusiveSettingsEntry.consumeOpenHubIntent(activity)
+                        && activity.getWindow() != null) {
+                    activity.getWindow().getDecorView().post(() -> openSettingsHub(activity));
+                }
             } catch (Throwable ignored) {}
         }
 

@@ -24,8 +24,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketStoragePutFileFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -36,8 +39,8 @@ private const val UPLOAD_DEBUG =
 val locketUploadSizePatch = bytecodePatch(
     name = "Upload size debug",
     description = "Shows the size of the file being uploaded as a toast and in logcat. " +
-        "Useful for checking photo/video compression before sending. Off by default; " +
-        "enable it in Locket Extra.",
+            "Useful for checking photo/video compression before sending. Off by default; " +
+            "enable it in Locket Extra.",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -46,7 +49,7 @@ val locketUploadSizePatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 upload-size-patch-360075
+        // 🐉 upload-size-patch-360075
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markUploadDebugPatchApplied()V")

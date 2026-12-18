@@ -28,7 +28,9 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCameraJpegQualityFingerprint
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -38,8 +40,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketPhotoQualityPatch = bytecodePatch(
     name = "Faster photo fallback",
     description = "Uses speed-first capture and a Locket Extra JPEG-quality setting when " +
-        "Locket's camera config omits the photo tuning, so its validation fallback does not " +
-        "run the slower balanced pipeline.",
+            "Locket's camera config omits the photo tuning, so its validation fallback does not " +
+            "run the slower balanced pipeline.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -56,13 +58,13 @@ val locketPhotoQualityPatch = bytecodePatch(
 
         var patchedSites = 0
         for (match in LocketCameraJpegQualityFingerprint.matchAll()) {
-        // 🐉 photo-quality-patch-4de95e
+            // 🐉 photo-quality-patch-4de95e
             val method = match.method
             val body = method.instructions.toList()
             val insertions = mutableListOf<Pair<Int, Int>>()
             for (index in body.indices) {
                 val reference = (body[index] as? ReferenceInstruction)?.reference ?: continue
-                if (!reference.toString().contains("Lh08;->X")) {
+                if (!reference.toString().contains("Lq08;->X")) {
                     continue
                 }
 

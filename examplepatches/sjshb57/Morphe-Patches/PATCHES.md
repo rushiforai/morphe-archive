@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.0** (`main`) · **176 patches** across **11 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0** (`main`) · **180 patches** across **11 apps** · back to [README](README.md)
 
 ---
 
@@ -31,13 +31,14 @@
 | Patch | Details |
 |---|---|
 | **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
-| **Clean Advertising Manifest** | Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads. |
 | **Clean Advertising Resources** | Removes selected advertising assets and native libraries. May affect SDK initialization. |
+| **Hide Free Chest** | Hides the chest button on the main menu. |
 | **Remove Split Resources** | Removes splits0.xml and selected associated metadata from the merged APK. |
 | **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 | **Rename App** | Changes the display name of Geometry Dash. |
 | **Replace Activity** | Replaces the main activity and strips advertising and unused manifest declarations. |
 | **Replace Dex** | Replaces all original DEX files with a clean ad-free DEX. |
+| **Unlock Icons** | Unlocks locally available player icons and colors. |
 
 ---
 
@@ -48,13 +49,14 @@
 | Patch | Details |
 |---|---|
 | **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
-| **Clean Advertising Manifest** | Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads. |
 | **Clean Advertising Resources** | Removes selected advertising assets and native libraries. May affect SDK initialization. |
+| **Hide Free Chest** | Hides the chest button on the main menu. |
 | **Remove Split Resources** | Removes splits0.xml and selected associated metadata from the merged APK. |
 | **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 | **Rename App** | Changes the display name of Geometry Dash. |
 | **Replace Activity** | Replaces the main activity and strips advertising and unused manifest declarations. |
 | **Replace Dex** | Replaces all original DEX files with a clean ad-free DEX. |
+| **Unlock Icons** | Unlocks locally available player icons and colors. |
 
 ---
 
@@ -65,13 +67,14 @@
 | Patch | Details |
 |---|---|
 | **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
-| **Clean Advertising Manifest** | Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads. |
 | **Clean Advertising Resources** | Removes selected advertising assets and native libraries. May affect SDK initialization. |
+| **Hide Free Chest** | Hides the chest button on the main menu. |
 | **Remove Split Resources** | Removes splits0.xml and selected associated metadata from the merged APK. |
 | **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 | **Rename App** | Changes the display name of Geometry Dash. |
 | **Replace Activity** | Replaces the main activity and strips advertising and unused manifest declarations. |
 | **Replace Dex** | Replaces all original DEX files with a clean ad-free DEX. |
+| **Unlock Icons** | Unlocks locally available player icons and colors. |
 
 ---
 
@@ -82,13 +85,14 @@
 | Patch | Details |
 |---|---|
 | **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
-| **Clean Advertising Manifest** | Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads. |
 | **Clean Advertising Resources** | Removes selected advertising assets and native libraries. May affect SDK initialization. |
+| **Hide Free Chest** | Hides the chest button on the main menu. |
 | **Remove Split Resources** | Removes splits0.xml and selected associated metadata from the merged APK. |
 | **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
 | **Rename App** | Changes the display name of Geometry Dash. |
 | **Replace Activity** | Replaces the main activity and strips advertising and unused manifest declarations. |
 | **Replace Dex** | Replaces all original DEX files with a clean ad-free DEX. |
+| **Unlock Icons** | Unlocks locally available player icons and colors. |
 
 ---
 

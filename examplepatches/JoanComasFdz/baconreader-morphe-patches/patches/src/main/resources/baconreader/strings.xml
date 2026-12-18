@@ -95,6 +95,7 @@
     <string name="revanced_tables_expand">↔ Expand</string>
     <string name="revanced_tables_fit_to_screen">Fit to screen</string>
     <string name="revanced_spoiler_hidden">spoiler</string>
+    <string name="revanced_blocked_user_comment">Comment from a blocked user</string>
     <string name="revanced_text_post_icon_content_description">Show post text</string>
     <string name="revanced_text_post_icon_content_description_open">Hide post text</string>
     <string name="revanced_baconreader_user_avatars_title">Show user avatars</string>

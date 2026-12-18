@@ -54,6 +54,15 @@ private val bundleStubsByVersion = mapOf(
         BundleStub("AdListItem", 0x81D520, byteArrayOf(0x6C, 0x00, 0x01, 0x37), STUB_NULL),
         BundleStub("AdListItem", 0x84B357, byteArrayOf(0x6C, 0x00, 0x01, 0x37), STUB_NULL),
     ),
+    "6.73.0.5755393.393419c64" to listOf(
+        BundleStub("hasActiveDeviceSubscriptions", 0x3ABCC2, byteArrayOf(0x29, 0x00, 0x00, 0x2E), STUB_TRUE),
+        BundleStub("getAdsForSection", 0x3E1559, byteArrayOf(0x6C, 0x08, 0x01, 0x6C, 0x0A, 0x02), STUB_EMPTY_ARRAY),
+        BundleStub("getAdPositions", 0x4CD492, byteArrayOf(0x7C, 0x03, 0x37, 0x02, 0x03, 0x01), STUB_EMPTY_ARRAY),
+        BundleStub("SparkleAdComponentInner", 0x7277CD, byteArrayOf(0x32, 0x00, 0x6C, 0x01), STUB_NULL),
+        BundleStub("AdListItem", 0x7BC055, byteArrayOf(0x6C, 0x00, 0x01, 0x37), STUB_NULL),
+        BundleStub("AdListItem", 0x839C11, byteArrayOf(0x6C, 0x00, 0x01, 0x37), STUB_NULL),
+        BundleStub("AdListItem", 0x869044, byteArrayOf(0x6C, 0x00, 0x01, 0x37), STUB_NULL),
+    ),
 )
 
 @Suppress("unused")

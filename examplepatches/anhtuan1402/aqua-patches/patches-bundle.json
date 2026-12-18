@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T12:09:07",
-  "description": "## [1.18.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.17.0...v1.18.0) (2026-12-16)\n\n### ✨ New Features\n\n* **Locket:** add Locket.vn frames & live features, clean settings, fix filter scroll & edge tab ([6e8f7e3](https://github.com/anhtuan1402/aqua-patches/commit/6e8f7e3b91e32abacdef45eeccaf9380d499fab9))",
-  "download_url": "https://github.com/anhtuan1402/aqua-patches/releases/download/v1.18.0/patches-1.18.0.mpp",
+  "created_at": "2026-12-17T07:32:16",
+  "description": "## v1.19.0\n\n* feat: add Messenger & Facebook patches, native Reels download button (v1.19.0) (8c1e240)\n* feat(messenger): add Keep unsent messages & release only on version bump (4649a38)\n* chore: Publish v1.18.1 in patches-bundle.json [skip ci] (b6b5791)",
+  "download_url": "https://github.com/anhtuan1402/aqua-patches/releases/download/v1.19.0/patches-1.19.0.mpp",
   "signature_download_url": "",
-  "version": "1.18.0"
+  "version": "1.19.0"
 }

@@ -57,6 +57,7 @@ public final class LocketWave15NativeEngine {
     private static final String KEY_SPOOF_STREAK = "w15_spoof_streak";
     private static final String KEY_TIME_OFFSET_HRS = "w15_time_offset_hrs";
     private static final String KEY_PINNED_TIME = "w15_pinned_time";
+    private static final String KEY_QUICK_STRIP_COLLAPSED = "quick_strip_collapsed";
 
     public static final String STYLE_CLASSIC = "CLASSIC";
     public static final String STYLE_DISPOSABLE_90S = "DISPOSABLE_90S";
@@ -244,7 +245,7 @@ public final class LocketWave15NativeEngine {
         return out;
     }
 
-    static ColorMatrix buildStyleMatrix(String style) {
+    public static ColorMatrix buildStyleMatrix(String style) {
         ColorMatrix cm = new ColorMatrix();
         if (STYLE_DISPOSABLE_90S.equals(style)) {
             cm.set(new float[]{
@@ -564,17 +565,25 @@ public final class LocketWave15NativeEngine {
         if (isSettingsPrivacyMaskActive()) {
             maskSensitiveTextViews(activity);
         }
-        if (!LocketPatchesSettings.isPaused()
-                && (isCameraStylesActive() || isCameraRollVideoUploadActive())) {
-            attachViewfinderQuickStrip(activity);
-        } else {
-            removeViewfinderQuickStrip(activity);
-        }
+        removeViewfinderQuickStrip(activity);
+        LocketIosViewfinderOverlay.attachOrRefresh(activity);
     }
 
     private static final String TAG_QUICK_STRIP = "kazexor_viewfinder_quick_bar";
 
-    /** Attaches a compact translucent Film Style + Studio pill at top-right of the camera viewfinder. */
+    public static boolean isQuickStripCollapsed() {
+        SharedPreferences p = prefs();
+        return p == null || p.getBoolean(KEY_QUICK_STRIP_COLLAPSED, true);
+    }
+
+    public static void setQuickStripCollapsed(boolean collapsed) {
+        SharedPreferences p = prefs();
+        if (p != null) {
+            p.edit().putBoolean(KEY_QUICK_STRIP_COLLAPSED, collapsed).apply();
+        }
+    }
+
+    /** Attaches a minimal frosted dark-glass dock (collapsed to a single '✦' button by default) at top-right of the viewfinder. */
     public static void attachViewfinderQuickStrip(final Activity activity) {
         if (activity == null || activity.getWindow() == null) {
             return;
@@ -592,45 +601,110 @@ public final class LocketWave15NativeEngine {
                 return;
             }
             float dp = activity.getResources().getDisplayMetrics().density;
-            android.widget.LinearLayout bar = new android.widget.LinearLayout(activity);
+            final android.widget.LinearLayout bar = new android.widget.LinearLayout(activity);
             bar.setTag(TAG_QUICK_STRIP);
             bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            int pad = Math.round(4f * dp);
+            bar.setPadding(pad, pad, pad, pad);
+
+            android.graphics.drawable.GradientDrawable capsuleBg = new android.graphics.drawable.GradientDrawable();
+            capsuleBg.setColor(0xBB0D0F14);
+            capsuleBg.setCornerRadius(22f * dp);
+            capsuleBg.setStroke(Math.max(1, Math.round(1f * dp)), 0x28FFFFFF);
+            bar.setBackground(capsuleBg);
+
+            final boolean[] collapsed = {isQuickStripCollapsed()};
+            final Runnable dimRunnable = () -> {
+                if (bar.isAttachedToWindow()) {
+                    float targetAlpha = collapsed[0] ? 0.45f : 0.70f;
+                    bar.animate().alpha(targetAlpha).setDuration(250L).start();
+                }
+            };
+            final Runnable bumpVisibility = () -> {
+                bar.removeCallbacks(dimRunnable);
+                bar.animate().cancel();
+                bar.setAlpha(1.0f);
+                bar.postDelayed(dimRunnable, 4000L);
+            };
+
+            final android.widget.LinearLayout toolsContainer = new android.widget.LinearLayout(activity);
+            toolsContainer.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            toolsContainer.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
             if (isCameraStylesActive()) {
                 final android.widget.TextView styleBtn = buildQuickPill(
                         activity,
                         dp,
-                        "🎞️ " + shortStyleName(getActiveCameraStyle()),
+                        shortStyleName(getActiveCameraStyle()),
                         0xFFFDE047
                 );
                 styleBtn.setOnClickListener(v -> {
+                    bumpVisibility.run();
                     String next = cycleCameraStyle();
-                    styleBtn.setText("🎞️ " + shortStyleName(next));
+                    styleBtn.setText(shortStyleName(next));
                     Toast.makeText(activity, "Style: " + next, Toast.LENGTH_SHORT).show();
                 });
-                bar.addView(styleBtn);
+                toolsContainer.addView(styleBtn);
             }
 
             if (isCameraRollVideoUploadActive()) {
                 android.widget.TextView vidBtn = buildQuickPill(
                         activity,
                         dp,
-                        "🎬",
+                        "Video",
                         0xFFE2E8F0
                 );
-                vidBtn.setOnClickListener(v -> LocketGalleryPhotoUploader.openPhotoPicker(activity));
-                bar.addView(vidBtn);
+                vidBtn.setOnClickListener(v -> {
+                    bumpVisibility.run();
+                    LocketGalleryPhotoUploader.openPhotoPicker(activity);
+                });
+                toolsContainer.addView(vidBtn);
+            }
+
+            if (LocketWave16ApexEngine.isAnyQuickToolActive()) {
+                android.widget.TextView apexBtn = buildQuickPill(
+                        activity,
+                        dp,
+                        "Tools",
+                        0xFFC4B5FD
+                );
+                apexBtn.setOnClickListener(v -> {
+                    bumpVisibility.run();
+                    LocketWave16ApexEngine.showQuickApexToolsSheet(activity);
+                });
+                toolsContainer.addView(apexBtn);
             }
 
             android.widget.TextView studioBtn = buildQuickPill(
                     activity,
                     dp,
-                    "✨ Studio",
-                    0xFF38BDF8
+                    "Studio",
+                    0xFF7DD3FC
             );
-            studioBtn.setOnClickListener(v -> LocketApexCreativeStudioDialog.show(activity));
-            bar.addView(studioBtn);
+            studioBtn.setOnClickListener(v -> {
+                bumpVisibility.run();
+                LocketApexCreativeStudioDialog.show(activity);
+            });
+            toolsContainer.addView(studioBtn);
+
+            toolsContainer.setVisibility(collapsed[0] ? android.view.View.GONE : android.view.View.VISIBLE);
+            bar.addView(toolsContainer);
+
+            final android.widget.TextView toggleBtn = buildQuickPill(
+                    activity,
+                    dp,
+                    collapsed[0] ? "✦" : "×",
+                    0xFFF8FAFC
+            );
+            toggleBtn.setOnClickListener(v -> {
+                collapsed[0] = !collapsed[0];
+                toolsContainer.setVisibility(collapsed[0] ? android.view.View.GONE : android.view.View.VISIBLE);
+                toggleBtn.setText(collapsed[0] ? "✦" : "×");
+                setQuickStripCollapsed(collapsed[0]);
+                bumpVisibility.run();
+            });
+            bar.addView(toggleBtn);
 
             android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                     android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -640,6 +714,7 @@ public final class LocketWave15NativeEngine {
             lp.topMargin = Math.round(145f * dp);
             lp.rightMargin = Math.round(14f * dp);
             root.addView(bar, lp);
+            bumpVisibility.run();
         });
     }
 
@@ -665,23 +740,11 @@ public final class LocketWave15NativeEngine {
         tv.setText(label);
         tv.setTextColor(textColor);
         tv.setTextSize(11.5f);
-        tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        tv.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
         int hPad = Math.round(9f * dp);
         int vPad = Math.round(5f * dp);
         tv.setPadding(hPad, vPad, hPad, vPad);
-
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xB312151E);
-        bg.setCornerRadius(16f * dp);
-        bg.setStroke(Math.max(1, Math.round(1f * dp)), 0x44FFFFFF);
-        tv.setBackground(bg);
-
-        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        lp.leftMargin = Math.round(6f * dp);
-        tv.setLayoutParams(lp);
+        tv.setBackgroundColor(0x00000000);
         return tv;
     }
 

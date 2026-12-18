@@ -10,8 +10,6 @@ public final class FacebookSettings {
 
     public static boolean hideAdsRegistered() { return false; }
 
-    public static boolean focusModeRegistered() { return false; }
-
     public static boolean externalBrowserRegistered() { return false; }
 
     public static boolean hideMetaAiRegistered() { return false; }
@@ -22,15 +20,13 @@ public final class FacebookSettings {
 
     public static boolean anonymousStoryViewRegistered() { return false; }
 
-    public static boolean disableAutoRefreshRegistered() { return false; }
+    public static boolean storyHoldRegistered() { return false; }
 
-    public static boolean antiStalkConfirmRegistered() { return false; }
+    public static boolean disableAutoRefreshRegistered() { return false; }
 
     public static boolean mediaDownloaderRegistered() { return false; }
 
     public static boolean allowScreenshotsRegistered() { return false; }
-
-    public static boolean copyEverythingRegistered() { return false; }
 
     public static boolean liquidGlassNavRegistered() { return false; }
 

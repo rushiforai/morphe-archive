@@ -39,6 +39,7 @@ import dev.jason.gboardpatches.patches.gboard.features.developeroptions.gboardDe
 import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeAssetsPatch
+import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeDayNightPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeOfficialImportPatch
@@ -542,6 +543,7 @@ val gboardCustomThemePatch = gboardPublicResourcePatch(
         gboardCustomThemeAssetsPatch,
         gboardCustomThemeManifestPatch,
         gboardCustomThemeOfficialImportPatch,
+        gboardCustomThemeDayNightPatch,
     )
 }
 

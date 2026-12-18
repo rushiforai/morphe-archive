@@ -38,8 +38,7 @@ public final class ResponseArchiveEntry {
             default: throw new IllegalArgumentException("Unsupported native response");
         }
         int no = ((Number) field(response, number)).intValue();
-        Method method = board.getClass().getDeclaredMethod(urlMethod, int.class);
-        method.setAccessible(true);
+        Method method = NativeFields.declaredIntMethod(board.getClass(), urlMethod);
         return new ResponseArchiveEntry((String) method.invoke(board, no), title, no,
                 (String) field(response, name), (String) field(response, date), (String) field(response, body),
                 (String) field(response, mail));

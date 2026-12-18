@@ -730,7 +730,7 @@ public final class LocketDraftDialog extends Dialog {
     }
 
     private void openDraft(final LocketDraftStore.DraftRecord draft) {
-        if (!LocketSettings.isMomentDraftsActive()) {
+        if (!LocketSettings.MOMENT_DRAFTS.isActive()) {
             Toast.makeText(
                     hostActivity.getApplicationContext(),
                     "Moment drafts is disabled or paused",

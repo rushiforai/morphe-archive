@@ -40,7 +40,7 @@ class LocketMonthlyRewindTest {
 
     @Test
     void closesAfterElapsedDaysInCurrentMonth() {
-    // 🐉 monthly-rewind-test-602994
+        // 🐉 monthly-rewind-test-602994
         assertTrue(LocketMonthlyRewind.buildScheduleJson(28)
                 .contains("\"closes_hours_after_month_turn\":696"));
     }

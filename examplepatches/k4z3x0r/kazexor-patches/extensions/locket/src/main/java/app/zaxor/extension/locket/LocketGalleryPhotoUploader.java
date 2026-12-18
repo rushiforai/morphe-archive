@@ -281,6 +281,13 @@ public final class LocketGalleryPhotoUploader {
     private static void scheduleAutoShutterAttempt(final Context appCtx, final int attempt) {
         if (attempt >= AUTO_SHUTTER_RETRY_DELAYS_MS.length) {
             if (LocketTextStatusRenderer.hasStagedNextReview()) {
+                Activity act = LocketPatchesEntry.getCurrentActivity();
+                Object mod = LocketJsChannel.getAttachedModule();
+                LocketPatchesLogger.warn("GalleryUpload",
+                        "Auto-shutter timed out waiting for viewfinder (activityReady="
+                                + (act != null && !act.isFinishing() && !act.isDestroyed())
+                                + ", vfVisible=" + LocketGridDrawable.hasVisibleCameraViewfinder()
+                                + ", jsModule=" + (mod != null) + ")");
                 showToastOnMain(appCtx, LocketI18n.tr(
                         "Đã nạp ảnh! Quay lại tab Camera và bấm nút chụp để gửi.",
                         "Photo staged! Return to Camera and tap shutter to preview & send."
@@ -328,6 +335,8 @@ public final class LocketGalleryPhotoUploader {
             return null;
         }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            LocketPatchesLogger.warn("GalleryUpload",
+                    "Invalid image bounds (" + bounds.outWidth + "x" + bounds.outHeight + ") for URI: " + uri);
             return null;
         }
         BitmapFactory.Options opts = new BitmapFactory.Options();

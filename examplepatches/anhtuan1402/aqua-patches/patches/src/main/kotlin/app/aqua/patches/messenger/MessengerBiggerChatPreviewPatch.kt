@@ -197,20 +197,3 @@ internal fun MutableMethod.injectChatPreviewSizeAndScroll() {
         """.trimIndent(),
     )
 }
-
-@Suppress("unused")
-val messengerBiggerChatPreviewPatch = patch(
-    name = "Bigger chat preview",
-    description = "Gives the long-press chat preview 65% of the preview height without shrinking for long menus, and lets you scroll messages directly inside the preview. Supports live toggling in Settings.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MESSENGER)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-        attachMessengerSettings("attachBiggerPreview")
-
-        check(InboxPreviewOnCreateViewFingerprint.matchAll(1..1).size == 1)
-        InboxPreviewOnCreateViewFingerprint.method.injectChatPreviewSizeAndScroll()
-    }
-}

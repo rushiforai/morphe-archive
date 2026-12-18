@@ -1,3 +1,22 @@
+## [4.10.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.0...v4.10.1) (2026-12-17)
+
+### Bug Fixes
+
+* the stream opened right after Twitch starts is ad-blocked, and switching the quality unlock on reloads it ([8403379](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/8403379c205f3ec30d25c4cc04136916f3eb68d7))
+* with the quality unlock on, the stream opened right after Twitch starts reloads once when it has a higher quality ([5f5c941](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/5f5c941384550ea66a1ce538ea9792612885138e))
+
+## [4.10.1-dev.2](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.1-dev.1...v4.10.1-dev.2) (2026-12-16)
+
+### Bug Fixes
+
+* with the quality unlock on, the stream opened right after Twitch starts reloads once when it has a higher quality ([5f5c941](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/5f5c941384550ea66a1ce538ea9792612885138e))
+
+## [4.10.1-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.0...v4.10.1-dev.1) (2026-12-16)
+
+### Bug Fixes
+
+* the stream opened right after Twitch starts is ad-blocked, and switching the quality unlock on reloads it ([8403379](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/8403379c205f3ec30d25c4cc04136916f3eb68d7))
+
 ## [4.10.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.9.1...v4.10.0) (2026-12-14)
 
 ### Bug Fixes

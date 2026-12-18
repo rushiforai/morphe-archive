@@ -1,6 +1,7 @@
 package patches.soundcloud
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -9,9 +10,11 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.TryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -25,37 +28,25 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.w3c.dom.Element
 import patches.shared.uniqueMatch
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-// Only APIs that the other patches in this repository already use are used here:
-// Fingerprint(...).uniqueMatch(), addInstructions, instructions, classDefForEach,
-// mutableClassDefBy, document(...).use, get(...), DocumentBuilderFactory for the manifest.
-
 private const val ROOT = "Lcom/soundcloud/android/"
 private const val MENU_ITEM = "${ROOT}features/bottomsheet/track/TrackMenuItem;"
-/**
- * The menu item the Sleep timer is placed directly above. To move it, change this to another
- * TrackMenuItem subclass (for example SelectiveDownload for "Download"), but only pick one whose
- * creation is not a branch target in the mapper (see the notes in step 2 below).
- */
 private const val ANCHOR_ITEM = "${ROOT}features/bottomsheet/track/TrackMenuItem\$AddToPlaylist;"
 private const val SLEEP_ITEM = "Lnl/johninnl/soundcloud/SleepTimerMenuItem;"
 private const val ENTRY = "Lnl/johninnl/soundcloud/SleepTimerEntry;"
+private const val TIMER = "Lnl/johninnl/soundcloud/SleepTimer;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val COLLECTION = "Ljava/util/Collection;"
 private const val KOTLIN_COLLECTIONS = "Lkotlin/collections/CollectionsKt;"
 private const val STRING_NAME = "morphe_sleep_timer"
 private const val ICON_NAME = "morphe_sleep_timer_icon"
 
-/**
- * Clock icon for the menu item, drawn with a thicker stroke than SoundCloud's own thin one.
- * To make it lighter or heavier, change both strokeWidth values (24 dp icon; 2.4 is slightly
- * bolder than a regular 2 dp line). It is tinted with the theme's primary text colour, so it
- * matches the item's title; if the app applies its own tint to menu icons, that tint wins.
- */
 private val SLEEP_TIMER_ICON_XML = """<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
@@ -82,10 +73,7 @@ private val SLEEP_TIMER_ICON_XML = """<?xml version="1.0" encoding="utf-8"?>
 </vector>
 """
 
-/** Launcher Activity (dotted class name), filled in by [sleepTimerResourcePatch]. */
 private var launcherActivity: String? = null
-
-/** The app's Application class (dotted name, from <application android:name>). */
 private var applicationClass: String? = null
 
 context(context: BytecodePatchContext)
@@ -252,7 +240,6 @@ private fun findScratchRegister4Bit(
     return null
 }
 
-/** <application android:name="..."> as a dotted class name, or null if the app has none. */
 private fun applicationClassOf(manifestFile: File): String? {
     val ns = "http://schemas.android.com/apk/res/android"
     val manifest = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
@@ -305,7 +292,6 @@ private fun launcherActivityOf(manifestFile: File): String? {
         val element = activities.item(i) as? Element ?: continue
         if (isLauncher(element)) qualify(element.getAttributeNS(ns, "name"))?.let { return it }
     }
-    // An alias name is not a class; its targetActivity is.
     val aliases = manifest.getElementsByTagName("activity-alias")
     for (i in 0 until aliases.length) {
         val element = aliases.item(i) as? Element ?: continue
@@ -314,12 +300,6 @@ private fun launcherActivityOf(manifestFile: File): String? {
     return null
 }
 
-/**
- * Adds the menu item's English title to res/values/strings.xml and finds the launcher
- * Activity. Unnamed, so it is a dependency only (not listed as a user-selectable patch).
- * The Russian language patch depends on it too: it drops translated keys that are missing
- * from the base strings.xml, so this string must exist before that filter runs.
- */
 internal val sleepTimerResourcePatch = resourcePatch {
     dependsOn(originalInput)
     execute {
@@ -351,7 +331,7 @@ internal val sleepTimerResourcePatch = resourcePatch {
 @Suppress("unused")
 val sleepTimerMenuPatch = bytecodePatch(
     name = "Sleep timer in track menu",
-    description = "Adds a customizable sleep timer to SoundCloud with a circular time selector, saved presets, and one-tap controls to start, stop, or extend playback time.",
+    description = "Adds a customizable sleep timer to SoundCloud with a circular time selector, fade-out timer, saved presets, and one-tap controls to start, stop, or extend playback time.",
     default = true,
 ) {
     compatibleWith(soundcloud)
@@ -360,10 +340,7 @@ val sleepTimerMenuPatch = bytecodePatch(
     extendWith("extensions/soundcloud.mpe")
 
     execute {
-        // 1a. Track Activities from the very start of the process. Application.onCreate runs in every
-        //     process start, unlike LauncherActivity.onCreate, which only runs when the launcher
-        //     Activity itself is created (it is skipped on task restore, process restart by the
-        //     system, or when the process was started by a service/notification).
+        // 1a. Application lifecycle
         val applicationName = applicationClass
             ?: throw PatchException("SoundCloud <application android:name> not found in AndroidManifest.xml")
         Fingerprint(
@@ -376,11 +353,10 @@ val sleepTimerMenuPatch = bytecodePatch(
             "invoke-static {p0}, $ENTRY->attachApplication(Landroid/app/Application;)V",
         )
 
-        // 1b. Remember the host Activity: AlertDialog needs an Activity window token.
+        // 1b. Host Activity tracking
         val launcher = launcherActivity
             ?: throw PatchException("SoundCloud launcher activity not found in AndroidManifest.xml")
         Fingerprint(
-            // Smali descriptors use '/', the manifest uses '.'.
             definingClass = "L${launcher.replace('.', '/')};",
             name = "onCreate",
             returnType = "V",
@@ -390,21 +366,91 @@ val sleepTimerMenuPatch = bytecodePatch(
             "invoke-static {p0}, $ENTRY->attach(Landroid/app/Activity;)V",
         )
 
-        // 2. Create the item, right above "Add to playlist". The list is built by appending in
-        //    code order, so an item added earlier is shown higher. TrackBottomSheetDataMapper$from$1$3.a():
-        //      ...
-        //      invoke-virtual {v9}, Object->getClass()        (no label here)
-        //      new-instance v12, TrackMenuItem$AddToPlaylist   <- insert right before this
-        //      invoke-direct {v12, v15, v9}, ...
-        //      if-nez v19, :cond_11
-        //      invoke-static {v12, v13}, CollectionsKt->j0(Object, Collection)ArrayList
-        //      move-result-object v13                          <- v13 is the list
-        //      :cond_11
-        //    (checked against the smali of SoundCloud 2026.11.16-release). v12 is the destination of
-        //    that new-instance, so it is free at the insertion point; the list register is taken from
-        //    the item's own add call. A plain insertion is only safe where no branch jumps to the
-        //    instruction, which holds here; the instruction after the add call is a branch target
-        //    (:cond_11), so inserting after the block would be skipped when the item is hidden.
+        // 2. Smooth fade-out & clean MediaSession pause hooks
+        val baseExoType = "${ROOT}exoplayer/BaseExoPlayer;"
+        val playbackItemType = "${ROOT}playback/core/PlaybackItem;"
+        val exoPlayerType = "Landroidx/media3/exoplayer/ExoPlayer;"
+        val playerType = "Landroidx/media3/common/Player;"
+
+        val baseExoDef = mutableClassDefBy(baseExoType)
+        val getExoMethod = baseExoDef.methods.singleOrNull {
+            !AccessFlags.ABSTRACT.isSet(it.accessFlags) &&
+                AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+                it.returnType == exoPlayerType &&
+                it.parameterTypes.isEmpty()
+        } ?: throw PatchException("BaseExoPlayer getExoPlayer method not found")
+
+        val setVolumeMethod = classDefBy(playerType).methods.singleOrNull {
+            it.name == "setVolume" &&
+                it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("F")
+        } ?: throw PatchException("Media3 Player.setVolume(float) not found")
+
+        baseExoDef.methods.singleOrNull {
+            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(playbackItemType)
+        }?.addInstruction(0, "invoke-static/range {p0 .. p0}, $TIMER->onPlayerActive($OBJECT)V")
+            ?: throw PatchException("BaseExoPlayer play(PlaybackItem) not found")
+
+        baseExoDef.methods.singleOrNull { it.name == "resume" && it.parameterTypes.isEmpty() }
+            ?.addInstruction(0, "invoke-static/range {p0 .. p0}, $TIMER->onPlayerActive($OBJECT)V")
+
+        baseExoDef.methods.singleOrNull { it.name == "destroy" && it.parameterTypes.isEmpty() }
+            ?.addInstruction(0, "invoke-static/range {p0 .. p0}, $TIMER->onPlayerDestroyed($OBJECT)V")
+
+        val timerCls = mutableClassDefBy(TIMER)
+        timerCls.methods.removeAll { it.name == "setExoVolume" }
+        val builtVol = ImmutableMethod(
+            TIMER,
+            "setExoVolume",
+            listOf(
+                ImmutableMethodParameter(OBJECT, null, null),
+                ImmutableMethodParameter("F", null, null),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            MutableMethodImplementation(3),
+        ).toMutable()
+        builtVol.addInstructionsWithLabels(
+            0,
+            """
+                if-eqz p0, :morphe_vol_done
+                check-cast p0, $baseExoType
+                invoke-virtual {p0}, $baseExoType->${getExoMethod.name}()$exoPlayerType
+                move-result-object v0
+                if-eqz v0, :morphe_vol_done
+                check-cast v0, $playerType
+                invoke-interface {v0, p1}, $playerType->${setVolumeMethod.name}(F)V
+                :morphe_vol_done
+                return-void
+            """.trimIndent(),
+        )
+        timerCls.methods.add(builtVol)
+
+        val mediaServiceType = "${ROOT}playback/players/MediaService;"
+        val mediaCompatType = "Landroid/support/v4/media/session/MediaSessionCompat;"
+        mutableClassDefByOrNull(mediaServiceType)?.let { serviceCls ->
+            val sessionField = serviceCls.fields.singleOrNull { it.type == mediaCompatType }
+            val onCreate = serviceCls.methods.singleOrNull { it.name == "onCreate" && it.implementation != null }
+            if (sessionField != null && onCreate != null && onCreate.implementation!!.registerCount >= 2) {
+                val retIdx = onCreate.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+                if (retIdx >= 0) {
+                    onCreate.addInstructions(
+                        retIdx,
+                        """
+                            move-object/from16 v1, p0
+                            iget-object v0, v1, ${sessionField.definingClass}->${sessionField.name}:${sessionField.type}
+                            invoke-static {v1, v0}, $TIMER->onMediaServiceCreated($OBJECT$OBJECT)V
+                        """.trimIndent(),
+                    )
+                }
+            }
+            serviceCls.methods.singleOrNull { it.name == "onDestroy" && it.implementation != null }
+                ?.addInstruction(0, "invoke-static/range {p0 .. p0}, $TIMER->onMediaServiceDestroyed($OBJECT)V")
+        }
+
+        // 3. Insert menu item above AddToPlaylist
         val mapper = exact("features/bottomsheet/track/TrackBottomSheetDataMapper\$from\$1\$3",
             "a", OBJECT, OBJECT, OBJECT, OBJECT, OBJECT, OBJECT)
         val list = mapper.instructions.toList()
@@ -416,7 +462,6 @@ val sleepTimerMenuPatch = bytecodePatch(
 
         val freeRegister = (list[anchorIndex] as OneRegisterInstruction).registerA
 
-        // The anchor item's own "add to list" call: element = the new item, second argument = the list.
         var addCallIndex = -1
         for (i in anchorIndex + 1..minOf(anchorIndex + 12, list.lastIndex)) {
             val candidate = list[i]
@@ -439,8 +484,6 @@ val sleepTimerMenuPatch = bytecodePatch(
         if (listRegister > 15 || freeRegister > 15)
             throw PatchException("SoundCloud track menu registers are out of 4-bit range")
 
-        // Same method SoundCloud itself uses to add an item: copied, not hard-coded, because
-        // its obfuscated name changes between builds. Parameters are (element, list).
         val addSmali = "${addRef.definingClass}->${addRef.name}" +
             "(${addRef.parameterTypes.joinToString("")})${addRef.returnType}"
         mapper.addInstructions(
@@ -453,8 +496,7 @@ val sleepTimerMenuPatch = bytecodePatch(
             """,
         )
 
-        // 3. Click handling.
-        // Tag 4 dispatches to the TrackBottomSheetFragment menu handler inside an invoke() lambda.
+        // 4. Click handling
         val hapticType = "Landroidx/compose/ui/hapticfeedback/HapticFeedback;"
         val fragmentType = "${ROOT}features/bottomsheet/track/TrackBottomSheetFragment;"
 

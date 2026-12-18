@@ -21,6 +21,11 @@ final class MobileMediaPolicy {
     private static final long LEGACY_NETWORK_CACHE_MS = 1_000L;
     private static volatile boolean wifiKnown;
     private static volatile boolean wifiConnected;
+    // Some older media options mean "Wi-Fi is one of the active transports",
+    // even when Android reports a simultaneous cellular transport. Keep that
+    // predicate separately from wifiConnected, which intentionally requires a
+    // Wi-Fi-only default route for automatic background fetches.
+    private static volatile boolean wifiTransportConnected;
     private static volatile long wifiCheckedAt;
     private static volatile boolean defaultNetworkCallbackRegistered;
     private static volatile boolean networkMonitorInitialized;
@@ -28,18 +33,23 @@ final class MobileMediaPolicy {
     private static Network defaultNetwork;
     private static volatile Network activeWifiNetwork;
 
-    static boolean wifi(){
+    static boolean wifi(){return networkWifi(false);}
+
+    /** Cached equivalent of NetworkCapabilities.hasTransport(TRANSPORT_WIFI). */
+    static boolean wifiTransportAvailable(){return networkWifi(true);}
+
+    private static boolean networkWifi(boolean transportOnly){
         Context context=Haiagaru.applicationContextForExtension();if(context==null)return false;
         ensureNetworkMonitor(context);
-        if(defaultNetworkCallbackRegistered)return wifiKnown&&wifiConnected;
+        if(defaultNetworkCallbackRegistered)return wifiKnown&&(transportOnly?wifiTransportConnected:wifiConnected);
 
         long now=SystemClock.elapsedRealtime();
-        if(wifiKnown&&now-wifiCheckedAt<LEGACY_NETWORK_CACHE_MS)return wifiConnected;
+        if(wifiKnown&&now-wifiCheckedAt<LEGACY_NETWORK_CACHE_MS)return transportOnly?wifiTransportConnected:wifiConnected;
         synchronized(NETWORK_LOCK){
             now=SystemClock.elapsedRealtime();
             if(!wifiKnown||now-wifiCheckedAt>=LEGACY_NETWORK_CACHE_MS)
-                updateWifi(queryWifi(connectivityManagerFor(context)));
-            return wifiKnown&&wifiConnected;
+                queryWifi(connectivityManagerFor(context));
+            return wifiKnown&&(transportOnly?wifiTransportConnected:wifiConnected);
         }
     }
 
@@ -47,9 +57,12 @@ final class MobileMediaPolicy {
         if(networkMonitorInitialized)return;
         synchronized(NETWORK_LOCK){
             if(networkMonitorInitialized)return;
-            networkMonitorInitialized=true;
             ConnectivityManager manager=connectivityManagerFor(context);
-            if(manager==null){updateWifi(false);return;}
+            if(manager==null){
+                updateWifi(false);
+                networkMonitorInitialized=true;
+                return;
+            }
             if(Build.VERSION.SDK_INT>=24){
                 try{
                     manager.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback(){
@@ -65,7 +78,7 @@ final class MobileMediaPolicy {
                             synchronized(NETWORK_LOCK){
                                 if(defaultNetwork==null||defaultNetwork.equals(network)){
                                     defaultNetwork=network;
-                                    updateWifi(isWifi(capabilities));
+                                    updateWifi(capabilities);
                                 }
                             }
                         }
@@ -89,7 +102,8 @@ final class MobileMediaPolicy {
             }
             // One initial snapshot preserves the old immediate behavior. After
             // this, API 24+ decisions use callback state only.
-            updateWifi(queryWifi(manager));
+            queryWifi(manager);
+            networkMonitorInitialized=true;
         }
     }
 
@@ -103,33 +117,35 @@ final class MobileMediaPolicy {
         return manager;
     }
 
-    private static boolean queryWifi(ConnectivityManager manager){
-        if(manager==null)return false;
+    private static void queryWifi(ConnectivityManager manager){
+        if(manager==null){updateWifi(false);return;}
         try{
             if(Build.VERSION.SDK_INT>=23){
                 Network network=manager.getActiveNetwork();
-                boolean connected=isWifi(network==null?null:manager.getNetworkCapabilities(network));
+                NetworkCapabilities capabilities=network==null?null:manager.getNetworkCapabilities(network);
                 defaultNetwork=network;
-                activeWifiNetwork=connected?network:null;
-                updateWifi(connected);
-                return connected;
+                updateWifi(capabilities);
+                return;
             }
             NetworkInfo info=manager.getActiveNetworkInfo();
             boolean connected=info!=null&&info.isConnected()&&info.getType()==ConnectivityManager.TYPE_WIFI;
-            activeWifiNetwork=null;
-            updateWifi(connected);
-            return connected;
-        }catch(RuntimeException ignored){return false;}
-    }
-
-    private static boolean isWifi(NetworkCapabilities capabilities){
-        return capabilities!=null
-                &&capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                &&!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR);
+            defaultNetwork=null;
+            updateWifi(connected,connected);
+        }catch(RuntimeException ignored){updateWifi(false);}
     }
 
     private static void updateWifi(boolean connected){
+        updateWifi(connected,connected);
+    }
+
+    private static void updateWifi(NetworkCapabilities capabilities){
+        boolean hasWifi=capabilities!=null&&capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+        updateWifi(hasWifi&&!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),hasWifi);
+    }
+
+    private static void updateWifi(boolean connected,boolean hasWifiTransport){
         wifiConnected=connected;
+        wifiTransportConnected=hasWifiTransport;
         activeWifiNetwork=connected?defaultNetwork:null;
         wifiCheckedAt=SystemClock.elapsedRealtime();
         wifiKnown=true;

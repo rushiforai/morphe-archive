@@ -55,3 +55,8 @@ apply(from = "framework-runtimes.gradle.kts")
 rootProject.file("openbot/openbot.gradle.kts").takeIf { it.isFile }?.let { apply(from = it) }
 // Orca keeps its sources and runtime together in orca/.
 rootProject.file("orca/orca.gradle.kts").takeIf { it.isFile }?.let { apply(from = it) }
+
+// Private apps keep everything in private/<app>/ (absent from the public mirror).
+rootProject.file("private").listFiles()?.sorted()?.forEach { dir ->
+    dir.resolve("${dir.name}.gradle.kts").takeIf { it.isFile }?.let { apply(from = it) }
+}

@@ -14,7 +14,6 @@ import app.morphe.patcher.string
  * ```
  */
 internal object AndroidCertHeadersFingerprint : Fingerprint(
-    strings = listOf("getAndroidCertInternal"),
     filters = listOf(
         methodCall(name = "getPackageName"),
         string("X-Android-Package", location = MatchAfterWithin(3)),

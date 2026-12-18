@@ -25,6 +25,11 @@ final class WacchoiSearch {
             "(?<![A-Za-z0-9+/])([A-Za-z0-9+/]{4})-([A-Za-z0-9+/]{4})(?![A-Za-z0-9+/])");
     private static final Pattern PAGE = Pattern.compile(
             "(?i)href\\s*=\\s*['\"]?(?:\\./)?\\?p=(\\d+)");
+    private static final Pattern EDGE_BODY_START = Pattern.compile(
+            "(?is)<div\\b[^>]*class=['\"]clmess['\"][^>]*>");
+    private static final Pattern EDGE_WACCHOI_LINK = Pattern.compile(
+            "(?i)(?:[?&]|&amp;)wc=([^&'\"\\s>]+)");
+    private static final Pattern EDGE_DIV_TAG = Pattern.compile("(?is)</?div\\b[^>]*>");
 
     static boolean validToken(String token) {
         return token != null && token.matches("[A-Za-z0-9+/]{4}");
@@ -50,9 +55,9 @@ final class WacchoiSearch {
     }
 
     static String edgeWacchoi(String postHtml) {
-        Matcher body = Pattern.compile("(?is)<div\\b[^>]*class=['\"]clmess['\"][^>]*>").matcher(postHtml);
+        Matcher body = EDGE_BODY_START.matcher(postHtml);
         String header = body.find() ? postHtml.substring(0, body.start()) : postHtml;
-        Matcher link = Pattern.compile("(?i)(?:[?&]|&amp;)wc=([^&'\"\\s>]+)").matcher(header);
+        Matcher link = EDGE_WACCHOI_LINK.matcher(header);
         while (link.find()) {
             try {
                 String value = URLDecoder.decode(link.group(1), "UTF-8");
@@ -83,10 +88,10 @@ final class WacchoiSearch {
 
     /** Extract only the post body, excluding name, ID, menus and the page footer. */
     static String edgeBodyHtml(String post) {
-        Matcher start = Pattern.compile("(?is)<div\\b[^>]*class=['\"]clmess['\"][^>]*>").matcher(post);
+        Matcher start = EDGE_BODY_START.matcher(post);
         if (!start.find()) return "";
         int from = start.end(), depth = 1;
-        Matcher tags = Pattern.compile("(?is)</?div\\b[^>]*>").matcher(post);
+        Matcher tags = EDGE_DIV_TAG.matcher(post);
         tags.region(from, post.length());
         while (tags.find()) {
             if (tags.group().startsWith("</")) depth--; else depth++;

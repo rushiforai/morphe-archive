@@ -18,17 +18,20 @@ private const val LOGGER_SENTINEL = "[server] DEBUG: "
 /**
  * Opens the engine's log gate.
  *
- * Every engine message goes through a logger class whose `a(String)` / `c(String, Throwable)`
- * methods first ask a `static boolean d(int)` whether that message's level is enabled. On a release
+ * Every engine message goes through a logger class whose `a(String)` / `b(String, Throwable)`
+ * methods first ask a `static boolean (int)` whether that message's level is enabled. On a release
  * build the answer is no for everything, which is why a device log shows a server that starts,
  * runs for a few seconds and disappears without a single line saying why - the reason is written
  * to a log that is switched off.
  *
- * `d(int)` is replaced with `return true`, so `Log.d("Server", …)` prints the whole lifecycle:
+ * That gate is replaced with `return true`, so `Log.d("Server", …)` prints the whole lifecycle:
  * `Loading library …`, `Starting Tcp Server...`, `Accepted connection from: …`,
  * `Descriptor list is empty: stopping service and listening.`, `Main Service process has died…`,
  * and the two `System.exit` reasons the server can take. Together with the markers already in the
  * bundle this is what turns "it just stops" into a line number.
+ *
+ * The gate is found by its shape inside the logger, never by its name: it is `d(int)` in 3.8.0 and
+ * 3.9.0 and became `c(int)` in 3.10.0.
  *
  * Diagnostic patch: leave it off unless a log is being captured.
  */
@@ -50,10 +53,11 @@ val adbServerLogPatch = bytecodePatch(
             )
 
         val gate = mutableClassDefBy(holder.type).methods.firstOrNull { method ->
-            method.name == "d" &&
-                    method.returnType.toString() == "Z" &&
+            method.returnType.toString() == "Z" &&
                     method.parameterTypes.map { it.toString() } == listOf("I")
-        } ?: throw PatchException("Could not find the engine log gate: no static boolean d(int).")
+        } ?: throw PatchException(
+            "Could not find the engine log gate: the logger has no static boolean (int) method."
+        )
 
         val registers = gate.implementation?.registerCount
             ?: throw PatchException("The engine log gate has no body")

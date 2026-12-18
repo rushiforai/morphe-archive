@@ -1,7 +1,7 @@
 package app.streamiocast.extension;
 
 /**
- * Values that patches replace at patch time.
+ * Values that the patch sets at patch time, by replacing what these methods return.
  */
 @SuppressWarnings("unused")
 public final class CastConfig {
@@ -20,11 +20,6 @@ public final class CastConfig {
      */
     public static String receiverId() {
         return STREMIO_RECEIVER;
-    }
-
-    /** The app's mpv binding class, such as is.xyz.mpv.MPVLib. The patch replaces it if it finds one. */
-    public static String mpvLibClass() {
-        return "";
     }
 
     /**

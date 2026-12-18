@@ -26,6 +26,7 @@ public final class LiquidGlassDrawable extends Drawable {
     }
 
     private final boolean dark;
+    private final boolean glass;
     private final Variant variant;
     private final float radiusPx;
     private final float strokePx;
@@ -41,6 +42,7 @@ public final class LiquidGlassDrawable extends Drawable {
 
     public LiquidGlassDrawable(Context ctx, boolean dark, Variant variant, float radiusDp) {
         this.dark = dark;
+        this.glass = BetterTheme.isLiquidGlass();
         this.variant = variant;
         float density = ctx.getResources().getDisplayMetrics().density;
         this.radiusPx = radiusDp * density;
@@ -51,22 +53,45 @@ public final class LiquidGlassDrawable extends Drawable {
         rimPaint.setStyle(Paint.Style.STROKE);
         rimPaint.setStrokeWidth(strokePx);
 
-        switch (variant) {
-            case CAPSULE:
-                basePaint.setColor(dark ? 0xD9212127 : 0xE2E9E9EF);
-                break;
-            case TOOL_BAR:
-                basePaint.setColor(dark ? 0xE0212127 : 0xF0FFFFFF);
-                break;
-            case ACTIVE_PILL:
-                basePaint.setColor(dark ? 0xF08239CF : 0xF27719AA);
-                break;
-            case TABLE_PILL:
-                basePaint.setColor(dark ? 0x3D9B51E0 : 0x227719AA);
-                break;
-            case POPUP:
-                basePaint.setColor(dark ? 0xF21E1E25 : 0xF5FFFFFF);
-                break;
+        if (glass) {
+            switch (variant) {
+                case CAPSULE:
+                    basePaint.setColor(dark ? 0xD9212127 : 0xE2E9E9EF);
+                    break;
+                case TOOL_BAR:
+                    basePaint.setColor(dark ? 0xE0212127 : 0xF0FFFFFF);
+                    break;
+                case ACTIVE_PILL:
+                    basePaint.setColor(BetterTheme.accentPillFill(dark));
+                    break;
+                case TABLE_PILL:
+                    basePaint.setColor(BetterTheme.accentSoftFill(dark));
+                    break;
+                case POPUP:
+                    basePaint.setColor(dark ? 0xF21E1E25 : 0xF5FFFFFF);
+                    break;
+            }
+        } else {
+            switch (variant) {
+                case CAPSULE:
+                    basePaint.setColor(dark ? 0xFF23232A : 0xFFE9E9F0);
+                    break;
+                case TOOL_BAR:
+                    basePaint.setColor(dark ? 0xFF222229 : 0xFFFFFFFF);
+                    break;
+                case ACTIVE_PILL:
+                    basePaint.setColor(BetterTheme.accent(dark));
+                    break;
+                case TABLE_PILL:
+                    basePaint.setColor(BetterTheme.accentSoftFill(dark));
+                    break;
+                case POPUP:
+                    basePaint.setColor(dark ? 0xFF1F1F26 : 0xFFFFFFFF);
+                    break;
+            }
+            rimPaint.setColor(variant == Variant.ACTIVE_PILL
+                ? 0x00000000
+                : (dark ? 0x26FFFFFF : 0x1E000000));
         }
     }
 
@@ -137,12 +162,16 @@ public final class LiquidGlassDrawable extends Drawable {
         int w = getBounds().width();
         int h = getBounds().height();
         if (w <= 0 || h <= 0) return;
-        updateShaders(w, h);
 
         float r = Math.min(radiusPx, Math.min(w, h) * 0.5f);
         canvas.drawRoundRect(boundsF, r, r, basePaint);
-        canvas.drawRoundRect(boundsF, r, r, sheenPaint);
-        canvas.drawRoundRect(rimF, r, r, rimPaint);
+        if (glass) {
+            updateShaders(w, h);
+            canvas.drawRoundRect(boundsF, r, r, sheenPaint);
+            canvas.drawRoundRect(rimF, r, r, rimPaint);
+        } else if (variant != Variant.ACTIVE_PILL) {
+            canvas.drawRoundRect(rimF, r, r, rimPaint);
+        }
     }
 
     @Override

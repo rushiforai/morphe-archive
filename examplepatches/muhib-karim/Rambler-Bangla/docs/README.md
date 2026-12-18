@@ -1,6 +1,6 @@
 # Documentation
 
-Index of documentation for **Rambler Bangla (`v40.22.0`, 70-patch Morphe 2.6 suite for Gboard 18.5.4)**. For quick installation and feature highlights, start with the [repository README](../README.md).
+Index of documentation for **Rambler Bangla (`v41.1.1`, 70-patch Morphe 2.6 suite for Gboard 18.5.4)**. For quick installation and feature highlights, start with the [repository README](../README.md).
 
 ## Guides
 

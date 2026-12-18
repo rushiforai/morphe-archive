@@ -52,6 +52,7 @@ val pvzFreeFastRechargePatch = rawResourcePatch(
     ) { it == MODE_INSTANT || it == MODE_ORIGINAL }
 
     compatibleWith(PVZ_FREE_COMPATIBILITY)
+    dependsOn(pvzFreeFixNotificationPatch)
 
     execute {
         val mode = rechargeMode ?: MODE_INSTANT

@@ -12,6 +12,7 @@
 package app.zaxor.extension.instagram;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 
 public class InstagramSettingsActivity extends Activity {
@@ -21,5 +22,13 @@ public class InstagramSettingsActivity extends Activity {
         super.onCreate(savedInstanceState);
         InstagramSettings.init(this);
         InstagramSettingsDialog.show(this, this::finish);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (InstagramFontManager.handleActivityResult(this, requestCode, resultCode, data)) {
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 }

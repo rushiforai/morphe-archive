@@ -34,6 +34,7 @@ public final class SpotifyHooks {
     private static final Set<Integer> BROWSE_WATCH_STORY_CASES = Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>());
 
     private static final ConcurrentHashMap<String, AtomicInteger> HIT_COUNTERS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, AtomicInteger> PAUSED_SUPPRESSED_COUNTERS = new ConcurrentHashMap<>();
 
     static {
         // Fallback defaults from verified 9.2.8.2987 proto numbers; also overwritten dynamically at patch boot.
@@ -49,21 +50,55 @@ public final class SpotifyHooks {
     }
 
     private static void hit(String key) {
-        AtomicInteger c = HIT_COUNTERS.get(key);
+        incrementCounter(HIT_COUNTERS, key);
+    }
+
+    private static void pausedHit(String key) {
+        incrementCounter(PAUSED_SUPPRESSED_COUNTERS, key);
+    }
+
+    private static void incrementCounter(ConcurrentHashMap<String, AtomicInteger> map, String key) {
+        AtomicInteger c = map.get(key);
         if (c == null) {
             c = new AtomicInteger(0);
-            AtomicInteger prev = HIT_COUNTERS.putIfAbsent(key, c);
+            AtomicInteger prev = map.putIfAbsent(key, c);
             if (prev != null) c = prev;
         }
         c.incrementAndGet();
     }
 
+    public static void onMasterPauseChanged(boolean paused) {
+        if (paused) {
+            HIT_COUNTERS.clear();
+        } else {
+            PAUSED_SUPPRESSED_COUNTERS.clear();
+        }
+    }
+
+    public static void clearHitCountersForTests() {
+        HIT_COUNTERS.clear();
+        PAUSED_SUPPRESSED_COUNTERS.clear();
+    }
+
     public static String formatHitSummary() {
-        if (HIT_COUNTERS.isEmpty()) return "none";
         StringBuilder sb = new StringBuilder();
-        for (java.util.Map.Entry<String, AtomicInteger> e : HIT_COUNTERS.entrySet()) {
-            if (sb.length() > 0) sb.append(", ");
-            sb.append(e.getKey()).append('=').append(e.getValue().get());
+        if (HIT_COUNTERS.isEmpty()) {
+            sb.append("none");
+        } else {
+            for (java.util.Map.Entry<String, AtomicInteger> e : HIT_COUNTERS.entrySet()) {
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(e.getKey()).append('=').append(e.getValue().get());
+            }
+        }
+        if (!PAUSED_SUPPRESSED_COUNTERS.isEmpty()) {
+            sb.append(" | suppressed_while_paused=[");
+            boolean first = true;
+            for (java.util.Map.Entry<String, AtomicInteger> e : PAUSED_SUPPRESSED_COUNTERS.entrySet()) {
+                if (!first) sb.append(", ");
+                first = false;
+                sb.append(e.getKey()).append('=').append(e.getValue().get());
+            }
+            sb.append(']');
         }
         return sb.toString();
     }
@@ -97,202 +132,146 @@ public final class SpotifyHooks {
 
     // ---- Remote-config & bytecode predicates ----
 
-    public static boolean isHomePullToRefreshEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.HOME_PULL_TO_REFRESH);
-        if (on) hit("pull_refresh");
+    private static boolean checkActiveAndRecord(SpotifyPatchFeature feature, String hitKey) {
+        if (SpotifySettings.isMasterPaused()) {
+            pausedHit(hitKey);
+            return false;
+        }
+        boolean on = SpotifySettings.isStandaloneOrActive(feature);
+        if (on) hit(hitKey);
         return on;
+    }
+
+    public static boolean isHomePullToRefreshEnabled() {
+        return checkActiveAndRecord(SpotifyPatchFeature.HOME_PULL_TO_REFRESH, "pull_refresh");
     }
 
     public static boolean isHidePremiumTabEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.HIDE_PREMIUM_TAB);
-        if (on) hit("hide_premium");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.HIDE_PREMIUM_TAB, "hide_premium");
     }
 
     public static boolean isEmptyAdQueueEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.EMPTY_ESPERANTO_AD_QUEUE);
-        if (on) hit("esperanto_ads");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.EMPTY_ESPERANTO_AD_QUEUE, "esperanto_ads");
     }
 
     public static boolean isSuppressPlayerUpsellsEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.SUPPRESS_PLAYER_UPSELLS);
-        if (on) hit("player_upsell");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.SUPPRESS_PLAYER_UPSELLS, "player_upsell");
     }
 
     public static boolean isBlockVideoAdCachingEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.BLOCK_VIDEO_AD_CACHING);
-        if (on) hit("video_ad_cache");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.BLOCK_VIDEO_AD_CACHING, "video_ad_cache");
     }
 
     public static boolean isBlockPlaylistAdsTrackersEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.BLOCK_PLAYLIST_ADS_TRACKERS);
-        if (on) hit("playlist_ads");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.BLOCK_PLAYLIST_ADS_TRACKERS, "playlist_ads");
     }
 
     public static boolean isHideConcertsMerchEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.HIDE_CONCERTS_MERCH);
-        if (on) hit("concerts_merch");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.HIDE_CONCERTS_MERCH, "concerts_merch");
     }
 
     public static boolean isHideCreateTabEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.HIDE_CREATE_TAB);
-        if (on) hit("create_tab");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.HIDE_CREATE_TAB, "create_tab");
     }
 
     public static boolean isDisableSmartShuffleEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.DISABLE_SMART_SHUFFLE);
-        if (on) hit("smart_shuffle");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.DISABLE_SMART_SHUFFLE, "smart_shuffle");
     }
 
     public static boolean isHideAudiobooksHeroEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.HIDE_AUDIOBOOKS_PODCAST_HERO);
-        if (on) hit("audiobooks_hero");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.HIDE_AUDIOBOOKS_PODCAST_HERO, "audiobooks_hero");
     }
 
     public static boolean isDisableCanvasEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.DISABLE_CANVAS_LOOPS);
-        if (on) hit("disable_canvas");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.DISABLE_CANVAS_LOOPS, "disable_canvas");
     }
 
     public static boolean isMuteHapticsEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.MUTE_UI_HAPTICS);
-        if (on) hit("mute_haptics");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.MUTE_UI_HAPTICS, "mute_haptics");
     }
 
     public static boolean isEnhancedLyricsFlagsEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.KEEP_AWAKE_ENHANCED_LYRICS);
-        if (on) hit("enhanced_lyrics");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.KEEP_AWAKE_ENHANCED_LYRICS, "enhanced_lyrics");
     }
 
     public static boolean isLabKaraokeVocalRemovalEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_KARAOKE_VOCAL_REMOVAL);
-        if (on) hit("lab_karaoke");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_KARAOKE_VOCAL_REMOVAL, "lab_karaoke");
     }
 
     public static boolean isLabTranscriptAndPipEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_TRANSCRIPT_VIDEO_PIP);
-        if (on) hit("lab_tx_pip");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_TRANSCRIPT_VIDEO_PIP, "lab_tx_pip");
     }
 
     public static boolean isLabPlaybackUxEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_PLAYBACK_UX_SUITE);
-        if (on) hit("lab_play_ux");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_PLAYBACK_UX_SUITE, "lab_play_ux");
     }
 
     public static boolean isLabDjAndCarSignifiersEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_DJ_CAR_SIGNIFIERS);
-        if (on) hit("lab_dj_car");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_DJ_CAR_SIGNIFIERS, "lab_dj_car");
     }
 
     public static boolean isLabAutomixCrossfadeEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_AUTOMIX_CROSSFADE);
-        if (on) hit("lab_automix");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_AUTOMIX_CROSSFADE, "lab_automix");
     }
 
     public static boolean isLabMusicVideosEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_MUSIC_VIDEOS_SUITE);
-        if (on) hit("lab_mv");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_MUSIC_VIDEOS_SUITE, "lab_mv");
     }
 
     public static boolean isLabLyricsProEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_LYRICS_PRO_SUITE);
-        if (on) hit("lab_lyrics_pro");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_LYRICS_PRO_SUITE, "lab_lyrics_pro");
     }
 
     public static boolean isLabJamSocialEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_JAM_SOCIAL_SUITE);
-        if (on) hit("lab_jam_social");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_JAM_SOCIAL_SUITE, "lab_jam_social");
     }
 
     public static boolean isLabDirectChatMinichatEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_DIRECT_CHAT_MINICHAT);
-        if (on) hit("lab_chat");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_DIRECT_CHAT_MINICHAT, "lab_chat");
     }
 
     public static boolean isLabDjMixingAiPlaylistEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_DJ_MIXING_AI_PLAYLIST);
-        if (on) hit("lab_dj_mix");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_DJ_MIXING_AI_PLAYLIST, "lab_dj_mix");
     }
 
     public static boolean isLabSnakePowerGesturesEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_SNAKE_POWER_GESTURES);
-        if (on) hit("lab_snake");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_SNAKE_POWER_GESTURES, "lab_snake");
     }
 
     public static boolean isLabSocialCuratorCommentsEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_SOCIAL_CURATOR_COMMENTS);
-        if (on) hit("lab_curator");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_SOCIAL_CURATOR_COMMENTS, "lab_curator");
     }
 
     public static boolean isLabVisualIconsColorsEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_VISUAL_ICONS_COLORS);
-        if (on) hit("lab_icons");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_VISUAL_ICONS_COLORS, "lab_icons");
     }
 
     public static boolean isLabBeatRepeatProQueueEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_BEAT_REPEAT_PRO_QUEUE);
-        if (on) hit("lab_beat");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_BEAT_REPEAT_PRO_QUEUE, "lab_beat");
     }
 
     public static boolean isLabImportBlendsFiltersEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_IMPORT_BLENDS_FILTERS);
-        if (on) hit("lab_import");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_IMPORT_BLENDS_FILTERS, "lab_import");
     }
 
     public static boolean isLabSmartGlassesWearEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_SMART_GLASSES_WEAR);
-        if (on) hit("lab_glasses");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_SMART_GLASSES_WEAR, "lab_glasses");
     }
 
     public static boolean isLabInternalDebugSuiteEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.LAB_INTERNAL_DEBUG_SUITE);
-        if (on) hit("lab_debug");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.LAB_INTERNAL_DEBUG_SUITE, "lab_debug");
     }
 
     public static boolean isEnableThirdPartyWidgetsEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.ENABLE_THIRD_PARTY_WIDGETS);
-        if (on) hit("widgets");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.ENABLE_THIRD_PARTY_WIDGETS, "widgets");
     }
 
     public static boolean isZeroAdIdEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.ZERO_AD_ID_PRIVACY);
-        if (on) hit("zero_ad_id");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.ZERO_AD_ID_PRIVACY, "zero_ad_id");
     }
 
     public static boolean isBlockImagesEnabled() {
-        boolean on = SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.ULTRA_LITE_IMAGE_BLOCKER);
-        if (on) hit("block_images");
-        return on;
+        return checkActiveAndRecord(SpotifyPatchFeature.ULTRA_LITE_IMAGE_BLOCKER, "block_images");
     }
 
     public static Drawable filterImageDrawable(Drawable original) {

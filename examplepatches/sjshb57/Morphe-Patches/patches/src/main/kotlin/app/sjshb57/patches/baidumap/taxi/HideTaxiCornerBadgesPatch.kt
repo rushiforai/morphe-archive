@@ -61,6 +61,6 @@ val hideTaxiCornerBadgesPatch = patch(
             instructions.getOrNull(target + 1)?.getReference<MethodReference>()?.toString() ==
                 "$holder->setVisible(IZ)$holder") { "Unexpected taxi badge visibility branch" }
 
-        method.addInstruction(index + 3, "const/16 v$result, 0x1")
+        method.addInstruction(index + 3, "const/4 v$result, 0x1")
     }
 }

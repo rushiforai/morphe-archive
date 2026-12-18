@@ -27,14 +27,15 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22t
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketFriendRowSubtitleFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 @Suppress("unused")
 val locketUsernameInFriendListsPatch = bytecodePatch(
     name = "Show usernames in friend lists",
     description = "Shows a person's username under their name in search results and " +
-        "friend suggestions, so the right account is easier to pick.",
+            "friend suggestions, so the right account is easier to pick.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

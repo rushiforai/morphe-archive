@@ -272,7 +272,7 @@ final class RamblerStatsCardView {
         seg.setBackground(RamblerUiFactory.roundedBg(context, color, 3));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.MATCH_PARENT, (float) weightWords);
-        if (bar.getChildCount() > 0) lp.leftMargin = RamblerUiFactory.dp(context, 2);
+        if (bar.getChildCount() > 0) lp.setMarginStart(RamblerUiFactory.dp(context, 2));
         bar.addView(seg, lp);
     }
 
@@ -308,8 +308,13 @@ final class RamblerStatsCardView {
             String label, boolean enabled, Runnable onClick) {
         TextView btn = RamblerUiFactory.text(context, label, 12f, enabled ? pal.accent : pal.secondary, true);
         btn.setGravity(Gravity.CENTER);
-        btn.setPadding(RamblerUiFactory.dp(context, 10), RamblerUiFactory.dp(context, 9),
+        btn.setPaddingRelative(RamblerUiFactory.dp(context, 10), RamblerUiFactory.dp(context, 9),
                 RamblerUiFactory.dp(context, 10), RamblerUiFactory.dp(context, 9));
+        int minTouch = RamblerUiFactory.dp(context, 48);
+        btn.setMinHeight(minTouch);
+        btn.setMinimumHeight(minTouch);
+        btn.setMinWidth(minTouch);
+        btn.setMinimumWidth(minTouch);
         btn.setBackground(RamblerUiFactory.rippleBg(context, pal.surfaceAlt, 12, 1, pal.stroke, pal.pressed));
         btn.setAlpha(enabled ? 1.0f : 0.45f);
         btn.setEnabled(enabled);

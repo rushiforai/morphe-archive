@@ -2,18 +2,12 @@
 package me.toidicakhia.patches.w3schools.misc.ui
 
 import app.morphe.patcher.patch.rawResourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraChoiceSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "Custom text size"
 internal val VALID_TEXT_SCALES = setOf("0.85", "1", "1.15", "1.3", "system")
@@ -73,26 +67,26 @@ internal fun customTextSizeRules(defaultScale: String = "1.15"): List<ChunkRule>
                 val tzPlugin = match.groupValues[4]
                 val fallbackNum = if (safeScale == "system") "1" else safeScale
                 "function(){" +
-                    "if(!$capMod.Capacitor.isNativePlatform())return()=>{};" +
-                    "let __p=$capMod.Capacitor.getPlatform()," +
-                    "__apply=async()=>{" +
-                    "try{" +
-                    "if(!$enabledCheck){" +
-                    "if(\"ios\"===__p){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:Math.min(__v,1.2)})}" +
-                    "else await $tzPlugin.set({value:1});" +
-                    "return}" +
-                    "let __sc=String($scaleExpr);" +
-                    "if(\"system\"===__sc){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:__v});return}" +
-                    "let __n=Number(__sc);" +
-                    "await $tzPlugin.set({value:Number.isFinite(__n)&&__n>=.75&&__n<=1.5?__n:$fallbackNum})" +
-                    "}catch(__e){console.warn(\"[TextZoom] failed to apply scale\",__e)}" +
-                    "};" +
-                    "__apply();" +
-                    "let __vis=()=>{\"visible\"===document.visibilityState&&__apply()}," +
-                    "__unsub=globalThis.${AkiraRuntime.HELPER_GLOBAL}?.sub(__apply);" +
-                    "return document.addEventListener(\"visibilitychange\",__vis)," +
-                    "()=>{document.removeEventListener(\"visibilitychange\",__vis),__unsub?.()}" +
-                    "}()"
+                        "if(!$capMod.Capacitor.isNativePlatform())return()=>{};" +
+                        "let __p=$capMod.Capacitor.getPlatform()," +
+                        "__apply=async()=>{" +
+                        "try{" +
+                        "if(!$enabledCheck){" +
+                        "if(\"ios\"===__p){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:Math.min(__v,1.2)})}" +
+                        "else await $tzPlugin.set({value:1});" +
+                        "return}" +
+                        "let __sc=String($scaleExpr);" +
+                        "if(\"system\"===__sc){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:__v});return}" +
+                        "let __n=Number(__sc);" +
+                        "await $tzPlugin.set({value:Number.isFinite(__n)&&__n>=.75&&__n<=1.5?__n:$fallbackNum})" +
+                        "}catch(__e){console.warn(\"[TextZoom] failed to apply scale\",__e)}" +
+                        "};" +
+                        "__apply();" +
+                        "let __vis=()=>{\"visible\"===document.visibilityState&&__apply()}," +
+                        "__unsub=globalThis.${AkiraRuntime.HELPER_GLOBAL}?.sub(__apply);" +
+                        "return document.addEventListener(\"visibilitychange\",__vis)," +
+                        "()=>{document.removeEventListener(\"visibilitychange\",__vis),__unsub?.()}" +
+                        "}()"
             },
         ),
     )
@@ -107,7 +101,7 @@ val customTextSizePatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val textScale by stringOption(
+    val textScale by choiceOption(
         key = "textScale",
         default = "1.15",
         values = mapOf(
@@ -125,7 +119,7 @@ val customTextSizePatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        val resolvedScale = textScale?.trim()?.takeIf { it in VALID_TEXT_SCALES } ?: "1.15"
+        val resolvedScale = textScale
         JsChunkWorkspace.registerToggle(customTextSizeToggle(resolvedScale))
         JsChunkWorkspace.registerRules(PATCH_NAME, customTextSizeRules(resolvedScale))
     }

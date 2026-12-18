@@ -118,6 +118,8 @@ public final class RamblerFloatingVoiceToolbarView extends View {
     private RamblerKeyboardThemeSampler.KeyboardPalette keyboardPalette;
     private RamblerWaveformSettings.SettingsSnapshot cachedWaveformSettings;
     private long waveformSettingsFetchedMs = Long.MIN_VALUE, lastFrameNanos;
+    private boolean cachedOfflineVoiceMode;
+    private long offlineModeFetchedMs = Long.MIN_VALUE;
 
     private Listener listener;
     private boolean touchActive, dragging, wheelOpen, backspaceRepeated, orbPressed, reorderMode;
@@ -347,6 +349,7 @@ public final class RamblerFloatingVoiceToolbarView extends View {
         darkMode = resolved.dark;
         reduceMotion = RamblerWaveformPrimitives.isReduceMotion(ctx);
         waveformSettingsFetchedMs = Long.MIN_VALUE;
+        offlineModeFetchedMs = Long.MIN_VALUE;
         invalidate();
     }
 
@@ -763,6 +766,7 @@ public final class RamblerFloatingVoiceToolbarView extends View {
 
         long nowUptimeMs = SystemClock.uptimeMillis();
         RamblerWaveformSettings.SettingsSnapshot settings = resolveWaveformSettingsCached(nowUptimeMs);
+        boolean offlineMode = resolveOfflineVoiceModeCached(nowUptimeMs);
         int idleBrandAccent = shrunk ? RamblerAiBrandWaveformRenderer.OrbBrandAnimator.resolveIdleBrandAccentArgb(settings, palette.dark) : 0;
         idleRimPaint.setColor(reorderMode ? palette.accent
                 : (idleBrandAccent != 0 ? RamblerWaveformPrimitives.applyAlpha(idleBrandAccent, palette.dark ? 0.56f : 0.44f) : palette.border));
@@ -773,13 +777,13 @@ public final class RamblerFloatingVoiceToolbarView extends View {
         float frameDt = needsBorder ? computeFrameDtSeconds() : 0f;
 
         if (shrunk) {
-            drawShrunkOrbContent(canvas, palette, settings, frameDt);
+            drawShrunkOrbContent(canvas, palette, settings, frameDt, offlineMode);
         } else {
             if (voiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE && settings.isFullBarGlowEnabled()) {
                 orbBrandAnimator.drawActiveToolbarSurface(canvas, contourRect, cornerRadius, density,
                         palette.dark, palette.accent, settings, voiceStage, frameDt, speechLevel / 100f, reduceMotion);
             }
-            drawFullToolbarControls(canvas, palette);
+            drawFullToolbarControls(canvas, palette, offlineMode);
         }
 
         if (needsBorder) {
@@ -800,7 +804,7 @@ public final class RamblerFloatingVoiceToolbarView extends View {
 
     private void drawShrunkOrbContent(
             Canvas canvas, RamblerKeyboardThemeSampler.KeyboardPalette palette,
-            RamblerWaveformSettings.SettingsSnapshot waveformSettings, float dtSeconds) {
+            RamblerWaveformSettings.SettingsSnapshot waveformSettings, float dtSeconds, boolean offlineMode) {
         float cx = contourRect.centerX(), cy = contourRect.centerY();
         boolean activeVoice = voiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE;
 
@@ -824,8 +828,13 @@ public final class RamblerFloatingVoiceToolbarView extends View {
                 iconColor = palette.foreground;
             }
             float size = dp(12f);
-            RamblerWaveformPrimitives.drawRamblerMicSparkleIcon(canvas, cx, cy - dp(4.5f), size,
-                    Math.max(dp(1.5f), size * 0.145f), iconColor, iconFillPaint, iconStrokePaint, tempRect, iconPath);
+            float strokeW = Math.max(dp(1.5f), size * 0.145f);
+            if (offlineMode) {
+                drawOfflineHexMicIcon(canvas, cx, cy - dp(4.5f), size, strokeW, iconColor);
+            } else {
+                RamblerWaveformPrimitives.drawRamblerMicSparkleIcon(canvas, cx, cy - dp(4.5f), size,
+                        strokeW, iconColor, iconFillPaint, iconStrokePaint, tempRect, iconPath);
+            }
         }
 
         String compactBadge = compactOrbBadge(activeLanguageBadge);
@@ -863,7 +872,8 @@ public final class RamblerFloatingVoiceToolbarView extends View {
         return measured;
     }
 
-    private void drawFullToolbarControls(Canvas canvas, RamblerKeyboardThemeSampler.KeyboardPalette palette) {
+    private void drawFullToolbarControls(
+            Canvas canvas, RamblerKeyboardThemeSampler.KeyboardPalette palette, boolean offlineMode) {
         int pressedBg = RamblerWaveformPrimitives.applyAlpha(palette.foreground, palette.dark ? 0.18f : 0.12f);
         boolean activeVoice = voiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE;
 
@@ -901,7 +911,7 @@ public final class RamblerFloatingVoiceToolbarView extends View {
                     buttonBgPaint.setColor(RamblerWaveformPrimitives.applyAlpha(palette.foreground, palette.dark ? 0.08f : 0.06f));
                     canvas.drawCircle(r.centerX(), r.centerY(), dp(14.5f), buttonBgPaint);
                 }
-                drawToolbarButtonById(canvas, id, r, palette, pressedBg, activeVoice);
+                drawToolbarButtonById(canvas, id, r, palette, pressedBg, activeVoice, offlineMode);
                 canvas.restore();
             }
         }
@@ -909,7 +919,7 @@ public final class RamblerFloatingVoiceToolbarView extends View {
 
     private void drawToolbarButtonById(
             Canvas canvas, int buttonId, RectF r, RamblerKeyboardThemeSampler.KeyboardPalette palette,
-            int pressedBg, boolean activeVoice) {
+            int pressedBg, boolean activeVoice, boolean offlineMode) {
         float cx = r.centerX(), cy = r.centerY();
         if (buttonId == BTN_MIC) {
             int heroFill = activeVoice ? palette.accent
@@ -917,8 +927,14 @@ public final class RamblerFloatingVoiceToolbarView extends View {
             buttonBgPaint.setColor(heroFill);
             canvas.drawCircle(cx, cy, dp(18.5f), buttonBgPaint);
             float size = dp(10.5f);
-            RamblerWaveformPrimitives.drawRamblerMicSparkleIcon(canvas, cx, cy, size, Math.max(dp(1.5f), size * 0.145f),
-                    activeVoice ? palette.onAccent : palette.foreground, iconFillPaint, iconStrokePaint, tempRect, iconPath);
+            float strokeW = Math.max(dp(1.5f), size * 0.145f);
+            int iconColor = activeVoice ? palette.onAccent : palette.foreground;
+            if (offlineMode) {
+                drawOfflineHexMicIcon(canvas, cx, cy, size, strokeW, iconColor);
+            } else {
+                RamblerWaveformPrimitives.drawRamblerMicSparkleIcon(canvas, cx, cy, size, strokeW,
+                        iconColor, iconFillPaint, iconStrokePaint, tempRect, iconPath);
+            }
             return;
         }
         if (buttonId == BTN_LANGUAGE) {
@@ -1022,6 +1038,60 @@ public final class RamblerFloatingVoiceToolbarView extends View {
         return dt;
     }
 
+    private void drawOfflineHexMicIcon(
+            Canvas canvas, float cx, float cy, float size, float strokeWidth, int color) {
+        iconFillPaint.setColor(color);
+        iconStrokePaint.setColor(color);
+        iconStrokePaint.setStrokeWidth(strokeWidth);
+
+        float mx = cx - size * 0.16f;
+        float capW = size * 0.44f;
+        float capH = size * 0.86f;
+        float capTop = cy - size * 0.68f;
+        tempRect.set(mx - capW * 0.5f, capTop, mx + capW * 0.5f, capTop + capH);
+        canvas.drawRoundRect(tempRect, capW * 0.5f, capW * 0.5f, iconFillPaint);
+
+        float cradleR = size * 0.46f;
+        float cradleCy = capTop + capH - capW * 0.45f;
+        tempRect.set(mx - cradleR, cradleCy - cradleR, mx + cradleR, cradleCy + cradleR);
+        canvas.drawArc(tempRect, 12f, 156f, false, iconStrokePaint);
+
+        float stemTop = cradleCy + cradleR;
+        float stemBot = stemTop + size * 0.30f;
+        canvas.drawLine(mx, stemTop, mx, stemBot, iconStrokePaint);
+        canvas.drawLine(mx - size * 0.28f, stemBot, mx + size * 0.28f, stemBot, iconStrokePaint);
+
+        float hx = cx + size * 0.54f;
+        float hy = cy - size * 0.42f;
+        float hr = size * 0.36f;
+        float dx = hr * 0.8660254f;
+        float dy = hr * 0.5f;
+        iconPath.reset();
+        iconPath.moveTo(hx, hy - hr);
+        iconPath.lineTo(hx + dx, hy - dy);
+        iconPath.lineTo(hx + dx, hy + dy);
+        iconPath.lineTo(hx, hy + hr);
+        iconPath.lineTo(hx - dx, hy + dy);
+        iconPath.lineTo(hx - dx, hy - dy);
+        iconPath.close();
+        iconStrokePaint.setStrokeWidth(Math.max(dp(1.1f), strokeWidth * 0.72f));
+        canvas.drawPath(iconPath, iconStrokePaint);
+
+        float ir = hr * 0.42f;
+        float idx = ir * 0.8660254f;
+        float idy = ir * 0.5f;
+        iconPath.reset();
+        iconPath.moveTo(hx, hy - ir);
+        iconPath.lineTo(hx + idx, hy - idy);
+        iconPath.lineTo(hx + idx, hy + idy);
+        iconPath.lineTo(hx, hy + ir);
+        iconPath.lineTo(hx - idx, hy + idy);
+        iconPath.lineTo(hx - idx, hy - idy);
+        iconPath.close();
+        canvas.drawPath(iconPath, iconFillPaint);
+        iconStrokePaint.setStrokeWidth(strokeWidth);
+    }
+
     private RamblerWaveformSettings.SettingsSnapshot resolveWaveformSettingsCached(long nowMs) {
         RamblerWaveformSettings.SettingsSnapshot current = cachedWaveformSettings;
         if (current != null && waveformSettingsFetchedMs != Long.MIN_VALUE) {
@@ -1031,6 +1101,16 @@ public final class RamblerFloatingVoiceToolbarView extends View {
         cachedWaveformSettings = RamblerWaveformSettings.orbBorderSnapshot(getContext());
         waveformSettingsFetchedMs = nowMs;
         return cachedWaveformSettings;
+    }
+
+    private boolean resolveOfflineVoiceModeCached(long nowMs) {
+        if (offlineModeFetchedMs != Long.MIN_VALUE) {
+            long age = nowMs - offlineModeFetchedMs;
+            if (age >= 0L && age < SETTINGS_REFRESH_TTL_MS) return cachedOfflineVoiceMode;
+        }
+        cachedOfflineVoiceMode = RamblerEnhancementsSettings.isOfflineVoiceMode(getContext());
+        offlineModeFetchedMs = nowMs;
+        return cachedOfflineVoiceMode;
     }
 
     private void updateContentDescription() {

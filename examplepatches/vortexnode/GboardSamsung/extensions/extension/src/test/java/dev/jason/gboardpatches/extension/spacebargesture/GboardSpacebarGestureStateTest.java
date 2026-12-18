@@ -189,7 +189,7 @@ public final class GboardSpacebarGestureStateTest {
 
         Assert.assertEquals(1.0f, slow, 0.001f);
         Assert.assertTrue(mid > 1.0f && mid < fast);
-        Assert.assertEquals(2.25f, fast, 0.001f);
+        Assert.assertEquals(3.00f, fast, 0.001f);
     }
 
     @Test

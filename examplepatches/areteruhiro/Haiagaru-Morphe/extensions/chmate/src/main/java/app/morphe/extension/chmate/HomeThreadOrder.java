@@ -354,8 +354,12 @@ public final class HomeThreadOrder {
                 String saved = placements.optString(id, null);
                 boolean useNative = saved == null || !categories.contains(saved);
                 if (favoriteOverrides != null) {
-                    String original = favoriteOverrides.optString(id, null);
-                    if (original != null && !category.equals(original)) {
+                    Object original = favoriteOverrides.opt(id);
+                    int rating = nativeFavoriteRating(row);
+                    boolean changed = original instanceof Number
+                            ? rating >= 0 && rating != ((Number) original).intValue()
+                            : original instanceof String && !category.equals(original);
+                    if (changed) {
                         favoriteOverrides.remove(id);
                         placements.remove(id);
                         removeStaleOverride = true;
@@ -419,19 +423,21 @@ public final class HomeThreadOrder {
     private static boolean favoriteRatingChanged(Object row, String saved, String current) {
         if (saved.equals(current)) return false;
         int savedRating = favoriteHeadingRating(saved);
-        if (savedRating < 0) return false;
+        int currentRating = favoriteHeadingRating(current);
+        if (currentRating < 0) currentRating = nativeFavoriteRating(row);
+        return savedRating >= 0 && currentRating >= 0 && savedRating != currentRating;
+    }
+
+    private static int nativeFavoriteRating(Object row) {
         String type = row.getClass().getName();
         String rating;
         if (type.equals("o.Yy2$open")) rating = "c";
         else if (type.equals("o.getAvailabilityStatus$r8lambdawJ5MHcSJed_CjC7r4OWD0UxyJsQ")) rating = "h";
-        else return false;
-        int currentRating = favoriteHeadingRating(current);
-        if (currentRating >= 0) return savedRating != currentRating;
-        if (savedRating != 0) return false;
+        else return -1;
         try {
-            return NativeFields.find(row.getClass(), rating).getInt(row) > 0;
+            return Math.max(0, NativeFields.find(row.getClass(), rating).getInt(row));
         } catch (ReflectiveOperationException unavailable) {
-            return false;
+            return -1;
         }
     }
 
@@ -439,7 +445,7 @@ public final class HomeThreadOrder {
         int separator = category.indexOf('\n');
         if (separator < 0) return -1;
         String title = category.substring(separator + 1).trim();
-        if (title.startsWith("閲覧履歴")) return 0;
+        if (title.startsWith("閲覧履歴") || title.equals("☆") || title.equals("★0") || title.startsWith("Browsing history")) return 0;
         if (title.length() >= 2 && title.charAt(0) == '★') {
             int digit = Character.digit(title.charAt(1), 10);
             if (title.length() == 2 && digit >= 1 && digit <= 5) return digit;
@@ -997,19 +1003,24 @@ public final class HomeThreadOrder {
         if (Math.abs(mode) == 102) {
             JSONObject overrides = favoriteCategoryOverrides();
             String nativeCategory = "";
-            String target = categories.optString(movedThread);
             for (Object row : nativeRows) {
                 String id = key(row);
-                if (id == null) nativeCategory = categoryKey(row);
-                else if (movedThread.equals(id)) {
-                    overrides.remove(movedThread);
-                    if (!target.equals(nativeCategory) && favoriteHeadingRating(target) >= 0
-                        && favoriteHeadingRating(nativeCategory) >= 0) {
-                        try { overrides.put(movedThread, nativeCategory); }
-                        catch (JSONException ignored) { }
-                    }
-                    break;
+                if (id == null) {
+                    nativeCategory = categoryKey(row);
+                    continue;
                 }
+                String target = categories.optString(id, null);
+                if (target == null || favoriteHeadingRating(target) < 0) continue;
+                int rating = nativeFavoriteRating(row);
+                try {
+                    if (rating >= 0) {
+                        overrides.put(id, rating);
+                    } else if (id.equals(movedThread)) {
+                        overrides.remove(id);
+                        if (!target.equals(nativeCategory) && favoriteHeadingRating(nativeCategory) >= 0)
+                            overrides.put(id, nativeCategory);
+                    }
+                } catch (JSONException ignored) { }
             }
             editor.putString(MANUAL_FAVORITE_CATEGORIES, overrides.toString());
         }

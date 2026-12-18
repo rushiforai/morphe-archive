@@ -1,0 +1,47 @@
+name: Phoenix diagnostic logs (temporary)
+description: Share a read-only Project Phoenix snapshot from Bettercord's Troubleshooting report (no adb needed).
+title: "[Phoenix Logs]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This temporary form collects read-only **Project Phoenix** snapshots so we can see how Discord transitions between React Native and Phoenix on real devices. **No `adb` is needed.** Never paste tokens or private messages.
+  - type: input
+    id: versions
+    attributes:
+      label: Bettercord & Discord version
+      placeholder: "e.g. v0.0.14-beta.2 · Discord 357.17 - Stable"
+    validations:
+      required: true
+  - type: input
+    id: device_android
+    attributes:
+      label: Android version & device
+      placeholder: "e.g. Android 16 · Galaxy S24"
+    validations:
+      required: true
+  - type: dropdown
+    id: saw_phoenix
+    attributes:
+      label: Did you switch into or see the Phoenix UI?
+      options:
+        - Yes — switched and returned normally
+        - Yes — crashed or got stuck
+        - No — stayed on normal React Native UI
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: snapshot
+    attributes:
+      label: Troubleshooting report snapshot
+      description: Paste the full Troubleshooting report (especially the `--- Last Phoenix Session ---` section if present) from Discord Settings → Bettercord → Troubleshooting.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Extra notes (optional)
+      description: What you tapped right before/after switching to Phoenix.

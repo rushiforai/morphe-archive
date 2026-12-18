@@ -1,0 +1,36 @@
+<resources>
+    <string name="voidhack_library_rec_title">Recommendations</string>
+    <string name="voidhack_library_rec_loading">Reviewing listening history…</string>
+    <string name="voidhack_library_rec_finding">Finding songs on Apple Music…</string>
+    <string name="voidhack_library_rec_empty">Play some songs in Apple Music to get personalized recommendations.</string>
+    <string name="voidhack_library_rec_unavailable">Could not load listening history. Check your Apple Music sign-in and connection.</string>
+    <string name="voidhack_library_rec_no_matches">No new songs found. Try again later or after listening to more music.</string>
+    <string name="voidhack_library_rec_genres">Frequently played genres</string>
+    <string name="voidhack_library_rec_artists">Frequently played artists</string>
+    <string name="voidhack_library_rec_mix_genres">Your favorite genres</string>
+    <string name="voidhack_library_rec_mix_artists">More from your artists</string>
+    <string name="voidhack_library_rec_mix_discovery">Discover new artists</string>
+    <string name="voidhack_library_rec_tab_genres">Genres</string>
+    <string name="voidhack_library_rec_tab_artists">Artists</string>
+    <string name="voidhack_library_rec_tab_discovery">Discover</string>
+    <string name="voidhack_library_rec_like">Like</string>
+    <string name="voidhack_library_rec_dislike">Dislike</string>
+    <string name="voidhack_library_rec_liked_artist">You liked a song by %1$s</string>
+    <string name="voidhack_library_rec_reset_ratings">Reset recommendation ratings</string>
+    <string name="voidhack_library_rec_reset_message">Delete all your ratings for this storefront? Songs you disliked can appear in recommendations again.</string>
+    <string name="voidhack_library_rec_reset">Reset</string>
+    <string name="voidhack_library_rec_next_mix">Next mix</string>
+    <string name="voidhack_library_rec_genre">You listen to %1$s</string>
+    <string name="voidhack_library_rec_artist">More from %1$s</string>
+    <string name="voidhack_library_rec_related">Related to %1$s</string>
+    <string name="voidhack_library_rec_credit">%1$s · %2$s</string>
+    <string name="voidhack_library_rec_tags">%1$s also plays %2$s</string>
+    <string name="voidhack_library_rec_feedback_hint">Ratings shape your next mix. Tap again to undo. Your Apple Music favorites stay unchanged.</string>
+    <string name="voidhack_library_rec_privacy">Listening history is processed on this device. Rated songs, catalog matches and song IDs from the last two mixes are saved locally. Apple receives catalog searches and MusicBrainz receives up to two artist names. Discogs receives linked artist IDs only when connected.</string>
+    <string name="voidhack_library_rec_connect">Connect Discogs</string>
+    <string name="voidhack_library_rec_disconnect">Disconnect Discogs</string>
+    <string name="voidhack_library_rec_token">Personal access token</string>
+    <string name="voidhack_library_rec_session">Include release credits. The token is sent only to Discogs and discarded when this page closes.</string>
+    <string name="voidhack_library_rec_get_token">Get token</string>
+    <string name="voidhack_library_rec_discogs_failed">Discogs is unavailable. Check your token.</string>
+</resources>

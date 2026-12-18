@@ -10,6 +10,7 @@
 
 package app.zaxor.extension.duolingo;
 
+import android.animation.AnimatorSet;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -17,6 +18,7 @@ import android.app.Application;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.ComponentName;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.MediaPlayer;
 import android.os.Build;
@@ -131,6 +133,16 @@ public final class DuolingoHooks {
         return animator.setDuration(durationMs);
     }
 
+    private static volatile boolean manualIconSwapInProgress = false;
+
+    public static void setManualIconSwapInProgress(boolean inProgress) {
+        manualIconSwapInProgress = inProgress;
+    }
+
+    public static boolean isManualIconSwapInProgress() {
+        return manualIconSwapInProgress;
+    }
+
     public static boolean shouldBlockDynamicAppIcon() {
         return DuolingoSettings.isActive(DuolingoPatchFeature.DISABLE_DYNAMIC_APP_ICON);
     }
@@ -138,13 +150,81 @@ public final class DuolingoHooks {
     public static void interceptSetComponentEnabledSetting(
             PackageManager pm, ComponentName component, int newState, int flags) {
         if (pm == null || component == null) return;
-        if (shouldBlockDynamicAppIcon()) return;
+        if (shouldBlockDynamicAppIcon() && !manualIconSwapInProgress) return;
         pm.setComponentEnabledSetting(component, newState, flags);
+    }
+
+    public static boolean resolveDuoWorldShowHomeFab(boolean original) {
+        if (DuolingoSettings.isActive(DuolingoPatchFeature.DUOWORLD_3D_FAB)) {
+            return true;
+        }
+        return original;
+    }
+
+    public static boolean resolvePathShowLevelDebugNames(boolean original) {
+        if (DuolingoSettings.isActive(DuolingoPatchFeature.PATH_LEVEL_DEBUG_NAMES)) {
+            return true;
+        }
+        return original;
+    }
+
+    public static boolean resolveStoriesKeepContinueEnabled(boolean original) {
+        if (DuolingoSettings.isActive(DuolingoPatchFeature.STORIES_KEEP_CONTINUE)) {
+            return true;
+        }
+        return original;
+    }
+
+    public static boolean resolveAvatarSuitsTreatPartnerEarned(boolean original) {
+        if (DuolingoSettings.isActive(DuolingoPatchFeature.SHARD_EVENTS_AVATAR_LAB)) {
+            return true;
+        }
+        return original;
     }
 
     public static boolean shouldBlockScreenshotDetection() {
         return DuolingoSettings.isActive(DuolingoPatchFeature.PREVENT_SCREENSHOT_DETECTION)
                 || DuolingoSettings.isActive(DuolingoPatchFeature.RECENTS_PRIVACY_VEIL);
+    }
+
+    public static boolean shouldDisableLoginIntegrity() {
+        return DuolingoSettings.isActive(DuolingoPatchFeature.DISABLE_LOGIN_INTEGRITY);
+    }
+
+    public static boolean shouldUnlockSuperMax() {
+        return DuolingoSettings.isActive(DuolingoPatchFeature.UNLOCK_SUPER_MAX);
+    }
+
+    public static boolean resolvePowerUpUnlocked(Enum<?> powerUp) {
+        if (!shouldUnlockSuperMax() || powerUp == null) return false;
+        String name = powerUp.name();
+        return "PLUS_SUBSCRIPTION".equals(name) || "GOLD_SUBSCRIPTION".equals(name);
+    }
+
+    public static boolean shouldDisableRiveProgressBar() {
+        return DuolingoSettings.isActive(DuolingoPatchFeature.DISABLE_RIVE_PROGRESS_BAR);
+    }
+
+    public static long resolveSessionEndDelayMs(long originalDelayMs) {
+        if (DuolingoSettings.isActive(DuolingoPatchFeature.INSTANT_LESSON_END_BUTTONS)) {
+            return 0L;
+        }
+        return originalDelayMs;
+    }
+
+    public static void interceptSessionEndAnimatorDelay(AnimatorSet set, long delayMs) {
+        if (set == null) return;
+        set.setStartDelay(resolveSessionEndDelayMs(delayMs));
+    }
+
+    public static void interceptDebugEntryActivity(Activity activity) {
+        if (activity == null) return;
+        if (!DuolingoSettings.isActive(DuolingoPatchFeature.ENABLE_DEBUG_MODE)) return;
+        try {
+            Intent i = new Intent();
+            i.setClassName(activity.getPackageName(), DuolingoStudyStudio.ACT_DEBUG_ACTIVITY);
+            activity.startActivity(i);
+        } catch (Throwable ignored) {}
     }
 
     public static void interceptRegisterScreenCaptureCallback(

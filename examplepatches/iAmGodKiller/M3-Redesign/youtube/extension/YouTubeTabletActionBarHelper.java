@@ -1,5 +1,6 @@
 package app.morphe.extension.youtube.patches.fullscreen;
 
+import android.app.Activity;
 import android.content.Context;
 
 import androidx.annotation.Nullable;
@@ -15,7 +16,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
@@ -111,8 +114,42 @@ public final class YouTubeTabletActionBarHelper {
     @Nullable
     private static volatile String bundledCompactifyUri;
     private static volatile boolean bundledCompactifySearched;
+    private static volatile String lastDebugSignature = "";
 
     private YouTubeTabletActionBarHelper() {
+    }
+
+    private static void logDebugOnce(String signature, String message) {
+        if (!signature.equals(lastDebugSignature)) {
+            lastDebugSignature = signature;
+            Logger.printDebug(() -> "[TabletActionBar] " + message);
+        }
+    }
+
+    /**
+     * Hooked at index 0 of YouTube's MainActivity.onCreate(Bundle) by "Tablet video action bar layout".
+     */
+    public static void onTabletActionBarEnabled(@Nullable Activity activity) {
+        onTabletActionBarEnabled(activity, 0);
+    }
+
+    /**
+     * Hooked at index 0 of YouTube's MainActivity.onCreate(Bundle) with bitmask of matched hooks:
+     * bit 1 = FIX_VIDEO_ACTION_BAR, bit 2 = isTablet, bit 4 = getTwoRowsSection.
+     */
+    public static void onTabletActionBarEnabled(@Nullable Activity activity, int hookFlags) {
+        YouTubeAddonSettings.ensureRegisteredAndListening();
+        try {
+            Logger.printDebug(() -> "[TabletActionBar] Hooked MainActivity.onCreate enabled="
+                    + YouTubeAddonSettings.TABLET_ACTION_BAR_ENABLED.get()
+                    + " isTablet=" + Utils.isTablet()
+                    + " hookFlags=0x" + Integer.toHexString(hookFlags)
+                    + " (fixFlag=" + ((hookFlags & 1) != 0)
+                    + ", isTabletHook=" + ((hookFlags & 2) != 0)
+                    + ", twoRowsHook=" + ((hookFlags & 4) != 0) + ")");
+        } catch (Exception ex) {
+            Logger.printException(() -> "[TabletActionBar] onTabletActionBarEnabled failure", ex);
+        }
     }
 
     /**
@@ -171,6 +208,8 @@ public final class YouTubeTabletActionBarHelper {
             }
             String layoutName = layout.name();
             if (!LAYOUT_MINIMAL.equals(layoutName) && !LAYOUT_CLASSIC.equals(layoutName)) {
+                logDebugOnce("skip_layout_" + layoutName,
+                        "Skipped tablet merge for layout=" + layoutName + " (native behavior kept)");
                 return null;
             }
 
@@ -178,21 +217,27 @@ public final class YouTubeTabletActionBarHelper {
             try {
                 sectionBytes = section.toByteArray();
             } catch (RuntimeException ex) {
-                Logger.printDebug(() -> "TabletActionBar: section cannot be serialized", ex);
+                Logger.printDebug(() -> "[TabletActionBar] section cannot be serialized", ex);
                 return null;
             }
             if (sectionBytes == null || sectionBytes.length == 0) {
+                logDebugOnce("skip_empty_section", "Skipped empty section bytes for layout=" + layoutName);
                 return null;
             }
 
             byte[] slimSectionBytes = findLengthDelimitedField(sectionBytes, FIELD_SLIM_VIDEO_METADATA_SECTION);
             if (slimSectionBytes == null) {
+                logDebugOnce("skip_no_slim_" + layoutName + "_" + sectionBytes.length,
+                        "No SlimVideoMetadataSectionRenderer (" + FIELD_SLIM_VIDEO_METADATA_SECTION
+                                + ") in section bytesLen=" + sectionBytes.length
+                                + " topFields=" + describeFieldNumbers(sectionBytes));
                 return null;
             }
 
             String compactifyUri = resolveCompactifyTemplateUri();
             if (compactifyUri == null) {
-                Logger.printDebug(() -> "TabletActionBar: compactify_video_action_bar template URI unavailable; keeping native tablet rows");
+                logDebugOnce("skip_no_uri_" + layoutName,
+                        "compactify_video_action_bar template URI unavailable; keeping native tablet rows");
                 return null;
             }
 
@@ -201,8 +246,8 @@ public final class YouTubeTabletActionBarHelper {
                 return null;
             }
 
-            Logger.printDebug(() -> "TabletActionBar: merged tablet rows into " + compactifyUri
-                    + " for layout=" + layoutName);
+            logDebugOnce("merged_" + compactifyUri + "_" + layoutName,
+                    "Merged tablet rows into " + compactifyUri + " for layout=" + layoutName);
             return replaceLengthDelimitedField(sectionBytes, FIELD_SLIM_VIDEO_METADATA_SECTION, mergedSlimBytes);
         } catch (Exception ex) {
             Logger.printException(() -> "maybeConvertTabletSection failure", ex);
@@ -225,6 +270,7 @@ public final class YouTubeTabletActionBarHelper {
         byte[] actionBarSubscriptionConfigBytes = null;
         List<byte[]> actionItems = null;
 
+        StringBuilder seenElements = new StringBuilder();
         for (int i = 0; i < fields.size(); i++) {
             RawField field = fields.get(i);
             if (field.number != FIELD_TERTIARY_CONTENTS || field.wireType != WireFormat.WIRETYPE_LENGTH_DELIMITED) {
@@ -251,10 +297,17 @@ public final class YouTubeTabletActionBarHelper {
                 continue;
             }
 
+            String elementUri = extractTemplateUri(componentTypeBytes);
+            if (seenElements.length() > 0) seenElements.append(", ");
+            seenElements.append(i).append(':')
+                    .append(elementUri != null ? elementUri : "no-uri")
+                    .append('{').append(describeFieldNumbers(modelBytes)).append('}');
+
             if (findLengthDelimitedField(modelBytes, FIELD_MODEL_LOCKUP) != null) {
-                String uri = extractTemplateUri(componentTypeBytes);
-                if (uri != null && uri.contains(COMPACTIFY_TEMPLATE_PREFIX)) {
+                if (elementUri != null && elementUri.contains(COMPACTIFY_TEMPLATE_PREFIX)) {
                     // Already a single-row compactify_video_action_bar.e element.
+                    logDebugOnce("already_compactify_" + elementUri,
+                            "Section already uses " + elementUri + "; no tablet merge needed");
                     return null;
                 }
             }
@@ -270,22 +323,35 @@ public final class YouTubeTabletActionBarHelper {
                     channelViewModelBytes = vmBytes;
                     channelContextBytes = findLengthDelimitedField(compactChannelModelBytes, FIELD_CHANNEL_BAR_CONTEXT);
                     channelSubscriptionConfigBytes = findLengthDelimitedField(componentTypeBytes, FIELD_SUBSCRIPTION_CONFIG);
+                } else {
+                    logDebugOnce("bad_channel_model_" + i,
+                            "compact_channel_bar matched at idx=" + i
+                                    + " but missing vmBytes channelFields=" + describeFieldNumbers(compactChannelModelBytes)
+                                    + " holderFields=" + (holderBytes != null ? describeFieldNumbers(holderBytes) : "null"));
                 }
                 continue;
             }
 
             byte[] videoActionBarModelBytes = findLengthDelimitedField(modelBytes, FIELD_MODEL_VIDEO_ACTION_BAR);
             if (videoActionBarModelBytes != null && actionBarFieldIndex < 0) {
-                byte[] dataBytes = findLengthDelimitedField(videoActionBarModelBytes, FIELD_ACTION_BAR_DATA);
-                if (dataBytes != null) {
-                    List<byte[]> items = findAllLengthDelimitedFields(dataBytes, FIELD_ACTION_BAR_DATA_ACTIONS);
-                    if (!items.isEmpty()) {
-                        actionBarFieldIndex = i;
-                        actionItems = items;
-                        actionBarElementBytes = elementBytes;
-                        actionBarElementRendererBytes = elementRendererBytes;
-                        actionBarSubscriptionConfigBytes = findLengthDelimitedField(componentTypeBytes, FIELD_SUBSCRIPTION_CONFIG);
-                    }
+                String[] matchedPath = new String[1];
+                List<byte[]> items = extractVideoActionBarItems(videoActionBarModelBytes, matchedPath);
+                if (!items.isEmpty()) {
+                    actionBarFieldIndex = i;
+                    actionItems = items;
+                    actionBarElementBytes = elementBytes;
+                    actionBarElementRendererBytes = elementRendererBytes;
+                    actionBarSubscriptionConfigBytes = findLengthDelimitedField(componentTypeBytes, FIELD_SUBSCRIPTION_CONFIG);
+                    final int itemCount = items.size();
+                    final String itemPath = matchedPath[0] != null ? matchedPath[0] : "unknown";
+                    logDebugOnce("action_items_ok_" + i + "_" + itemPath + "_" + itemCount,
+                            "Extracted " + itemCount + " action items from video_action_bar idx=" + i
+                                    + " path=" + itemPath);
+                } else {
+                    logDebugOnce("bad_action_model_" + i,
+                            "video_action_bar matched at idx=" + i
+                                    + " but no ActionBarItems found; nestedModel="
+                                    + describeNestedProto(videoActionBarModelBytes, 2));
                 }
             }
         }
@@ -293,6 +359,12 @@ public final class YouTubeTabletActionBarHelper {
         if (channelFieldIndex < 0 || actionBarFieldIndex < 0
                 || channelViewModelBytes == null || actionItems == null
                 || actionBarElementBytes == null || actionBarElementRendererBytes == null) {
+            final String summary = seenElements.toString();
+            logDebugOnce("missing_rows_" + channelFieldIndex + "_" + actionBarFieldIndex + "_" + fields.size(),
+                    "Unable to merge tablet rows channelIdx=" + channelFieldIndex
+                            + " actionBarIdx=" + actionBarFieldIndex
+                            + " slimFieldCount=" + fields.size()
+                            + " elements=[" + summary + "]");
             return null;
         }
 
@@ -444,6 +516,177 @@ public final class YouTubeTabletActionBarHelper {
         return out.toByteArray();
     }
 
+    // -------------------------------------------------------------------------
+    // Resilient ActionBarItem extraction across schema revisions
+    // -------------------------------------------------------------------------
+
+    private static List<byte[]> extractVideoActionBarItems(
+            byte[] videoActionBarModelBytes,
+            String[] matchedPathOut
+    ) throws IOException {
+        byte[] legacyDataBytes = findLengthDelimitedField(videoActionBarModelBytes, FIELD_ACTION_BAR_DATA);
+        if (legacyDataBytes != null) {
+            List<byte[]> legacyItems = findAllLengthDelimitedFields(legacyDataBytes, FIELD_ACTION_BAR_DATA_ACTIONS);
+            if (!legacyItems.isEmpty()) {
+                matchedPathOut[0] = "17->1";
+                return legacyItems;
+            }
+        }
+        List<byte[]> multi = findActionBarItemsRecursive(videoActionBarModelBytes, 0, "model", 3, 2, matchedPathOut);
+        if (!multi.isEmpty()) {
+            return multi;
+        }
+        return findActionBarItemsRecursive(videoActionBarModelBytes, 0, "model", 3, 1, matchedPathOut);
+    }
+
+    private static List<byte[]> findActionBarItemsRecursive(
+            byte[] msgBytes,
+            int depth,
+            String path,
+            int maxDepth,
+            int minMatchCount,
+            String[] matchedPathOut
+    ) {
+        if (depth > maxDepth || msgBytes == null || msgBytes.length < 4) {
+            return java.util.Collections.emptyList();
+        }
+        List<RawField> raw = tryReadProtoFields(msgBytes);
+        if (raw == null || raw.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+
+        Map<Integer, List<byte[]>> byField = new LinkedHashMap<>();
+        for (int i = 0; i < raw.size(); i++) {
+            RawField f = raw.get(i);
+            if (f.wireType == WireFormat.WIRETYPE_LENGTH_DELIMITED && f.bytesValue != null && f.bytesValue.length >= 4) {
+                byField.computeIfAbsent(f.number, k -> new ArrayList<>()).add(f.bytesValue);
+            }
+        }
+
+        for (Map.Entry<Integer, List<byte[]>> entry : byField.entrySet()) {
+            List<byte[]> values = entry.getValue();
+            if (values.size() < minMatchCount) {
+                continue;
+            }
+            List<byte[]> matchingItems = new ArrayList<>(values.size());
+            for (int i = 0; i < values.size(); i++) {
+                byte[] candidate = values.get(i);
+                if (isActionBarItemCandidate(candidate)) {
+                    matchingItems.add(candidate);
+                }
+            }
+            if (matchingItems.size() >= minMatchCount && matchingItems.size() * 2 >= values.size()) {
+                matchedPathOut[0] = path + "->" + entry.getKey();
+                return matchingItems;
+            }
+        }
+
+        if (depth < maxDepth) {
+            for (Map.Entry<Integer, List<byte[]>> entry : byField.entrySet()) {
+                List<byte[]> values = entry.getValue();
+                String childPath = path + "->" + entry.getKey();
+                for (int i = 0; i < values.size(); i++) {
+                    List<byte[]> nested = findActionBarItemsRecursive(
+                            values.get(i),
+                            depth + 1,
+                            values.size() > 1 ? (childPath + "[" + i + "]") : childPath,
+                            maxDepth,
+                            minMatchCount,
+                            matchedPathOut
+                    );
+                    if (!nested.isEmpty()) {
+                        return nested;
+                    }
+                }
+            }
+        }
+        return java.util.Collections.emptyList();
+    }
+
+    private static boolean isActionBarItemCandidate(byte[] candidateBytes) {
+        List<RawField> fields = tryReadProtoFields(candidateBytes);
+        if (fields == null || fields.isEmpty() || fields.size() > 12) {
+            return false;
+        }
+        for (int i = 0; i < fields.size(); i++) {
+            RawField f = fields.get(i);
+            if (f.number == FIELD_ACTION_BAR_ITEM_CONTENT
+                    && f.wireType == WireFormat.WIRETYPE_LENGTH_DELIMITED
+                    && f.bytesValue != null
+                    && f.bytesValue.length >= 2) {
+                List<RawField> contentFields = tryReadProtoFields(f.bytesValue);
+                return contentFields != null && !contentFields.isEmpty();
+            }
+        }
+        return false;
+    }
+
+    @Nullable
+    private static List<RawField> tryReadProtoFields(byte[] data) {
+        try {
+            List<RawField> fields = readFields(data);
+            for (int i = 0; i < fields.size(); i++) {
+                int num = fields.get(i).number;
+                if (num <= 0 || num > 600_000_000) {
+                    return null;
+                }
+            }
+            return fields;
+        } catch (IOException | RuntimeException ex) {
+            return null;
+        }
+    }
+
+    private static String describeNestedProto(byte[] data, int maxDepth) {
+        StringBuilder sb = new StringBuilder();
+        describeNestedProtoRec(data, 0, maxDepth, sb);
+        return sb.toString();
+    }
+
+    private static void describeNestedProtoRec(byte[] data, int depth, int maxDepth, StringBuilder sb) {
+        if (sb.length() >= 360) {
+            return;
+        }
+        List<RawField> raw = tryReadProtoFields(data);
+        if (raw == null) {
+            sb.append(isLikelyAsciiText(data) ? "str(" + data.length + ")" : "bytes(" + data.length + ")");
+            return;
+        }
+        sb.append('{');
+        int limit = Math.min(raw.size(), 10);
+        for (int i = 0; i < limit; i++) {
+            if (sb.length() >= 355) {
+                sb.append("...");
+                break;
+            }
+            if (i > 0) sb.append(',');
+            RawField f = raw.get(i);
+            sb.append(f.number).append(':').append(f.wireType);
+            if (depth < maxDepth
+                    && f.wireType == WireFormat.WIRETYPE_LENGTH_DELIMITED
+                    && f.bytesValue != null
+                    && f.bytesValue.length >= 2) {
+                describeNestedProtoRec(f.bytesValue, depth + 1, maxDepth, sb);
+            }
+        }
+        if (raw.size() > limit && sb.length() < 355) {
+            sb.append(",+").append(raw.size() - limit);
+        }
+        sb.append('}');
+    }
+
+    private static boolean isLikelyAsciiText(byte[] data) {
+        if (data.length == 0) return false;
+        int check = Math.min(data.length, 32);
+        for (int i = 0; i < check; i++) {
+            int b = data[i] & 0xFF;
+            if (b < 0x20 || b > 0x7E) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static byte[] remapMappingSubscription(byte[] subBytes, int modelField, int resultField) throws IOException {
         byte[] mappingBytes = findLengthDelimitedField(subBytes, FIELD_SUB_MAPPING);
         byte[] updated = setVarintField(subBytes, FIELD_SUB_MODEL, modelField);
@@ -499,7 +742,11 @@ public final class YouTubeTabletActionBarHelper {
         if (uri != null) {
             return uri;
         }
-        return getBundledCompactifyUri();
+        String bundled = getBundledCompactifyUri();
+        if (bundled == null) {
+            logDebugOnce("no_bundled_uri", "No compactify_video_action_bar template found in cache or bundled assets");
+        }
+        return bundled;
     }
 
     @Nullable
@@ -601,6 +848,24 @@ public final class YouTubeTabletActionBarHelper {
         }
         bundledCompactifySearched = true;
         return bundledCompactifyUri;
+    }
+
+    private static String describeFieldNumbers(byte[] data) {
+        try {
+            List<RawField> raw = readFields(data);
+            StringBuilder sb = new StringBuilder();
+            int limit = Math.min(raw.size(), 12);
+            for (int i = 0; i < limit; i++) {
+                if (i > 0) sb.append(',');
+                sb.append(raw.get(i).number).append(':').append(raw.get(i).wireType);
+            }
+            if (raw.size() > limit) {
+                sb.append(",+").append(raw.size() - limit);
+            }
+            return sb.toString();
+        } catch (IOException ex) {
+            return "parse-err";
+        }
     }
 
     // -------------------------------------------------------------------------

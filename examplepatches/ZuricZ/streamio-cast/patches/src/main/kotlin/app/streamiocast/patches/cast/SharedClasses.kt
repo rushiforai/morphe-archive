@@ -43,7 +43,6 @@ internal object SharedClasses {
     private val logger = Logger.getLogger(SharedClasses::class.java.name)
 
     private val PLATFORM = Regex("""^L(android/(?!support/)|java/|javax/(?!inject/)|dalvik/|org/json/|org/xml/|org/w3c/|org/apache/http/)""")
-    private val R_CLASS = Regex("""/R\$[a-z]+;$""")
 
     /** A member reference from extension code that the app's copy of its class does not have. */
     data class Missing(val fromClass: String, val member: String)
@@ -255,9 +254,4 @@ internal object SharedClasses {
 
     private fun memberKey(method: Method) = methodKey(method)
     private fun memberKey(field: Field) = fieldKey(field)
-
-    private fun methodKey(method: MethodReference) =
-        method.name + method.parameterTypes.joinToString("", "(", ")") + method.returnType
-
-    private fun fieldKey(field: FieldReference) = field.name + ":" + field.type
 }

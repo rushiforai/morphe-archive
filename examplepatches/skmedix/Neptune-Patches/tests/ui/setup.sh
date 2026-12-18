@@ -1,10 +1,14 @@
 #!/bin/sh
-# Sets up the UI preview (see AGENTS.md, "Seeing the UI"). Developer-only; everything it writes goes to work/ui.
+# Sets up the UI preview. Developer-only; everything it writes goes to work/ui.
 #   sh tests/ui/setup.sh [Discord.apkm]      # defaults to the newest complete .apkm in ~/uploaded_files
 # Takes about a minute the first time and is quick after that, so it's safe to run again after a sandbox reset.
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); W=$ROOT/work; U=$W/ui
+# On WSL's /mnt/c, libuv's io_uring reads at the file position never move it, so npm reads its cache back corrupted
+# (EINTEGRITY) when the checkout is there.
+export UV_USE_IO_URING=0
 APKM="${1:-$(python3 "$ROOT/scripts/hbc/find_apkm.py")}"
+case "$APKM" in /*) ;; *) APKM=$PWD/$APKM ;; esac
 mkdir -p "$U/icons" "$U/fonts" "$U/shots" "$W/new"
 cd "$U"
 [ -f package.json ] || echo '{"private":true}' > package.json
@@ -12,9 +16,12 @@ cd "$U"
 [ -d node_modules/react-native-web ] || npm i -s --no-audit --no-fund --cache "$W/npmcache" react@18.2.0 react-dom@18.2.0 react-native-web@0.19.12 esbuild@0.23.1 playwright-core@1.47.2
 [ -d "$HOME/.cache/ms-playwright" ] || npx --cache "$W/npmcache" playwright-core install chromium >/dev/null 2>&1 || true
 # Chromium's shared libraries and a color emoji font (Debian/Ubuntu sandboxes).
+# sudo -n: where sudo wants a password (WSL), a hidden prompt would hang setup, so say what to run instead.
 if command -v apt-get >/dev/null; then
-  sudo apt-get install -y -q libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 \
-    libxkbcommon0 libpango-1.0-0 libcairo2 libasound2 libnss3 libcups2 fonts-noto-color-emoji python3-pil >/dev/null 2>&1 || true
+  PKGS="libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libxkbcommon0
+    libpango-1.0-0 libcairo2 libasound2 libnss3 libcups2 fonts-noto-color-emoji python3-pil"
+  sudo -n apt-get install -y -q $PKGS >/dev/null 2>&1 ||
+    echo "Couldn't install Chromium's libraries; if shots fail to start, run: sudo apt-get install" $PKGS >&2
 fi
 # Discord's own icons (xxhdpi PNGs, drawn as masks in any color), its gg sans font, the Wumpus art and the color tokens.
 # One extracted copy for every tool: base.apk lives in work/new, where scripts/hbc/setup.sh puts it too.

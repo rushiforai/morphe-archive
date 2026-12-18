@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 import com.android.tools.smali.dexlib2.Opcode
 
 // Remove "proibido copiar/encaminhar/salvar" (noforwards) e o FLAG_SECURE que bloqueia
@@ -16,6 +17,7 @@ val removeRestrictionsPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
 
     // MessagesController.isChatNoForwards(Chat) (hs.p2 na 13.0.2.0); a versão (long) delega para
     // esta e para a do UserFull.

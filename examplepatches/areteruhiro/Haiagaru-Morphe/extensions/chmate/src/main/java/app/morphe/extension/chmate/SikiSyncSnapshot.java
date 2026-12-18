@@ -24,7 +24,7 @@ final class SikiSyncSnapshot {
     static final int MAX_BYTES = 8 * 1024 * 1024;
     static final int MAX_ROWS = 10000;
     private static final java.util.regex.Pattern THREAD = java.util.regex.Pattern.compile(
-            "^/(test|bbs)/read\\.cgi/([A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)?)/([0-9]{1,18})(?:/([0-9]+))?/?$");
+            "^/(test|bbs)/read\\.cgi/((?:(?<=/bbs/read\\.cgi/)[A-Za-z0-9_-]+/)?[A-Za-z0-9_-]+)/([0-9]{1,18})(?:/([0-9]+))?/?$");
 
     static final class Entry {
         final String url, title;
@@ -97,6 +97,10 @@ final class SikiSyncSnapshot {
     }
 
     static byte[] snapshot(Context context)throws Exception {
+        return encode(snapshotRows(context, false, MAX_ROWS));
+    }
+
+    static List<Entry> snapshotRows(Context context, boolean unstarred, int limit)throws Exception {
         String version=context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;
         Map<String,Entry> rows=new HashMap<>();
         File file=context.getDatabasePath("roidon.sqlite"); if(!file.isFile())throw new IOException("ChMateの履歴DBが見つかりません");
@@ -105,7 +109,7 @@ final class SikiSyncSnapshot {
             try(Cursor c=db.rawQuery("PRAGMA table_info(bookmarks)",null)){while(c.moveToNext())cols.add(c.getString(1));}
             String[] required={"name","created","title","access","flag","read_count"};
             for(String c:required)if(!cols.contains(c))throw new IOException("ChMateの履歴DB形式が対応していません");
-            try(Cursor c=db.rawQuery("SELECT t.name,t.created,substr(t.title,1,512),t.access,t.flag,t.read_count,b.server FROM bookmarks t LEFT JOIN boards b ON b.name=t.name WHERE t.access>0 OR t.flag>0 OR t.read_count>0 ORDER BY CASE WHEN t.flag>0 THEN 0 ELSE 1 END,t.access DESC LIMIT "+MAX_ROWS,null)) {
+            try(Cursor c=db.rawQuery("SELECT t.name,t.created,substr(t.title,1,512),t.access,t.flag,t.read_count,b.server FROM bookmarks t LEFT JOIN boards b ON b.name=t.name WHERE "+(unstarred ? "t.flag=0 AND t.access>0" : "t.access>0 OR t.flag>0 OR t.read_count>0")+" ORDER BY CASE WHEN t.flag>0 THEN 0 ELSE 1 END,t.access DESC LIMIT "+limit,null)) {
                 while(c.moveToNext()) {
                     long created=c.getLong(1); String url=RefreshTargetHistory.url(context,version,c.getString(0),created,c.isNull(6)?null:c.getString(6));
                     url=original(context,url);
@@ -117,7 +121,7 @@ final class SikiSyncSnapshot {
                 }
             }
         }
-        return encode(new ArrayList<>(rows.values()));
+        return new ArrayList<>(rows.values());
     }
 
     static byte[] merge(Collection<Entry> remote, byte[] local)throws IOException {
@@ -167,6 +171,10 @@ final class SikiSyncSnapshot {
 
     /** Merge incoming state into native ChMate bookmarks without removing local rows or favorites. */
     static int apply(Context context,Collection<Entry> incoming)throws Exception {
+        return apply(context, incoming, false);
+    }
+
+    static int apply(Context context,Collection<Entry> incoming,boolean historyOnly)throws Exception {
         if(incoming.isEmpty())return 0;
         String version=context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;
         File file=context.getDatabasePath("roidon.sqlite"); if(!file.isFile())throw new IOException("ChMateの履歴DBが見つかりません");
@@ -177,7 +185,7 @@ final class SikiSyncSnapshot {
             for (Board board : boards) {
                 try {
                     String sample = original(context, RefreshTargetHistory.url(context, version, board.name, 1790000000L, board.server));
-                    Parts parts = parts(sample);
+                    Parts parts = parts(canonicalUrl(sample));
                     if (parts != null) byAddress.putIfAbsent(parts.boardKey, board);
                 } catch (Exception ignored) {
                     // A board without a recognized ChMate route cannot receive a record.
@@ -204,7 +212,7 @@ final class SikiSyncSnapshot {
                         ContentValues values = new ContentValues();
                         if (!exists || (current.isNull(1) || current.getString(1).isEmpty()) && !e.title.isEmpty())
                             values.put("title", e.title);
-                        if (e.lastOpenedAtMs > localAccess)
+                        if ((!historyOnly || localAccess == 0) && e.lastOpenedAtMs > localAccess)
                             values.put("access", nativeTime(e.lastOpenedAtMs, accessInMillis));
                         if (e.bookmarkStar > localStar) values.put("flag", e.bookmarkStar);
                         // ChMate stores the count but no independent timestamp for its mutation.
@@ -280,7 +288,7 @@ final class SikiSyncSnapshot {
         return host.endsWith(".5ch.net") ? host.substring(0, host.length() - 4) + ".io" : host;
     }
 
-    private static String canonicalUrl(String value) {
+    static String canonicalUrl(String value) {
         if (!publicUrl(value)) return null;
         URI uri = URI.create(value);
         java.util.regex.Matcher match = THREAD.matcher(uri.getRawPath());
@@ -302,6 +310,6 @@ final class SikiSyncSnapshot {
     private static long nativeTime(long value,boolean millis){return millis?value:value/1000;}
     private static String clean(String value){if(value==null)return "";return value.replaceAll("[\\x00-\\x1f\\x7f]"," ").trim();}
     private static byte[] readBounded(InputStream in)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(n>MAX_BYTES-b.size())throw invalid();b.write(buffer,0,n);}return b.toByteArray();}
-    private static boolean publicUrl(String value){if(value==null||value.length()>2048)return false;try{URI u=URI.create(value);String h=u.getHost();return ("https".equals(u.getScheme())||"http".equals(u.getScheme()))&&h!=null&&h.length()<=253&&h.matches("(?i)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])")&&!h.matches("(?i).*[.](localhost|local|internal)")&&u.getRawUserInfo()==null&&u.getPort()==-1&&u.getRawQuery()==null&&u.getRawFragment()==null&&identity(value)!=null;}catch(Exception e){return false;}}
+    static boolean publicUrl(String value){if(value==null||value.length()>2048)return false;try{URI u=URI.create(value);String h=u.getHost();return ("https".equals(u.getScheme())||"http".equals(u.getScheme()))&&h!=null&&h.length()<=253&&h.matches("(?i)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])")&&!h.matches("(?i).*[.](localhost|local|internal)")&&u.getRawUserInfo()==null&&u.getPort()==-1&&u.getRawQuery()==null&&u.getRawFragment()==null&&identity(value)!=null;}catch(Exception e){return false;}}
     private static IOException invalid(){return new IOException("同期ファイルの形式が正しくありません。");}
 }

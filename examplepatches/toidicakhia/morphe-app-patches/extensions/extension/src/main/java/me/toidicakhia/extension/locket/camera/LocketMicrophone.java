@@ -48,6 +48,7 @@ import java.lang.ref.WeakReference;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketMicrophone {
@@ -80,7 +81,7 @@ public final class LocketMicrophone {
             return;
         }
         activity.runOnUiThread(() -> {
-            if (!LocketSettings.isRecordVideoActive()) {
+            if (LocketSettings.isPaused() || !LocketSettings.RECORD_VIDEO.get()) {
                 return;
             }
             if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
@@ -89,9 +90,9 @@ public final class LocketMicrophone {
             }
             boolean showRationale = activity.shouldShowRequestPermissionRationale(
                     Manifest.permission.RECORD_AUDIO);
-            boolean askedBefore = LocketSettings.hasRequestedMicPermission();
+            boolean askedBefore = LocketSettings.MIC_PERMISSION_REQUESTED.get();
             if (showRationale || !askedBefore) {
-                LocketSettings.markMicPermissionRequested(activity);
+                LocketSettings.MIC_PERMISSION_REQUESTED.set(activity, true);
                 activity.requestPermissions(
                         new String[]{Manifest.permission.RECORD_AUDIO},
                         REQUEST_CODE
@@ -129,12 +130,12 @@ public final class LocketMicrophone {
         // Called from inside CameraX's recording-start method; it must
         // never throw, or the recording press fails (issue #125).
         try {
-            boolean recordVideoActive = LocketSettings.isRecordVideoActive();
-            boolean microphoneEnabled = LocketSettings.isMicrophoneEnabled();
-            android.content.Context context = LocketSettings.getAppContext();
+            boolean recordVideoActive = !LocketSettings.isPaused() && LocketSettings.RECORD_VIDEO.get();
+            boolean microphoneEnabled = LocketSettings.MICROPHONE.get();
+            android.content.Context context = LocketPreferences.getAppContext();
             boolean permissionGranted = context == null
                     || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                            == PackageManager.PERMISSION_GRANTED;
+                    == PackageManager.PERMISSION_GRANTED;
             boolean result = resolveAudioEnabled(
                     recordVideoActive, microphoneEnabled, permissionGranted);
             LocketLogger.i(
@@ -170,7 +171,7 @@ public final class LocketMicrophone {
                 || activity.getWindow() == null) {
             return;
         }
-        LocketSettings.init(activity);
+        LocketPreferences.init(activity);
         View decorView = activity.getWindow().getDecorView();
         if (!(decorView instanceof ViewGroup)) {
             return;
@@ -206,8 +207,8 @@ public final class LocketMicrophone {
             button.setClickable(true);
             button.setFocusable(true);
             button.setOnClickListener(ignored -> {
-                boolean enabled = !LocketSettings.isMicrophoneEnabled();
-                LocketSettings.setMicrophoneEnabled(activity, enabled);
+                boolean enabled = !LocketSettings.MICROPHONE.get();
+                LocketSettings.MICROPHONE.set(activity, enabled);
                 if (enabled) {
                     requestIfNeeded(activity, true);
                 }
@@ -339,7 +340,7 @@ public final class LocketMicrophone {
             int wantVisibility = LocketCameraControls.isControlsVisible()
                     && LocketCameraControls.isVideoMode()
                     ? View.VISIBLE : View.GONE;
-                    // 🐉 microphone-bff6e8
+            // 🐉 microphone-bff6e8
             if (button.getVisibility() != wantVisibility) {
                 button.setVisibility(wantVisibility);
             }
@@ -358,7 +359,7 @@ public final class LocketMicrophone {
     }
 
     private static void refreshButton(MicButtonView button) {
-        boolean enabled = LocketSettings.isMicrophoneEnabled();
+        boolean enabled = LocketSettings.MICROPHONE.get();
         button.setMicEnabled(enabled);
         button.setContentDescription(enabled ? "Microphone on" : "Microphone off");
     }

@@ -31,7 +31,7 @@ class LocketWave15PatchesTest {
             assertTrue(p.default, "Wave 15 patch must default=true: $n")
             val compat = p.compatibility?.singleOrNull()
             assertEquals("com.locket.Locket", compat?.packageName)
-            assertTrue(compat?.targets?.any { it.version == "2.5.1" } == true, "Missing 2.5.1 target on $n")
+            assertTrue(compat?.targets?.any { it.version == "2.5.2" } == true, "Missing 2.5.2 target on $n")
         }
     }
 }

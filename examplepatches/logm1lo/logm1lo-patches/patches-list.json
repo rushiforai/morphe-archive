@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "Dart Pro gates (libapp.so)",
@@ -116,6 +116,32 @@
             },
             {
               "version": "6.1.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pro Unlock",
+      "description": "Unlocks all MTools Pro features.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "tk.toolkeys.mtools",
+          "name": "MTools",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "20261126_R1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

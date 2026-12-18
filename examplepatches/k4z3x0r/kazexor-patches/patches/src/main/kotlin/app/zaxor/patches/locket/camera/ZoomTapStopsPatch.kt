@@ -23,6 +23,7 @@ import app.zaxor.patches.locket.shared.LocketSharedDexAnchors
 import app.zaxor.patches.locket.shared.PatchFeatureId
 import app.zaxor.patches.locket.shared.PatchOptionId
 import app.zaxor.patches.locket.shared.applyPatchDefaultInMainApplication
+import app.zaxor.patches.locket.shared.ensureNative251CameraXHooked
 import app.zaxor.patches.locket.shared.hermes.HermesMutation
 import app.zaxor.patches.locket.shared.hermes.Wave4HermesRewriter
 import app.zaxor.patches.locket.shared.queueBundleMutations
@@ -69,6 +70,7 @@ internal val zoomTapStopsPatch = patch {
         val parsedStops = Wave4HermesRewriter.parseZoomStops(zoomStops ?: "0.5, 1, 2, 3")
         val canonicalEditable = Wave4HermesRewriter.formatZoomStopsEditable(parsedStops)
         applyPatchDefaultInMainApplication(PatchOptionId.ZOOM_TAP_STOPS_LIST, canonicalEditable)
+        ensureNative251CameraXHooked()
 
         // 1. DEX safety clamp on HybridCameraController.setZoom(D) and startZoomAnimation(DD):
         // delegates to LocketCameraHardwarePro.clampNativeZoomRequest(Object, double) which

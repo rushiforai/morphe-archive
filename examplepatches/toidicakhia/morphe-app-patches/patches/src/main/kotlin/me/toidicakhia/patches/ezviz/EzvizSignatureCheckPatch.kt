@@ -1,6 +1,5 @@
 package me.toidicakhia.patches.ezviz
 
-import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -10,6 +9,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction30t
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 
 private const val ORIGINAL_SIGNATURE_HASH = 0x14ddad3d
 
@@ -29,10 +29,10 @@ val ezvizSignatureCheckPatch = bytecodePatch(
 
             val hashCodeCallIndex = instructions.indexOfFirst { instruction ->
                 instruction is ReferenceInstruction &&
-                    (instruction.reference as? MethodReference)?.let { reference ->
-                        reference.definingClass == "Landroid/content/pm/Signature;" &&
-                            reference.name == "hashCode"
-                    } == true
+                        (instruction.reference as? MethodReference)?.let { reference ->
+                            reference.definingClass == "Landroid/content/pm/Signature;" &&
+                                    reference.name == "hashCode"
+                        } == true
             }
             if (hashCodeCallIndex == -1) {
                 throw PatchException("Could not find the signature hashCode call")

@@ -9,6 +9,7 @@ package app.tvqa.patches.tvquickactions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.tvqa.patches.shared.Constants.TVQUICKACTIONS
+import app.tvqa.patches.shared.Constants.TVQUICKACTIONS_3_10
 
 /**
  * Disarms the engine's anti-tamper without a single hard-coded offset.
@@ -47,45 +48,99 @@ val genericEnginePatch = resourcePatch(
             if (!lib.isFile) continue
 
             val data = lib.readBytes()
-            val is64 = data[4].toInt() == 2
-            val segments = geSegments(data, is64)
-            val dynamic = geDynamic(data, segments, is64)
-            val gadget = geReturnGadget(data, segments, is64)
-                ?: throw PatchException("$path: no return instruction to reuse")
-
-            val constructors = geNeutraliseConstructors(data, segments, dynamic, is64, gadget)
-            val notes = mutableListOf<String>()
-
-            for (symbol in listOf("pthread_mutex_destroy", "dlclose")) {
-                val stub = gePltStub(data, segments, dynamic, is64, symbol) ?: continue
-                geNoopStub(data, segments, stub)
-                notes += "$symbol@0x${stub.toString(16)} (+${geNopCallsTo(data, segments, is64, stub)})"
-            }
-
-            val jni = geSymbolValue(data, segments, dynamic, is64, "Java_p0_e_nativeControl")
-            if (jni != null) {
-                val offset = segments.offsetOf(if (is64) jni and 3L.inv() else jni and 1L.inv())
-
-                if (is64) {
-                    // AArch64 `ret`
-                    geW(data, offset, 4, 0xD65F03C0L)
-                } else {
-                    // Thumb `bx lr`
-                    data[offset] = 0x70.toByte()
-                    data[offset + 1] = 0x47.toByte()
-                }
-                notes += "nativeControl@0x${jni.toString(16)}"
-            }
-
+            val summary = disarmInPlace(path, data)
             lib.writeBytes(data)
             patched++
-            println("[engine] $path: $constructors constructors, ${notes.joinToString(", ")}")
+            println("[engine] $path: $summary")
         }
 
         if (patched == 0) {
             throw PatchException("The APK has none of the libraries this patch understands.")
         }
     }
+}
+
+/**
+ * The same disarm, offered as the default for the builds whose layout has been verified.
+ *
+ * 3.10.0 moved every native offset again, so the tables this bundle carries for 3.8.0 and 3.9.0
+ * do not apply to it. Rather than pin a third table, the 3.10 build uses the structural pass: it
+ * reads the constructor table, the PLT stubs and the JNI symbols out of the library, and the
+ * numbers it derives for 3.10.0 are the same shape as 3.9.0 - 13 constructors in `libd` and 15 in
+ * `liba` on arm64, 10 and 12 on arm32, the same two imported routines, the same JNI entry.
+ *
+ * On by default: without it the app aborts inside the anti-tamper constructor a second after launch.
+ */
+@Suppress("unused")
+val nativeEngine310Patch = resourcePatch(
+    name = "Unlock native engine (3.10)",
+    description = "Disarms the anti-tamper in the 3.10 libraries by reading their constructor " +
+            "table, PLT stubs and JNI symbols instead of fixed offsets: the constructors return " +
+            "immediately, the mutex the verification routine destroys is left alone, the library " +
+            "can no longer be unloaded, and the JNI entry that aborts the runtime returns.",
+    default = true,
+) {
+    compatibleWith(TVQUICKACTIONS_3_10)
+    dependsOn(unlockPremiumPatch)
+
+    execute {
+        var patched = 0
+
+        for (path in LIBRARIES) {
+            val lib = get(path)
+
+            if (!lib.isFile) continue
+
+            val data = lib.readBytes()
+            val summary = disarmInPlace(path, data)
+            lib.writeBytes(data)
+            patched++
+            println("[engine] $path: $summary")
+        }
+
+        if (patched == 0) {
+            throw PatchException("The APK has none of the libraries this patch understands.")
+        }
+    }
+}
+
+/**
+ * Disarms one library in place and returns a one-line summary of what changed.
+ *
+ * Kept free of patcher types so both the any-version patch and the 3.10 patch can call it.
+ */
+private fun disarmInPlace(path: String, data: ByteArray): String {
+    val is64 = data[4].toInt() == 2
+    val segments = geSegments(data, is64)
+    val dynamic = geDynamic(data, segments, is64)
+    val gadget = geReturnGadget(data, segments, is64)
+        ?: throw PatchException("$path: no return instruction to reuse")
+
+    val constructors = geNeutraliseConstructors(data, segments, dynamic, is64, gadget)
+    val notes = mutableListOf<String>()
+
+    for (symbol in listOf("pthread_mutex_destroy", "dlclose")) {
+        val stub = gePltStub(data, segments, dynamic, is64, symbol) ?: continue
+        geNoopStub(data, segments, stub)
+        notes += "$symbol@0x${stub.toString(16)} (+${geNopCallsTo(data, segments, is64, stub)})"
+    }
+
+    val jni = geSymbolValue(data, segments, dynamic, is64, "Java_p0_e_nativeControl")
+    if (jni != null) {
+        val offset = segments.offsetOf(if (is64) jni and 3L.inv() else jni and 1L.inv())
+
+        if (is64) {
+            // AArch64 `ret`
+            geW(data, offset, 4, 0xD65F03C0L)
+        } else {
+            // Thumb `bx lr`
+            data[offset] = 0x70.toByte()
+            data[offset + 1] = 0x47.toByte()
+        }
+        notes += "nativeControl@0x${jni.toString(16)}"
+    }
+
+    return "$constructors constructors, ${notes.joinToString(", ")}"
 }
 
 private val LIBRARIES = listOf(

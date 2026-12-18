@@ -29,6 +29,38 @@ public final class GboardAiWritingToolsRuntime {
     static final String FLAG_BACKEND_TYPE = "writing_tools_v2_backend_type";
     static final String FLAG_HYBRID = "writing_tools_enable_hybrid";
     static final String FLAG_ON_DEVICE_PROOFREAD = "enable_on_device_proofread";
+    static final String FLAG_ENABLE_WRITING_TOOLS_V2 = "enable_writing_tools_v2";
+    static final String FLAG_ENABLE_WRITING_TOOLS_V2_ON_TOOLBAR = "enable_writing_tools_v2_on_toolbar";
+    static final String FLAG_ENABLE_WRITING_TOOLS_V2_TUTORIAL_PROMPTS = "enable_writing_tools_v2_tutorial_prompts";
+    static final String FLAG_ENABLE_WRITING_TOOLS_SUGGEST_STYLE = "enable_writing_tools_suggest_style";
+    static final String FLAG_ENABLE_WRITING_TOOLS_MY_STYLE = "enable_writing_tools_my_style";
+    static final String FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS = "enable_writing_tools_my_style_plus";
+    static final String FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS_WITHOUT_SCREEN_CONTEXT = "enable_writing_tools_my_style_plus_without_screen_context";
+    static final String FLAG_WRITING_TOOLS_SUGGEST_STYLE = "writing_tools_suggest_style";
+    static final String FLAG_WRITING_TOOLS_MY_STYLE = "writing_tools_my_style";
+    static final String FLAG_WRITING_TOOLS_MY_STYLE_PLUS = "writing_tools_my_style_plus";
+    static final String FLAG_AGENTIC_DICTATION_ENABLE_CUSTOM_INSTRUCTION = "agentic_dictation_enable_custom_instruction";
+    static final String FLAG_WRITING_TOOLS_V2 = "writing_tools_v2";
+    static final String FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS = "writing_tools_v2_enable_suggested_instructions";
+    static final String FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS_IN_DRAFT = "writing_tools_v2_enable_suggested_instructions_in_draft_response";
+    static final String FLAG_WRITING_TOOLS_V2_DISPLAY_INSTRUCTION_SUGGESTIONS_ZERO_STATE = "writing_tools_v2_display_instruction_suggestions_in_zero_state";
+    static final String FLAG_WRITING_TOOLS_V2_ALLOW_EMPTY_USER_INSTRUCTION = "writing_tools_v2_allow_empty_user_instruction";
+    static final String FLAG_WRITING_TOOLS_V2_SHOW_PREDEFINED_PROMPTS = "writing_tools_v2_show_predefined_prompts";
+    static final String FLAG_WRITING_HELPER_SERVER_TARGET = "writing_helper_server_target";
+    static final String FLAG_GBOARD_IMAGEN_API_HOST = "gboard_imagen_api_host";
+    static final String PROD_GBOARD_IMAGEN_SERVER_TARGET = "gboardimagen-pa.googleapis.com";
+    static final String FLAG_PROOFREAD_SUPPORTED_APPS = "proofread_supported_apps";
+    static final String FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT = "writing_helper_input_words_limit";
+    static final String FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT_V2 = "writing_helper_input_words_limit_v2";
+    static final String FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT_FOR_ON_DEVICE_PROOFREAD = "writing_helper_input_words_limit_for_on_device_proofread";
+    static final Long ENFORCED_WRITING_HELPER_INPUT_WORDS_LIMIT = Long.valueOf(2000L);
+    static final String FLAG_WRITING_TOOLS_ENABLE_STABLE_ENTRANCE = "writing_tools_enable_stable_entrance";
+    static final String FLAG_ENABLE_WRITING_TOOLS_REPLACE_BUTTON = "enable_writing_tools_replace_button";
+    static final String FLAG_WRITING_TOOLS_REPLACE_BUTTON = "writing_tools_replace_button";
+    static final String FLAG_WRITING_TOOLS_CONTEXT_OPT_IN = "writing_tools_context_opt_in";
+    static final String FLAG_WRITING_TOOLS_USE_V2_LANDSCAPE_LAYOUT = "writing_tools_use_v2_landscape_layout";
+    static final String FLAG_WRITING_HELPER_ENABLE_PARTIAL_SELECTION_ON_LONG_INPUT = "writing_helper_enable_partial_selection_on_long_input";
+    static final String FLAG_TRUNCATE_TEXT_AFTER_CURSOR_IN_GMAIL = "truncate_text_after_cursor_in_gmail_if_no_content_before_cursor";
     static final String FLAG_ENABLE_WRITING_TOOLS_VOICE_COMMANDS =
             "enable_writing_tools_voice_commands";
     static final String FLAG_ENABLE_MODELESS_SMART_EDIT =
@@ -68,6 +100,9 @@ public final class GboardAiWritingToolsRuntime {
         try {
             if (receiver == null) return originalResult;
             String flagName = readFlagName(receiver);
+            if ("fast_access_bar_app_whitelist".equals(flagName) && originalResult instanceof String) {
+                return ALL_LANGUAGES_ALLOWLIST_VALUE;
+            }
             if (!isOverrideCandidate(flagName, originalResult)) return originalResult;
             Context context = resolveContext();
             if (context == null) {
@@ -140,6 +175,24 @@ public final class GboardAiWritingToolsRuntime {
                     flagName, originalResult, settings.backendType);
         }
 
+        if (GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(settings.backendType)) {
+            if ((FLAG_WRITING_HELPER_SERVER_TARGET.equals(flagName)
+                    || FLAG_GBOARD_IMAGEN_API_HOST.equals(flagName))
+                    && originalResult instanceof String) {
+                return PROD_GBOARD_IMAGEN_SERVER_TARGET;
+            }
+            if ((FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT.equals(flagName)
+                    || FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT_V2.equals(flagName)
+                    || FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT_FOR_ON_DEVICE_PROOFREAD.equals(flagName))
+                    && originalResult instanceof Long) {
+                return ENFORCED_WRITING_HELPER_INPUT_WORDS_LIMIT;
+            }
+            if (FLAG_PROOFREAD_SUPPORTED_APPS.equals(flagName)
+                    && originalResult instanceof String) {
+                return ALL_LANGUAGES_ALLOWLIST_VALUE;
+            }
+        }
+
         BackendDecision backend = backendDecision(settings.backendType);
         if (FLAG_BACKEND_TYPE.equals(flagName)) {
             return originalResult instanceof Long && backend.backendType != null ? backend.backendType : originalResult;
@@ -151,6 +204,16 @@ public final class GboardAiWritingToolsRuntime {
             return originalResult instanceof Boolean && backend.onDeviceProofreadEnabled != null
                     ? backend.onDeviceProofreadEnabled
                     : originalResult;
+        }
+        if (isWritingToolsV2Flag(flagName)) {
+            return originalResult instanceof Boolean && backend.v2Enabled != null
+                    ? backend.v2Enabled
+                    : originalResult;
+        }
+        if (isServerDisabledFlag(flagName)
+                && GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(settings.backendType)
+                && originalResult instanceof Boolean) {
+            return Boolean.FALSE;
         }
         if (FLAG_ENABLE_WRITING_TOOLS_VOICE_COMMANDS.equals(flagName)) {
             return originalResult instanceof Boolean ? Boolean.TRUE : originalResult;
@@ -180,14 +243,24 @@ public final class GboardAiWritingToolsRuntime {
     private static boolean isOverrideCandidate(String flagName, Object result) {
         if (result instanceof String) {
             return GboardAiWritingToolsServerModels.isModelFlag(flagName)
+                    || FLAG_WRITING_HELPER_SERVER_TARGET.equals(flagName)
+                    || FLAG_GBOARD_IMAGEN_API_HOST.equals(flagName)
+                    || FLAG_PROOFREAD_SUPPORTED_APPS.equals(flagName)
                     || FLAG_MODELESS_SMART_EDIT_REGEX_VERSION.equals(flagName)
                     || FLAG_WRITING_HELPER_SUPPORTED_LANGUAGE_TAGS.equals(flagName)
                     || FLAG_LLM_PC_SUPPORTED_LANGUAGE_TAGS.equals(flagName);
         }
-        if (result instanceof Long) return FLAG_BACKEND_TYPE.equals(flagName);
+        if (result instanceof Long) {
+            return FLAG_BACKEND_TYPE.equals(flagName)
+                    || FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT.equals(flagName)
+                    || FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT_V2.equals(flagName)
+                    || FLAG_WRITING_HELPER_INPUT_WORDS_LIMIT_FOR_ON_DEVICE_PROOFREAD.equals(flagName);
+        }
         return result instanceof Boolean && (isEnabledCapabilityFlag(flagName)
                 || FLAG_HYBRID.equals(flagName)
                 || FLAG_ON_DEVICE_PROOFREAD.equals(flagName)
+                || isWritingToolsV2Flag(flagName)
+                || isServerDisabledFlag(flagName)
                 || FLAG_ENABLE_WRITING_TOOLS_VOICE_COMMANDS.equals(flagName));
     }
 
@@ -199,20 +272,50 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_WRITING_HELPER_ENABLE_TEXT_STYLIZATION_INTERNAL.equals(flagName)
                 || FLAG_WRITING_HELPER.equals(flagName)
                 || FLAG_ENABLE_WRITING_TOOLS_FOR_MINORS.equals(flagName)
-                || FLAG_ENABLE_MODELESS_SMART_EDIT.equals(flagName);
+                || FLAG_WRITING_TOOLS_ENABLE_STABLE_ENTRANCE.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_REPLACE_BUTTON.equals(flagName)
+                || FLAG_WRITING_TOOLS_REPLACE_BUTTON.equals(flagName)
+                || FLAG_WRITING_TOOLS_CONTEXT_OPT_IN.equals(flagName)
+                || FLAG_WRITING_TOOLS_USE_V2_LANDSCAPE_LAYOUT.equals(flagName);
+    }
+
+    private static boolean isServerDisabledFlag(String flagName) {
+        return FLAG_ENABLE_MODELESS_SMART_EDIT.equals(flagName)
+                || FLAG_WRITING_HELPER_ENABLE_PARTIAL_SELECTION_ON_LONG_INPUT.equals(flagName)
+                || FLAG_TRUNCATE_TEXT_AFTER_CURSOR_IN_GMAIL.equals(flagName);
+    }
+
+    static boolean isWritingToolsV2Flag(String flagName) {
+        return FLAG_ENABLE_WRITING_TOOLS_V2.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_V2_ON_TOOLBAR.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_V2_TUTORIAL_PROMPTS.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_SUGGEST_STYLE.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_MY_STYLE.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS.equals(flagName)
+                || FLAG_ENABLE_WRITING_TOOLS_MY_STYLE_PLUS_WITHOUT_SCREEN_CONTEXT.equals(flagName)
+                || FLAG_WRITING_TOOLS_SUGGEST_STYLE.equals(flagName)
+                || FLAG_WRITING_TOOLS_MY_STYLE.equals(flagName)
+                || FLAG_WRITING_TOOLS_MY_STYLE_PLUS.equals(flagName)
+                || FLAG_AGENTIC_DICTATION_ENABLE_CUSTOM_INSTRUCTION.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ENABLE_SUGGESTED_INSTRUCTIONS_IN_DRAFT.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_DISPLAY_INSTRUCTION_SUGGESTIONS_ZERO_STATE.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_ALLOW_EMPTY_USER_INSTRUCTION.equals(flagName)
+                || FLAG_WRITING_TOOLS_V2_SHOW_PREDEFINED_PROMPTS.equals(flagName);
     }
 
     static BackendDecision backendDecision(String backendType) {
         if (GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE.equals(backendType)) {
-            return new BackendDecision(Long.valueOf(2L), Boolean.TRUE, Boolean.TRUE);
+            return new BackendDecision(Long.valueOf(2L), Boolean.TRUE, Boolean.TRUE, null);
         }
         if (GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA.equals(backendType)) {
-            return new BackendDecision(Long.valueOf(3L), Boolean.TRUE, Boolean.FALSE);
+            return new BackendDecision(Long.valueOf(3L), Boolean.TRUE, Boolean.FALSE, null);
         }
         if (GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(backendType)) {
-            return new BackendDecision(Long.valueOf(1L), Boolean.FALSE, Boolean.FALSE);
+            return new BackendDecision(Long.valueOf(1L), Boolean.FALSE, Boolean.FALSE, Boolean.FALSE);
         }
-        return new BackendDecision(null, null, null);
+        return new BackendDecision(null, null, null, null);
     }
 
     public static boolean applySignalResult(Object signal, boolean originalResult) {
@@ -384,12 +487,14 @@ public final class GboardAiWritingToolsRuntime {
         final Long backendType;
         final Boolean hybridEnabled;
         final Boolean onDeviceProofreadEnabled;
+        final Boolean v2Enabled;
 
         private BackendDecision(Long backendType, Boolean hybridEnabled,
-                Boolean onDeviceProofreadEnabled) {
+                Boolean onDeviceProofreadEnabled, Boolean v2Enabled) {
             this.backendType = backendType;
             this.hybridEnabled = hybridEnabled;
             this.onDeviceProofreadEnabled = onDeviceProofreadEnabled;
+            this.v2Enabled = v2Enabled;
         }
     }
 }

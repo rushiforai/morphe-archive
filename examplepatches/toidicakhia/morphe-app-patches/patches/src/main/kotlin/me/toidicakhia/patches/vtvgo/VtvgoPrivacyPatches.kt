@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import me.toidicakhia.patches.util.addMetaData
 import me.toidicakhia.patches.util.addUserTrustAnchors
 import me.toidicakhia.patches.util.removePermissions
-import app.morphe.patcher.patch.resourcePatch
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val NETWORK_SECURITY_CONFIG = "res/xml/network_security_config.xml"

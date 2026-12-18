@@ -30,7 +30,10 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketDraftMediaWriteFingerprint
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketUploadBitmapWriteFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -40,7 +43,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketAutoSaveSentMomentsPatch = bytecodePatch(
     name = "Auto-save sent moments",
     description = "Copies every photo moment you send into DCIM/Locket. " +
-        "Controlled by a Locket Extra switch (off by default).",
+            "Controlled by a Locket Extra switch (off by default).",
     default = false
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -49,7 +52,7 @@ val locketAutoSaveSentMomentsPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 auto-save-sent-7c28b1
+        // 🐉 auto-save-sent-7c28b1
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markAutoSaveSentPatchApplied()V")

@@ -69,7 +69,9 @@ public final class SettingsRows {
         return card;
     }
 
-    /** Read-only row for a patch that was applied while patching. */
+    /**
+     * Read-only row for a patch that was applied while patching.
+     */
     public LinearLayout infoRow(LinearLayout card, int iconRes, String title, String description) {
         LinearLayout row = baseRow(card, iconRes);
         addTitleAndDescription(row, title, description);
@@ -126,7 +128,9 @@ public final class SettingsRows {
         return row;
     }
 
-    /** Updates the description line of an existing row after its value changes. */
+    /**
+     * Updates the description line of an existing row after its value changes.
+     */
     public void setDescription(LinearLayout row, String description) {
         if (row == null) {
             return;

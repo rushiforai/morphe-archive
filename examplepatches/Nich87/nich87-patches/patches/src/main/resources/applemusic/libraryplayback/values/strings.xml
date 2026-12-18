@@ -1,0 +1,9 @@
+<resources>
+    <string name="voidhack_library_playback_back">Back</string>
+    <string name="voidhack_library_playback_refresh">Refresh</string>
+    <string name="voidhack_library_playback_play">Play</string>
+    <string name="voidhack_library_playback_pause">Pause</string>
+    <string name="voidhack_library_playback_previous">Previous song</string>
+    <string name="voidhack_library_playback_next">Next song</string>
+    <string name="voidhack_library_playback_play_failed">Could not play this song.</string>
+</resources>

@@ -1,4 +1,4 @@
-// [Indev] Covers email / phone number values on the stock settings
+// Covers email / phone number values on the stock settings
 // screen with opaque rects, driven by the accessibility semantics tree.
 // Best effort: Compose only exposes semantics nodes while an
 // accessibility service is attached, so this may be a no-op on some
@@ -38,7 +38,7 @@ public final class LocketAccountPrivacy {
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null
-                || !LocketSettings.isHideAccountDetailsPatchApplied()) {
+                || !LocketSettings.HIDE_ACCOUNT_DETAILS.isApplied()) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -115,7 +115,7 @@ public final class LocketAccountPrivacy {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            if (!LocketSettings.isHideAccountDetailsActive() || Build.VERSION.SDK_INT < 21) {
+            if (!LocketSettings.HIDE_ACCOUNT_DETAILS.isActive() || Build.VERSION.SDK_INT < 21) {
                 return;
             }
             covers.clear();

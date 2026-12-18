@@ -1,0 +1,6 @@
+id=obdeleven-basic-premium
+name=OBDeleven legacy PRO (APK mount)
+version=2.18.0
+versionCode=1
+author=particle
+description=Mounts an Unlock PRO build over the Play-signed base APK of com.voltasit.obdeleven.basic. Read the README first: this build is PairIP-wrapped and refuses to run any modified APK, so the mount is only useful once that is solved.

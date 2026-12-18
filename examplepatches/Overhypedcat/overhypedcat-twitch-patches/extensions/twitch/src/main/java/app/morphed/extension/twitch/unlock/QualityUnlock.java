@@ -26,6 +26,7 @@ import app.morphed.extension.twitch.hls.MediaPlaylist;
 import app.morphed.extension.twitch.net.Web;
 import app.morphed.extension.twitch.patches.DebugLog;
 import app.morphed.extension.twitch.patches.StreamAdsPatch;
+import app.morphed.extension.twitch.patches.PlayerRefresher;
 import app.morphed.extension.twitch.patches.Watching;
 import app.morphed.extension.twitch.settings.PatchSettings;
 import app.morphed.extension.twitch.vpn.VpnTunnel;
@@ -110,6 +111,7 @@ public final class QualityUnlock {
     });
     private static volatile VpnTunnel tunnel;
     private static volatile String lastChannel;
+    private static int decisions; // streams decided so far (under MASTER_LOCK)
     private static volatile long lastUsedAt;
     private static volatile long serversFailedAt;
     private static volatile String serversFailure;
@@ -457,7 +459,55 @@ public final class QualityUnlock {
         }
     }
 
+    /**
+     * A preview's player goes on as the stream watched, with the unlock on: its list of qualities was never decided
+     * (previews are left alone). Decided now, while it plays on; only when there is more to get is it loaded again.
+     * skipped: run on the main thread when it couldn't be (paused, muted or left meanwhile), to ask again later.
+     */
+    public static void previewWatched(String url, String list, Runnable skipped) {
+        String channel = channelOf(url);
+        if (channel == null || !Included.qualityUnlock() || !PatchSettings.qualityUnlock()) return;
+        String decidedBefore = lastChannel;
+        BACKGROUND.execute(() -> {
+            int decision;
+            synchronized (MASTER_LOCK) {
+                // (another stream opened meanwhile: deciding this one would forget that one's addresses)
+                if (!stillTheOne(url, Watching.watchedUrl(), decidedBefore, lastChannel)) {
+                    App.onMain(skipped);
+                    return;
+                }
+                if (master(url, list, false).equals(list)) return; // (nothing gained, or the status line says why)
+                decision = decisions;
+            }
+            App.onMain(() -> { // (the app uses its players there)
+                if (url.equals(Watching.watchedUrl()) && PlayerRefresher.shownPlayer() != null) {
+                    DebugLog.log("Quality unlock: " + channel + " started as a preview and has more to unlock, loading it again");
+                    StreamReload.again(BACKGROUND, StreamReload.TO_UNLOCK);
+                    return;
+                }
+                DebugLog.log("Quality unlock: " + channel + " isn't playing now, loaded again once it does");
+                BACKGROUND.execute(() -> notLoaded(decision));
+                skipped.run();
+            });
+        });
+    }
+
+    /** The stream decided as unlocked still plays directly: nothing goes through the VPN, and the line says so. */
+    private static void notLoaded(int decision) {
+        synchronized (MASTER_LOCK) {
+            if (decision != decisions || !PatchSettings.qualityUnlock()) return; // (decided anew since: that one stands)
+            forgetAddresses();
+            publish(idle());
+        }
+    }
+
+    /** Whether the preview at url is still the stream watched, with no other stream decided since it was taken over. */
+    static boolean stillTheOne(String url, String watchedUrl, String decidedBefore, String decidedNow) {
+        return url.equals(watchedUrl) && java.util.Objects.equals(decidedBefore, decidedNow);
+    }
+
     private static String decide(String channel, String direct) {
+        decisions++;
         if (!channel.equals(lastChannel)) { // a new stream: the previous one's routing is done with
             lastChannel = channel;
             forgetAddresses();

@@ -1076,7 +1076,8 @@ public final class MessengerSettingsDialog {
                     @Override
                     public String getNonSensitiveFlagsSummary() {
                         return "active=" + active + "/" + applied
-                                + ", lang=" + MessengerSettings.getLanguage();
+                                + ", lang=" + MessengerSettings.getLanguage()
+                                + ", recall=" + MessengerRecalledVaultStore.formatDiagnosticSummary();
                     }
 
                     @Override

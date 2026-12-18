@@ -3,22 +3,18 @@ package me.toidicakhia.patches.w3schools.learning
 
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "Skip completion screens"
 
 private val AUTO_COLLECT_COMPLETION_REGEX = Regex(
     """(,($IDENT)=async\(\)=>\{if\(($IDENT)\)return;if\(null===($IDENT)\)return void $IDENT\.push\($IDENT\?\?"/home"\);if\(($IDENT)\)return;[\s\S]{0,750}?returningFromCurriculumAutoWalk,"true"[\s\S]{0,260}?"/curriculum/league-welcome"\)\};)""" +
-        """(return\(0,($IDENT)\.useEffect\)\(\(\)=>\{)""" +
-        """(let $IDENT=0,$IDENT=0,$IDENT=-1,$IDENT=$IDENT=>\{$IDENT\|\|\($IDENT=$IDENT\);let $IDENT=Math\.min\(\($IDENT-$IDENT\)/800,1\);($IDENT)\(Math\.round\(100\*\(1-Math\.pow\(1-$IDENT,3\)\)\)\);[\s\S]{0,220}?heavyHaptic\)\(\),($IDENT)\(!0\)\)\};[\s\S]{0,90}?\(0,\7\.useEffect\)\(\(\)=>\{if\(!$IDENT\|\|($IDENT)<=0\|\|$IDENT\.current\)return;$IDENT\.current=!0;)""" +
-        """(let $IDENT=0,$IDENT=-1,$IDENT=$IDENT=>\{$IDENT\|\|\($IDENT=$IDENT\);let $IDENT=Math\.min\(\($IDENT-$IDENT\)/800,1\);($IDENT)\(Math\.round\(\(1-Math\.pow\(1-$IDENT,3\)\)\*\11\)\);[\s\S]{0,220}?heavyHaptic\)\(\),($IDENT)\(!0\)\)\};)""",
+            """(return\(0,($IDENT)\.useEffect\)\(\(\)=>\{)""" +
+            """(let $IDENT=0,$IDENT=0,$IDENT=-1,$IDENT=$IDENT=>\{$IDENT\|\|\($IDENT=$IDENT\);let $IDENT=Math\.min\(\($IDENT-$IDENT\)/800,1\);($IDENT)\(Math\.round\(100\*\(1-Math\.pow\(1-$IDENT,3\)\)\)\);[\s\S]{0,220}?heavyHaptic\)\(\),($IDENT)\(!0\)\)\};[\s\S]{0,90}?\(0,\7\.useEffect\)\(\(\)=>\{if\(!$IDENT\|\|($IDENT)<=0\|\|$IDENT\.current\)return;$IDENT\.current=!0;)""" +
+            """(let $IDENT=0,$IDENT=-1,$IDENT=$IDENT=>\{$IDENT\|\|\($IDENT=$IDENT\);let $IDENT=Math\.min\(\($IDENT-$IDENT\)/800,1\);($IDENT)\(Math\.round\(\(1-Math\.pow\(1-$IDENT,3\)\)\*\11\)\);[\s\S]{0,220}?heavyHaptic\)\(\),($IDENT)\(!0\)\)\};)""",
 )
 
 internal val SKIP_COMPLETION_SCREENS_TOGGLE = AkiraToggleSpec(
@@ -58,10 +54,10 @@ internal fun skipCompletionScreensRules(): List<ChunkRule> {
 
                 val autoCollectHook =
                     "let __akiraAuto=(0,$reactMod.useRef)(!1);" +
-                        "(0,$reactMod.useEffect)(()=>{" +
-                        "if($enabledCheck&&!__akiraAuto.current&&null!==$lessonVar&&!$loadingVar&&!$busyVar){" +
-                        "__akiraAuto.current=!0,$collectFn()}" +
-                        "},[$lessonVar,$loadingVar,$busyVar]);"
+                            "(0,$reactMod.useEffect)(()=>{" +
+                            "if($enabledCheck&&!__akiraAuto.current&&null!==$lessonVar&&!$loadingVar&&!$busyVar){" +
+                            "__akiraAuto.current=!0,$collectFn()}" +
+                            "},[$lessonVar,$loadingVar,$busyVar]);"
 
                 "$handlerBlock$autoCollectHook${returnFirstEffect}if($enabledCheck)return $setPct(100),void $setBarDone(!0);${barLoopAndSecondHeader}if($enabledCheck)return $setXp($xpTarget),void $setXpDone(!0);$xpLoopBody"
             },

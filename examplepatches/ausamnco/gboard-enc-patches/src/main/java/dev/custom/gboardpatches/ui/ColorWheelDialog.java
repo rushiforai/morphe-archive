@@ -36,11 +36,54 @@ public class ColorWheelDialog {
     private static final String PREF_KEY_CUSTOM_COLOR = GlideTrailPreferences.PREF_CUSTOM_COLOR;
 
     public static void show(final Context context, final Object preference) {
+        showInternal(context, preference, PREF_KEY_CUSTOM_COLOR, "Trail Color Wheel", 0xFF00E5FF, true);
+    }
+
+    public static void showForKey(final Context context, final Object preference, final String prefKey) {
+        if (context == null || prefKey == null) return;
+        String title = "Choose Color";
+        int fallback = 0xFF1C2333;
+        if (GlideTrailPreferences.PREF_COLOR_BG.equals(prefKey)) {
+            title = "Keyboard Background Color";
+            fallback = 0xFF141824;
+        } else if (GlideTrailPreferences.PREF_COLOR_HEADER.equals(prefKey)) {
+            title = "Toolbar / Header Color";
+            fallback = 0xFF1A2030;
+        } else if (GlideTrailPreferences.PREF_COLOR_KEY.equals(prefKey)) {
+            title = "Letter Key Color";
+            fallback = 0xFF2B3245;
+        } else if (GlideTrailPreferences.PREF_COLOR_MODIFIER.equals(prefKey)) {
+            title = "Modifier & Function Key Color";
+            fallback = 0xFF212838;
+        } else if (GlideTrailPreferences.PREF_COLOR_SPACEBAR.equals(prefKey)) {
+            title = "Spacebar Color";
+            fallback = 0xFF2B3245;
+        } else if (GlideTrailPreferences.PREF_COLOR_ACTION.equals(prefKey)) {
+            title = "Enter / Action Key Color";
+            fallback = 0xFF4C8BF5;
+        } else if (GlideTrailPreferences.PREF_COLOR_TEXT.equals(prefKey)) {
+            title = "Key Text & Icon Color";
+            fallback = 0xFFFFFFFF;
+        } else if (GlideTrailPreferences.PREF_COLOR_ACTION_TEXT.equals(prefKey)) {
+            title = "Enter / Action Icon Color";
+            fallback = 0xFFFFFFFF;
+        }
+        showInternal(context, preference, prefKey, title, fallback, false);
+    }
+
+    private static void showInternal(
+        final Context context,
+        final Object preference,
+        final String prefKey,
+        final String dialogTitle,
+        final int fallbackColor,
+        final boolean isGlideTrail
+    ) {
         if (context == null) return;
 
-        int initialColor = GlideTrailPreferences.getPrefInt(context, PREF_KEY_CUSTOM_COLOR, 0);
+        int initialColor = GlideTrailPreferences.getPrefInt(context, prefKey, 0);
         if (initialColor == 0) {
-            initialColor = 0xFF00E5FF; // Default vibrant cyan
+            initialColor = fallbackColor;
         }
         final int currentOpacityPct = GlideTrailPreferences.getPrefInt(context, GlideTrailPreferences.PREF_OPACITY, 98);
         final int currentWidthDp = GlideTrailPreferences.getPrefInt(context, GlideTrailPreferences.PREF_WIDTH_DP, 13);
@@ -100,13 +143,18 @@ public class ColorWheelDialog {
         previewRow.addView(hexCol);
         layout.addView(previewRow);
 
-        // 1b. Live Tapered Trail Preview Card
-        final TrailPreviewView trailPreview = new TrailPreviewView(context, initialColor, currentOpacityPct, currentWidthDp);
-        LinearLayout.LayoutParams tpLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, UiThemeHelper.dpToPx(context, 52));
-        tpLp.topMargin = UiThemeHelper.dpToPx(context, 10);
-        trailPreview.setLayoutParams(tpLp);
-        layout.addView(trailPreview);
+        // 1b. Live Tapered Trail Preview Card (only for Glide Trail color wheel)
+        final TrailPreviewView trailPreview;
+        if (isGlideTrail) {
+            trailPreview = new TrailPreviewView(context, initialColor, currentOpacityPct, currentWidthDp);
+            LinearLayout.LayoutParams tpLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiThemeHelper.dpToPx(context, 52));
+            tpLp.topMargin = UiThemeHelper.dpToPx(context, 10);
+            trailPreview.setLayoutParams(tpLp);
+            layout.addView(trailPreview);
+        } else {
+            trailPreview = null;
+        }
 
         // 2. Interactive HSV Color Wheel View
         int wheelSize = UiThemeHelper.dpToPx(context, 224);
@@ -144,7 +192,9 @@ public class ColorWheelDialog {
                 updateSwatch(context, colorSwatch, chosen);
                 hexText.setText(formatHex(chosen));
                 valLabel.setText("Brightness: " + valSeekBar.getProgress() + "%");
-                trailPreview.setTrailColor(chosen);
+                if (trailPreview != null) {
+                    trailPreview.setTrailColor(chosen);
+                }
             }
         };
 
@@ -192,17 +242,31 @@ public class ColorWheelDialog {
         presetContainer.setOrientation(LinearLayout.HORIZONTAL);
         presetScroll.addView(presetContainer);
 
-        final int[] presets = new int[] {
-            0xFF00E5FF, // Neon Cyan
-            0xFF2979FF, // Electric Blue
-            0xFFD500F9, // Electric Purple
-            0xFFFF4081, // Hot Pink
-            0xFFFF1744, // Vibrant Red
-            0xFFFF6D00, // Neon Orange
-            0xFFFFD600, // Golden Yellow
-            0xFF00E676, // Electric Green
-            0xFFFFFFFF  // Pure White
-        };
+        final int[] presets = isGlideTrail
+            ? new int[] {
+                0xFF00E5FF, // Neon Cyan
+                0xFF2979FF, // Electric Blue
+                0xFFD500F9, // Electric Purple
+                0xFFFF4081, // Hot Pink
+                0xFFFF1744, // Vibrant Red
+                0xFFFF6D00, // Neon Orange
+                0xFFFFD600, // Golden Yellow
+                0xFF00E676, // Electric Green
+                0xFFFFFFFF  // Pure White
+            }
+            : new int[] {
+                0xFF0B0E14, // Deep Obsidian
+                0xFF161B26, // Midnight Slate
+                0xFF1E293B, // Glass Navy
+                0xFF2D3748, // Charcoal Glass
+                0xFF3B82F6, // Sapphire Accent
+                0xFF8B5CF6, // Amethyst
+                0xFF06B6D4, // Ice Cyan
+                0xFF10B981, // Emerald
+                0xFFF43F5E, // Rose
+                0xFFF8FAFC, // Frosted Snow
+                0xFFFFFFFF  // Pure White
+            };
 
         for (final int pColor : presets) {
             View chip = new View(context);
@@ -227,7 +291,7 @@ public class ColorWheelDialog {
 
         // Build and display AlertDialog
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        builder.setTitle("Trail Color Wheel");
+        builder.setTitle(dialogTitle);
         builder.setView(scrollView);
 
         builder.setPositiveButton("Apply", new DialogInterface.OnClickListener() {
@@ -237,16 +301,24 @@ public class ColorWheelDialog {
                 hsv[1] = wheelView.getSaturation();
                 hsv[2] = valSeekBar.getProgress() / 100.0f;
                 int finalColor = Color.HSVToColor(hsv);
-                GlideTrailPreferences.saveCustomColor(context, preference, finalColor);
-                updatePreferenceSummary(preference, finalColor);
+                if (isGlideTrail) {
+                    GlideTrailPreferences.saveCustomColor(context, preference, finalColor);
+                    updatePreferenceSummary(preference, finalColor);
+                } else {
+                    GlideTrailPreferences.saveColorSlot(context, preference, prefKey, finalColor);
+                }
             }
         });
 
         builder.setNeutralButton("Reset to Theme", new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
-                GlideTrailPreferences.saveCustomColor(context, preference, 0);
-                updatePreferenceSummary(preference, 0);
+                if (isGlideTrail) {
+                    GlideTrailPreferences.saveCustomColor(context, preference, 0);
+                    updatePreferenceSummary(preference, 0);
+                } else {
+                    GlideTrailPreferences.saveColorSlot(context, preference, prefKey, 0);
+                }
             }
         });
 

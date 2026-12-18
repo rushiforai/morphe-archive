@@ -1,10 +1,40 @@
 {
-  "created_at": "2026-12-15T14:38:27Z",
-  "description": "Zen Settings patches for Zalo 26.12.01 (v2.5.0.12)",
-  "download_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.5.0.12/patches-2.5.0.12.mpp",
+  "created_at": "2026-12-18T03:11:28Z",
+  "description": "Zen Settings patches for Zalo 26.12.01 (v2.6.0.5)",
+  "download_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.5/patches-2.6.0.5.mpp",
   "signature_download_url": "",
-  "version": "2.5.0.12",
+  "version": "2.6.0.5",
   "patches": [
+    {
+      "name": "Ẩn tab điều hướng",
+      "description": "Chọn các tab muốn ẩn trên thanh điều hướng.",
+      "default": true
+    },
+    {
+      "name": "Ẩn tài khoản OA",
+      "description": "Tùy chỉnh hiển thị hội thoại OA trong tab Tin nhắn.",
+      "default": true
+    },
+    {
+      "name": "Ẩn thông báo kết thúc cuộc gọi",
+      "description": "Ẩn thông báo nhỏ khi bên kia kết thúc cuộc gọi.",
+      "default": true
+    },
+    {
+      "name": "Ẩn trạng thái đã nhận",
+      "description": "Thêm tùy chọn ẩn xác nhận đã nhận tin.",
+      "default": true
+    },
+    {
+      "name": "Ẩn trạng thái đã xem",
+      "description": "Thêm tùy chọn ẩn xác nhận đã xem tin nhắn.",
+      "default": true
+    },
+    {
+      "name": "Ẩn trạng thái đang nhập",
+      "description": "Thêm tùy chọn ẩn báo hiệu đang nhập tin nhắn.",
+      "default": true
+    },
     {
       "name": "Bảng chọn cảm xúc",
       "description": "Mở rộng lựa chọn cảm xúc cho tin nhắn.",
@@ -47,127 +77,7 @@
     },
     {
       "name": "Dọn rác & tối ưu giao diện",
-      "description": "Gộp dọn rác giao diện (chấm đỏ Khám phá, Sinh nhật, Video ngắn, gợi ý KB, Stories, ZVideo, zCloud, autoplay, đánh giá app) cùng ẩn zBusiness/zStyle, Business Box và Media Box.",
-      "default": true
-    },
-    {
-      "name": "Ghi âm cuộc gọi",
-      "description": "Ghi âm cuộc gọi 1–1 và cuộc gọi nhóm (thoại & video MP4). Hỗ trợ tùy chỉnh định dạng âm thanh (AAC/Opus, bitrate), chất lượng và codec video (H.264/H.265), ghi tự động hoặc thủ công.",
-      "default": true
-    },
-    {
-      "name": "Giao diện kính lỏng (Liquid Glass)",
-      "description": "Mở rộng hiệu ứng kính lỏng trong suốt cho toàn bộ giao diện (thanh dock, tab thư mục, tiêu đề, khung chat, thanh Aa, hộp thoại & menu) trên cả màn ngoài và màn trong Fold.",
-      "default": true
-    },
-    {
-      "name": "Giữ tin nhắn đã thu hồi",
-      "description": "Giữ bản tin nhắn đã nhận trên thiết bị khi người gửi thu hồi.",
-      "default": true
-    },
-    {
-      "name": "Gửi ảnh chất lượng gốc",
-      "description": "Thêm tùy chọn gửi ảnh dưới dạng tệp gốc.",
-      "default": true
-    },
-    {
-      "name": "Lưu & bảo toàn media",
-      "description": "Gộp 3 bản vá media: lưu ảnh/video từ các màn hình hỗ trợ, giữ quyền mở media hết hạn trên máy và bỏ giới hạn tuổi media khi sao lưu.",
-      "default": true
-    },
-    {
-      "name": "Lưới liên hệ đã tìm",
-      "description": "Hiển thị tối đa 10 liên hệ đã tìm trong Global Search V3 theo lưới 5 cột × 2 hàng, giữ thao tác mở liên hệ và sửa lịch sử.",
-      "default": true
-    },
-    {
-      "name": "Mời Zen một ly cà phê",
-      "description": "null",
-      "default": true
-    },
-    {
-      "name": "Mở liên kết bằng trình duyệt ngoài",
-      "description": "Mở liên kết trong trình duyệt của thiết bị.",
-      "default": true
-    },
-    {
-      "name": "Nhật ký lỗi Zen",
-      "description": "Ghi lỗi và cho phép xuất nhật ký trong Zen Setting.",
-      "default": true
-    },
-    {
-      "name": "Sao lưu Drive & Maps qua microG",
-      "description": "Hỗ trợ đăng nhập/sao lưu Google Drive và hiển thị Google Maps khi dùng microG.",
-      "default": true
-    },
-    {
-      "name": "Tab hội thoại tùy chọn",
-      "description": "Tạo tối đa 8 tab hội thoại tùy chỉnh, có nhãn màu và số tin chưa đọc. Nhấn giữ để đổi tên, sắp xếp hoặc xóa tab. Chạm lại tab đang chọn để đổi màu. Phễu lọc ở cạnh Tất cả trên Blur nhẹ và Liquid Glass. Vuốt vùng tin nhắn để chuyển tab. Bật trong Zen Setting → Hội thoại.",
-      "default": true
-    },
-    {
-      "name": "Thanh điều hướng Zen",
-      "description": "Thêm nút Cài đặt Zen vào thanh điều hướng dưới, hỗ trợ avatar đầu màn hình Tin nhắn/Chat và dọn badge dư.",
-      "default": true
-    },
-    {
-      "name": "Thông báo tin nhắn người lạ",
-      "description": "Cho phép nhận thông báo khi người lạ nhắn tin.",
-      "default": true
-    },
-    {
-      "name": "Tin nhắn hai cột cho máy gập",
-      "description": "Beta. Mở cuộc trò chuyện bên cạnh danh sách trên màn hình rộng.",
-      "default": true
-    },
-    {
-      "name": "Tin nhắn thoại chất lượng cao",
-      "description": "Nâng chất lượng ghi âm tin nhắn thoại AAC từ 16 kHz / 64 kbps lên 44.1 kHz / 128 kbps.",
-      "default": true
-    },
-    {
-      "name": "Tùy chỉnh bảo vệ trò chuyện",
-      "description": "Thêm tùy chọn điều chỉnh giới hạn bảo vệ trong hội thoại.",
-      "default": true
-    },
-    {
-      "name": "Tùy chỉnh số dòng nhập tin nhắn",
-      "description": "Mở rộng khung nhập tin nhắn tự động giãn tối đa tới thanh tiêu đề (mặc định 0, không cần công tắc).",
-      "default": true
-    },
-    {
-      "name": "Tùy chỉnh âm báo",
-      "description": "Đổi âm báo tin nhắn và nhạc chuông cuộc gọi.",
-      "default": true
-    },
-    {
-      "name": "Tăng giới hạn chọn nhiều ảnh & tin nhắn",
-      "description": "Nâng giới hạn chọn nhiều tin nhắn lên 200 và gửi hàng loạt ảnh lên 100.",
-      "default": true
-    },
-    {
-      "name": "Tương thích chữ ký APK",
-      "description": "Bản vá phụ thuộc cho APK Zalo được ký lại bằng Morphe.",
-      "default": true
-    },
-    {
-      "name": "Tạo bản Zalo thứ hai",
-      "description": "Đổi tên gói để cài song song với Zalo hiện có.",
-      "default": false
-    },
-    {
-      "name": "Tắt thông báo @All",
-      "description": "Tùy chọn chặn thông báo @All và thông báo bắt buộc trong nhóm đã tắt thông báo.",
-      "default": true
-    },
-    {
-      "name": "Viền sao băng cho avatar",
-      "description": "Thêm viền ánh sáng chuyển động và tùy chọn màu.",
-      "default": true
-    },
-    {
-      "name": "Xem trạng thái hoạt động riêng tư",
-      "description": "Tùy chỉnh việc chia sẻ trạng thái hoạt động của bạn.",
+      "description": "Gộp dọn rác giao diện (chấm đỏ Khám phá, Sinh nhật, Video ngắn, gợi ý KB, ZVideo, zCloud, autoplay, đánh giá app) cùng ẩn zBusiness/zStyle, Business Box và Media Box.",
       "default": true
     },
     {
@@ -196,33 +106,133 @@
       "default": true
     },
     {
-      "name": "Ẩn tab điều hướng",
-      "description": "Chọn các tab muốn ẩn trên thanh điều hướng.",
+      "name": "Ghi âm cuộc gọi",
+      "description": "Ghi âm cuộc gọi 1–1 và cuộc gọi nhóm (thoại & video MP4). Hỗ trợ tùy chỉnh định dạng âm thanh (AAC/Opus, bitrate), chất lượng và codec video (H.264/H.265), ghi tự động hoặc thủ công.",
       "default": true
     },
     {
-      "name": "Ẩn thông báo kết thúc cuộc gọi",
-      "description": "Ẩn thông báo nhỏ khi bên kia kết thúc cuộc gọi.",
+      "name": "Giao diện kính lỏng (Liquid Glass)",
+      "description": "Mở rộng hiệu ứng kính lỏng trong suốt cho toàn bộ giao diện (thanh dock, tab thư mục, tiêu đề, khung chat, thanh Aa, hộp thoại & menu) trên cả màn ngoài và màn trong Fold.",
       "default": true
     },
     {
-      "name": "Ẩn trạng thái đang nhập",
-      "description": "Thêm tùy chọn ẩn báo hiệu đang nhập tin nhắn.",
+      "name": "Giữ tin nhắn đã thu hồi",
+      "description": "Giữ bản tin nhắn đã nhận trên thiết bị khi người gửi thu hồi.",
       "default": true
     },
     {
-      "name": "Ẩn trạng thái đã nhận",
-      "description": "Thêm tùy chọn ẩn xác nhận đã nhận tin.",
+      "name": "Gửi ảnh chất lượng gốc",
+      "description": "Thêm tùy chọn gửi ảnh dưới dạng tệp gốc.",
       "default": true
     },
     {
-      "name": "Ẩn trạng thái đã xem",
-      "description": "Thêm tùy chọn ẩn xác nhận đã xem tin nhắn.",
+      "name": "Lưới liên hệ đã tìm",
+      "description": "Hiển thị tối đa 10 liên hệ đã tìm trong Global Search V3 theo lưới 5 cột × 2 hàng, giữ thao tác mở liên hệ và sửa lịch sử.",
       "default": true
     },
     {
-      "name": "Ẩn tài khoản OA",
-      "description": "Tùy chỉnh hiển thị hội thoại OA trong tab Tin nhắn.",
+      "name": "Lưu & bảo toàn media",
+      "description": "Gộp 3 bản vá media: lưu ảnh/video từ các màn hình hỗ trợ, giữ quyền mở media hết hạn trên máy và bỏ giới hạn tuổi media khi sao lưu.",
+      "default": true
+    },
+    {
+      "name": "Mở liên kết bằng trình duyệt ngoài",
+      "description": "Mở liên kết trong trình duyệt của thiết bị.",
+      "default": true
+    },
+    {
+      "name": "Mời Zen một ly cà phê",
+      "description": "null",
+      "default": true
+    },
+    {
+      "name": "Nhật ký lỗi Zen",
+      "description": "Ghi lỗi và cho phép xuất nhật ký trong Zen Setting.",
+      "default": true
+    },
+    {
+      "name": "Sao lưu Drive & Maps qua microG",
+      "description": "Hỗ trợ đăng nhập/sao lưu Google Drive và hiển thị Google Maps khi dùng microG.",
+      "default": true
+    },
+    {
+      "name": "Tab hội thoại tùy chọn",
+      "description": "Tạo tối đa 8 tab hội thoại tùy chỉnh, có nhãn màu và số tin chưa đọc. Tab Khác không báo tin mới và chỉ mở khi chạm. Vuốt vùng tin nhắn để chuyển các tab còn lại. Bật trong Zen Setting → Hội thoại.",
+      "default": true
+    },
+    {
+      "name": "Tạo bản Zalo thứ hai",
+      "description": "Đổi tên gói để cài song song với Zalo hiện có.",
+      "default": false
+    },
+    {
+      "name": "Tăng giới hạn chọn nhiều ảnh & tin nhắn",
+      "description": "Nâng giới hạn chọn nhiều tin nhắn lên 200 và gửi hàng loạt ảnh lên 100.",
+      "default": true
+    },
+    {
+      "name": "Tắt thông báo @All",
+      "description": "Tùy chọn chặn thông báo @All và thông báo bắt buộc trong nhóm đã tắt thông báo.",
+      "default": true
+    },
+    {
+      "name": "Thanh điều hướng Zen",
+      "description": "Thêm nút Cài đặt Zen vào thanh điều hướng dưới, hỗ trợ avatar đầu màn hình Tin nhắn/Chat và dọn badge dư.",
+      "default": true
+    },
+    {
+      "name": "Thông báo tin nhắn người lạ",
+      "description": "Cho phép nhận thông báo khi người lạ nhắn tin.",
+      "default": true
+    },
+    {
+      "name": "Tin nhắn hai cột cho máy gập",
+      "description": "Beta. Mở cuộc trò chuyện bên cạnh danh sách trên màn hình rộng.",
+      "default": true
+    },
+    {
+      "name": "Tin nhắn thoại chất lượng cao",
+      "description": "Nâng chất lượng ghi âm tin nhắn thoại AAC từ 16 kHz / 64 kbps lên 44.1 kHz / 128 kbps.",
+      "default": true
+    },
+    {
+      "name": "Tùy chỉnh âm báo",
+      "description": "Đổi âm báo tin nhắn và nhạc chuông cuộc gọi.",
+      "default": true
+    },
+    {
+      "name": "Tùy chỉnh bảo vệ trò chuyện",
+      "description": "Thêm tùy chọn điều chỉnh giới hạn bảo vệ trong hội thoại.",
+      "default": true
+    },
+    {
+      "name": "Tùy chỉnh số dòng nhập tin nhắn",
+      "description": "Mở rộng khung nhập tin nhắn tự động giãn tối đa tới thanh tiêu đề (mặc định 0, không cần công tắc).",
+      "default": true
+    },
+    {
+      "name": "Tương thích chữ ký APK",
+      "description": "Bản vá phụ thuộc cho APK Zalo được ký lại bằng Morphe.",
+      "default": true
+    },
+    {
+      "name": "Viền sao băng cho avatar",
+      "description": "Thêm viền ánh sáng chuyển động và tùy chọn màu.",
+      "default": true
+    },
+    {
+      "name": "Xem trạng thái hoạt động riêng tư",
+      "description": "Tùy chỉnh việc chia sẻ trạng thái hoạt động của bạn.",
+      "default": true
+    },
+    {
+      "name": "Zen Backup & Restore",
+      "description": "Sao lưu dữ liệu Zalo và cài đặt Zen ra một tệp mã hóa, khôi phục trên máy mới; tích hợp vào Sao lưu & khôi phục và bảng đăng xuất.",
+      "default": true
+    },
+    {
+      "name": "Giữ loa ngoài khi có đồng hồ Bluetooth",
+      "description": "Cuộc gọi không tự chuyển sang loa đồng hồ thông minh. Loa đã chọn được giữ khi đồng hồ kết nối lại, và cuộc gọi video tự mở loa ngoài.",
       "default": true
     }
   ]

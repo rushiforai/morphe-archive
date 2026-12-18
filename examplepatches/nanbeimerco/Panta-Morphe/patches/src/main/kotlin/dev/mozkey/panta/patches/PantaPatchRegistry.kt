@@ -15,24 +15,25 @@ import dev.mozkey.panta.patches.theme.pantaScienceThemeResourcePatch
 
 val pantaMozkeyEnginePatch = resourcePatch(
     name = "Mozkey Japanese Engine",
-    description = "Replace Gboard's Japanese IME engine with Mozkey + Zenz neural conversion, " +
-        "SoftCommit, SegmentStrip, and built-in Mozkey Settings (dictionary & Zenz model downloadable in-app).",
+    description = "Gboard の日本語入力エンジンを Mozkey と Zenz のニューラル変換に置き換え、" +
+        "確定状態での入力（SoftCommit）、文節編集バー（SegmentStrip）、キーの長押しポップアップ、" +
+        "日本語入力の設定画面を追加します（辞書と Zenz モデルはアプリ内で取得できます）。",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
     val mozcDataPath = stringOption(
         key = "mozc_data_path",
-        title = "Optional mozc.data path",
-        description = "Optional local path to mozc.data to embed at patch time. " +
-            "Leave empty to download or import mozc.data from Mozkey Settings after installation.",
+        title = "mozc.data のパス（任意）",
+        description = "パッチ適用時に埋め込む mozc.data の端末内のパスです。" +
+            "空のままなら、インストール後に設定の「日本語入力」から取得または取り込みます。",
         required = false,
     )
     val zenzModelPath = stringOption(
         key = "zenz_model_path",
-        title = "Optional zenz.gguf path",
-        description = "Optional local path to zenz.gguf to embed at patch time. " +
-            "Leave empty to download or import zenz.gguf from Mozkey Settings after installation.",
+        title = "zenz.gguf のパス（任意）",
+        description = "パッチ適用時に埋め込む zenz.gguf の端末内のパスです。" +
+            "空のままなら、インストール後に設定の「日本語入力」から取得または取り込みます。",
         required = false,
     )
 
@@ -50,7 +51,7 @@ val pantaMozkeyEnginePatch = resourcePatch(
 
 val pantaScienceThemePatch = resourcePatch(
     name = "Panta Science Theme",
-    description = "Add a built-in deep blue color theme to Gboard.",
+    description = "Gboard に濃い青のテーマ（Science）を追加します。",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -60,7 +61,7 @@ val pantaScienceThemePatch = resourcePatch(
 
 val pantaBrandingPatch = resourcePatch(
     name = "Panta Branding",
-    description = "Apply Panta launcher icon and labels across settings and keyboard UI.",
+    description = "ランチャーのアイコンと、設定・キーボード画面の表示名を Panta にします。",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -72,9 +73,9 @@ val pantaBrandingPatch = resourcePatch(
 // in-app dictionary and model downloads stop working without the network.
 val pantaOfflinePatch = resourcePatch(
     name = "Panta Offline Mode",
-    description = "Remove the INTERNET permission: the keyboard cannot connect to any server. " +
-        "Online voice typing, GIF and sticker search, language pack downloads and in-app " +
-        "dictionary/model downloads stop working (import those files from storage instead).",
+    description = "インターネット権限を外し、キーボードがどのサーバーにも接続できないようにします。" +
+        "オンラインの音声入力、GIF・ステッカー検索、言語パックの取得、アプリ内の辞書・モデルの取得は" +
+        "使えなくなります（これらのファイルは端末から取り込めます）。",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

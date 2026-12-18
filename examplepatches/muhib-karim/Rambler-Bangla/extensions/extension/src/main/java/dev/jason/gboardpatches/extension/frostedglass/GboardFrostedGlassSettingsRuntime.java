@@ -45,6 +45,23 @@ public final class GboardFrostedGlassSettingsRuntime {
         return -1;
     }
 
+    /** Background alpha 0–255 for the active Day/Night mode, or -1 to follow the theme. */
+    public static int customOpacityPercent(boolean isDark) {
+        try {
+            SharedPreferences p = prefs();
+            if (!isDark && GboardFrostedGlassSettings.readDayOverrideEnabled(p)) {
+                if (GboardFrostedGlassSettings.TRANSPARENCY_MODE_CUSTOM.equals(
+                        GboardFrostedGlassSettings.readDayTransparencyMode(p))) {
+                    return Math.round((100 - GboardFrostedGlassSettings.readDayCustomOpacity(p)) * 255f / 100f);
+                }
+                return -1;
+            }
+        } catch (Throwable ignored) {
+            // Fall back to base opacity setting when day override read fails.
+        }
+        return customOpacityPercent();
+    }
+
     /** Key background alpha 0–255, or -1 to follow the theme. */
     public static int customKeyOpacity() {
         try {
@@ -57,6 +74,23 @@ public final class GboardFrostedGlassSettingsRuntime {
             // Fall through to theme key transparency when preferences are unavailable.
         }
         return -1;
+    }
+
+    /** Key background alpha 0–255 for the active Day/Night mode, or -1 to follow the theme. */
+    public static int customKeyOpacity(boolean isDark) {
+        try {
+            SharedPreferences p = prefs();
+            if (!isDark && GboardFrostedGlassSettings.readDayOverrideEnabled(p)) {
+                if (GboardFrostedGlassSettings.TRANSPARENCY_MODE_CUSTOM.equals(
+                        GboardFrostedGlassSettings.readDayKeyTransparencyMode(p))) {
+                    return Math.round((100 - GboardFrostedGlassSettings.readDayKeyCustomOpacity(p)) * 255f / 100f);
+                }
+                return -1;
+            }
+        } catch (Throwable ignored) {
+            // Fall back to base key opacity setting when day override read fails.
+        }
+        return customKeyOpacity();
     }
 
     public static boolean isSeamlessNavBarEnabled() {

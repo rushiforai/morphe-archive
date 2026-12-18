@@ -78,6 +78,7 @@ public final class IssueForm {
     private static String sheetSubjectId;
     private static final Map<String, String> REPOSITORY_IDS = new ConcurrentHashMap<>();
     private static Object sheetFragment;
+    private static String sheetInitial;
     private static final int TIMEOUT_MS = 15_000;
 
     private IssueForm() {
@@ -166,6 +167,7 @@ public final class IssueForm {
             }
             if (show == null || manager == null) throw new NoSuchMethodException("sheet show");
             sheetInput = input;
+            sheetInitial = input.getText().toString();
             sheetFragment = sheet;
             show.invoke(sheet, manager, "FakhIssueFormSheet");
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -228,6 +230,27 @@ public final class IssueForm {
             Log.w(TAG, "Comment sheet's dialog not found");
         });
         return true;
+    }
+
+    /**
+     * Called when the app's comment sheet is closed. Closing it with back keeps the typed text as a draft in the app, so
+     * it is given to the form's field too, as sending it does. The app compares two strings, the text the sheet was
+     * opened with and the text now; the one that is not the text it was opened with is the new text.
+     *
+     * @param sheet  The sheet being closed.
+     * @param first  One of the two strings the app compares.
+     * @param second The other one.
+     */
+    public static void dismissed(Object sheet, String first, String second) {
+        if (sheetInput == null || sheet != sheetFragment) return;
+        EditText input = sheetInput;
+        String initial = sheetInitial;
+        sheetInput = null;
+        sheetFragment = null;
+        String text = second != null && !second.equals(initial) ? second : first;
+        if (text == null || text.equals(initial)) return;
+        input.setText(text);
+        input.setSelection(input.length());
     }
 
     /** Whether forms open in the app, so the template list drops the icon that says a row opens the browser. */
@@ -473,6 +496,13 @@ public final class IssueForm {
                     Runnable refresh = () -> picker.setText(join(options, chosen));
                     refresh.run();
                     row.setOnClickListener(v -> {
+                        // A field that still has focus keeps the keyboard over the list of choices.
+                        View focused = activity.getCurrentFocus();
+                        if (focused != null) {
+                            focused.clearFocus();
+                            activity.getSystemService(InputMethodManager.class)
+                                    .hideSoftInputFromWindow(focused.getWindowToken(), 0);
+                        }
                         TabSheet[] sheet = new TabSheet[1];
                         View choices;
                         if (multiple) {

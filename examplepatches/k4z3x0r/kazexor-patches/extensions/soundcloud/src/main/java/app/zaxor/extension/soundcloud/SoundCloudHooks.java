@@ -352,11 +352,4 @@ public final class SoundCloudHooks {
         return SoundCloudSettings.isActive(SoundCloudPatchFeature.ANDROID_AUTO_HOME);
     }
 
-    public static void onWaveformCanvasDraw(Object waveformCanvas) {
-        SoundCloudVisualStudio.styleWaveformCanvas(waveformCanvas);
-    }
-
-    public static void onBottomTabBarAttached(View tabBar) {
-        SoundCloudVisualStudio.styleBottomTabBar(tabBar);
-    }
 }

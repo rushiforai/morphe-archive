@@ -42,6 +42,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import dev.jason.gboardpatches.extension.toolbarroundchips.GboardToolbarRoundChipsRuntime;
+import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettings;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -1003,7 +1004,8 @@ public final class GboardSecondToolbarRuntime {
         if (toolbarView == null || headerHolder == null) {
             return false;
         }
-        syncHeaderBackground(toolbarView, headerHolder);
+        ToolbarState current = currentActiveState();
+        syncHeaderBackground(toolbarView, headerHolder, current != null && current.positionAbove);
         boolean alignedLive = syncHeaderAlignment(
                 toolbarView, headerHolder, iconSizePx, GboardSecondToolbarConfig.DEFAULT_ALIGNMENT);
         boolean tintedLive = syncHeaderIconTint(toolbarView, headerHolder);
@@ -1029,7 +1031,7 @@ public final class GboardSecondToolbarRuntime {
         HeaderMetrics metrics = measureHeaderMetrics(
                 toolbarView.getContext(), headerHolder, iconScale, rowHeightScale);
         applyHeaderMetrics(toolbarView, metrics);
-        syncHeaderBackground(toolbarView, headerHolder);
+        syncHeaderBackground(toolbarView, headerHolder, state != null && state.positionAbove);
         boolean alignedLive = syncHeaderAlignment(
                 toolbarView, headerHolder, metrics.iconSizePx, alignmentMode, visibleCount);
         boolean tintedLive = syncHeaderIconTint(toolbarView, headerHolder);
@@ -1089,10 +1091,33 @@ public final class GboardSecondToolbarRuntime {
     }
 
     static void syncHeaderBackground(View toolbarView, View headerHolder) {
+        syncHeaderBackground(toolbarView, headerHolder, false);
+    }
+
+    static void syncHeaderBackground(View toolbarView, View headerHolder, boolean positionAbove) {
         if (toolbarView == null || headerHolder == null) {
             return;
         }
+        Context ctx = toolbarView.getContext();
         Resources resources = toolbarView.getResources();
+        if (ctx != null && GboardLiquidGlassSettings.isEnabled(ctx)) {
+            Integer scrim = resolveLiquidGlassScrimColor(headerHolder, ctx);
+            int color = scrim != null ? scrim.intValue() : (isNightMode(ctx) ? 0x9E26323B : 0x9EEEF1F6);
+            if (positionAbove) {
+                float r = dp(ctx, 24);
+                GradientDrawable rounded = new GradientDrawable();
+                rounded.setColor(color);
+                rounded.setCornerRadii(new float[]{r, r, r, r, 0f, 0f, 0f, 0f});
+                toolbarView.setBackground(rounded);
+            } else {
+                toolbarView.setBackground(new ColorDrawable(color));
+            }
+            View surfaceView = toolbarView.findViewWithTag(SURFACE_TAG);
+            if (surfaceView != null) {
+                surfaceView.setBackground(null);
+            }
+            return;
+        }
         applySampledBackground(toolbarView, headerHolder.getBackground(), resources);
 
         View surfaceView = toolbarView.findViewWithTag(SURFACE_TAG);
@@ -1100,6 +1125,33 @@ public final class GboardSecondToolbarRuntime {
             Drawable headerAreaSource = findHeaderAreaBackground(headerHolder);
             applySampledBackground(surfaceView, headerAreaSource, resources);
         }
+    }
+
+    private static boolean isNightMode(Context ctx) {
+        int uiMode = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return uiMode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private static Integer resolveLiquidGlassScrimColor(View headerHolder, Context ctx) {
+        Integer c = sampleRenderedColor(headerHolder.getBackground());
+        if (c != null && Color.alpha(c) > 8) return c;
+        Drawable area = findHeaderAreaBackground(headerHolder);
+        c = sampleRenderedColor(area);
+        if (c != null && Color.alpha(c) > 8) return c;
+        if (headerHolder.getParent() instanceof ViewGroup parent) {
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View sib = parent.getChildAt(i);
+                if (sib == headerHolder) continue;
+                Object tag = sib.getTag();
+                if (tag instanceof String s && s.startsWith("gboard-second-toolbar")) continue;
+                c = sampleRenderedColor(sib.getBackground());
+                if (c != null && Color.alpha(c) > 8) return c;
+                Drawable sibArea = findHeaderAreaBackground(sib);
+                c = sampleRenderedColor(sibArea);
+                if (c != null && Color.alpha(c) > 8) return c;
+            }
+        }
+        return null;
     }
 
     private static void applySampledBackground(View target, Drawable source, Resources resources) {
@@ -1153,7 +1205,8 @@ public final class GboardSecondToolbarRuntime {
                 canvas.translate(-oldBounds.centerX(), -oldBounds.centerY());
             }
             source.draw(canvas);
-            return Integer.valueOf(bitmap.getPixel(0, 0));
+            int px = bitmap.getPixel(0, 0);
+            return Color.alpha(px) > 8 ? Integer.valueOf(px) : null;
         } catch (Throwable ignored) {
             return null;
         } finally {
@@ -1888,10 +1941,16 @@ public final class GboardSecondToolbarRuntime {
                     if (tagStr.contains(HEADER_AREA_TAG_MARKER)) {
                         return bg;
                     }
-                } else if (!(current instanceof ImageView)
-                        && !(current instanceof TextView)
+                } else if (!(current instanceof TextView)
                         && !tagStr.contains(".for-access-point")) {
-                    return bg;
+                    if (current instanceof ImageView iv) {
+                        if (iv.getWidth() > 0 && iv.getHeight() > 0) {
+                            Drawable d = bg != null ? bg : iv.getDrawable();
+                            if (d != null && sampleRenderedColor(d) != null) return d;
+                        }
+                    } else {
+                        return bg;
+                    }
                 }
             }
         }

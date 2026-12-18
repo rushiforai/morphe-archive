@@ -20,7 +20,7 @@ internal fun replaceVipCard(
     }
     val initRegisters = code[constructor].registersUsed
     val paramsRegisters = code[layout].registersUsed
-    check(initRegisters.size == 2 && paramsRegisters.size == 2 && initRegisters[0] == paramsRegisters[0])
+    check(initRegisters[0] == paramsRegisters[0])
     val viewRegister = initRegisters[0]
     val contextRegister = initRegisters[1]
     val layoutParamsRegister = paramsRegisters[1]

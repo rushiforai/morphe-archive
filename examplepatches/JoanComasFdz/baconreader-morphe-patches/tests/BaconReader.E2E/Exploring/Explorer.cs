@@ -231,6 +231,7 @@ public sealed class Explorer : BaseE2E
                 case "link post with preview": Reddit.HasALinkPostWithAPreviewAndNoThumbnail(command.Argument(1), command.Argument(0)); break;
                 case "nsfw image post": Reddit.HasAnNsfwImagePost(command.Argument(1), command.Argument(0)); break;
                 case "spoiler image post": Reddit.HasASpoilerImagePost(command.Argument(1), command.Argument(0)); break;
+                case "blocked user": Reddit.TheTestAccountHasBlocked(command.Argument(0)); break;
                 case "gallery post": Reddit.HasAGalleryPostOf(command.Argument(1), command.Argument(0), int.Parse(command.Argument(2), CultureInfo.InvariantCulture)); break;
                 case "crosspost": Reddit.HasACrosspostOf(command.Argument(1), command.Argument(0), command.Argument(2)); break;
                 case "link post to video": Reddit.HasALinkPostLinkingToTheVideoOf(command.Argument(1), command.Argument(0), command.Argument(2)); break;
@@ -283,7 +284,7 @@ public sealed record ExplorerCommand(string Text, string Name, IReadOnlyList<str
         "comment with image", "comment with gif", "comment with image link",
         "comment with video", "comment with video link", "subscribe", "message", "late comments", "fail posts",
         "refuse posts", "drop posts", "image post", "image post with text", "image post with text and tall image", "gif post", "signed thumbnail post", "video post",
-        "link post with preview", "nsfw image post", "spoiler image post", "gallery post", "crosspost",
+        "link post with preview", "nsfw image post", "spoiler image post", "gallery post", "crosspost", "blocked user",
         "link post to video", "avatar", "second account", "late media", "fail media", "fail video", "refuse hls", "real dash", "fail thumbnail", "imgur album", "imgur video album", "imgur gallery post",
         "imgur album post", "comment with imgur album", "redgifs post", "deleted redgifs post", "missing redgifs post", "phone joins another network", "phone gives each connection its own address", "x post", "long x post", "bluesky post", "youtube video", "removed youtube video", "youtube post", "comment with link", "comment with snoomoji", "comment with subreddit emote", "imgflip templates", "removed imgflip template", "chat link",
     ];

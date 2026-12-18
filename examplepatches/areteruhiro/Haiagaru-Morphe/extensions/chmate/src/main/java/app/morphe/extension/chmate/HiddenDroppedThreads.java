@@ -47,12 +47,21 @@ public final class HiddenDroppedThreads {
         String name=post.getClass().getName();
         return post.getClass().getField(name.equals("o.n7a")?"a":name.equals("o.setBorderWidth")?"g":"j").getLong(post);
     }
+    private static final java.util.regex.Pattern THREAD_PATH =
+            java.util.regex.Pattern.compile("(/test/read\\.cgi/[^/]+/[0-9]{9,11})(?:/.*)?");
+    private static final java.util.regex.Pattern LEGACY_HOST =
+            java.util.regex.Pattern.compile("\\.(?:2ch\\.net|5ch\\.net)$");
+
     static String threadKey(String url){
-        try{java.net.URI u=java.net.URI.create(url);String host=u.getHost(),path=u.getPath();
-            if(host==null||path==null||!path.matches("/test/read\\.cgi/[^/]+/[0-9]{9,11}(?:/.*)?"))return null;
-            host=host.toLowerCase(Locale.ROOT).replaceFirst("\\.(?:2ch\\.net|5ch\\.net)$",".5ch.io");
-            return host+path.replaceFirst("(/test/read\\.cgi/[^/]+/[0-9]{9,11})(?:/.*)?$","$1");
-        }catch(Exception ignored){return null;}
+        if (url == null) return null;
+        try {
+            java.net.URI u = java.net.URI.create(url);
+            String host = u.getHost(), path = u.getPath();
+            if (host == null || path == null) return null;
+            java.util.regex.Matcher match = THREAD_PATH.matcher(path);
+            if (!match.matches()) return null;
+            return LEGACY_HOST.matcher(host.toLowerCase(Locale.ROOT)).replaceFirst(".5ch.io") + match.group(1);
+        } catch (IllegalArgumentException invalid) { return null; }
     }
     private static boolean knownPostDrop(Object post)throws Exception{
         String url=postUrl(post),key=threadKey(url);Boolean known;

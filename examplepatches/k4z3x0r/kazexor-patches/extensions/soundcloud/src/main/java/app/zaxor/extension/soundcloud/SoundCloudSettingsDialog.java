@@ -53,7 +53,7 @@ public final class SoundCloudSettingsDialog {
                         "0.5x–2.5x Speed & Vinyl Pitch Studio, 5-Band EQ / Sub-Bass / Loudness DSP & Log Sleep Fade",
                         "Sunset & Lavender Launcher Icon Switcher, ?si= Share Sanitizer & Side-by-Side Clone (non-root)"
                 };
-        int accent = SoundCloudVisualStudio.resolveAccentColor(context);
+        int accent = SoundCloudSettings.DEFAULT_ACCENT_ARGB;
         return new AuroraTokens.BrandSpec(
                 "SoundCloud X0R",
                 vi ? "Trung tâm điều khiển Aurora v6.0" : "Aurora v6.0 Control Hub",
@@ -139,17 +139,6 @@ public final class SoundCloudSettingsDialog {
                     vi ? "🎛️ Mở Phòng Thu Tốc Độ 0.5x–2.5x, EQ 5 Dải & Đổi Icon Sunset/Lavender"
                             : "🎛️ Open 0.5x–2.5x Speed, 5-Band EQ DSP & Sunset/Lavender Icon Studio",
                     0, v -> SoundCloudAudioStudio.showStudioDialog(activity)));
-        }
-
-        if (SoundCloudSettings.isApplied(SoundCloudPatchFeature.CUSTOM_ACCENT_COLOR)
-                || SoundCloudSettings.isApplied(SoundCloudPatchFeature.MATERIAL_YOU_THEME)) {
-            content.addView(AuroraComponents.makeButton(activity, p,
-                    vi ? "🎨 Chọn Màu Nhấn Studio (Accent) & Material You"
-                            : "🎨 Choose Studio Accent Color & Material You",
-                    1, v -> SoundCloudVisualStudio.showAccentPickerDialog(activity, () -> {
-                        dialog.dismiss();
-                        show(activity, onDismiss);
-                    })));
         }
 
         content.addView(AuroraComponents.makeButton(activity, p,

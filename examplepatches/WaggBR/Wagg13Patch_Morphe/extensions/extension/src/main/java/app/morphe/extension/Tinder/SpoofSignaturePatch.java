@@ -1,10 +1,6 @@
 /*
- * Adaptado de MorpheApp/morphe-patches (patch "Spoof signature" do Reddit)
- * https://github.com/MorpheApp/morphe-patches
- * https://github.com/sashade8-ship-it/dual-vot-patches
  *
  * Original adaptado de:
- * https://github.com/L-JINBIN/ApkSignatureKillerEx/blob/3e6a8dc7de1b108dc70647f62bc499d7b68852b2/killer/src/main/java/bin/mt/signature/KillerApplication.java
  *
  * Ver o NOTICE incluído no repositório original para os termos da Seção 7 da GPLv3
  * que se aplicam a este código.

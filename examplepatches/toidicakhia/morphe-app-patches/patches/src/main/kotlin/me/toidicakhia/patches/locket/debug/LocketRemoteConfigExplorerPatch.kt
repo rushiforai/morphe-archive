@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketRemoteConfigExplorerPatch = locketConfigTogglePatch(
     name = "Remote Config explorer",
     description = "Shows the captured native feature-configuration (Remote Config) " +
-        "snapshot inside Locket Extra, including Extra overrides.",
+            "snapshot inside Locket Extra, including Extra overrides.",
     category = LocketCategories.DEBUG,
     markMethod = "markRemoteConfigExplorerPatchApplied",
 )

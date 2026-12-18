@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "patches": [
     {
       "name": "Bypass PairIP checks",
@@ -734,6 +734,37 @@
                 "ARMEABI_V7A": 2026110901,
                 "X86_64": 2026110901,
                 "X86": 2026110901
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Gravl Pro",
+      "description": "Unlocks Gravl Pro (including the macros-pro entitlement) by forcing the RevenueCat entitlement checks, the paywall state flows and the cached paywall flag to true.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.liteup.getgains",
+          "name": "Gravl",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#111827",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.55.6",
+              "versionCodes": {
+                "ARM64_V8A": 155600,
+                "ARMEABI_V7A": 155600,
+                "X86_64": 155600,
+                "X86": 155600
               },
               "isExperimental": false,
               "minSdk": null,

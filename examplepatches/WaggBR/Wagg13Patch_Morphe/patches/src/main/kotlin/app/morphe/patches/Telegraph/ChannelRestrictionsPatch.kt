@@ -1,9 +1,7 @@
 /*
- * Copyright (C) 2026 Doom (Doom-morphe-patches)
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de Doom-morphe-patches (patches/src/main/kotlin/app/template/patches/
  * telegram/content/TelegramBypassChannelRestrictionsPatch.kt), com os alvos
  * localizados estruturalmente para o Telegraph (classes ofuscadas).
  *
@@ -32,6 +30,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val RESTRICTION_REASON = "Lorg/telegram/tgnet/TLRPC\$RestrictionReason;"
@@ -44,6 +43,7 @@ val channelRestrictionsPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
 
     // MessagesController.getRestrictionReason(ArrayList)String: único (ArrayList)String
     // que lê o campo reason de RestrictionReason.

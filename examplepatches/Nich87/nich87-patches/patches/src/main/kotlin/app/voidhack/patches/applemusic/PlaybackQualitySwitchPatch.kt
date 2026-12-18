@@ -321,11 +321,10 @@ val binauralPlaybackPatch = bytecodePatch(
     description = "Adds the Now Playing quality switch and automatic binaural streaming for headphones and optional speakers on Android 13 or later.",
     default = false,
 ) {
-    dependsOn(playbackQualitySwitchPatch, appleMusicLibraryBindings)
+    dependsOn(playbackQualitySwitchPatch, appleMusicSettingsPatch)
     compatibleWith(appleMusicCompatibility)
     execute {
         enableAudioQualityFeature("automaticBinaural")
-        installBinauralSettings()
     }
 }
 

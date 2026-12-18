@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.string
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.xml.XmlElement
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
@@ -170,6 +171,23 @@ private object YtMorphePreferenceFragmentInitializeFingerprint : Fingerprint(
     )
 )
 
+private object YtMorphePreferenceFragmentInitializeSimpleFingerprint : Fingerprint(
+    definingClass = "Lapp/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment;",
+    name = "initialize",
+    returnType = "V",
+    parameters = listOf()
+)
+
+private object YtAbstractPreferenceFragmentInitializeFingerprint : Fingerprint(
+    definingClass = "Lapp/morphe/extension/shared/settings/preference/AbstractPreferenceFragment;",
+    name = "initialize",
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(name = "sortPreferenceGroups")
+    )
+)
+
 internal fun hookPivotBarEnumTrackingIfNeeded() {
     YtNavigationEnumFingerprint.clearMatch()
     val navigationEnumClassName = YtNavigationEnumFingerprint.originalClassDef.type
@@ -259,40 +277,64 @@ internal fun hookPivotBarTabSelectedIfNeeded() {
 }
 
 /**
- * Hooks Morphe's YouTubePreferenceFragment.initialize() once so add-on Setting instances and
- * SeekBarPreference configs are loaded before XML inflation, live refresh listeners are attached,
- * and any fallback placement runs synchronously before sortPreferenceGroups and toolbar wiring.
+ * Hooks Morphe's AbstractPreferenceFragment / YouTubePreferenceFragment.initialize() once so add-on
+ * Setting instances and SeekBarPreference configs are loaded before XML inflation, live refresh
+ * listeners are attached, and any fallback placement runs synchronously before sortPreferenceGroups
+ * and toolbar wiring.
  */
 internal fun hookYouTubePreferenceFragmentIfNeeded() {
-    YtMorphePreferenceFragmentInitializeFingerprint.clearMatch()
-    val match = runCatching { YtMorphePreferenceFragmentInitializeFingerprint.matchOrNull() }
-        .getOrNull() ?: return
+    val hookedMethods = mutableSetOf<String>()
 
-    match.method.apply {
-        val instrs = implementation?.instructions?.toList() ?: return@apply
-        val alreadyHooked = instrs.any { insn ->
-            val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
-            ref != null
-                && ref.definingClass == YOUTUBE_ADDON_SETTINGS_CLASS
-                && ref.name == "onPreferenceFragmentInitialize"
+    fun injectPrefInitHook(
+        fingerprint: Fingerprint,
+        withSortInflatedHook: Boolean
+    ): Boolean {
+        fingerprint.clearMatch()
+        val match = runCatching { fingerprint.matchOrNull() }.getOrNull() ?: return false
+        val methodKey = "${match.originalClassDef.type}->${match.method.name}${match.method.parameterTypes}"
+        if (!hookedMethods.add(methodKey)) {
+            return true
         }
-        if (alreadyHooked) {
-            return@apply
-        }
+        match.method.apply {
+            val instrs = implementation?.instructions?.toList() ?: return@apply
+            val alreadyHooked = instrs.any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
+                ref != null
+                    && ref.definingClass == YOUTUBE_ADDON_SETTINGS_CLASS
+                    && ref.name == "onPreferenceFragmentInitialize"
+            }
+            if (alreadyHooked) {
+                return@apply
+            }
 
-        val sortIndex = match.instructionMatches.first().index
-        // Insert higher index first so index 0 does not shift sortIndex.
-        addInstruction(
-            sortIndex,
-            "invoke-static/range { p0 .. p0 }, " +
-                "$YOUTUBE_ADDON_SETTINGS_CLASS->onPreferenceFragmentInflated(Landroid/preference/PreferenceFragment;)V"
-        )
-        addInstruction(
-            0,
-            "invoke-static/range { p0 .. p0 }, " +
-                "$YOUTUBE_ADDON_SETTINGS_CLASS->onPreferenceFragmentInitialize(Landroid/preference/PreferenceFragment;)V"
-        )
+            if (withSortInflatedHook && match.instructionMatches.isNotEmpty()) {
+                val sortIndex = match.instructionMatches.first().index
+                // Insert higher index first so index 0 does not shift sortIndex.
+                // Use zero-arg call at sortIndex because R8/D8 can overwrite p0 (e.g. with Resources)
+                // before sortPreferenceGroups(), which fails ART bytecode verification if p0 is passed.
+                addInstructionsAtControlFlowLabel(
+                    sortIndex,
+                    "invoke-static { }, " +
+                        "$YOUTUBE_ADDON_SETTINGS_CLASS->onPreferenceFragmentInflated()V"
+                )
+            }
+            addInstruction(
+                0,
+                "invoke-static/range { p0 .. p0 }, " +
+                    "$YOUTUBE_ADDON_SETTINGS_CLASS->onPreferenceFragmentInitialize(Landroid/preference/PreferenceFragment;)V"
+            )
+        }
+        return true
     }
+
+    // Try subclass first if sortPreferenceGroups lives there, otherwise hook AbstractPreferenceFragment.initialize()
+    // where sortPreferenceGroups actually executes in morphe-extensions-library.
+    val matchedWithSort = injectPrefInitHook(YtMorphePreferenceFragmentInitializeFingerprint, withSortInflatedHook = true)
+    if (!matchedWithSort) {
+        injectPrefInitHook(YtAbstractPreferenceFragmentInitializeFingerprint, withSortInflatedHook = true)
+    }
+    // Also ensure YouTubePreferenceFragment.initialize() registers SeekBars if it overrides initialize().
+    injectPrefInitHook(YtMorphePreferenceFragmentInitializeSimpleFingerprint, withSortInflatedHook = false)
 }
 
 // =========================================================================

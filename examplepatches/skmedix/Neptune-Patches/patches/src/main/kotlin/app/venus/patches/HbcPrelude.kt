@@ -1,5 +1,11 @@
 package app.venus.patches
 
+import app.neptune.patches.DiscordBuild.EVAL_ID
+import app.neptune.patches.DiscordBuild.FUNCTION_COUNT
+import app.neptune.patches.DiscordBuild.GLOBAL_OFFSET
+import app.neptune.patches.DiscordBuild.GLOBAL_SHA256
+import app.neptune.patches.DiscordBuild.GLOBAL_SIZE
+import app.neptune.patches.DiscordBuild.JOIN_ID
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -8,13 +14,6 @@ import java.security.MessageDigest
 
 /** Single-load prelude for the SHA-256-pinned HBC98 asset. No rebundling or native JNI hooks. */
 internal object HbcPrelude {
-    // Pinned Discord 357.17 - Stable HBC98 bundle: function count, global function body and string IDs.
-    const val FUNCTION_COUNT = 143927
-    const val GLOBAL_OFFSET = 10989800
-    const val GLOBAL_SIZE = 678786
-    const val GLOBAL_SHA256 = "0a881b95939a532fad27efc608804468840e2fcc48d759500afddde9e51573c0"
-    const val JOIN_ID = 150
-    const val EVAL_ID = 13637
     /** Longest existing string reused as one prelude piece; longer ones barely shorten the prelude. */
     const val MAX_PIECE = 64
     data class Result(val prefixSize: Int, val originalCodeSize: Int, val codeOffset: Int)
@@ -346,7 +345,7 @@ internal object HbcPrelude {
     private const val EPILOGUE_LENGTH = 14
 
     /**
-     * Moves every string literal longer than [CHUNK_MIN] characters (the lazily eval'd chunks scripts/build.py prints)
+     * Moves every string literal longer than [CHUNK_MIN] characters (the compacted runtime's lazily eval'd chunks)
      * out of the runtime: each becomes a small expression that decodes the same text from the bundle's epilogue the
      * first time it runs, and the bytes go into the returned epilogue after [EPILOGUE_MARKER]. Anything this can't
      * prove safe (non-ASCII, an escape it doesn't know, no chunks) keeps the runtime whole, with no epilogue.

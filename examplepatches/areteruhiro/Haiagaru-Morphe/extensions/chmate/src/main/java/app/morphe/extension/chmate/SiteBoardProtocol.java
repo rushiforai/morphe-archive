@@ -13,9 +13,11 @@ final class SiteBoardProtocol {
     static final String FUTABA_RANKING="https://futapo.futakuro.com/ranking/index.html";
     static final class Board {
         final String kind,url,host,path,thread;
-        Board(String kind,String url,String host,String path,String thread){this.kind=kind;this.url=url;this.host=host;this.path=path;this.thread=thread;}
+        Board(String kind,String url,String host,String path,String thread){
+            this.kind=kind;this.url=url;this.host=host;this.path=path;this.thread=thread;
+        }
         String threadUrl(String id){
-            if(!id.matches("[1-9][0-9]{0,11}"))throw new IllegalArgumentException("Invalid thread");
+            if(!THREAD_NUMBER.matcher(id).matches())throw new IllegalArgumentException("Invalid thread");
             if(kind.equals("animanch"))return AnimanchProtocol.ORIGIN+"/board/"+id+"/";
             if(kind.equals("futaba"))return url+"res/"+id+".htm";
             if(kind.equals(TanukiProtocol.KIND))return TanukiProtocol.threadUrl(this,id);
@@ -27,6 +29,16 @@ final class SiteBoardProtocol {
         }
         String replyFormUrl(String id){return kind.equals(TanukiProtocol.KIND)?threadUrl(id)+"1-":threadUrl(id);}
     }
+    private static final Pattern THREAD_NUMBER = Pattern.compile("[1-9][0-9]{0,11}");
+    private static final Pattern RESPONSE_COUNT = Pattern.compile("[0-9]{1,6}");
+    private static final Pattern FORMATTED_COUNT = Pattern.compile("(?:[0-9]{1,6}|[0-9]{1,3}(?:,[0-9]{3}){1,2})");
+    private static final Pattern BAKUSAI_COUNT = Pattern.compile("[0-9]{1,5}");
+    private static final Pattern BAKUSAI_TITLE_COUNT = Pattern.compile("[｜|]([0-9]{1,5}|[0-9]{1,3}(?:,[0-9]{3})+)[ ]*レス[｜|]");
+    private static final Pattern BAKUSAI_REPLY_DESKTOP = Pattern.compile("res([1-9][0-9]{0,5})");
+    private static final Pattern BAKUSAI_REPLY_MOBILE = Pattern.compile("res([1-9][0-9]{0,5})_block");
+    private static final Pattern FUTABA_REPLY_NUMBER = Pattern.compile("No\\.([1-9][0-9]{0,11})");
+    private static final Pattern FUTABA_PLAIN_URL = Pattern.compile("https?://[^\\s<>\"']{1,512}");
+    private static final Pattern FUTABA_MEDIA_PATH = Pattern.compile("/([a-zA-Z0-9_-]+)/(?:src|thumb)/[A-Za-z0-9_-]{1,100}\\.(?i:jpg|jpeg|png|gif|webp|webm|mp4)");
     private static final Pattern FUTABA_MIRROR = Pattern.compile("/(img|may)(/b/(?:futaba\\.(?:htm|php)|res/[1-9][0-9]{0,11}\\.htm)?)");
     private static final Pattern FUTABA_MIRROR_DAT = Pattern.compile("/(img|may)/b/dat/([1-9][0-9]{0,11})\\.dat");
     private static final Pattern FUTABA_MIRROR_READ = Pattern.compile("/test/read\\.cgi/(img|may)/b/([1-9][0-9]{0,11})(?:/[0-9ln-]*)?");
@@ -176,8 +188,8 @@ final class SiteBoardProtocol {
             for(Element cell:doc.select("#cattable td")){
                 Element link=cell.selectFirst("a[href]");if(link==null)continue;
                 String id=threadIn(board,link.absUrl("href"));if(id==null)continue;
-                Element count=null;for(Element candidate:cell.select("font"))if(candidate.text().trim().matches("[0-9]{1,6}")){count=candidate;break;}if(count==null)continue;
-                String raw=count.text().trim();if(!raw.matches("[0-9]{1,6}"))continue;
+                Element count=null;for(Element candidate:cell.select("font"))if(RESPONSE_COUNT.matcher(candidate.text().trim()).matches()){count=candidate;break;}if(count==null)continue;
+                String raw=count.text().trim();if(!RESPONSE_COUNT.matcher(raw).matches())continue;
                 Element text=cell.selectFirst("small");String title=text==null?"No."+id:text.text().trim();
                 if(title.isEmpty())title="No."+id;
                 unique.putIfAbsent(id,new Topic(id,title,Integer.parseInt(raw)+1));
@@ -191,7 +203,7 @@ final class SiteBoardProtocol {
                 Element group=link.closest("li");if(group==null)group=link.closest("table");
                 Element count=cards?link.selectFirst(".thrimg_comment_space + span, .thrlis_comment_space + span"):group==null?null:group.selectFirst(".comment_count_area > span:last-child");
                 String raw=count==null?offerCount(link):count.text().trim();if(raw==null)continue;
-                if(!raw.matches("(?:[0-9]{1,6}|[0-9]{1,3}(?:,[0-9]{3}){1,2})"))continue;
+                if(!FORMATTED_COUNT.matcher(raw).matches())continue;
                 int replies=Integer.parseInt(raw.replace(",",""));if(replies>999999)continue;
                 unique.put(id,new Topic(id,title.trim(),replies+1));
             }
@@ -248,9 +260,9 @@ final class SiteBoardProtocol {
     }
     static int bakusaiCount(Document doc)throws IOException{
         Element count=doc.selectFirst(".res-count, #res0_whole .thrlis_comment_space + span");
-        if(count!=null&&count.text().matches("[0-9]{1,5}"))return Integer.parseInt(count.text());
+        if(count!=null&&BAKUSAI_COUNT.matcher(count.text()).matches())return Integer.parseInt(count.text());
         // Mobile continuation/closed pages omit the OP counter, but retain the thread total.
-        Matcher title=Pattern.compile("[｜|]([0-9]{1,5}|[0-9]{1,3}(?:,[0-9]{3})+)[ ]*レス[｜|]").matcher(doc.title());
+        Matcher title=BAKUSAI_TITLE_COUNT.matcher(doc.title());
         if(title.find())return Integer.parseInt(title.group(1).replace(",",""));
         throw new IOException("爆サイのレス数を確認できません");
     }
@@ -280,8 +292,9 @@ final class SiteBoardProtocol {
         if(title==null||requireOpening&&(start==null||navigationOnly)||identity==null||!identity.text().matches(".*\\b"+Pattern.quote(id)+"\\b.*"))throw new IOException("爆サイのスレ本文を取得できません");
         // Older mobile pages omit the opening article. The first page must still supply it.
         ArrayList<Entry> out=new ArrayList<>();if(start!=null&&!navigationOnly)out.add(entry(board,"0","スレ本文",text(doc,mobile?"#res0_whole .posts":".titleheader .posts"),start));
+        Pattern responseId = mobile ? BAKUSAI_REPLY_MOBILE : BAKUSAI_REPLY_DESKTOP;
         for(Element row:doc.select("#res_list > .res_list_article[id], #res_list > li.res_block[id]")){
-            Matcher m=Pattern.compile(mobile?"res([1-9][0-9]{0,5})_block":"res([1-9][0-9]{0,5})").matcher(row.id());if(!m.matches())continue;
+            Matcher m=responseId.matcher(row.id());if(!m.matches())continue;
             Element body=row.selectFirst(mobile?".res_body":".resbody");if(body==null)throw new IOException("レス本文が欠落しています");
             out.add(entry(board,m.group(1),text(row,mobile?".name_goodbad_box > .name":"dd.name"),text(row,"[itemprop=commentTime]"),body));
         }
@@ -300,13 +313,13 @@ final class SiteBoardProtocol {
     private static Entry futabaEntry(Board board,Element row)throws IOException{
         Element number=row.selectFirst(".cno"),body=row.selectFirst("blockquote");
         if(number==null||body==null)throw new IOException("ふたばのレス本文・番号が欠落しています");
-        Matcher m=Pattern.compile("No\\.([1-9][0-9]{0,11})").matcher(number.text());if(!m.find())throw new IOException("レス番号が不正です");
+        Matcher m=FUTABA_REPLY_NUMBER.matcher(number.text());if(!m.find())throw new IOException("レス番号が不正です");
         Entry text=entry(board,m.group(1),text(row,".cnm"),text(row,".cnw"),body);LinkedHashSet<String> images=new LinkedHashSet<>(text.media);
         for(Element a:row.select("a[href],img:not(a img)[src],img:not(a img)[data-src]")){
             String url=futabaMedia(board,a.tagName().equals("a")?a.attr("href"):a.hasAttr("data-src")?a.attr("data-src"):a.attr("src"));
             if(url!=null)images.add(url);
         }
-        Matcher plain=Pattern.compile("https?://[^\\s<>\"']{1,512}").matcher(body.text());
+        Matcher plain=FUTABA_PLAIN_URL.matcher(body.text());
         for(int n=0;n<16&&plain.find();n++){String url=futabaMedia(board,plain.group());if(url!=null)images.add(url);}
         return new Entry(text.original,text.name,text.date,text.body,new ArrayList<>(images));
     }
@@ -321,7 +334,8 @@ final class SiteBoardProtocol {
                 path=path.substring(prefix.length());host=board.host;
             }
             if(!host.equalsIgnoreCase(board.host)||!("http".equalsIgnoreCase(uri.getScheme())||"https".equalsIgnoreCase(uri.getScheme())))return null;
-            if(!path.matches("/"+Pattern.quote(board.path)+"/(?:src|thumb)/[A-Za-z0-9_-]{1,100}\\.(?i:jpg|jpeg|png|gif|webp|webm|mp4)"))return null;
+            Matcher media=FUTABA_MEDIA_PATH.matcher(path);
+            if(!media.matches()||!board.path.equals(media.group(1)))return null;
             return "https://"+board.host+path;
         }catch(RuntimeException invalid){return null;}
     }

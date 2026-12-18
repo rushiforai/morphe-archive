@@ -27,8 +27,8 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketBypassRecaptchaGatesPatch = locketConfigTogglePatch(
     name = "Bypass reCAPTCHA gates",
     description = "Skips client-side reCAPTCHA for signup, friend requests, group membership, " +
-        "username actions and account export. Server-side verification may still apply. " +
-        "Applies after restart.",
+            "username actions and account export. Server-side verification may still apply. " +
+            "Applies after restart.",
     category = LocketCategories.PRIVACY,
     markMethod = "markBypassRecaptchaPatchApplied",
 )

@@ -332,13 +332,30 @@ JAVAC_BIN="${JAVA//java/javac}"
 # Compile only the custom runtime sources (dev/custom/) that don't need the
 # gboard-patches.rve settings package. These produce the colorwheel.dex extension
 # needed by colorwheel-dependent patches (theme builder, glide trail, etc.).
+STUB_JAVA_DIR="src/main/java/com/google"
+STUB_BUILD_DIR="${BUILD_DIR}/stub_output"
+mkdir -p "${STUB_BUILD_DIR}"
+mapfile -t STUB_JAVA_SOURCES < <(find "${STUB_JAVA_DIR}" -name "*.java" 2>/dev/null | sort)
+if [ ${#STUB_JAVA_SOURCES[@]} -gt 0 ]; then
+    echo "Compiling stub classes (${#STUB_JAVA_SOURCES[@]} files)..."
+    "${JAVAC_BIN}" -cp "${ANDROID_JAR}" -d "${STUB_BUILD_DIR}" "${STUB_JAVA_SOURCES[@]}" 2>/dev/null || {
+        echo "warning: stub classes could not be compiled."
+        rm -rf "${STUB_BUILD_DIR}"
+    }
+fi
+
 CUSTOM_JAVA_DIR="src/main/java/dev/custom"
 JAVA_BUILD_DIR="${BUILD_DIR}/java_output"
 mkdir -p "${JAVA_BUILD_DIR}"
 mapfile -t CUSTOM_JAVA_SOURCES < <(find "${CUSTOM_JAVA_DIR}" -name "*.java" 2>/dev/null | sort)
 if [ ${#CUSTOM_JAVA_SOURCES[@]} -gt 0 ]; then
     echo "Compiling custom Java runtime sources (${#CUSTOM_JAVA_SOURCES[@]} files)..."
-    "${JAVAC_BIN}" -cp "${ANDROID_JAR}" -d "${JAVA_BUILD_DIR}" "${CUSTOM_JAVA_SOURCES[@]}" 2>/dev/null || {
+    STUB_CP="${ANDROID_JAR}"
+    if [ -d "${STUB_BUILD_DIR}" ]; then
+        STUB_WIN_DIR="$(cygpath -w "${STUB_BUILD_DIR}" 2>/dev/null || echo "${STUB_BUILD_DIR}")"
+        STUB_CP="${STUB_WIN_DIR}${CLASSPATH_SEP}${ANDROID_JAR}"
+    fi
+    "${JAVAC_BIN}" -cp "${STUB_CP}" -d "${JAVA_BUILD_DIR}" "${CUSTOM_JAVA_SOURCES[@]}" 2>/dev/null || {
         echo "warning: custom Java sources could not be compiled standalone."
         rm -rf "${JAVA_BUILD_DIR}"
     }

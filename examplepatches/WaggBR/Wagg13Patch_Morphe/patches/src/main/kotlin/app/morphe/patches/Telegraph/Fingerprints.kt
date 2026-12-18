@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 hxreborn
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/patches/
  * graphmessenger/misc/premium/Fingerprints.kt):
- * https://github.com/hxreborn/morphe-patches
  */
 package app.morphe.patches.telegraph.premium
 
@@ -22,7 +19,6 @@ private const val CONNECTIONS_MANAGER_CLASS = "Lorg/telegram/tgnet/ConnectionsMa
 // UserConfig.isPremium(): método público final, sem parâmetros, que retorna
 // boolean lendo TLRPC$User.premium. É o mesmo ponto do UnlockPremiumPatch
 // original (ver histórico do patch), reescrito aqui com os mesmos filtros
-// usados pelo hxreborn (accessFlags fecham a correspondência a 1 método só).
 internal object UserIsPremiumFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",

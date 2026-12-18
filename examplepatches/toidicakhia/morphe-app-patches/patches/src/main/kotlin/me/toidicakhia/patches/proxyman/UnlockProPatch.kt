@@ -29,8 +29,8 @@ val proxymanUnlockProPatch = bytecodePatch(
         val entitlementClass = LicenseEntitlementToStringFingerprint.match().classDef
         val constructor = entitlementClass.methods.singleOrNull {
             it.name == "<init>" &&
-                it.returnType == "V" &&
-                it.parameterTypes.size == 6
+                    it.returnType == "V" &&
+                    it.parameterTypes.size == 6
         } ?: throw PatchException("LicenseEntitlement primary constructor not found")
 
         constructor.addInstructions(

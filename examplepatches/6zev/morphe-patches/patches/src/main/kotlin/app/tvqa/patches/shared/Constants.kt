@@ -56,4 +56,19 @@ object Constants {
         appIconColor = 0x1565C0,
         targets = listOf(AppTarget(version = "3.9.0")),
     )
+
+    /**
+     * The 3.10.0 build, which moved the native offsets again and renamed the engine routines.
+     *
+     * The library layout is the same family as 3.9.0 (13 + 15 constructors on arm64, 10 + 12 on
+     * arm32, the same two imports), so this build is served by the structural pass rather than by a
+     * third hand-derived table.
+     */
+    val TVQUICKACTIONS_3_10 = Compatibility(
+        name = "tvQuickActions Pro",
+        packageName = "dev.vodik7.tvquickactions",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x1565C0,
+        targets = listOf(AppTarget(version = "3.10.0")),
+    )
 }

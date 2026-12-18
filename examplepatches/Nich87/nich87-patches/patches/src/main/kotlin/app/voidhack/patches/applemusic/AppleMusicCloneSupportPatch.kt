@@ -1,7 +1,15 @@
 package app.voidhack.patches.applemusic
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
@@ -12,16 +20,33 @@ val appleMusicCloneSupportPatch = resourcePatch(
 ) {
     compatibleWith(appleMusicCompatibility)
 
+    var clonedProviders: Map<String, String>? = null
+    dependsOn(bytecodePatch {
+        finalize {
+            val providers = clonedProviders ?: return@finalize
+            val original = packageMetadata.packageName
+            val artwork = "$original.provider.ArtworkProvider"
+            val clonedArtwork = providers.getValue("$original.provider.ArtworkContentProvider")
+            replaceAuthority(artwork, clonedArtwork, "getArtworkUrl", "Lcom/apple/android/music/playback/model/LibraryMediaItem;")
+            replaceAuthority(artwork, clonedArtwork, "<clinit>", "Lcom/apple/android/music/provider/ArtworkContentProvider;")
+            replaceAuthority("$original.provider", providers.getValue("androidx.core.content.FileProvider"), "invokeSuspend")
+        }
+    })
+
     // Patcher finalizes in reverse execution order. This patch sorts before "Clone app",
     // so its finalizer sees the package name written by the cloner.
     finalize {
         val originalPackage = packageMetadata.packageName
-        var cloned = false
+        clonedProviders = null
         document("AndroidManifest.xml").use { manifest ->
             val root = manifest.documentElement
             val packageName = root.getAttribute("package")
             if (packageName.isEmpty() || packageName == originalPackage) return@use
-            cloned = true
+            val providers = root.getElementsByTagName("provider")
+            clonedProviders = (0 until providers.length).associate { index ->
+                val provider = providers.item(index) as Element
+                provider.getAttribute("android:name") to provider.getAttribute("android:authorities")
+            }
 
             if (root.getAttribute("android:sharedUserId") == "com.apple.android") {
                 root.removeAttribute("android:sharedUserId")
@@ -29,10 +54,28 @@ val appleMusicCloneSupportPatch = resourcePatch(
                 root.removeAttribute("android:sharedUserMaxSdkVersion")
             }
         }
-        if (!cloned) return@finalize
+        if (clonedProviders == null) return@finalize
 
         qualifyRelativeLayoutBehaviors(originalPackage)
     }
+}
+
+private fun BytecodePatchContext.replaceAuthority(
+    original: String,
+    replacement: String,
+    methodName: String,
+    owner: String? = null,
+) {
+    if (original == replacement) return
+    require(replacement.isNotBlank()) { "Missing provider authority for $original" }
+    val match = Fingerprint(
+        definingClass = owner,
+        name = methodName,
+        filters = listOf(string(original, StringComparisonType.EQUALS)),
+    ).matchAll().single()
+    val index = match.instructionMatches.single().index
+    val register = match.method.getInstruction<OneRegisterInstruction>(index).registerA
+    match.method.replaceInstruction(index, "const-string v$register, \"$replacement\"")
 }
 
 private fun ResourcePatchContext.qualifyRelativeLayoutBehaviors(originalPackage: String) {

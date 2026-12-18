@@ -48,6 +48,10 @@ public final class MessengerSettingsPage {
     static final int FEATURE_DISABLE_UPDATES = 1 << 12;
     static final int FEATURE_PATCH_UPDATES = 1 << 13;
     static final int FEATURE_LIQUID_GLASS = 1 << 14;
+    static final int FEATURE_KEEP_UNSENT = 1 << 15;
+    static final int FEATURE_APPEAR_OFFLINE = 1 << 16;
+    static final int FEATURE_HOLD_STORIES = 1 << 17;
+    static final int FEATURE_ORIGINAL_VIDEO = 1 << 18;
 
     private MessengerSettingsPage() { }
 
@@ -337,7 +341,8 @@ public final class MessengerSettingsPage {
 
         // 1. Privacy
         int privacyMask = FEATURE_READ_RECEIPTS | FEATURE_TYPING_INDICATOR | FEATURE_ANONYMOUS_STORY
-            | FEATURE_SCREENSHOT_DETECTION | FEATURE_ALLOW_SCREENSHOTS;
+            | FEATURE_SCREENSHOT_DETECTION | FEATURE_ALLOW_SCREENSHOTS | FEATURE_KEEP_UNSENT
+            | FEATURE_APPEAR_OFFLINE;
         if ((features & privacyMask) != 0) {
             MessengerUi.addCategoryHeader(content, activity, vi ? "Quyền riêng tư" : "Privacy", dark);
             LinearLayout card = MessengerUi.createGroupCard(content, activity, dark);
@@ -400,6 +405,31 @@ public final class MessengerSettingsPage {
                     enabled -> {
                         prefs.edit().putBoolean(MessengerPrefs.ALLOW_SCREENSHOTS, enabled).apply();
                         invokeStaticRefresh("app.aqua.extension.messenger.privacy.MessengerScreenshots");
+                    }
+                );
+            }
+            if ((features & FEATURE_KEEP_UNSENT) != 0) {
+                MessengerUi.addToggleRow(
+                    card, activity,
+                    vi ? "Giữ tin nhắn đã thu hồi" : "Keep unsent messages",
+                    vi ? "Giữ tin nhắn trên màn hình sau khi đối phương thu hồi (gắn nhãn [unsent]). Với chat E2EE chỉ giữ lại nội dung chữ đã hiển thị."
+                        : "Keeps messages on screen after someone unsends them, marked [unsent]. In E2EE chats it keeps text already shown.",
+                    prefs.getBoolean(MessengerPrefs.KEEP_UNSENT, MessengerPrefs.DEFAULT_KEEP_UNSENT),
+                    true, dark,
+                    enabled -> prefs.edit().putBoolean(MessengerPrefs.KEEP_UNSENT, enabled).apply()
+                );
+            }
+            if ((features & FEATURE_APPEAR_OFFLINE) != 0) {
+                MessengerUi.addToggleRow(
+                    card, activity,
+                    vi ? "Ẩn trạng thái hoạt động (Appear offline)" : "Appear offline",
+                    vi ? "Ngừng báo trạng thái đang online nhưng vẫn thấy chấm xanh của người khác (hiệu lực khi đổi nền/mở lại app)."
+                        : "Stop reporting your active status while still seeing others' active dots (restart or background to apply).",
+                    prefs.getBoolean(MessengerPrefs.APPEAR_OFFLINE, MessengerPrefs.DEFAULT_APPEAR_OFFLINE),
+                    false, dark,
+                    enabled -> {
+                        prefs.edit().putBoolean(MessengerPrefs.APPEAR_OFFLINE, enabled).apply();
+                        toastRestart(activity, vi);
                     }
                 );
             }
@@ -540,7 +570,8 @@ public final class MessengerSettingsPage {
         }
 
         // 4. UX & Utilities
-        int uxMask = FEATURE_CONFIRM_CALL | FEATURE_EXTERNAL_BROWSER | FEATURE_DISABLE_UPDATES;
+        int uxMask = FEATURE_CONFIRM_CALL | FEATURE_EXTERNAL_BROWSER | FEATURE_DISABLE_UPDATES
+            | FEATURE_HOLD_STORIES | FEATURE_ORIGINAL_VIDEO;
         if ((features & uxMask) != 0) {
             MessengerUi.addCategoryHeader(
                 content, activity,
@@ -589,6 +620,28 @@ public final class MessengerSettingsPage {
                     prefs.getBoolean(MessengerPrefs.DISABLE_UPDATE_PROMPTS, MessengerPrefs.DEFAULT_DISABLE_UPDATE_PROMPTS),
                     true, dark,
                     enabled -> prefs.edit().putBoolean(MessengerPrefs.DISABLE_UPDATE_PROMPTS, enabled).apply()
+                );
+            }
+            if ((features & FEATURE_HOLD_STORIES) != 0) {
+                MessengerUi.addToggleRow(
+                    card, activity,
+                    vi ? "Giữ Story không tự chuyển" : "Hold stories at the end",
+                    vi ? "Giữ Story đứng yên khi hết thời lượng thay vì tự chuyển sang Story tiếp theo."
+                        : "Keep a story on screen when it ends instead of auto-advancing.",
+                    prefs.getBoolean(MessengerPrefs.HOLD_STORIES, MessengerPrefs.DEFAULT_HOLD_STORIES),
+                    true, dark,
+                    enabled -> prefs.edit().putBoolean(MessengerPrefs.HOLD_STORIES, enabled).apply()
+                );
+            }
+            if ((features & FEATURE_ORIGINAL_VIDEO) != 0) {
+                MessengerUi.addToggleRow(
+                    card, activity,
+                    vi ? "Gửi video chất lượng gốc (≤ 25 MB)" : "Send original quality videos (≤ 25 MB)",
+                    vi ? "Bỏ qua bước nén lại của Messenger để giữ nguyên chất lượng video gốc."
+                        : "Skip Messenger video re-encoding and send original files up to 25 MB.",
+                    prefs.getBoolean(MessengerPrefs.ORIGINAL_VIDEO, MessengerPrefs.DEFAULT_ORIGINAL_VIDEO),
+                    true, dark,
+                    enabled -> prefs.edit().putBoolean(MessengerPrefs.ORIGINAL_VIDEO, enabled).apply()
                 );
             }
         }

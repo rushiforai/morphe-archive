@@ -6,19 +6,12 @@ import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
-import me.toidicakhia.patches.shared.gms.GmsConstants.GMS_CORE_VENDOR_GROUP_ID
-import me.toidicakhia.patches.shared.gms.MicroGResourceSession
-import me.toidicakhia.patches.shared.gms.isValidSha1Hex
-import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
-import me.toidicakhia.patches.shared.gms.microGResourcePatch
-import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
-import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
+import me.toidicakhia.patches.shared.gms.*
 
 private const val CLAUDE_PACKAGE_NAME = "com.anthropic.claude"
 
@@ -89,7 +82,7 @@ private object ClaudeFrameworkCredentialProviderFingerprint : Fingerprint(
         method.implementation?.instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
                 reference.definingClass == "Landroid/os/Build\$VERSION;" &&
-                    reference.name == "SDK_INT"
+                        reference.name == "SDK_INT"
             } == true
         } == true
     },
@@ -163,35 +156,20 @@ private object ClaudeCredentialExceptionConversionFingerprint : Fingerprint(
 val claudeMicroGSupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-        "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
-        "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+            "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
+            "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
     default = false
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 
-    val gmsCoreVendorGroupId by stringOption(
-        key = "gmsCoreVendorGroupId",
-        default = GMS_CORE_VENDOR_GROUP_ID,
-        values = mapOf(
-            "MicroG-RE (app.revanced)" to "app.revanced",
-            "Vanced microG (com.mgoogle)" to "com.mgoogle",
-            "Upstream microG (org.microg)" to "org.microg",
-        ),
-        title = "GmsCore vendor group ID",
-        description = "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
-        required = true,
-        validator = { isValidVendorGroupId(it) },
+    val microG = microGOptions(
+        defaultCertSha1 = CLAUDE_ORIGINAL_CERT_SHA1,
+        certDescription = "SHA-1 of Claude's original signing certificate, presented by MicroG for Google Sign-In. " +
+                "Keep in sync with the Spoof Firebase signing certificate patch.",
+        certValidator = { isValidSha1Hex(it) },
     )
-
-    val spoofedSignatureSha1 by stringOption(
-        key = "spoofedSignatureSha1",
-        default = CLAUDE_ORIGINAL_CERT_SHA1,
-        title = "Original signing certificate SHA-1",
-        description = "SHA-1 of Claude's original signing certificate, presented by MicroG for Google Sign-In. " +
-            "Keep in sync with the Spoof Firebase signing certificate patch.",
-        required = true,
-        validator = { isValidSha1Hex(it) },
-    )
+    val gmsCoreVendorGroupId by microG.vendorGroupId
+    val spoofedSignatureSha1 by microG.spoofedSignatureSha1
 
     availability { installer, _ ->
         when (installer) {
@@ -203,8 +181,8 @@ val claudeMicroGSupportPatch = bytecodePatch(
     dependsOn(microGResourcePatch)
 
     execute {
-        val vendorGroupId = gmsCoreVendorGroupId?.trim()?.takeIf { it.isNotEmpty() } ?: GMS_CORE_VENDOR_GROUP_ID
-        val sha1 = spoofedSignatureSha1?.trim()?.lowercase()
+        val vendorGroupId = gmsCoreVendorGroupId
+        val sha1 = spoofedSignatureSha1
             ?: throw PatchException("Enter the original signing certificate SHA-1.")
         if (!isValidSha1Hex(sha1)) {
             throw PatchException("The signing certificate SHA-1 must be exactly 40 hex characters.")

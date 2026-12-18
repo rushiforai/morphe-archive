@@ -1,3 +1,4 @@
+import app.neptune.patches.DiscordBuild
 import com.android.apksig.ApkVerifier
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcodes
@@ -68,7 +69,7 @@ fun main(args: Array<String>) {
         val hash = MessageDigest.getInstance("SHA-256")
         hash.update(hbc, offset + number("prefixSize"), number("originalCodeSize"))
         check(hash.digest().joinToString("") { "%02x".format(it) } ==
-            app.venus.patches.HbcPrelude.GLOBAL_SHA256) { "Discord's own global code changed under the prelude" }
+            DiscordBuild.GLOBAL_SHA256) { "Discord's own global code changed under the prelude" }
         val footer = MessageDigest.getInstance("SHA-1")
         footer.update(hbc, 0, declared - 20)
         check(footer.digest().contentEquals(hbc.copyOfRange(declared - 20, declared)))
@@ -100,9 +101,18 @@ fun main(args: Array<String>) {
     val foregroundCalls = foregroundStart.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
     check(foregroundCalls.none { it.definingClass == "Landroid/app/Service;" && it.name == "startForeground" } &&
         foregroundCalls.count { it.definingClass == app.venus.patches.FOREGROUND_GUARD } == 2) { "Foreground service start isn't guarded" }
+    // Icons from the web download only through RemoteIcons, which leaves a failed one empty.
+    val iconFetches = classList.flatMap { c -> c.methods.filter { m -> m.name == "invokeSuspend" &&
+        app.venus.patches.references(m).let { r -> "Landroid/graphics/BitmapFactory;->decodeStream(Ljava/io/InputStream;)Landroid/graphics/Bitmap;" in r &&
+            "Landroid/graphics/drawable/Drawable;->createFromPath(Ljava/lang/String;)Landroid/graphics/drawable/Drawable;" in r } } }
+    check(iconFetches.size == 1) { "Expected one icon download, got ${iconFetches.size}" }
+    val iconCalls = app.venus.patches.references(iconFetches.single())
+    check(app.venus.patches.URL_INPUT_STREAM !in iconCalls && app.venus.patches.URL_CONNECT !in iconCalls &&
+        iconCalls.count { it.startsWith(app.venus.patches.REMOTE_ICONS) } == 2) { "Icon download isn't guarded" }
     // showNotification hands its push to AccountNotifications first thing, and asks it once at the in-front check.
     val showNotification = venus("Lcom/discord/notifications/client/NotificationClient;", "showNotification", "V",
-        listOf("Landroid/content/ContextWrapper;", "Lcom/discord/notifications/api/NotificationData;", "Ljava/util/Map;", "Z", "Z"))
+        listOf("Lcom/discord/notifications/client/NotificationClient;", "Landroid/content/ContextWrapper;",
+            "Lcom/discord/notifications/api/NotificationData;", "Ljava/util/Map;", "Z", "Lag/a;", "I"))
     val pushCode = showNotification.implementation!!.instructions.toList()
     val pushCalls = pushCode.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { r -> r.definingClass == app.venus.patches.ACCOUNT_NOTIFICATIONS } }
     check(((pushCode.first() as? ReferenceInstruction)?.reference as? MethodReference)?.name == "enter" &&
@@ -264,8 +274,8 @@ fun checkPackaging(zip: ZipFile, some: Boolean) {
     // Privacy: the prelude only appends to the bundle, so every target is still at its pinned offset. Each group is all
     // stubbed (selected) or all original (not selected); a mix means a stub went to the wrong place.
     val hbc = zip.getInputStream(zip.getEntry("assets/index.android.bundle")).readBytes()
-    val groups = mapOf("analytics" to app.venus.patches.HbcPrivacy.analytics, "telemetry" to app.venus.patches.HbcPrivacy.telemetry,
-        "crash" to app.venus.patches.HbcPrivacy.crash)
+    val groups = mapOf("analytics" to DiscordBuild.analytics, "telemetry" to DiscordBuild.telemetry,
+        "crash" to DiscordBuild.crash)
     for ((group, targets) in groups) {
         val stubbed = targets.count { target ->
             val body = hbc.copyOfRange(target.offset, target.offset + target.size)
@@ -350,8 +360,8 @@ fun checkManifest(apk: File) {
             if (event == AndroidBinXmlParser.EVENT_START_ELEMENT) when (parser.name) {
                 "manifest" -> {
                     pkg = attr("package")
-                    check(attr("versionCode") == "357017" && attr("versionName") == "357.17 - Stable") {
-                        "Manifest is ${attr("versionName")} (${attr("versionCode")}), not Discord 357.17 - Stable"
+                    check(attr("versionCode") == DiscordBuild.VERSION_CODE.toString() && attr("versionName") == DiscordBuild.VERSION) {
+                        "Manifest is ${attr("versionName")} (${attr("versionCode")}), not Discord ${DiscordBuild.VERSION}"
                     }
                 }
                 "provider" -> attr("authorities")?.split(";")?.filter { !it.startsWith("$pkg.") }?.let { stray += it }
@@ -361,6 +371,6 @@ fun checkManifest(apk: File) {
         }
         check(pkg != null && Regex("^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$").matches(pkg)) { "Bad package name $pkg" }
         check(stray.isEmpty()) { "Not renamed to $pkg: $stray" }
-        println("Manifest: $pkg, Discord 357.17 - Stable, providers and permissions under $pkg")
+        println("Manifest: $pkg, Discord ${DiscordBuild.VERSION}, providers and permissions under $pkg")
     }
 }

@@ -20,6 +20,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.BatteryManager;
@@ -28,6 +29,7 @@ import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -51,6 +53,8 @@ public final class MapsVehicleAvatarAndFreeformEngine {
 
     private static final String TAG_STATUS_STRIP = "zaxor_maps_status_strip";
     private static final String TAG_VEHICLE_AVATAR = "zaxor_maps_vehicle_avatar";
+    private static final String PREF_AVATAR_TX = "vehicle_avatar_tx";
+    private static final String PREF_AVATAR_TY = "vehicle_avatar_ty";
 
     private static volatile float smoothedHeadingDeg = 0f;
     private static volatile boolean hasHeading = false;
@@ -212,7 +216,7 @@ public final class MapsVehicleAvatarAndFreeformEngine {
         } catch (Throwable ignored) {}
     }
 
-    private static void attachVehiclePreviewBadge(Activity activity) {
+    private static void attachVehiclePreviewBadge(final Activity activity) {
         try {
             ViewGroup root = activity.findViewById(android.R.id.content);
             if (root == null) return;
@@ -220,14 +224,62 @@ public final class MapsVehicleAvatarAndFreeformEngine {
 
             VehicleAvatarView avatarView = new VehicleAvatarView(activity, ZaxorMapsPrefs.NAV_VEHICLE_AVATAR);
             avatarView.setTag(TAG_VEHICLE_AVATAR);
-            if (ZaxorMapsPrefs.TUNNEL_ARROW_RHYTHM) {
-                lastTunnelPulseMs = SystemClock.uptimeMillis();
-                avatarView.setAlpha(computeTunnelRhythmAlpha(lastTunnelPulseMs));
-            }
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(activity, 36), dp(activity, 36));
-            lp.gravity = Gravity.BOTTOM | Gravity.START;
-            lp.leftMargin = dp(activity, 12);
-            lp.bottomMargin = dp(activity, 168);
+            avatarView.setElevation(dp(activity, 6));
+            // Keep avatar crisp & opaque; Tunnel Rhythm uses a subtle outer ring pulse rather than washing out alpha.
+            avatarView.setAlpha(1.0f);
+
+            // Issue #285: Anchor at bottom-center (clear of Google Maps' native bottom-left speed limit icon)
+            // and allow smooth drag-to-reposition + tap-to-switch avatar live.
+            int sizePx = dp(activity, 46);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(sizePx, sizePx);
+            lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            lp.bottomMargin = dp(activity, 132);
+
+            float savedTx = ZaxorMapsPrefs.prefs(activity).getFloat(PREF_AVATAR_TX, 0f);
+            float savedTy = ZaxorMapsPrefs.prefs(activity).getFloat(PREF_AVATAR_TY, 0f);
+            avatarView.setTranslationX(savedTx);
+            avatarView.setTranslationY(savedTy);
+
+            final float slop = dp(activity, 6);
+            avatarView.setOnTouchListener(new View.OnTouchListener() {
+                float downX, downY, startTx, startTy;
+                boolean moved;
+
+                @Override
+                public boolean onTouch(View v, MotionEvent ev) {
+                    switch (ev.getActionMasked()) {
+                        case MotionEvent.ACTION_DOWN:
+                            downX = ev.getRawX();
+                            downY = ev.getRawY();
+                            startTx = v.getTranslationX();
+                            startTy = v.getTranslationY();
+                            moved = false;
+                            return true;
+                        case MotionEvent.ACTION_MOVE:
+                            float dx = ev.getRawX() - downX;
+                            float dy = ev.getRawY() - downY;
+                            if (Math.abs(dx) > slop || Math.abs(dy) > slop) moved = true;
+                            if (moved) {
+                                v.setTranslationX(startTx + dx);
+                                v.setTranslationY(startTy + dy);
+                            }
+                            return true;
+                        case MotionEvent.ACTION_UP:
+                            if (moved) {
+                                ZaxorMapsPrefs.prefs(activity).edit()
+                                        .putFloat(PREF_AVATAR_TX, v.getTranslationX())
+                                        .putFloat(PREF_AVATAR_TY, v.getTranslationY())
+                                        .apply();
+                            } else {
+                                showVehicleAvatarDialog(activity);
+                            }
+                            return true;
+                        default:
+                            return false;
+                    }
+                }
+            });
+
             root.addView(avatarView, lp);
             ZaxorMapsPrefs.recordHit("vehicle.avatar_active");
         } catch (Throwable ignored) {}
@@ -283,6 +335,7 @@ public final class MapsVehicleAvatarAndFreeformEngine {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         ZaxorMapsPrefs.setInt(activity, ZaxorMapsPrefs.KEY_NAV_VEHICLE_AVATAR, clampAvatarMode(which));
+                        onActivityResume(activity);
                         dialog.dismiss();
                     }
                 })
@@ -294,14 +347,18 @@ public final class MapsVehicleAvatarAndFreeformEngine {
         private final int mode;
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint haloPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF tmpRect = new RectF();
+        private final Path tmpPath = new Path();
 
         VehicleAvatarView(Context ctx, int mode) {
             super(ctx);
             this.mode = clampAvatarMode(mode);
             fillPaint.setStyle(Paint.Style.FILL);
             strokePaint.setStyle(Paint.Style.STROKE);
-            strokePaint.setStrokeWidth(3f);
-            strokePaint.setColor(Color.WHITE);
+            strokePaint.setStrokeCap(Paint.Cap.ROUND);
+            strokePaint.setStrokeJoin(Paint.Join.ROUND);
+            haloPaint.setStyle(Paint.Style.FILL);
         }
 
         @Override
@@ -309,33 +366,173 @@ public final class MapsVehicleAvatarAndFreeformEngine {
             super.onDraw(canvas);
             float cx = getWidth() / 2f;
             float cy = getHeight() / 2f;
-            float r = Math.min(cx, cy) - 4f;
+            float r = Math.min(cx, cy) - 2f;
+            if (r <= 4f) return;
+
+            // Subtle dark-glass circular halo for crisp legibility on both light & dark maps.
+            haloPaint.setColor(0xD80F172A);
+            canvas.drawCircle(cx, cy, r, haloPaint);
+            strokePaint.setColor(ZaxorMapsPrefs.TUNNEL_ARROW_RHYTHM ? 0xCC38BDF8 : 0x99FFFFFF);
+            strokePaint.setStrokeWidth(Math.max(1.5f, r * 0.08f));
+            canvas.drawCircle(cx, cy, r - strokePaint.getStrokeWidth() * 0.5f, strokePaint);
+
+            float s = r * 0.72f; // inner icon radius
             if (mode == AVATAR_DITTO_BLOB) {
-                fillPaint.setColor(0xFFD88CE8);
-                canvas.drawCircle(cx, cy, r * 0.85f, fillPaint);
-                canvas.drawCircle(cx, cy, r * 0.85f, strokePaint);
-                fillPaint.setColor(0xFF1F122B);
-                canvas.drawCircle(cx - r * 0.25f, cy - r * 0.12f, 2.5f, fillPaint);
-                canvas.drawCircle(cx + r * 0.25f, cy - r * 0.12f, 2.5f, fillPaint);
+                drawDitto(canvas, cx, cy, s);
             } else if (mode == AVATAR_MOTO_GP) {
-                fillPaint.setColor(0xFFEF4444);
-                canvas.drawRoundRect(cx - r * 0.42f, cy - r * 0.85f, cx + r * 0.42f, cy + r * 0.85f, r * 0.4f, r * 0.4f, fillPaint);
-                canvas.drawRoundRect(cx - r * 0.42f, cy - r * 0.85f, cx + r * 0.42f, cy + r * 0.85f, r * 0.4f, r * 0.4f, strokePaint);
+                drawMotoGp(canvas, cx, cy, s);
             } else if (mode == AVATAR_SPORT_COUPE) {
-                fillPaint.setColor(0xFF14B8A6);
-                canvas.drawRoundRect(cx - r * 0.58f, cy - r * 0.85f, cx + r * 0.58f, cy + r * 0.85f, r * 0.35f, r * 0.35f, fillPaint);
-                canvas.drawRoundRect(cx - r * 0.58f, cy - r * 0.85f, cx + r * 0.58f, cy + r * 0.85f, r * 0.35f, r * 0.35f, strokePaint);
+                drawSportCoupe(canvas, cx, cy, s);
             } else {
-                fillPaint.setColor(0xFF2563EB);
-                Path p = new Path();
-                p.moveTo(cx, cy - r);
-                p.lineTo(cx + r * 0.8f, cy + r * 0.8f);
-                p.lineTo(cx, cy + r * 0.42f);
-                p.lineTo(cx - r * 0.8f, cy + r * 0.8f);
-                p.close();
-                canvas.drawPath(p, fillPaint);
-                canvas.drawPath(p, strokePaint);
+                drawSmoothArrow(canvas, cx, cy, s);
             }
+        }
+
+        private void drawDitto(Canvas canvas, float cx, float cy, float s) {
+            // Wavy 5-lobe purple Ditto silhouette
+            tmpPath.reset();
+            tmpPath.moveTo(cx - s * 0.62f, cy - s * 0.42f);
+            tmpPath.cubicTo(cx - s * 0.35f, cy - s * 0.95f, cx + s * 0.10f, cy - s * 0.72f, cx + s * 0.36f, cy - s * 0.80f);
+            tmpPath.cubicTo(cx + s * 0.78f, cy - s * 0.90f, cx + s * 0.96f, cy - s * 0.25f, cx + s * 0.80f, cy + s * 0.14f);
+            tmpPath.cubicTo(cx + s * 1.00f, cy + s * 0.56f, cx + s * 0.56f, cy + s * 0.90f, cx + s * 0.10f, cy + s * 0.78f);
+            tmpPath.cubicTo(cx - s * 0.28f, cy + s * 0.95f, cx - s * 0.92f, cy + s * 0.78f, cx - s * 0.84f, cy + s * 0.26f);
+            tmpPath.cubicTo(cx - s * 1.02f, cy - s * 0.08f, cx - s * 0.84f, cy - s * 0.48f, cx - s * 0.62f, cy - s * 0.42f);
+            tmpPath.close();
+
+            fillPaint.setColor(0xFFD98CEB);
+            canvas.drawPath(tmpPath, fillPaint);
+            strokePaint.setColor(0xFFFFFFFF);
+            strokePaint.setStrokeWidth(Math.max(1.5f, s * 0.10f));
+            canvas.drawPath(tmpPath, strokePaint);
+
+            // Classic Ditto eyes & wide smile
+            fillPaint.setColor(0xFF1E102B);
+            canvas.drawCircle(cx - s * 0.28f, cy - s * 0.12f, Math.max(1.8f, s * 0.10f), fillPaint);
+            canvas.drawCircle(cx + s * 0.28f, cy - s * 0.12f, Math.max(1.8f, s * 0.10f), fillPaint);
+
+            strokePaint.setColor(0xFF1E102B);
+            strokePaint.setStrokeWidth(Math.max(1.5f, s * 0.09f));
+            tmpPath.reset();
+            tmpPath.moveTo(cx - s * 0.36f, cy + s * 0.16f);
+            tmpPath.quadTo(cx, cy + s * 0.42f, cx + s * 0.36f, cy + s * 0.16f);
+            canvas.drawPath(tmpPath, strokePaint);
+        }
+
+        private void drawSportCoupe(Canvas canvas, float cx, float cy, float s) {
+            // 4 dark tires
+            fillPaint.setColor(0xFF0F172A);
+            float tw = s * 0.18f;
+            float th = s * 0.32f;
+            tmpRect.set(cx - s * 0.68f, cy - s * 0.54f, cx - s * 0.68f + tw, cy - s * 0.54f + th);
+            canvas.drawRoundRect(tmpRect, tw * 0.4f, tw * 0.4f, fillPaint);
+            tmpRect.set(cx + s * 0.68f - tw, cy - s * 0.54f, cx + s * 0.68f, cy - s * 0.54f + th);
+            canvas.drawRoundRect(tmpRect, tw * 0.4f, tw * 0.4f, fillPaint);
+            tmpRect.set(cx - s * 0.68f, cy + s * 0.22f, cx - s * 0.68f + tw, cy + s * 0.22f + th);
+            canvas.drawRoundRect(tmpRect, tw * 0.4f, tw * 0.4f, fillPaint);
+            tmpRect.set(cx + s * 0.68f - tw, cy + s * 0.22f, cx + s * 0.68f, cy + s * 0.22f + th);
+            canvas.drawRoundRect(tmpRect, tw * 0.4f, tw * 0.4f, fillPaint);
+
+            // Tapered aerodynamic coupe body
+            tmpPath.reset();
+            tmpPath.moveTo(cx, cy - s * 0.92f);
+            tmpPath.cubicTo(cx + s * 0.46f, cy - s * 0.90f, cx + s * 0.58f, cy - s * 0.48f, cx + s * 0.56f, cy + s * 0.12f);
+            tmpPath.lineTo(cx + s * 0.52f, cy + s * 0.78f);
+            tmpPath.quadTo(cx, cy + s * 0.94f, cx - s * 0.52f, cy + s * 0.78f);
+            tmpPath.lineTo(cx - s * 0.56f, cy + s * 0.12f);
+            tmpPath.cubicTo(cx - s * 0.58f, cy - s * 0.48f, cx - s * 0.46f, cy - s * 0.90f, cx, cy - s * 0.92f);
+            tmpPath.close();
+
+            fillPaint.setColor(0xFF14B8A6);
+            canvas.drawPath(tmpPath, fillPaint);
+            strokePaint.setColor(Color.WHITE);
+            strokePaint.setStrokeWidth(Math.max(1.4f, s * 0.08f));
+            canvas.drawPath(tmpPath, strokePaint);
+
+            // Panoramic windshield & roof glass
+            fillPaint.setColor(0xFF0C4A6E);
+            tmpRect.set(cx - s * 0.36f, cy - s * 0.36f, cx + s * 0.36f, cy + s * 0.34f);
+            canvas.drawRoundRect(tmpRect, s * 0.18f, s * 0.18f, fillPaint);
+            fillPaint.setColor(0xFF38BDF8);
+            tmpRect.set(cx - s * 0.30f, cy - s * 0.30f, cx + s * 0.30f, cy - s * 0.04f);
+            canvas.drawRoundRect(tmpRect, s * 0.12f, s * 0.12f, fillPaint);
+
+            // Twin headlights & taillights
+            fillPaint.setColor(0xFFFEF08A);
+            canvas.drawCircle(cx - s * 0.28f, cy - s * 0.72f, Math.max(1.6f, s * 0.10f), fillPaint);
+            canvas.drawCircle(cx + s * 0.28f, cy - s * 0.72f, Math.max(1.6f, s * 0.10f), fillPaint);
+            fillPaint.setColor(0xFFEF4444);
+            tmpRect.set(cx - s * 0.38f, cy + s * 0.68f, cx - s * 0.12f, cy + s * 0.80f);
+            canvas.drawRoundRect(tmpRect, s * 0.04f, s * 0.04f, fillPaint);
+            tmpRect.set(cx + s * 0.12f, cy + s * 0.68f, cx + s * 0.38f, cy + s * 0.80f);
+            canvas.drawRoundRect(tmpRect, s * 0.04f, s * 0.04f, fillPaint);
+        }
+
+        private void drawMotoGp(Canvas canvas, float cx, float cy, float s) {
+            // Front & rear tires
+            fillPaint.setColor(0xFF111827);
+            tmpRect.set(cx - s * 0.14f, cy - s * 0.96f, cx + s * 0.14f, cy - s * 0.42f);
+            canvas.drawRoundRect(tmpRect, s * 0.12f, s * 0.12f, fillPaint);
+            tmpRect.set(cx - s * 0.16f, cy + s * 0.38f, cx + s * 0.16f, cy + s * 0.94f);
+            canvas.drawRoundRect(tmpRect, s * 0.12f, s * 0.12f, fillPaint);
+
+            // Wide handlebars
+            strokePaint.setColor(0xFFE2E8F0);
+            strokePaint.setStrokeWidth(Math.max(2f, s * 0.14f));
+            canvas.drawLine(cx - s * 0.68f, cy - s * 0.36f, cx + s * 0.68f, cy - s * 0.36f, strokePaint);
+
+            // Red racing fairing & tail cowl
+            tmpPath.reset();
+            tmpPath.moveTo(cx, cy - s * 0.76f);
+            tmpPath.lineTo(cx + s * 0.36f, cy - s * 0.24f);
+            tmpPath.lineTo(cx + s * 0.28f, cy + s * 0.66f);
+            tmpPath.lineTo(cx, cy + s * 0.78f);
+            tmpPath.lineTo(cx - s * 0.28f, cy + s * 0.66f);
+            tmpPath.lineTo(cx - s * 0.36f, cy - s * 0.24f);
+            tmpPath.close();
+
+            fillPaint.setColor(0xFFEF4444);
+            canvas.drawPath(tmpPath, fillPaint);
+            strokePaint.setColor(Color.WHITE);
+            strokePaint.setStrokeWidth(Math.max(1.3f, s * 0.08f));
+            canvas.drawPath(tmpPath, strokePaint);
+
+            // Rider helmet + dark visor
+            fillPaint.setColor(Color.WHITE);
+            canvas.drawCircle(cx, cy + s * 0.06f, s * 0.28f, fillPaint);
+            fillPaint.setColor(0xFF0F172A);
+            tmpRect.set(cx - s * 0.20f, cy - s * 0.16f, cx + s * 0.20f, cy + s * 0.02f);
+            canvas.drawRoundRect(tmpRect, s * 0.10f, s * 0.10f, fillPaint);
+        }
+
+        private void drawSmoothArrow(Canvas canvas, float cx, float cy, float s) {
+            // Left half (bright royal blue)
+            tmpPath.reset();
+            tmpPath.moveTo(cx, cy - s * 0.92f);
+            tmpPath.lineTo(cx, cy + s * 0.42f);
+            tmpPath.lineTo(cx - s * 0.76f, cy + s * 0.82f);
+            tmpPath.close();
+            fillPaint.setColor(0xFF3B82F6);
+            canvas.drawPath(tmpPath, fillPaint);
+
+            // Right half (deeper cobalt for 3D depth)
+            tmpPath.reset();
+            tmpPath.moveTo(cx, cy - s * 0.92f);
+            tmpPath.lineTo(cx + s * 0.76f, cy + s * 0.82f);
+            tmpPath.lineTo(cx, cy + s * 0.42f);
+            tmpPath.close();
+            fillPaint.setColor(0xFF1D4ED8);
+            canvas.drawPath(tmpPath, fillPaint);
+
+            // Crisp outer white outline
+            tmpPath.reset();
+            tmpPath.moveTo(cx, cy - s * 0.92f);
+            tmpPath.lineTo(cx + s * 0.76f, cy + s * 0.82f);
+            tmpPath.lineTo(cx, cy + s * 0.42f);
+            tmpPath.lineTo(cx - s * 0.76f, cy + s * 0.82f);
+            tmpPath.close();
+            strokePaint.setColor(Color.WHITE);
+            strokePaint.setStrokeWidth(Math.max(1.5f, s * 0.10f));
+            canvas.drawPath(tmpPath, strokePaint);
         }
     }
 

@@ -34,7 +34,8 @@ import java.util.function.ToIntFunction;
  * fixes, SwiftKey shortcuts, @mentions &amp; /commands, keyboard preferences, and MUSE_STATS voice
  * dictionary words) as a single portable JSON file.
  *
- * <p>Intentionally excludes local dictation history entries from exports to protect privacy.</p>
+ * <p>Intentionally excludes local dictation history entries and learned
+ * {@link RamblerWritingStyleStore} writing-style profile data from exports to protect privacy.</p>
  */
 public final class RamblerBackupManager {
     private static final String TAG = "RamblerEnhancements";
@@ -373,6 +374,9 @@ public final class RamblerBackupManager {
                 hiddenFlagsObj.put(entry.flagName, val);
             }
             root.put("hiddenFlags", hiddenFlagsObj);
+            root.put("hexOffline", exportHexOffline(context));
+            root.put("voiceTranslate", exportVoiceTranslate(context));
+            root.put("banglaAi", exportBanglaAi(context));
 
             return root.toString(2) + "\n";
         } catch (Throwable err) {
@@ -590,9 +594,13 @@ public final class RamblerBackupManager {
             JSONObject swiftKeyObj = root.optJSONObject("swiftKeyShortcuts");
             JSONObject kbObj = root.optJSONObject("keyboardPrefs");
             JSONObject hiddenFlagsObj = root.optJSONObject("hiddenFlags");
+            JSONObject hexOfflineObj = root.optJSONObject("hexOffline");
+            JSONObject voiceTranslateObj = root.optJSONObject("voiceTranslate");
+            JSONObject banglaAiObj = root.optJSONObject("banglaAi");
 
             if (allNull(wf, behavior, voiceActions, customInstr, snippetsArr, replaceArr,
-                    wordsArr, banglaObj, learnedObj, mentionsObj, swiftKeyObj, kbObj, hiddenFlagsObj)) {
+                    wordsArr, banglaObj, learnedObj, mentionsObj, swiftKeyObj, kbObj,
+                    hiddenFlagsObj, hexOfflineObj, voiceTranslateObj, banglaAiObj)) {
                 return new ImportResult(false, "Backup file contains no recognized Rambler settings.");
             }
 
@@ -705,6 +713,18 @@ public final class RamblerBackupManager {
             }
             if (hiddenFlagsObj != null) {
                 importHiddenFlags(context, hiddenFlagsObj, behavior);
+                restoredSections++;
+            }
+            if (hexOfflineObj != null) {
+                importHexOffline(context, hexOfflineObj);
+                restoredSections++;
+            }
+            if (voiceTranslateObj != null) {
+                importVoiceTranslate(context, voiceTranslateObj);
+                restoredSections++;
+            }
+            if (banglaAiObj != null) {
+                importBanglaAi(context, banglaAiObj);
                 restoredSections++;
             }
 
@@ -822,6 +842,110 @@ public final class RamblerBackupManager {
             }
         }
         invalidateSwiftKeyRuntimeCacheSafely();
+    }
+
+    private static JSONObject exportHexOffline(Context context) throws JSONException {
+        HexOfflineSettings.Snapshot s = HexOfflineSettings.snapshot(context);
+        JSONObject out = new JSONObject();
+        out.put("voiceTypingMode", readVoiceTypingMode(context));
+        out.put("style", s.style);
+        out.put("language", s.language);
+        out.put("engine", s.engine);
+        out.put("removeFillers", s.removeFillers);
+        out.put("hedgeMode", s.hedgeMode);
+        out.put("smartLists", s.smartLists);
+        out.put("spokenNumbers", s.spokenNumbers);
+        out.put("punctuationCommands", s.punctuationCommands);
+        out.put("voiceEditCommands", s.voiceEditCommands);
+        out.put("sentenceEnds", s.sentenceEnds);
+        out.put("letterCase", s.letterCase);
+        out.put("frenchSpacing", s.frenchSpacing);
+        out.put("signature", s.signature);
+        out.put("vadStreaming", s.vadStreaming);
+        out.put("vadPauseMs", s.vadPauseMs);
+        out.put("silenceAutoStopMs", s.silenceAutoStopMs);
+        out.put("voiceOnlyBar", s.voiceOnlyBar);
+        out.put("soundsEnabled", s.soundsEnabled);
+        out.put("learnFromFixes", s.learnFromFixes);
+        out.put("hexWords", new JSONObject(HexVocabularyStore.exportHexWordsJson(HexVocabularyStore.snapshot(context))));
+        return out;
+    }
+
+    private static void importHexOffline(Context context, JSONObject obj) {
+        writeIfString(obj, "voiceTypingMode", v -> writeVoiceTypingMode(context, v));
+        writeIfString(obj, "style", v -> HexOfflineSettings.writeStyle(context, v));
+        writeIfString(obj, "language", v -> HexOfflineSettings.writeLanguage(context, v));
+        writeIfString(obj, "engine", v -> HexOfflineSettings.writeEngine(context, v));
+        if (obj.has("removeFillers")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_REMOVE_FILLERS, obj.optBoolean("removeFillers", true));
+        writeIfString(obj, "hedgeMode", v -> HexOfflineSettings.writeString(context, HexOfflineSettings.PREF_KEY_HEDGE_MODE, v));
+        if (obj.has("smartLists")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_SMART_LISTS, obj.optBoolean("smartLists", true));
+        if (obj.has("spokenNumbers")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_SPOKEN_NUMBERS, obj.optBoolean("spokenNumbers", true));
+        if (obj.has("punctuationCommands")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_PUNCTUATION_COMMANDS, obj.optBoolean("punctuationCommands", true));
+        if (obj.has("voiceEditCommands")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_VOICE_EDIT_COMMANDS, obj.optBoolean("voiceEditCommands", true));
+        if (obj.has("sentenceEnds")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_SENTENCE_ENDS, obj.optBoolean("sentenceEnds", true));
+        writeIfString(obj, "letterCase", v -> HexOfflineSettings.writeString(context, HexOfflineSettings.PREF_KEY_LETTER_CASE, v));
+        if (obj.has("frenchSpacing")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_FRENCH_SPACING, obj.optBoolean("frenchSpacing", false));
+        writeIfString(obj, "signature", v -> HexOfflineSettings.writeString(context, HexOfflineSettings.PREF_KEY_SIGNATURE, v));
+        if (obj.has("vadStreaming")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_VAD_STREAMING, obj.optBoolean("vadStreaming", true));
+        if (obj.has("vadPauseMs")) HexOfflineSettings.writeInt(context, HexOfflineSettings.PREF_KEY_VAD_PAUSE_MS, obj.optInt("vadPauseMs", HexOfflineSettings.DEFAULT_VAD_PAUSE_MS));
+        if (obj.has("silenceAutoStopMs")) HexOfflineSettings.writeInt(context, HexOfflineSettings.PREF_KEY_SILENCE_AUTO_STOP_MS, obj.optInt("silenceAutoStopMs", HexOfflineSettings.DEFAULT_SILENCE_AUTO_STOP_MS));
+        if (obj.has("voiceOnlyBar")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_VOICE_ONLY_BAR, obj.optBoolean("voiceOnlyBar", false));
+        if (obj.has("soundsEnabled")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_SOUNDS_ENABLED, obj.optBoolean("soundsEnabled", true));
+        if (obj.has("learnFromFixes")) HexOfflineSettings.writeBoolean(context, HexOfflineSettings.PREF_KEY_LEARN_FROM_FIXES, obj.optBoolean("learnFromFixes", true));
+        JSONObject hw = obj.optJSONObject("hexWords");
+        if (hw != null) HexVocabularyStore.importHexWordsJson(context, hw.toString());
+    }
+
+    private static JSONObject exportVoiceTranslate(Context context) throws JSONException {
+        RamblerVoiceTranslateSettings.Snapshot s = RamblerVoiceTranslateSettings.snapshot(context);
+        JSONObject out = new JSONObject();
+        out.put("enabled", s.enabled);
+        out.put("sourceLang", s.sourceLang);
+        out.put("targetLang", s.targetLang);
+        out.put("nextDictationOnly", s.nextDictationOnly);
+        out.put("engine", s.engine);
+        out.put("applyStyleAfterTranslate", s.applyStyleAfterTranslate);
+        out.put("showUndoOriginalChip", s.showUndoOriginalChip);
+        out.put("showButtonUnderStrip", s.showButtonUnderStrip);
+        out.put("alwaysShowUnderStrip", s.alwaysShowUnderStrip);
+        return out;
+    }
+
+    private static void importVoiceTranslate(Context context, JSONObject obj) {
+        if (obj.has("enabled")) RamblerVoiceTranslateSettings.writeEnabled(context, obj.optBoolean("enabled", false));
+        writeIfString(obj, "sourceLang", v -> RamblerVoiceTranslateSettings.writeSourceLang(context, v));
+        writeIfString(obj, "targetLang", v -> RamblerVoiceTranslateSettings.writeTargetLang(context, v));
+        if (obj.has("nextDictationOnly")) RamblerVoiceTranslateSettings.writeNextDictationOnly(context, obj.optBoolean("nextDictationOnly", false));
+        writeIfString(obj, "engine", v -> RamblerVoiceTranslateSettings.writeEngine(context, v));
+        if (obj.has("applyStyleAfterTranslate")) RamblerVoiceTranslateSettings.writeBoolean(context, RamblerVoiceTranslateSettings.PREF_KEY_KEEP_STYLE, obj.optBoolean("applyStyleAfterTranslate", true));
+        if (obj.has("showUndoOriginalChip")) RamblerVoiceTranslateSettings.writeBoolean(context, RamblerVoiceTranslateSettings.PREF_KEY_UNDO_CHIP, obj.optBoolean("showUndoOriginalChip", true));
+        if (obj.has("showButtonUnderStrip")) RamblerVoiceTranslateSettings.writeBoolean(context, RamblerVoiceTranslateSettings.PREF_KEY_UNDER_STRIP_BUTTON, obj.optBoolean("showButtonUnderStrip", true));
+        if (obj.has("alwaysShowUnderStrip")) RamblerVoiceTranslateSettings.writeBoolean(context, RamblerVoiceTranslateSettings.PREF_KEY_ALWAYS_SHOW_UNDER_STRIP, obj.optBoolean("alwaysShowUnderStrip", false));
+    }
+
+    private static JSONObject exportBanglaAi(Context context) throws JSONException {
+        RamblerBanglaAiSettings.Snapshot s = RamblerBanglaAiSettings.snapshot(context);
+        JSONObject out = new JSONObject();
+        out.put("rewriteEnabled", s.rewriteEnabled);
+        out.put("smartRepliesEnabled", s.smartRepliesEnabled);
+        out.put("contextSuggestionsEnabled", s.contextSuggestionsEnabled);
+        out.put("styleLearningEnabled", s.styleLearningEnabled);
+        out.put("showToolbarButton", s.showToolbarButton);
+        out.put("clipboardReplyContextEnabled", s.clipboardReplyContextEnabled);
+        out.put("prioritizeContextChips", s.prioritizeContextChips);
+        out.put("preferredRewriteMode", s.preferredRewriteMode);
+        return out;
+    }
+
+    private static void importBanglaAi(Context context, JSONObject obj) {
+        if (obj.has("rewriteEnabled")) RamblerBanglaAiSettings.writeRewriteEnabled(context, obj.optBoolean("rewriteEnabled", false));
+        if (obj.has("smartRepliesEnabled")) RamblerBanglaAiSettings.writeSmartRepliesEnabled(context, obj.optBoolean("smartRepliesEnabled", false));
+        if (obj.has("contextSuggestionsEnabled")) RamblerBanglaAiSettings.writeContextSuggestionsEnabled(context, obj.optBoolean("contextSuggestionsEnabled", false));
+        if (obj.has("styleLearningEnabled")) RamblerBanglaAiSettings.writeStyleLearningEnabled(context, obj.optBoolean("styleLearningEnabled", false));
+        if (obj.has("showToolbarButton")) RamblerBanglaAiSettings.writeShowToolbarButton(context, obj.optBoolean("showToolbarButton", true));
+        if (obj.has("clipboardReplyContextEnabled")) RamblerBanglaAiSettings.writeClipboardReplyContextEnabled(context, obj.optBoolean("clipboardReplyContextEnabled", false));
+        if (obj.has("prioritizeContextChips")) RamblerBanglaAiSettings.writePrioritizeContextChips(context, obj.optBoolean("prioritizeContextChips", false));
+        writeIfString(obj, "preferredRewriteMode", v -> RamblerBanglaAiSettings.writePreferredRewriteMode(context, v));
     }
 
     private static void rollbackSnapshot(

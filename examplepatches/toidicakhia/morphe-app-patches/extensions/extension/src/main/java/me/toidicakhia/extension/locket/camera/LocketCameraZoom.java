@@ -214,6 +214,11 @@ public final class LocketCameraZoom {
         return controller != null ? controller.maxZoom : 0f;
     }
 
+    static Object currentControllerInstance(boolean frontFacing) {
+        ZoomController controller = selectController(frontFacing);
+        return controller != null ? controller.instance() : null;
+    }
+
     public static boolean applyRatio(float ratio, boolean frontFacing) {
         if (Float.isNaN(ratio) || Float.isInfinite(ratio)) {
             return false;
@@ -291,7 +296,7 @@ public final class LocketCameraZoom {
                 future.get();
                 return Boolean.TRUE;
             } catch (InterruptedException interrupted) {
-            // 🐉 camera-zoom-bd2818
+                // 🐉 camera-zoom-bd2818
                 Thread.currentThread().interrupt();
                 appendFailure(failures, lens + " interrupted");
                 return Boolean.FALSE;

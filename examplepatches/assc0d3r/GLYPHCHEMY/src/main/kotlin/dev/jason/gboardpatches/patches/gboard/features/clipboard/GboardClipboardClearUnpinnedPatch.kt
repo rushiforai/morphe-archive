@@ -19,8 +19,7 @@ private const val CLIPBOARD_KEYBOARD =
     "Lcom/google/android/apps/inputmethod/libs/clipboard/ClipboardKeyboard;"
 
 private val REFRESH_TARGETS = listOf(
-    "at" to emptyList<String>(),
-    "l" to listOf("Lcom/google/android/libraries/inputmethod/metadata/KeyboardViewDef;"),
+    "f" to emptyList<String>(),
 )
 
 val gboardClipboardClearUnpinnedPatch = bytecodePatch(

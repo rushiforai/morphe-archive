@@ -656,7 +656,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                 radioFrame.addView(innerDot, new FrameLayout.LayoutParams(dp(10), dp(10), Gravity.CENTER));
             }
             LinearLayout.LayoutParams radioParams = lp(dp(20), dp(20));
-            radioParams.rightMargin = dp(16);
+            radioParams.setMarginEnd(dp(16));
             optionRow.addView(radioFrame, radioParams);
             optionRow.addView(tv(labels[index], palette.textPrimary, 16f, null), lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             optionRow.setOnClickListener(view -> {
@@ -779,14 +779,14 @@ public final class GboardPatchesSettingsActivity extends Activity
             final int which = index;
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(20), dp(12), dp(24), dp(12)); row.setMinimumHeight(dp(56));
+            row.setPaddingRelative(dp(20), dp(12), dp(24), dp(12)); row.setMinimumHeight(dp(56));
             row.setBackground(buildRippleDrawable(0));
             android.widget.CheckBox checkBox = new android.widget.CheckBox(this);
             checkBox.setButtonTintList(checkTint); checkBox.setChecked(selected[which]);
             checkBox.setClickable(false); checkBox.setFocusable(false);
             checkBox.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             LinearLayout.LayoutParams checkParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            checkParams.rightMargin = dp(8);
+            checkParams.setMarginEnd(dp(8));
             row.addView(checkBox, checkParams);
             row.addView(tv(labels[which], palette.textPrimary, 16f, null), lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             row.setClickable(true); row.setFocusable(true); row.setContentDescription(labels[which]);
@@ -810,7 +810,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         cancel.setClickable(true); cancel.setFocusable(true);
         cancel.setOnClickListener(view -> dialog.dismiss());
         LinearLayout.LayoutParams cancelParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        cancelParams.rightMargin = dp(12);
+        cancelParams.setMarginEnd(dp(12));
         buttons.addView(cancel, cancelParams);
         buttons.addView(positive, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         sheet.addView(buttons);
@@ -922,7 +922,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL); head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(24), 0, dp(8), dp(4));
+        head.setPaddingRelative(dp(24), 0, dp(8), dp(4));
         head.addView(tv(previewSpec.getTitle(), palette.textPrimary, 18f, mediumTypeface()),
                 lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ImageButton closeButton = buildIconButton(GboardPatchesIcons.CLOSE, palette.textSecondary, text(R.string.gboard_patches_preview_viewer_close));
@@ -957,12 +957,12 @@ public final class GboardPatchesSettingsActivity extends Activity
                 rowParams.topMargin = index == 0 ? 0 : dp(12);
                 previewRow.setLayoutParams(rowParams);
                 LinearLayout.LayoutParams leftParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                leftParams.rightMargin = dp(6);
+                leftParams.setMarginEnd(dp(6));
                 previewRow.addView(firstCard, leftParams);
                 if (index + 1 < previewMedia.size()) {
                     final int rightIndex = index + 1;
                     LinearLayout.LayoutParams rightParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    rightParams.leftMargin = dp(6);
+                    rightParams.setMarginStart(dp(6));
                     previewRow.addView(buildPreviewMediaCard(previewSpec.getTitle(), previewMedia.get(rightIndex), true,
                             previewVideoViews, () -> showFullScreenViewer(previewSpec, rightIndex, previewVideoViews)), rightParams);
                 } else {
@@ -1004,7 +1004,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout root = vCol(); root.setBackgroundColor(Color.BLACK);
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL); topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(dp(8), dp(8), dp(16), dp(8));
+        topBar.setPaddingRelative(dp(8), dp(8), dp(16), dp(8));
         ImageButton closeButton = buildIconButton(GboardPatchesIcons.CLOSE, Color.WHITE, text(R.string.gboard_patches_preview_viewer_close));
         closeButton.setOnClickListener(view -> viewer.dismiss());
         topBar.addView(closeButton, lp(dp(48), dp(48)));
@@ -1989,7 +1989,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(18), Gravity.TOP | Gravity.END);
         params.topMargin = dp(5);
-        params.rightMargin = dp(3);
+        params.setMarginEnd(dp(3));
         badge.setLayoutParams(params);
         return badge;
     }
@@ -3221,7 +3221,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout textColumn = vCol();
         LinearLayout.LayoutParams textParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         textParams.gravity = Gravity.CENTER_VERTICAL;
-        textColumn.setLayoutParams(textParams); textColumn.setPadding(0, 0, dp(16), 0);
+        textColumn.setLayoutParams(textParams); textColumn.setPaddingRelative(0, 0, dp(16), 0);
 
         String title = rowModel.getTitle() == null ? "" : rowModel.getTitle().toString();
         String screenName = screenTitle == null ? "" : screenTitle;
@@ -3239,7 +3239,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         }
         View previewButton = buildPreviewButton(rowModel);
         if (previewButton instanceof LinearLayout previewPill) {
-            previewPill.setBackground(roundedRipple(blendAlpha(onCardColor, 0.12f), 16, blendAlpha(onCardColor, 0.12f)));
+            previewPill.setBackground(roundedRipple(blendAlpha(onCardColor, 0.12f), 24, blendAlpha(onCardColor, 0.12f)));
             if (previewPill.getChildAt(0) instanceof ImageView iconView) iconView.setImageTintList(ColorStateList.valueOf(onCardColor));
             if (previewPill.getChildAt(1) instanceof TextView labelView) labelView.setTextColor(onCardColor);
             textColumn.addView(previewPill);
@@ -3252,13 +3252,26 @@ public final class GboardPatchesSettingsActivity extends Activity
         switchView.setEnabled(rowModel.isEnabled());
         switchView.setAlpha(rowModel.isEnabled() ? 1f : DISABLED_CONTENT_ALPHA);
         switchView.setFocusable(false); switchView.setClickable(false);
+        switchView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         card.addView(switchView);
+        card.setEnabled(rowModel.isEnabled());
+        card.setFocusable(rowModel.isEnabled());
+        card.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Switch.class.getName());
+                info.setCheckable(true);
+                info.setChecked(switchView.isChecked());
+            }
+        });
         card.setOnClickListener(view -> {
             if (rowModel.isEnabled()) {
                 switchView.toggle();
                 runToggleInBackground(rowModel, switchView.isChecked(), "toggle master switch");
             }
         });
+        card.setClickable(rowModel.isEnabled());
         return card;
     }
 
@@ -3610,11 +3623,23 @@ public final class GboardPatchesSettingsActivity extends Activity
         switchView.setShowText(false);
         applyMaterialSwitchStyle(switchView);
         switchView.setChecked(rowModel.isChecked());
+        switchView.setClickable(false);
+        switchView.setFocusable(false);
+        switchView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         switchView.setOnCheckedChangeListener((buttonView, isChecked) ->
                 runToggleInBackground(rowModel, isChecked, "toggle switch row"));
         views.row.addView(switchView, trailingLayoutParams(0));
-        bindSwitchRowState(views.row, views.titleView, views.summaryView, switchView, rowModel.isEnabled());
+        views.row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Switch.class.getName());
+                info.setCheckable(true);
+                info.setChecked(switchView.isChecked());
+            }
+        });
         views.row.setOnClickListener(view -> { if (views.row.isEnabled()) runSafely("toggle switch row", switchView::toggle); });
+        bindSwitchRowState(views.row, views.titleView, views.summaryView, switchView, rowModel.isEnabled());
         return views.row;
     }
 
@@ -3644,7 +3669,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         LinearLayout navigationPart = new LinearLayout(this);
         navigationPart.setOrientation(LinearLayout.HORIZONTAL); navigationPart.setGravity(Gravity.CENTER_VERTICAL);
-        navigationPart.setPadding(dp(16), dp(16), 0, dp(16)); navigationPart.setMinimumHeight(dp(72));
+        navigationPart.setPaddingRelative(dp(16), dp(16), 0, dp(16)); navigationPart.setMinimumHeight(dp(72));
         navigationPart.setClickable(true); navigationPart.setFocusable(true);
         navigationPart.setBackground(buildRippleDrawable(0));
         LinearLayout.LayoutParams navParams = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -3665,8 +3690,9 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         LinearLayout switchPart = new LinearLayout(this);
         switchPart.setOrientation(LinearLayout.HORIZONTAL); switchPart.setGravity(Gravity.CENTER);
-        switchPart.setPadding(dp(14), 0, dp(16), 0); switchPart.setMinimumHeight(dp(72));
-        switchPart.setClickable(true); switchPart.setFocusable(true);
+        switchPart.setPaddingRelative(dp(14), 0, dp(16), 0); switchPart.setMinimumHeight(dp(72));
+        switchPart.setEnabled(entryToggle.isEnabled());
+        switchPart.setFocusable(entryToggle.isEnabled());
         switchPart.setBackground(buildRippleDrawable(0)); switchPart.setContentDescription(entryToggle.getTitle());
         LinearLayout.LayoutParams switchParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         switchParams.gravity = Gravity.CENTER_VERTICAL;
@@ -3677,13 +3703,24 @@ public final class GboardPatchesSettingsActivity extends Activity
         switchView.setChecked(entryToggle.isChecked()); switchView.setEnabled(entryToggle.isEnabled());
         switchView.setAlpha(entryToggle.isEnabled() ? 1f : DISABLED_CONTENT_ALPHA);
         switchView.setFocusable(false); switchView.setClickable(false);
+        switchView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         switchPart.addView(switchView);
+        switchPart.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Switch.class.getName());
+                info.setCheckable(true);
+                info.setChecked(switchView.isChecked());
+            }
+        });
         switchPart.setOnClickListener(view -> {
             if (entryToggle.isEnabled()) {
                 switchView.toggle();
                 runToggleInBackground(entryToggle, switchView.isChecked(), "toggle feature entry switch");
             }
         });
+        switchPart.setClickable(entryToggle.isEnabled());
         row.addView(switchPart);
         return row;
     }
@@ -3813,7 +3850,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void bindSwitchRowState(LinearLayout row, TextView titleView, TextView summaryView, Switch switchView, boolean enabled) {
-        row.setEnabled(enabled); row.setClickable(enabled); row.setAlpha(1f);
+        row.setEnabled(enabled); row.setClickable(enabled); row.setFocusable(enabled); row.setAlpha(1f);
         switchView.setEnabled(enabled); switchView.setAlpha(enabled ? 1f : DISABLED_CONTENT_ALPHA);
         titleView.setTextColor(primaryTextColor(enabled)); summaryView.setTextColor(secondaryTextColor(enabled));
     }
@@ -3928,7 +3965,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     private LinearLayout buildRowTextColumn(boolean trailingSpacing) {
         LinearLayout col = vCol();
         LinearLayout.LayoutParams p = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); p.gravity = Gravity.CENTER_VERTICAL;
-        col.setLayoutParams(p); col.setPadding(0, 0, trailingSpacing ? dp(16) : 0, 0);
+        col.setLayoutParams(p); col.setPaddingRelative(0, 0, trailingSpacing ? dp(16) : 0, 0);
         return col;
     }
 
@@ -3956,7 +3993,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         headerRow.setLayoutParams(rowParams);
 
         View accentBar = new View(this); accentBar.setBackground(roundedBg(palette.restartPending, 2, 0, 0));
-        LinearLayout.LayoutParams barParams = lp(dp(3), dp(13)); barParams.rightMargin = dp(8);
+        LinearLayout.LayoutParams barParams = lp(dp(3), dp(13)); barParams.setMarginEnd(dp(8));
         headerRow.addView(accentBar, barParams);
         headerRow.addView(buildSectionTitleText(text), lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return headerRow;
@@ -4044,7 +4081,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (drawable == null) return null;
         FrameLayout frame = new FrameLayout(this);
         LinearLayout.LayoutParams frameParams = lp(dp(40), dp(40));
-        frameParams.gravity = Gravity.CENTER_VERTICAL; frameParams.rightMargin = dp(14);
+        frameParams.gravity = Gravity.CENTER_VERTICAL; frameParams.setMarginEnd(dp(14));
         frame.setLayoutParams(frameParams);
         frame.setBackground(roundedBg(palette.toneContainer(tone), 12, blendAlpha(palette.toneOn(tone), 0.18f), 1));
         frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -4059,7 +4096,18 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private ImageView buildChevronView() {
         ImageView chevronView = new ImageView(this);
-        chevronView.setImageDrawable(createIcon(GboardPatchesIcons.CHEVRON_RIGHT, palette.textSecondary));
+        Drawable drawable = createIcon(GboardPatchesIcons.CHEVRON_RIGHT, palette.textSecondary);
+        if (drawable != null) {
+            drawable.setAutoMirrored(true);
+            if (!drawable.isAutoMirrored()
+                    && getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) {
+                Drawable rtlDrawable = createIcon(GboardPatchesIcons.CHEVRON_LEFT, palette.textSecondary);
+                if (rtlDrawable != null) {
+                    drawable = rtlDrawable;
+                }
+            }
+        }
+        chevronView.setImageDrawable(drawable);
         chevronView.setScaleType(ImageView.ScaleType.FIT_CENTER); chevronView.setAlpha(0.7f);
         chevronView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams params = lp(dp(20), dp(20)); params.gravity = Gravity.CENTER_VERTICAL;
@@ -4078,8 +4126,11 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout previewButton = new LinearLayout(this);
         previewButton.setOrientation(LinearLayout.HORIZONTAL); previewButton.setGravity(Gravity.CENTER_VERTICAL);
         previewButton.setClickable(true); previewButton.setFocusable(true);
-        previewButton.setPadding(dp(8), 0, dp(12), 0); previewButton.setMinimumHeight(dp(32));
-        previewButton.setBackground(roundedRipple(blendAlpha(palette.accent, 0.13f), 16, palette.pressedOverlay));
+        int minTouch = dp(48);
+        previewButton.setPaddingRelative(dp(12), dp(8), dp(14), dp(8));
+        previewButton.setMinimumHeight(minTouch);
+        previewButton.setMinimumWidth(minTouch);
+        previewButton.setBackground(roundedRipple(blendAlpha(palette.accent, 0.13f), 24, palette.pressedOverlay));
         ImageView iconView = new ImageView(this);
         iconView.setImageDrawable(createIcon(previewSpec.hasVideo() ? GboardPatchesIcons.PLAY : GboardPatchesIcons.IMAGE, palette.accent));
         iconView.setImageTintList(ColorStateList.valueOf(palette.accent));
@@ -4087,19 +4138,19 @@ public final class GboardPatchesSettingsActivity extends Activity
         TextView labelView = tv(text(R.string.gboard_patches_preview_label), palette.accent, 13f, mediumTypeface());
         labelView.setSingleLine(true);
         LinearLayout.LayoutParams labelParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        labelParams.leftMargin = dp(4);
+        labelParams.setMarginStart(dp(6));
         previewButton.addView(labelView, labelParams);
         previewButton.setContentDescription(GboardSettingsText.format(this, R.string.gboard_patches_preview_row_description, rowModel.getTitle()));
         previewButton.setOnClickListener(view -> runSafely("show row preview", () -> showPreviewSheet(rowModel, previewSpec)));
-        LinearLayout.LayoutParams buttonParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
+        LinearLayout.LayoutParams buttonParams = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         buttonParams.topMargin = dp(10); buttonParams.gravity = Gravity.START;
         previewButton.setLayoutParams(buttonParams);
         return previewButton;
     }
 
-    private LinearLayout.LayoutParams trailingLayoutParams(int rightMargin) {
+    private LinearLayout.LayoutParams trailingLayoutParams(int endMargin) {
         LinearLayout.LayoutParams params = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.rightMargin = rightMargin; params.gravity = Gravity.CENTER_VERTICAL;
+        params.setMarginEnd(endMargin); params.gravity = Gravity.CENTER_VERTICAL;
         return params;
     }
 

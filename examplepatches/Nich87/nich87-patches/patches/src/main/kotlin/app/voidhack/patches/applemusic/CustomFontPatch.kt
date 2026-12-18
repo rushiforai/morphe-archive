@@ -1,43 +1,18 @@
 package app.voidhack.patches.applemusic
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val FONT_CONTROLLER = "Lapp/voidhack/extension/applemusic/font/FontController;"
 
-private val customFontResources = resourcePatch {
-    execute {
-        listOf("values", "values-ja").forEach { directory ->
-            checkNotNull(
-                SfTypefaceBuild::class.java.getResourceAsStream(
-                    "/applemusic/font/$directory/voidhack_custom_font.xml",
-                ),
-            ).use { input ->
-                document(input).use { translations ->
-                    document("res/$directory/strings.xml").use { destination ->
-                        val entries = translations.getElementsByTagName("string")
-                        for (index in 0 until entries.length) {
-                            destination.documentElement.appendChild(
-                                destination.importNode(entries.item(index), true),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+private val customFontResources = settingsStrings("font", "voidhack_custom_font")
 
 private object SfTypefaceBuild : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
@@ -46,9 +21,8 @@ private object SfTypefaceBuild : Fingerprint(
         string("wght"),
         string("opsz"),
     ),
-    custom = { method, classDef ->
-        (classDef.type.startsWith("Lcom/apple/android/music/utils/") || classDef.type == "Loom;") &&
-            method.parameterTypes.size == 4 &&
+    custom = { method, _ ->
+        method.parameterTypes.size == 4 &&
             method.parameterTypes[0] == "Landroid/content/Context;"
     },
 )
@@ -59,9 +33,8 @@ private object SfLetterSpacing : Fingerprint(
     filters = listOf(
         string("getSfLetterSpacing(): calculated letter spacing is null. This should never happen!"),
     ),
-    custom = { method, classDef ->
-        (classDef.type.startsWith("Lcom/apple/android/music/utils/") || classDef.type == "Loom;") &&
-            method.parameterTypes.size == 5 &&
+    custom = { method, _ ->
+        method.parameterTypes.size == 5 &&
             method.parameterTypes[0] == "Landroid/content/Context;"
     },
 )
@@ -81,9 +54,8 @@ private object SfTextViewApply : Fingerprint(
             returnType = "V",
         ),
     ),
-    custom = { method, classDef ->
-        (classDef.type.startsWith("Lcom/apple/android/music/utils/") || classDef.type == "Loom;") &&
-            method.parameterTypes.size == 5 &&
+    custom = { method, _ ->
+        method.parameterTypes.size == 5 &&
             method.parameterTypes[0] == "Landroid/widget/TextView;"
     },
 )
@@ -93,19 +65,15 @@ val customFontPatch = bytecodePatch(
     name = "Custom font",
     description = "Replaces Apple Music's font across views, Compose screens, and lyrics using imported .ttf/.otf/.ttc files or system fonts, with optional SF Pro Latin preservation and per-scope settings.",
 ) {
-    dependsOn(customFontResources)
+    dependsOn(customFontResources, appleMusicSettingsPatch)
     compatibleWith(appleMusicCompatibility)
-    extendWith("extensions/extension.mpe")
 
     execute {
-        // 1. Wrap central SF Typeface builder (m1.B / l1.B / i1.B).
-        val fontClass = SfTypefaceBuild.classDef
-        val buildMethod = SfTypefaceBuild.method
+        // The SF spacing diagnostic identifies the typography class even after obfuscation.
+        val fontClass = SfLetterSpacing.classDef
         val spacingMethod = SfLetterSpacing.method
-        val applyMethod = SfTextViewApply.method
-        check(spacingMethod.definingClass == fontClass.type && applyMethod.definingClass == fontClass.type) {
-            "SF typography methods belong to different classes"
-        }
+        val buildMethod = SfTypefaceBuild.match(fontClass).method
+        val applyMethod = SfTextViewApply.match(fontClass).method
         val origBuildName = buildMethod.name
         val origBuildAccess = buildMethod.accessFlags
         val buildDesc = buildMethod.parameterTypes.joinToString("")
@@ -134,7 +102,7 @@ val customFontPatch = bytecodePatch(
         )
         fontClass.methods.add(buildWrapper)
 
-        // 2. Wrap SF letter-spacing calculator (m1.A / l1.A / i1.A).
+        // Wrap the SF letter-spacing calculator.
         val origSpacingName = spacingMethod.name
         val origSpacingAccess = spacingMethod.accessFlags
         val spacingDesc = spacingMethod.parameterTypes.joinToString("")
@@ -163,7 +131,7 @@ val customFontPatch = bytecodePatch(
         )
         fontClass.methods.add(spacingWrapper)
 
-        // 3. Wrap TextView apply helper (m1.q / l1.q / i1.q) to tag lyrics TextViews in ThreadLocal scope.
+        // Tag lyrics TextViews in ThreadLocal scope.
         val origApplyName = applyMethod.name
         val origApplyAccess = applyMethod.accessFlags
         val applyDesc = applyMethod.parameterTypes.joinToString("")
@@ -191,25 +159,6 @@ val customFontPatch = bytecodePatch(
         )
         fontClass.methods.add(applyWrapper)
 
-        // 4. Add Custom font entry to Apple Music Settings.
-        LibrarySettingsCreated.method.addInstruction(
-            0,
-            "invoke-static/range {p0 .. p0}, $FONT_CONTROLLER->attachSettings(Ljava/lang/Object;)V",
-        )
-        LibrarySettingsItems.method.apply {
-            checkNotNull(implementation).instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
-                .also { check(it.isNotEmpty()) { "No settings preference list return found" } }
-                .reversed().forEach { (index, instruction) ->
-                    val register = (instruction as OneRegisterInstruction).registerA
-                    addInstructions(
-                        index,
-                        """
-                            invoke-static/range {v$register .. v$register}, $FONT_CONTROLLER->withSettings(Ljava/util/List;)Ljava/util/List;
-                            move-result-object v$register
-                        """,
-                    )
-                }
-        }
+        enableSettingsEntry("customFont")
     }
 }

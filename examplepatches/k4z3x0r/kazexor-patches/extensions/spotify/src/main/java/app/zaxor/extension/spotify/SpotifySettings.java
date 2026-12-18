@@ -179,6 +179,15 @@ public final class SpotifySettings {
     public static void setMasterPaused(boolean paused) {
         putBoolean(KEY_PAUSED, paused);
         PodcastSponsors.sync();
+        SpotifyHooks.onMasterPauseChanged(paused);
+        if (paused) {
+            try {
+                SpotifyAudioGuard.applyEqFromSettings();
+                SpotifyAudiophileApexSuite.releaseBassBoost();
+                SpotifyProxyRouter.applyFromSettings();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     /**

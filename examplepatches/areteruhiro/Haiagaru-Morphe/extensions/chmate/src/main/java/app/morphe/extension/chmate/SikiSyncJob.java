@@ -41,6 +41,13 @@ public final class SikiSyncJob extends JobService {
     private static final String ENABLED = "enabled";
     private static final String HOURS = "hours";
     private static final String MINUTES = "minutes";
+    private static final String LAST_SYNC = "lastSync";
+    private static final String LAST_SOURCE = "lastSource";
+    // The current PC uploader uses a timestamp; Android adds a four-digit random suffix.
+    private static final java.util.regex.Pattern PC_FILE =
+            java.util.regex.Pattern.compile("haiagaru-siki-sync-[0-9]{13}[.]v2[.]json");
+    private static final java.util.regex.Pattern PHONE_FILE =
+            java.util.regex.Pattern.compile("haiagaru-siki-sync-[0-9]{13}-[a-f0-9]{4}[.]v2[.]json");
     private static final int JOB_ID = 0x53494b49;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "Haiagaru-Siki-MEGA");
@@ -73,6 +80,17 @@ public final class SikiSyncJob extends JobService {
             state.setText("既存のMEGAログインを使用します。パスワードは再保存しません。");
         }
         content.addView(state);
+
+        TextView lastSync = new TextView(activity);
+        long completedAt = prefs.getLong(LAST_SYNC, 0);
+        if (completedAt > 0) {
+            String date = java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(completedAt));
+            lastSync.setText("前回の同期（このスマホ） " + date + "\n取得した共有データの同期元 " +
+                    prefs.getString(LAST_SOURCE, "不明"));
+        } else {
+            lastSync.setText("前回の同期（このスマホ） 記録なし");
+        }
+        content.addView(lastSync);
 
         Button megaSettings = new Button(activity);
         megaSettings.setText("既存のMEGA設定・ログインを開く");
@@ -212,6 +230,7 @@ public final class SikiSyncJob extends JobService {
         Map<String, SikiSyncSnapshot.Entry> remoteRows = new HashMap<>();
         Set<String> knownDigests = new HashSet<>();
         Set<String> mergedHashes = new HashSet<>();
+        Set<String> sources = new java.util.LinkedHashSet<>();
         try {
             for (HaiagaruMegaClient.MegaFile remote : HaiagaruMegaClient.listSikiSync(context)) {
                 File downloaded = HaiagaruMegaClient.downloadSikiSync(context, remote);
@@ -221,6 +240,7 @@ public final class SikiSyncJob extends JobService {
                     if (remoteRows.size() > SikiSyncSnapshot.MAX_ROWS) throw new IOException("同期件数が上限を超えています");
                     if (remote.name.endsWith(".v2.json")) knownDigests.add(SikiSyncSnapshot.digest(bytes));
                     mergedHashes.add(remote.hash);
+                    sources.add(syncSource(remote.name));
                 } finally {
                     downloaded.delete();
                 }
@@ -243,6 +263,10 @@ public final class SikiSyncJob extends JobService {
                 append(message, "同期する変更はありません");
             }
             saveCache(context, merged);
+            String source = sources.isEmpty() ? "共有データなし" : String.join("、", sources);
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putLong(LAST_SYNC, System.currentTimeMillis()).putString(LAST_SOURCE, source).apply();
+            append(message, "取得した共有データの同期元 " + source);
             return new SyncResult(message.toString(), false);
         } catch (Exception error) {
             append(message, "ChMateデータを共有できませんでした");
@@ -250,6 +274,16 @@ public final class SikiSyncJob extends JobService {
         } finally {
             if (snapshot != null) snapshot.delete();
         }
+    }
+
+    private static String syncSource(String name) {
+        if ("siki-reading-history.v1.json".equals(name) || PC_FILE.matcher(name).matches()) {
+            return "PC（Siki）";
+        }
+        if ("chmate-reading-history.v1.json".equals(name) || PHONE_FILE.matcher(name).matches()) {
+            return "スマホ（ChMate）";
+        }
+        return "不明";
     }
 
     private static byte[] readBounded(File file) throws IOException {

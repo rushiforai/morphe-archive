@@ -5,6 +5,10 @@
 </picture>
 </p>
 
+**Website:** [tikkamasalla.github.io/stremio-morphe-patches](https://tikkamasalla.github.io/stremio-morphe-patches/) | [Latest release](https://github.com/tikkamasalla/stremio-morphe-patches/releases/latest) | [Feature guide](https://github.com/tikkamasalla/stremio-morphe-patches/blob/main/docs/FEATURES.md)
+
+Stremio Morphe Patches is a set of ReVanced-style patches for the Stremio Android TV app and the Vimu media player, applied with the Morphe app patcher. They add skip intro and skip credits buttons, automatic best stream selection, per-show audio and subtitle memory, and external player support for TV series on Android TV, Google TV and Fire TV.
+
 Skip intros, recaps, and credits in Stremio and Vimu, including on episodes no database has timed. The patches add on-device skip detection, automatic stream selection, per-show audio and subtitle memory, an SDH subtitle filter (SDH: subtitles for the deaf and hard of hearing), and external player hand-off. Built for Android TV, with phone support since 1.7. Apply them to your own APK with the Morphe app patcher.
 
 ## At a glance
@@ -274,6 +278,12 @@ Requests send only the show id or title, season, episode number, and file durati
 If patching fails or a feature misbehaves, open an issue with your app version, device model, the Morphe log, and relevant logcat lines. See the [feature guide](docs/FEATURES.md) for logcat filter tags.
 
 To build the patches from source, run `./gradlew :patches:build` and load `patches/build/libs/patches-*.mpp` in Morphe Desktop.
+
+## Documentation
+
+* [Feature guide](https://github.com/tikkamasalla/stremio-morphe-patches/blob/main/docs/FEATURES.md): skip sources, chapter rules, safety checks, streams, tracks, external players, Vimu patches and logcat tags.
+* [Changelog](https://github.com/tikkamasalla/stremio-morphe-patches/blob/main/CHANGELOG.md): what changed in every release.
+* [Website](https://tikkamasalla.github.io/stremio-morphe-patches/): the same documentation with a page for every patch.
 
 <!-- PATCHES_START -->
 > **[v1.8.2](https://github.com/tikkamasalla/stremio-morphe-patches/releases/tag/v1.8.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;19 patches total

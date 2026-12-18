@@ -70,8 +70,8 @@ private object ScreenCaptureDetectionInitFingerprint : Fingerprint(
 val claudeAllowScreenshotsPatch = bytecodePatch(
     name = "Allow screenshots",
     description = "Allows screenshots/screen recording and shows Claude in the " +
-        "recents preview instead of blanking it with a secure window. Also stops " +
-        "the app from registering screen-capture detection callbacks.",
+            "recents preview instead of blanking it with a secure window. Also stops " +
+            "the app from registering screen-capture detection callbacks.",
     default = false
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
@@ -88,12 +88,12 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
         val initMethod = ScreenCaptureDetectionInitFingerprint.match().method
         val storeIndex = initMethod.indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_BOOLEAN &&
-                (this as? ReferenceInstruction)?.reference.let { ref ->
-                    ref is FieldReference &&
-                        ref.definingClass == "Lj29/b6;" &&
-                        ref.name == "D" &&
-                        ref.type == "Z"
-                }
+                    (this as? ReferenceInstruction)?.reference.let { ref ->
+                        ref is FieldReference &&
+                                ref.definingClass == "Lj29/b6;" &&
+                                ref.name == "D" &&
+                                ref.type == "Z"
+                    }
         }
         val storeInstruction = initMethod.getInstruction<TwoRegisterInstruction>(storeIndex)
         val zeroRegister = initMethod

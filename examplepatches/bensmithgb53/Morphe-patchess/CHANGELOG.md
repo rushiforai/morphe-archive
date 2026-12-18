@@ -1,3 +1,15 @@
+## [1.8.7](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.6...v1.8.7) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* pin audioPid when skipping stitch overlap and calibrating PTS ([628db86](https://github.com/bensmithgb53/Morphe-patchess/commit/628db866bef76717b075ace37de11c6ace3f42e2))
+
+## [1.8.6](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.5...v1.8.6) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* raise stitch overlap skip cap to 262144 packets and 60s window ([a780a43](https://github.com/bensmithgb53/Morphe-patchess/commit/a780a4301f39727f304fcb57f458f85b29e9074c))
+
 ## [1.8.5](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.4...v1.8.5) (2026-12-17)
 
 ### 🐛 Bug Fixes

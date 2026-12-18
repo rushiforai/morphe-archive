@@ -6,6 +6,7 @@ import android.view.View;
 public interface GlassPlayerSheet {
     int EXPANDED = 3;
     int COLLAPSED = 4;
+    int HIDDEN = 5;
 
     boolean glassPlayerCanDrag(View sheet);
     int glassPlayerTop(View sheet, int state);

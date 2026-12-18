@@ -105,7 +105,9 @@ public final class LocketDraftOverlay {
     private LocketDraftOverlay() {
     }
 
-    /** Called from {@code MainActivity.onResume} to attach and sync the floating draft pill. */
+    /**
+     * Called from {@code MainActivity.onResume} to attach and sync the floating draft pill.
+     */
     public static void attach(Activity activity) {
         try {
             if (!isAlive(activity)) {
@@ -128,12 +130,16 @@ public final class LocketDraftOverlay {
         }
     }
 
-    /** Schedules a main-thread refresh of the floating pill on the last attached activity. */
+    /**
+     * Schedules a main-thread refresh of the floating pill on the last attached activity.
+     */
     public static void refresh() {
         scheduleSync();
     }
 
-    /** Updates the tracked activity (if alive) and schedules a main-thread pill refresh. */
+    /**
+     * Updates the tracked activity (if alive) and schedules a main-thread pill refresh.
+     */
     public static void refresh(Activity activity) {
         if (isAlive(activity)) {
             activityRef = new WeakReference<>(activity);
@@ -172,8 +178,8 @@ public final class LocketDraftOverlay {
             View existing = content.findViewWithTag(PILL_TAG);
             TextView pill = existing instanceof TextView ? (TextView) existing : null;
 
-            boolean enabled = LocketSettings.isMomentDraftsActive()
-                    && LocketSettings.isMomentDraftsShowPill();
+            boolean enabled = LocketSettings.MOMENT_DRAFTS.isActive()
+                    && LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get();
             if (!enabled) {
                 if (pill != null) {
                     pill.setVisibility(View.GONE);
@@ -272,8 +278,8 @@ public final class LocketDraftOverlay {
         // without leaking Activity or content ViewGroup.
         final WeakReference<ViewGroup> contentRef = new WeakReference<>(content);
         final ViewTreeObserver.OnGlobalLayoutListener visibilityWatcher = () -> {
-            if (!LocketSettings.isMomentDraftsActive()
-                    || !LocketSettings.isMomentDraftsShowPill()) {
+            if (!LocketSettings.MOMENT_DRAFTS.isActive()
+                    || !LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get()) {
                 return;
             }
             boolean currentControls = LocketCameraControls.isControlsVisible();

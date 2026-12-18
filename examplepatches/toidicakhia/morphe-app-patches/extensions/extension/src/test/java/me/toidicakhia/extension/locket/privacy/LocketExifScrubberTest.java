@@ -1,8 +1,10 @@
 package me.toidicakhia.extension.locket.privacy;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.nio.ByteBuffer;
@@ -10,7 +12,8 @@ import java.nio.charset.StandardCharsets;
 import java.io.ByteArrayOutputStream;
 
 class LocketExifScrubberTest {
-    @TempDir Path directory;
+    @TempDir
+    Path directory;
 
     private static byte[] bytes(int... values) {
         byte[] result = new byte[values.length];
@@ -18,7 +21,8 @@ class LocketExifScrubberTest {
         return result;
     }
 
-    @Test void removesMetadataWithoutChangingScanBytes() throws Exception {
+    @Test
+    void removesMetadataWithoutChangingScanBytes() throws Exception {
         Path file = directory.resolve("photo.jpg");
         byte[] scan = bytes(255, 218, 0, 2, 1, 255, 0, 2, 255, 217);
         ByteArrayOutputStream input = new ByteArrayOutputStream();
@@ -33,16 +37,20 @@ class LocketExifScrubberTest {
         assertArrayEquals(expected.toByteArray(), Files.readAllBytes(file));
     }
 
-    @Test void truncatedJpegDoesNotReplaceOriginal() throws Exception {
+    @Test
+    void truncatedJpegDoesNotReplaceOriginal() throws Exception {
         Path file = directory.resolve("broken.jpg");
         byte[] original = bytes(255, 216, 255, 225, 0, 5, 1, 2, 3);
         Files.write(file, original);
         assertFalse(LocketExifScrubber.scrubJpegFile(file.toFile(), 1));
         assertArrayEquals(original, Files.readAllBytes(file));
-        try (var files = Files.list(directory)) { assertEquals(1, files.count()); }
+        try (var files = Files.list(directory)) {
+            assertEquals(1, files.count());
+        }
     }
 
-    @Test void mp4LocationRemovalPreservesOffsetsAndMedia() throws Exception {
+    @Test
+    void mp4LocationRemovalPreservesOffsetsAndMedia() throws Exception {
         Path file = directory.resolve("video.mp4");
         byte[] original = ByteBuffer.allocate(36)
                 .putInt(24).putInt(0x6d6f6f76)
@@ -87,7 +95,8 @@ class LocketExifScrubberTest {
         return out;
     }
 
-    @Test void quickTimeMetaKeysIlstZeroesLocationDataAndPreservesOtherKeys() throws Exception {
+    @Test
+    void quickTimeMetaKeysIlstZeroesLocationDataAndPreservesOtherKeys() throws Exception {
         Path file = directory.resolve("qt_gps.mov");
 
         byte[] key1 = box(0x6D647461, "com.apple.quicktime.make".getBytes(StandardCharsets.US_ASCII));
@@ -134,7 +143,8 @@ class LocketExifScrubberTest {
         assertArrayEquals(expected, scrubbed);
     }
 
-    @Test void lociBoxIsZeroedAndRenamedToFree() throws Exception {
+    @Test
+    void lociBoxIsZeroedAndRenamedToFree() throws Exception {
         Path file = directory.resolve("loci.mp4");
         byte[] lociPayload = "37.7749N 122.4194W".getBytes(StandardCharsets.US_ASCII);
         byte[] lociBox = box(0x6C6F6369, lociPayload);
@@ -155,7 +165,8 @@ class LocketExifScrubberTest {
         assertFalse(LocketExifScrubber.scrubMp4LocationAtoms(file.toFile()));
     }
 
-    @Test void extendedSize64BitMp4BoxIsHandledCorrectly() throws Exception {
+    @Test
+    void extendedSize64BitMp4BoxIsHandledCorrectly() throws Exception {
         Path file = directory.resolve("ext64.mp4");
         byte[] coordsPayload = "+37.7749-122.4194/".getBytes(StandardCharsets.US_ASCII);
         byte[] extCxyzBox = ByteBuffer.allocate(16 + coordsPayload.length)
@@ -195,7 +206,8 @@ class LocketExifScrubberTest {
         assertFalse(LocketExifScrubber.scrubMp4LocationAtoms(file.toFile()));
     }
 
-    @Test void jpegPreservesIccProfileAndAdobeApp14WhileStrippingApp1AndCom() throws Exception {
+    @Test
+    void jpegPreservesIccProfileAndAdobeApp14WhileStrippingApp1AndCom() throws Exception {
         Path file = directory.resolve("icc_adobe.jpg");
         byte[] soi = bytes(0xFF, 0xD8);
         byte[] app1Gps = jpegSegment(0xE1, "Exif\0\0GPS_LAT_LON".getBytes(StandardCharsets.US_ASCII));

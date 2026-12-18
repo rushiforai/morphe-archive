@@ -57,7 +57,7 @@ jobs:
         # without a build on a computer. Gradle downloads the Android platform it needs (licences accepted above).
         run: |
           yes | sdkmanager --licenses > /dev/null || true
-          sh prebuilt/livecards/build.sh
+          .github/retry.sh sh prebuilt/livecards/build.sh
 
       - name: Build
         env:
@@ -65,9 +65,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --console=plain :patches:generatePatchesList
+          .github/retry.sh ./gradlew --no-daemon --console=plain :patches:generatePatchesList
           # Adds the Android code (classes.dex): without it Morphe Manager on Android shows 0 patches.
-          ./gradlew --no-daemon --console=plain :patches:buildAndroid
+          .github/retry.sh ./gradlew --no-daemon --console=plain :patches:buildAndroid
           version=$(sed -n 's/^version *= *//p' gradle.properties | tr -d '[:space:]')
           unzip -l "patches/build/libs/patches-$version.mpp" | grep -q "classes.dex" \
             || { echo "The bundle has no classes.dex"; exit 1; }
@@ -123,4 +123,39 @@ jobs:
             # main may have moved on while this ran (for example a README edit on GitHub).
             git pull --rebase origin "$GITHUB_REF_NAME"
             git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+
+  # The README's Car info pictures, drawn by the card's own code after each regular release (owner, 2026-12-18).
+  screenshots:
+    needs: build
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v3
+        with: { packages: "platform-tools" }
+      - name: Font (Google Sans, as in Maps)
+        run: |
+          pip install -q fonttools brotli pillow
+          cd "$RUNNER_TEMP" && npm pack --silent @fontsource/google-sans && tar xf fontsource-google-sans-*.tgz
+          for w in 400 500; do python3 -c "from fontTools.ttLib import TTFont as T;f=T('package/files/google-sans-latin-$w-normal.woff2');f.flavor=None;f.save('gs$w.ttf')"; done
+      - name: Draw
+        env: { FONTS: "${{ runner.temp }}", SHOTS: "${{ runner.temp }}/shots" }
+        run: |
+          mkdir -p "$SHOTS"; yes | sdkmanager --licenses > /dev/null || true
+          .github/retry.sh sh ./gradlew -p prebuilt/livecards --no-daemon --console=plain :app:testDebugUnitTest --tests '*ShotsTest*'
+          python3 .github/screenshots/place.py .github/screenshots "$SHOTS" .github/assets
+      - name: Keep
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add .github/assets
+          if ! git diff --cached --quiet; then
+            git commit -m "README pictures [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi

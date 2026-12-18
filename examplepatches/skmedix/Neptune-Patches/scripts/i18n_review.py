@@ -47,12 +47,12 @@ def load(code, path):
     missing = [i for i, k in enumerate(KEYS) if k not in out]
     if missing: errors.append(f'missing {missing}')
     if errors: raise SystemExit(code + ':\n' + '\n'.join(errors))
-    with open(os.path.join(ROOT, f'scripts/i18n_overrides/{code}.json'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(ROOT, f'scripts/i18n_overrides/{code}.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(out, f, ensure_ascii=False, indent=1); f.write('\n')
     pack_path = os.path.join(ROOT, f'patches/src/main/resources/venus/i18n/{code}.json')
     pack = json.load(open(pack_path, encoding='utf-8')); pack['strings'].update(out)
     pack['strings'] = {s: pack['strings'][s] for s in STRINGS if s in pack['strings']}
-    with open(pack_path, 'w', encoding='utf-8') as f:
+    with open(pack_path, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(pack, f, ensure_ascii=False, indent=1); f.write('\n')
     print(code, 'ok', len(out))
 

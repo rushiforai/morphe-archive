@@ -74,7 +74,7 @@ private object EventQueueInitFingerprint : Fingerprint(
 val claudeDisableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
     description = "Disables Sentry crash reporting, Datadog RUM and Anthropic's " +
-        "internal event queue (analytics and feature-flag exposure logging).",
+            "internal event queue (analytics and feature-flag exposure logging).",
     default = false
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)

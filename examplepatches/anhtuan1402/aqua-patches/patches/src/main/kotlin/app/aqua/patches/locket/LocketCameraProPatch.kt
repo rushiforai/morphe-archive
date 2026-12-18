@@ -25,7 +25,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 
 private object LocketCropResultFingerprint : Fingerprint(
     definingClass = "Lcom/canhub/cropper/CropImageActivity;",
-    name = "v",
+    name = "u",
     parameters = listOf("Landroid/net/Uri;", "Ljava/lang/Exception;", "I"),
     returnType = "V",
 )
@@ -134,7 +134,7 @@ val locketCameraProPatch = patch(
                 if (insns[index].opcode != Opcode.RETURN_OBJECT) continue
                 val ctorNearby = (index - 1 downTo maxOf(0, index - 3)).any { c ->
                     (insns[c] as? ReferenceInstruction)?.reference?.toString()
-                        ?.contains("Lva4;-><init>") == true
+                        ?.contains("Lpb4;-><init>") == true
                 }
                 if (ctorNearby) {
                     returns += index to (insns[index] as OneRegisterInstruction).registerA
@@ -186,7 +186,7 @@ val locketCameraProPatch = patch(
             val body = method.instructions.toList()
             val setsDuration = body.any { insn ->
                 (insn as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Ldd5;->c1(J)V") == true
+                    ?.contains("Ll98;->E(J)V") == true
             }
             if (!setsDuration) continue
             for (index in body.indices.reversed()) {
@@ -281,35 +281,6 @@ val locketCameraProPatch = patch(
             )
         }
 
-        // 4.5. Register CameraX zoom controller (Lzz1) for quick 0.5x/1x/2x/3x/5x lens picker
-        run {
-            val registerCall = "$LOCKET_CAMERA_HUD->registerZoomController(Ljava/lang/Object;)V"
-            val onZoomSetCall = "$LOCKET_CAMERA_HUD->onZoomRatioSet(Ljava/lang/Object;F)V"
-            val initMethod = LocketZoomControllerInitFingerprint.matchSingle().method
-            if (initMethod.instructions.none {
-                    (it as? ReferenceInstruction)?.reference?.toString() == registerCall
-                }
-            ) {
-                val retIndices = initMethod.instructions.withIndex()
-                    .filter { it.value.opcode == Opcode.RETURN_VOID }
-                    .map { it.index }
-                if (retIndices.isEmpty()) {
-                    throw PatchException("Zoom controller init has no RETURN_VOID.")
-                }
-                retIndices.asReversed().forEach { idx ->
-                    initMethod.addInstruction(idx, "invoke-static/range {p0 .. p0}, $registerCall")
-                }
-            }
-
-            val setZoomMethod = LocketCameraSetZoomRatioFingerprint.matchSingle().method
-            if (setZoomMethod.instructions.none {
-                    (it as? ReferenceInstruction)?.reference?.toString() == onZoomSetCall
-                }
-            ) {
-                setZoomMethod.addInstruction(0, "invoke-static/range {p0 .. p1}, $onZoomSetCall")
-            }
-        }
-
         // 5. No-crop photo blur-fit on SquareCropActivity
         LocketCropResultFingerprint.matchSingle().method.addInstructions(
             0,
@@ -343,7 +314,7 @@ val locketCameraProPatch = patch(
             val body = startMethod.instructions.toList()
             val newIdx = body.indexOfFirst { insn ->
                 insn.opcode == Opcode.NEW_INSTANCE &&
-                    (insn as? ReferenceInstruction)?.reference?.toString() == "Ld51;"
+                    (insn as? ReferenceInstruction)?.reference?.toString() == "Lv51;"
             }
             if (newIdx >= 0) {
                 val setIdx = (newIdx until minOf(body.size, newIdx + 16)).firstOrNull { idx ->

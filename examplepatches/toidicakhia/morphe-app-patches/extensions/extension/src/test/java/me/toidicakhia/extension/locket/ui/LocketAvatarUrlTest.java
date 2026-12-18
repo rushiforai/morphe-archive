@@ -29,8 +29,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketAvatarUrlTest {
 
@@ -102,29 +102,29 @@ class LocketAvatarUrlTest {
         String validUrl = "https://firebasestorage.googleapis.com/v0/b/locket-img/o/avatar.jpg";
 
         // Patch not yet marked applied -> inactive.
-        assertFalse(LocketSettings.isFullResAvatarActive());
+        assertFalse(LocketSettings.FULL_RES_AVATAR.isActive());
         assertSame(original, LocketAvatarHook.wrapAvatarModifier(validUrl, original));
         assertEquals(0, chainCalls.get());
 
         // Mark applied, then disable toggle -> still inactive.
         LocketSettings.markFullResAvatarPatchApplied();
-        prefs.edit().putBoolean(LocketSettings.KEY_FULL_RES_AVATAR, false).apply();
-        assertFalse(LocketSettings.isFullResAvatarActive());
+        prefs.edit().putBoolean(LocketSettings.FULL_RES_AVATAR.key(), false).apply();
+        assertFalse(LocketSettings.FULL_RES_AVATAR.isActive());
         assertSame(original, LocketAvatarHook.wrapAvatarModifier(validUrl, original));
         assertEquals(0, chainCalls.get());
 
         // Re-enable toggle, pause globally -> still inactive.
         prefs.edit()
-                .putBoolean(LocketSettings.KEY_FULL_RES_AVATAR, true)
-                .putBoolean(LocketSettings.KEY_PAUSED, true)
+                .putBoolean(LocketSettings.FULL_RES_AVATAR.key(), true)
+                .putBoolean(LocketSettings.PAUSED.key(), true)
                 .apply();
-        assertFalse(LocketSettings.isFullResAvatarActive());
+        assertFalse(LocketSettings.FULL_RES_AVATAR.isActive());
         assertSame(original, LocketAvatarHook.wrapAvatarModifier(validUrl, original));
         assertEquals(0, chainCalls.get());
 
         // Unpause -> active, but invalid URL or null modifier must stay unchanged.
-        prefs.edit().putBoolean(LocketSettings.KEY_PAUSED, false).apply();
-        assertTrue(LocketSettings.isFullResAvatarActive());
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), false).apply();
+        assertTrue(LocketSettings.FULL_RES_AVATAR.isActive());
         assertNull(LocketAvatarHook.wrapAvatarModifier(validUrl, null));
         assertSame(original, LocketAvatarHook.wrapAvatarModifier("https://evil.example.com/a.jpg", original));
         assertSame(original, LocketAvatarHook.wrapAvatarModifier(null, original));
@@ -139,7 +139,7 @@ class LocketAvatarUrlTest {
     @Test
     void wrapTaggedImageModifierOnlyWrapsAvatarTags() {
         LocketSettings.markFullResAvatarPatchApplied();
-        assertTrue(LocketSettings.isFullResAvatarActive());
+        assertTrue(LocketSettings.FULL_RES_AVATAR.isActive());
 
         Object original = new Object();
         Object wrappedSentinel = new Object();
@@ -255,17 +255,15 @@ class LocketAvatarUrlTest {
     }
 
     private static void resetSettingsState(SharedPreferences prefs) throws Exception {
-        Field appContext = LocketSettings.class.getDeclaredField("appContext");
+        Field appContext = LocketPreferences.class.getDeclaredField("appContext");
         appContext.setAccessible(true);
         appContext.set(null, null);
 
-        Field cachedPreferences = LocketSettings.class.getDeclaredField("cachedPreferences");
+        Field cachedPreferences = LocketPreferences.class.getDeclaredField("cachedPreferences");
         cachedPreferences.setAccessible(true);
         cachedPreferences.set(null, prefs);
 
-        Field applied = LocketSettings.class.getDeclaredField("fullResAvatarPatchApplied");
-        applied.setAccessible(true);
-        applied.setBoolean(null, false);
+        LocketSettings.unmarkApplied("fullResAvatar");
     }
 
     private static final class InMemorySharedPreferences implements SharedPreferences {

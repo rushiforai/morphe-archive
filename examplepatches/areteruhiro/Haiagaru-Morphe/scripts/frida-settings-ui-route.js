@@ -85,6 +85,9 @@ rpc.exports = {
                 check(visibility.filter(rows, 102).size() === 2, 'favorites remain');
                 check(visibility.filter(rows, 103).size() === 2 && rows.size() === 2, 'source and history remain');
                 check(visibility.filter(rows, 104).size() === 1, 'posting history summaries use thread URL identity');
+                prefs.edit().remove(postedKey).apply();
+                check(visibility.filter(rows, 104).size() === 2, 'unread setting alone leaves both posted rows');
+                check(visibility.filter(rows, 101).size() === 1, 'unread setting still applies after posted scope removal');
             } finally {
                 const edit = prefs.edit();
                 if (old === null) edit.remove(key); else edit.putString(key, old);

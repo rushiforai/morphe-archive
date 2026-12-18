@@ -1,16 +1,16 @@
 {
   "schema": "kazexor-release-state-v1",
-  "updated_utc": "2026-12-16T18:29:57Z",
+  "updated_utc": "2026-12-18T00:45:00Z",
   "repository": "https://github.com/k4z3x0r/kazexor-patches",
   "latest_stable_release": {
-    "version": "v1.153.0",
-    "tag": "v1.153.0",
-    "commit_sha": "0484edf9154cc3445455f8c1104ed013e65820f4",
-    "published_utc": "2026-12-16T18:29:57Z",
-    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.153.0",
-    "asset_name": "patches-1.153.0.mpp",
-    "asset_size_bytes": 36605534,
-    "asset_sha256": "862e9553815afa7228c17287523f5b1bc628801a9e872b7ff465c776432f6b75",
+    "version": "v1.158.0",
+    "tag": "v1.158.0",
+    "commit_sha": "11cd00e0c042ff4eced289347cd54dadbe16992a",
+    "published_utc": "2026-12-18T00:45:00Z",
+    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.158.0",
+    "asset_name": "patches-1.158.0.mpp",
+    "asset_size_bytes": 39864744,
+    "asset_sha256": "a6dbcdd25d8ea5c89cf06aa9ca2eba84e66f241091f02c93b517420e9d9f23f5",
     "status": "PUBLISHED_STABLE"
   },
   "active_dev_cycle": {
@@ -27,14 +27,14 @@
     ]
   },
   "latest_dev_release": {
-    "version": "v1.153.0-dev.16",
-    "tag": "v1.153.0-dev.16",
-    "commit_sha": "c4a813c0afe5bed6be9bccc1026d9467d6a2204b",
-    "published_utc": "2026-12-16T18:10:26Z",
-    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.153.0-dev.16",
-    "asset_name": "patches-1.153.0-dev.16.mpp",
-    "asset_size_bytes": 36605786,
-    "asset_sha256": "cd86b36c7449563638ee7e2cb68de22a5e5f917c695cfd62fb0470e618945de7",
+    "version": "v1.157.0-dev.2",
+    "tag": "v1.157.0-dev.2",
+    "commit_sha": "71d0a01b55d4d5bb5f54d3a8549909e41410e5be",
+    "published_utc": "2026-12-18T00:08:44Z",
+    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.157.0-dev.2",
+    "asset_name": "patches-1.157.0-dev.2.mpp",
+    "asset_size_bytes": 39864723,
+    "asset_sha256": "3ae8b4e508d6f5f715f50421596e86d57413ea5ece13a6d2f2c4de48e573a1a0",
     "status": "PUBLISHED_PRERELEASE"
   }
 }

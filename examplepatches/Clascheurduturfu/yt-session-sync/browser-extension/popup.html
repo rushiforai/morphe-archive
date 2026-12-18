@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>YouTube Session Sync</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f0f0f;
+      --panel: #1a1a1a;
+      --border: #2e2e2e;
+      --text: #f1f1f1;
+      --muted: #aaaaaa;
+      --accent: #ff0033;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 330px;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .ver {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+    .remote-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .remote-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+    .remote-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin: 8px 0 4px;
+    }
+    input[type="text"], input[type="password"], input[type="url"] {
+      width: 100%;
+      padding: 7px 9px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 12px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .primary { background: var(--accent); color: #fff; flex: 1; }
+    .primary:hover { background: #df002c; }
+    .secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
+    .secondary:hover { background: #262626; }
+    .status {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span class="dot"></span>YT Session Sync</h1>
+    <span class="ver" id="verBadge">v0.1.2</span>
+  </header>
+
+  <div class="remote-box" id="remoteBox">
+    <div class="remote-title" id="remoteTitle">No synced video yet</div>
+    <div class="remote-meta" id="remoteMeta">Enter your Sync URL and token below, then tap Save or Test Sync.</div>
+    <div class="row" style="margin-top:0">
+      <button id="resumeBtn" class="primary" style="display:none">▶ Open &amp; Resume</button>
+      <button id="pullBtn" class="secondary">↻ Pull</button>
+      <button id="pushNowBtn" class="secondary">⬆ Push Tab</button>
+    </div>
+  </div>
+
+  <div class="toggle-row">
+    <span>Enable sync</span>
+    <input type="checkbox" id="enabledChk">
+  </div>
+
+  <label for="syncUrl">Sync URL (GET / PUT JSON)</label>
+  <input id="syncUrl" type="url" placeholder="https://sync.example.com/api/session">
+
+  <label for="syncAuth">Authorization token or header</label>
+  <input id="syncAuth" type="password" placeholder="Bearer <token> or raw token">
+
+  <label for="deviceName">Device name</label>
+  <input id="deviceName" type="text" placeholder="pc">
+
+  <div class="row">
+    <button id="saveBtn" class="primary">Save</button>
+    <button id="testBtn" class="secondary">Test Sync</button>
+  </div>
+
+  <div class="status" id="statusLine"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

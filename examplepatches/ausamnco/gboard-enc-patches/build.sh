@@ -74,11 +74,29 @@ mapfile -t KT_SOURCES < <(find "${SCRIPT_DIR}/src/main/kotlin" -name "*.kt" | so
     "${KT_SOURCES[@]}"
 
 # 5b. Compile Java extension sources (injected into target APK)
-ANDROID_JAR="${LIBS_DIR}/android.jar"
-if [ ! -f "${ANDROID_JAR}" ]; then
-    echo "Downloading android framework stubs (android.jar)..."
-    curl -fSL -o "${ANDROID_JAR}" "https://repo1.maven.org/maven2/com/google/android/android/4.1.1.4/android-4.1.1.4.jar"
+# Prefer preinstalled Android 35/36 SDK android.jar (e.g. GitHub Actions ubuntu-latest),
+# else use cached libs/android-35.jar (extracted once from Google's official Android 15 SDK platform).
+ANDROID_JAR=""
+for candidate in \
+    "${ANDROID_HOME:-}/platforms/android-35/android.jar" \
+    "${ANDROID_SDK_ROOT:-}/platforms/android-35/android.jar" \
+    "${ANDROID_HOME:-}/platforms/android-36/android.jar" \
+    "${ANDROID_SDK_ROOT:-}/platforms/android-36/android.jar" \
+    "${LIBS_DIR}/android-35.jar"; do
+    if [ -n "${candidate}" ] && [ -f "${candidate}" ]; then
+        ANDROID_JAR="${candidate}"
+        break
+    fi
+done
+if [ -z "${ANDROID_JAR}" ]; then
+    ANDROID_JAR="${LIBS_DIR}/android-35.jar"
+    echo "Downloading Android 15 (API 35) compile-only framework stubs..."
+    TMP_PLATFORM_ZIP="${LIBS_DIR}/platform-35.zip"
+    curl -fSL -o "${TMP_PLATFORM_ZIP}" "https://dl.google.com/android/repository/platform-35_r02.zip"
+    unzip -p "${TMP_PLATFORM_ZIP}" "*/android.jar" > "${ANDROID_JAR}"
+    rm -f "${TMP_PLATFORM_ZIP}"
 fi
+echo "Using Android Compile Stubs: ${ANDROID_JAR}"
 
 R8_JAR="${LIBS_DIR}/r8.jar"
 if [ ! -f "${R8_JAR}" ]; then
@@ -127,7 +145,7 @@ TIMESTAMP="$(date +%s000)"
 cat << EOF > "${MANIFEST_FILE}"
 Manifest-Version: 1.0
 Name: Encarnian Gboard Patches
-Description: Custom enhancement patches for Gboard (Modern Keypress Haptics, Backspace Continuous Haptics, Glide Trail Customization, Rounded Keyboard Panel + Top Toolbar Clearance, Disable One-Handed Enter, Enter Key Tasker Event) with dedicated Encarnian Patches settings hub.
+Description: Custom enhancement patches for Gboard (Frosted Glass ported from jasonwu1994/Gboard-patches, Custom Keyboard Colors, Rounded Keyboard Panel + Top Toolbar Clearance, Modern Keypress Haptics, Backspace Continuous Haptics, Glide Trail Customization, Disable One-Handed Enter, Enter Key Tasker Event) with dedicated Encarnian Patches settings hub.
 Version: ${VERSION}
 Timestamp: ${TIMESTAMP}
 Source: https://github.com/encarnian/gboard-enc-patches

@@ -8,19 +8,26 @@ public final class GboardFeatureEntryState {
     private static final String TAG = "GboardPatches";
 
     private final GboardPatchesSettingsContract.ToggleRow masterToggle;
+    private final boolean hasSubSettings;
 
-    private GboardFeatureEntryState(GboardPatchesSettingsContract.ToggleRow masterToggle) {
+    private GboardFeatureEntryState(GboardPatchesSettingsContract.ToggleRow masterToggle,
+            boolean hasSubSettings) {
         this.masterToggle = masterToggle;
+        this.hasSubSettings = hasSubSettings;
     }
 
     public GboardPatchesSettingsContract.ToggleRow getMasterToggle() {
         return masterToggle;
     }
 
+    public boolean hasSubSettings() {
+        return hasSubSettings;
+    }
+
     public static GboardFeatureEntryState inspect(GboardPatchesSettingsContract.Feature feature,
             GboardPatchesSettingsContract.FeatureHost host) {
         if (feature == null) {
-            return new GboardFeatureEntryState(null);
+            return new GboardFeatureEntryState(null, true);
         }
         try {
             GboardPatchesSettingsContract.Screen screen = feature.buildScreen(host);
@@ -29,12 +36,40 @@ public final class GboardFeatureEntryState {
                     && !(feature instanceof GboardMoreSettingsGroupFeature)) {
                 toggle.setRestartRequired("auto:" + feature.getClass().getName() + ":s0:r0");
             }
-            return new GboardFeatureEntryState(toggle);
+            boolean subSettings = hasSubSettingsInternal(feature, screen, toggle);
+            return new GboardFeatureEntryState(toggle, subSettings);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to inspect settings entry state: "
                     + feature.getClass().getName(), throwable);
-            return new GboardFeatureEntryState(null);
+            return new GboardFeatureEntryState(null, true);
         }
+    }
+
+    private static boolean hasSubSettingsInternal(
+            GboardPatchesSettingsContract.Feature feature,
+            GboardPatchesSettingsContract.Screen screen,
+            GboardPatchesSettingsContract.ToggleRow masterToggle) {
+        if (masterToggle == null) {
+            return true;
+        }
+        if (feature.getNavigationChildren() != null
+                && !feature.getNavigationChildren().isEmpty()) {
+            return true;
+        }
+        if (screen == null) {
+            return false;
+        }
+        int totalRows = 0;
+        for (GboardPatchesSettingsContract.Section section : screen.getSections()) {
+            if (section == null || section.getItems() == null) {
+                continue;
+            }
+            totalRows += section.getItems().size();
+            if (totalRows > 1) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static GboardPatchesSettingsContract.ToggleRow masterToggle(

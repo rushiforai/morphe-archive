@@ -80,7 +80,30 @@ public class PosterIdChainNgTest {
         for(int i=0;i<6;i++)PosterIdChainNg.merge(owner(m,rows,new Item("rule"+i,0x118)),target,0);
         check(ruleGroups().size()<=4,"compiled rule groups stay bounded: "+m.row);
     }
+    static void testMatcherAllocation() throws Exception {
+        Class<?> type = Class.forName("app.morphe.extension.chmate.PosterIdChainNg$MatchWorker");
+        var constructor = type.getDeclaredConstructor(java.util.regex.Pattern[].class);
+        constructor.setAccessible(true);
+        var match = type.getDeclaredMethod("matches", String.class);
+        match.setAccessible(true);
+        var matchers = type.getDeclaredField("matchers");
+        matchers.setAccessible(true);
+        var patterns = new java.util.regex.Pattern[] {
+            java.util.regex.Pattern.compile("bad"), java.util.regex.Pattern.compile("other")
+        };
+        Object worker = constructor.newInstance((Object) patterns);
+        check(matchers.get(worker) == null, "no matcher allocation until a cache miss");
+        check((boolean) match.invoke(worker, "bad"), "first expression matches");
+        Object[] allocated = (Object[]) matchers.get(worker);
+        check(allocated[0] != null && allocated[1] == null, "short circuit skips unused allocation");
+        Object first = allocated[0];
+        check((boolean) match.invoke(worker, "other"), "next body matches second expression");
+        check(allocated[0] == first && allocated[1] != null, "matcher reused across bodies");
+        check(!(boolean) match.invoke(worker, "clean"), "neither expression matches");
+    }
+
     public static void main(String[] args) throws Exception {
+        testMatcherAllocation();
         for (Model m : MODELS) {
             Object first = row(m,"AUTHOR_A","bad");
             Object other = row(m,"AUTHOR_A","ordinary post");

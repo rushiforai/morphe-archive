@@ -203,9 +203,10 @@ val materialYouAccentPatch = bytecodePatch(
     execute {
         val colors = AppleColors.classDef
         val customColor = accent()
-        val beta = packageMetadata.versionName == APPLE_MUSIC_710_BETA
-        colors.addAccentCopy(customColor, if (beta) 57 else 56)
-        AnthemTheme.method.applyMaterialYouAccent(colors.type, if (beta) "v6" else "v5")
+        val version = packageMetadata.versionName
+        val use710Palette = version == APPLE_MUSIC_710_BETA || version == APPLE_MUSIC_710
+        colors.addAccentCopy(customColor, if (use710Palette) 57 else 56)
+        AnthemTheme.method.applyMaterialYouAccent(colors.type, if (use710Palette) "v6" else "v5")
         val buttons = LibraryButtonColors.matchAll().toList()
         check(buttons.size >= 3) { "Expected at least 3 Compose accent buttons, found ${buttons.size}." }
         for (button in buttons) {

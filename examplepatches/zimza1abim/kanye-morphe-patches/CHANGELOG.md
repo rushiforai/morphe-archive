@@ -1,3 +1,17 @@
+## [0.5.13](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.12...v0.5.13) (2026-12-17)
+
+### 🚀 Updated App Support
+
+* support Anytype 0.50.7
+
+
+## [0.5.12](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.11...v0.5.12) (2026-12-17)
+
+### 🔧 Improvements
+
+* update the mirror's documentation and release setup
+
+
 ## [0.5.11](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.10...v0.5.11) (2026-12-17)
 
 ### 🚀 Updated App Support

@@ -1,9 +1,9 @@
 package me.toidicakhia.patches.universalcopy
 
+import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.UNIVERSAL_COPY_APKM_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.UNIVERSAL_COPY_COMPATIBILITY
 import me.toidicakhia.patches.util.removePermissions
-import app.morphe.patcher.patch.resourcePatch
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val INTERNET_PERMISSION = "android.permission.INTERNET"

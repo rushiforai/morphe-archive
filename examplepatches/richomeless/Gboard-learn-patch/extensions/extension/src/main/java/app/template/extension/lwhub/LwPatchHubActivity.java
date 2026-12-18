@@ -13,7 +13,8 @@ import app.template.extension.ui.GboardUi;
 
 /**
  * The single "LW patch" entry of Gboard's settings opens this screen. It lists the screens of this
- * patch bundle ("Learned words", "App keyboard language"), styled like Gboard's own settings.
+ * patch bundle ("Learned words", "App keyboard language", "OTP auto copy"), styled like Gboard's
+ * own settings.
  *
  * "Learned words" always has a row. When the "Learned words backup" patch was not applied (its
  * activity is not in the manifest), the row says so instead of silently disappearing.
@@ -23,6 +24,8 @@ public class LwPatchHubActivity extends Activity {
             "app.template.extension.learnwords.LearnedWordsBackupActivity";
     private static final String APP_LANGUAGE_ACTIVITY =
             "app.template.extension.applanguage.AppLanguageActivity";
+    private static final String OTP_ACTIVITY =
+            "app.template.extension.otp.OtpAutoCopyActivity";
     private static final String LEARN_RUNTIME =
             "app.template.extension.learnwords.LearnWordsRuntime";
 
@@ -56,6 +59,12 @@ public class LwPatchHubActivity extends Activity {
             group.add(openRow(ui.row(GboardUi.ICON_GLOBE, "App keyboard language",
                     "Choose the keyboard language Gboard uses in each app"),
                     APP_LANGUAGE_ACTIVITY));
+            rows++;
+        }
+        if (exists(OTP_ACTIVITY)) {
+            group.add(openRow(ui.row(GboardUi.ICON_LIST, "OTP auto copy",
+                    "Copy verification codes from the notifications of the apps you choose"),
+                    OTP_ACTIVITY));
             rows++;
         }
         if (rows == 0) {

@@ -1,4 +1,4 @@
-package app.template.patches.carscanner
+package app.morphe.patches.carscanner
 
 import app.morphe.patcher.patch.rawResourcePatch
 import java.nio.ByteBuffer
@@ -9,14 +9,12 @@ import java.util.Arrays
 /*
  * Car Scanner 2.2.52 (arm64) premium unlock + anti-tamper neutralization.
  *
- * Ported from santodan-patches (`CarScanner252.java` / `CarScannerAssemblyStore.decodeLz4`),
  * verified on device against the exact APKMirror 2.2.52 arm64 APK. It rewrites the managed
  * `CarScannerMaui.dll` IL inside the XABA assembly store (premium getter + ECU predicate),
  * patches the matching AOT slots, disables the guard's exit scheduler (`libusbtransport.so`)
  * and restores the profile/settings decoder seeds (`libvndctx.so`). Only the managed store and
  * these two native libraries change; nothing in DEX/manifest/resources is touched.
  *
- * Reference: santodan-patches-main docs/CarScanner252.md.
  */
 
 private const val STORE = "lib/arm64-v8a/libassembly-store.so"

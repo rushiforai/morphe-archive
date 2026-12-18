@@ -24,8 +24,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketMessageActionInitFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -34,7 +37,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketUnsendMessagePatch = bytecodePatch(
     name = "Enable unsend message",
     description = "Shows Undo Send for your own chat messages within Locket's 24-hour window. " +
-        "A Locket Extra switch can turn it off. Experimental: the server must accept the unsend.",
+            "A Locket Extra switch can turn it off. Experimental: the server must accept the unsend.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -44,7 +47,7 @@ val locketUnsendMessagePatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 unsend-message-patch-c68b2b
+        // 🐉 unsend-message-patch-c68b2b
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markUnsendMessagePatchApplied()V")

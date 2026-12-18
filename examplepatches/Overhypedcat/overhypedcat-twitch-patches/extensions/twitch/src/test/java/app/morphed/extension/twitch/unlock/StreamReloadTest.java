@@ -1,6 +1,7 @@
 package app.morphed.extension.twitch.unlock;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
@@ -17,6 +18,16 @@ public class StreamReloadTest {
         String json = StreamReload.tokenJson(usher("{\"expires\":2000,\"player_type\":\"site\",\"platform\":\"android\"}"));
         assertEquals(800, StreamReload.secondsLeft(json, 1200));
         assertEquals("site@android", StreamReload.tokenType(json));
+    }
+
+    @Test
+    public void aPreviewsStreamIsAskedAnewAsTheAppsOwnPlayer() throws Exception {
+        String times = "{\"expires\":2000,\"platform\":\"android\",\"player_type\":";
+        // A stream tapped on Home goes on in its preview's player; the unlock leaves preview tokens alone.
+        assertEquals("mobile_player@android", StreamReload.newTokenType(usher(times + "\"mobile-feed\"}"), 1200));
+        assertEquals("mobile_player@android", StreamReload.newTokenType(usher(times + "\"autoplay\"}"), 1200));
+        assertNull("its own token serves", StreamReload.newTokenType(usher(times + "\"mobile_player\"}"), 1200));
+        assertEquals("run out", "mobile_player@android", StreamReload.newTokenType(usher(times + "\"mobile_player\"}"), 1990));
     }
 
     @Test

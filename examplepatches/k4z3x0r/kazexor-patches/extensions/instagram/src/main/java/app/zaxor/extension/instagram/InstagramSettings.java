@@ -269,7 +269,7 @@ public final class InstagramSettings {
         }
     }
 
-    private static int getInt(String key, int def) {
+    static int getInt(String key, int def) {
         Integer mem = MEM_INTS.get(key);
         if (mem != null) return mem;
         SharedPreferences sp = prefs;
@@ -284,7 +284,7 @@ public final class InstagramSettings {
         return def;
     }
 
-    private static void setInt(String key, int value) {
+    static void setInt(String key, int value) {
         MEM_INTS.put(key, value);
         SharedPreferences sp = prefs;
         if (sp != null) {
@@ -295,7 +295,7 @@ public final class InstagramSettings {
         }
     }
 
-    private static String getString(String key, String def) {
+    static String getString(String key, String def) {
         String mem = MEM_STRINGS.get(key);
         if (mem != null) return mem;
         SharedPreferences sp = prefs;
@@ -310,7 +310,7 @@ public final class InstagramSettings {
         return def;
     }
 
-    private static void setString(String key, String value) {
+    static void setString(String key, String value) {
         MEM_STRINGS.put(key, value != null ? value : "");
         SharedPreferences sp = prefs;
         if (sp != null) {

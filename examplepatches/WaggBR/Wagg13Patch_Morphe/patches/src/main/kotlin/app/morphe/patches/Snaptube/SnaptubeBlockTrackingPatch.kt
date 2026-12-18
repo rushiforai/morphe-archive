@@ -8,6 +8,16 @@ import org.w3c.dom.Element
 
 private const val RETURN_VOID = "return-void"
 
+private const val RETURN_EMPTY_STRING = """
+    const-string v0, ""
+    return-object v0
+"""
+
+private const val RETURN_NULL_OBJECT = """
+    const/4 v0, 0x0
+    return-object v0
+"""
+
 // Flags oficiais do Firebase/Google Analytics lidas do manifest antes de qualquer código do
 // app rodar, então valem mesmo para o que o app não controla.
 private val FIREBASE_FLAGS = mapOf(
@@ -78,7 +88,16 @@ private val manifestPrivacyPatch = resourcePatch {
 // p59.f/g e trackData só agendam envio e devolvem void, sem retorno que alguém espere, então
 // return-void na primeira instrução é seguro: o app continua chamando o rastreador como
 // sempre, só que nada é enviado. Não mexemos no init do Sensors Analytics de propósito: o
-// resto do app usa o objeto dele (qn9.b()) sem checar nulo.
+// resto do app usa o objeto dele (qn9.b()) sem checar nulo. Por isso as URLs do gdfsnt são
+// cortadas em Config.K1/J1 (o init roda, o endpoint fica vazio), não em p59.H.
+//
+// Os SDKs de mediação inicializam mesmo com os anúncios bloqueados, então os uploads deles
+// também são cortados nas entradas que só servem para isso: applist/installapps do selfbuild,
+// staticAd, app_log da mediação do Pangle, flush de métricas/erros do Vungle e fetch/push do
+// ID unificado do InMobi. Os pedidos de anúncio que os SDKs fazem na inicialização também
+// são cortados (request do Vungle, tokens do core do Pangle, URLs de config/exchange da
+// mediação do Pangle), senão eles continuam enviando bid-requests com dados do aparelho.
+// Cada alvo devolve o que já devolvia no caminho "nada para enviar".
 @Suppress("unused")
 val snaptubeBlockTrackingPatch = bytecodePatch(
     name = "Block tracking",
@@ -97,5 +116,21 @@ val snaptubeBlockTrackingPatch = bytecodePatch(
         TrackEventFingerprint.method.addInstructions(0, RETURN_VOID)
         TrackNamedEventFingerprint.method.addInstructions(0, RETURN_VOID)
         AdInsightsTrackDataFingerprint.method.addInstructions(0, RETURN_VOID)
+        SensorAnalyticsServerUrlFingerprint.method.addInstructions(0, RETURN_EMPTY_STRING)
+        SensorAnalyticsConfigUrlFingerprint.method.addInstructions(0, RETURN_EMPTY_STRING)
+        SelfbuildAppListUploadFingerprint.method.addInstructions(0, RETURN_VOID)
+        SelfbuildInstalledAppsUploadFingerprint.method.addInstructions(0, RETURN_VOID)
+        SnaptubeStaticAdRequestFingerprint.method.addInstructions(0, RETURN_VOID)
+        PangleMediationLogUploadFingerprint.method.addInstructions(0, RETURN_NULL_OBJECT)
+        VungleFlushMetricsFingerprint.method.addInstructions(0, RETURN_VOID)
+        VungleFlushErrorsFingerprint.method.addInstructions(0, RETURN_VOID)
+        InMobiFetchUnifiedIdsFingerprint.method.addInstructions(0, RETURN_VOID)
+        InMobiPushUserDataFingerprint.method.addInstructions(0, RETURN_VOID)
+        VungleBaseRequestFingerprint.method.addInstructions(0, RETURN_VOID)
+        PangleCoreTokenFetchFingerprint.method.addInstructions(0, RETURN_VOID)
+        PangleMediationConfigUrlFingerprint.method.addInstructions(0, RETURN_EMPTY_STRING)
+        PangleMediationExchangeUrlFingerprint.method.addInstructions(0, RETURN_EMPTY_STRING)
+        PangleCoreGetAdsFingerprint.method.addInstructions(0, RETURN_NULL_OBJECT)
+        PangleCoreAdRequestFingerprint.method.addInstructions(0, RETURN_VOID)
     }
 }

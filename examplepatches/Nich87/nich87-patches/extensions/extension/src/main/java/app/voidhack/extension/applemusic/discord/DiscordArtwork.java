@@ -6,6 +6,7 @@ import android.util.LruCache;
 
 import java.util.List;
 
+import static app.voidhack.extension.applemusic.library.UnavailableCatalog.isArtworkAuthority;
 import static app.voidhack.extension.applemusic.library.UnavailableCatalog.normalizeArtworkUrl;
 
 final class DiscordArtwork {
@@ -13,7 +14,7 @@ final class DiscordArtwork {
             MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI};
     private final LruCache<String, String> resolved = new LruCache<>(16);
 
-    String from(MediaMetadata metadata) {
+    String from(MediaMetadata metadata, String packageName) {
         String previous = null;
         for (String key : KEYS) {
             String raw = metadata.getString(key);
@@ -21,7 +22,7 @@ final class DiscordArtwork {
             previous = raw;
             String image = resolved.get(raw);
             if (image != null) return image;
-            image = normalizeArtworkUrl(raw.startsWith("content://") ? libraryUrl(Uri.parse(raw)) : raw, 512);
+            image = normalizeArtworkUrl(raw.startsWith("content://") ? libraryUrl(Uri.parse(raw), packageName) : raw, 512);
             if (!image.isEmpty() && image.length() <= 300) {
                 resolved.put(raw, image);
                 return image;
@@ -30,8 +31,8 @@ final class DiscordArtwork {
         return null;
     }
 
-    private static String libraryUrl(Uri uri) {
-        if (!"com.apple.android.music.provider.ArtworkProvider".equals(uri.getAuthority())) return null;
+    private static String libraryUrl(Uri uri, String packageName) {
+        if (!isArtworkAuthority(packageName, uri.getAuthority())) return null;
         List<String> path = uri.getPathSegments();
         if (path.size() < 3 || !"library".equals(path.get(0))) return null;
         try {

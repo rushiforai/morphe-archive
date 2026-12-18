@@ -54,9 +54,9 @@ final class YouTubeNavIconShadowHelper {
     static final String COLOR_WHITE = "WHITE";
 
     private static final int MIN_ICON_DP = 14;
-    private static final int MAX_ICON_DP = 44;
-    private static final int MAX_SCAN_DEPTH = 6;
-    private static final int MAX_UNCLIP_HOPS = 4;
+    private static final int MAX_ICON_DP = 56;
+    private static final int MAX_SCAN_DEPTH = 10;
+    private static final int MAX_UNCLIP_HOPS = 6;
     private static final int EXTRA_PADDING_PX = 4;
     private static final float MIN_VISIBLE_ALPHA = 0.01f;
     private static final int OUTLINE_RING_STEPS_GLOW = 8;
@@ -78,8 +78,11 @@ final class YouTubeNavIconShadowHelper {
     private static final double[] SIN_6 = buildTrigTable(OUTLINE_INNER_STEPS_STRONG, false);
 
     private static volatile int settingsRevision = 0;
+    private static volatile String lastDebugSignature = "";
 
     private static final Set<View> TRACKED_TAB_VIEWS =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> OBSERVED_NAV_VIEWS =
             Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<ImageView> WRAPPED_IMAGE_VIEWS =
             Collections.newSetFromMap(new WeakHashMap<>());
@@ -90,7 +93,45 @@ final class YouTubeNavIconShadowHelper {
     private static final Set<View> TRACKED_CUSTOM_ICON_VIEWS =
             Collections.newSetFromMap(new WeakHashMap<>());
 
+    private static final class ScanStats {
+        int wrapped;
+        int alreadyWrapped;
+        int nullDrawable;
+        int invisibleOrFaded;
+        int excluded;
+        int badSize;
+        int customViews;
+        int labels;
+        final StringBuilder notes = new StringBuilder();
+
+        void note(String entry) {
+            if (notes.length() < 240) {
+                if (notes.length() > 0) notes.append("; ");
+                notes.append(entry);
+            }
+        }
+
+        String summary() {
+            return "wrapped=" + wrapped
+                    + " already=" + alreadyWrapped
+                    + " custom=" + customViews
+                    + " labels=" + labels
+                    + " skipNull=" + nullDrawable
+                    + " skipInvis=" + invisibleOrFaded
+                    + " skipExcl=" + excluded
+                    + " skipSize=" + badSize
+                    + (notes.length() > 0 ? " notes=[" + notes + "]" : "");
+        }
+    }
+
     private YouTubeNavIconShadowHelper() {
+    }
+
+    private static void logDebugOnce(String sig, String msg) {
+        if (!sig.equals(lastDebugSignature)) {
+            lastDebugSignature = sig;
+            Logger.printDebug(() -> "[NavIconShadow] " + msg);
+        }
     }
 
     private static double[] buildTrigTable(int steps, boolean cosine) {
@@ -112,11 +153,13 @@ final class YouTubeNavIconShadowHelper {
     }
 
     static void onNavigationTabLoaded(@Nullable final View tabView) {
+        YouTubeAddonSettings.ensureRegisteredAndListening();
         if (!YouTubeFullscreenFilter.navIconShadowEnabled || tabView == null) {
             return;
         }
         try {
             TRACKED_TAB_VIEWS.add(tabView);
+            observeTabLifecycle(tabView);
             if (!isActive()) {
                 return;
             }
@@ -128,23 +171,31 @@ final class YouTubeNavIconShadowHelper {
                     applyShadowToTabTree(t);
                 }
             });
+            tabView.postDelayed(() -> {
+                View t = tabRef.get();
+                if (t != null && t.isAttachedToWindow() && isActive()) {
+                    applyShadowToTabTree(t);
+                }
+            }, 220L);
         } catch (Exception ex) {
             Logger.printException(() -> "NavIconShadow onNavigationTabLoaded failure", ex);
         }
     }
 
     static void onPivotTabSelected(@Nullable final View tabView) {
+        YouTubeAddonSettings.ensureRegisteredAndListening();
         if (!YouTubeFullscreenFilter.navIconShadowEnabled || tabView == null) {
             return;
         }
         try {
             TRACKED_TAB_VIEWS.add(tabView);
+            observeTabLifecycle(tabView);
             if (!isActive()) {
                 return;
             }
             applyShadowToTabTree(tabView);
             final WeakReference<View> tabRef = new WeakReference<>(tabView);
-            tabView.post(() -> {
+            Runnable resync = () -> {
                 View t = tabRef.get();
                 if (t == null || !t.isAttachedToWindow() || !isActive()) {
                     return;
@@ -155,10 +206,55 @@ final class YouTubeNavIconShadowHelper {
                 } else {
                     applyShadowToTabTree(t);
                 }
-            });
+            };
+            tabView.post(resync);
+            tabView.postDelayed(resync, 180L);
         } catch (Exception ex) {
             Logger.printException(() -> "NavIconShadow onPivotTabSelected failure", ex);
         }
+    }
+
+    private static void observeTabLifecycle(View target) {
+        if (target == null || !OBSERVED_NAV_VIEWS.add(target)) {
+            return;
+        }
+        final WeakReference<View> ref = new WeakReference<>(target);
+        target.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                if (isActive()) {
+                    v.post(() -> {
+                        View cur = ref.get();
+                        if (cur != null && cur.isAttachedToWindow() && isActive()) {
+                            applyShadowToTabTree(cur);
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+            }
+        });
+        target.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (!isActive()) {
+                return;
+            }
+            if (v instanceof ViewGroup || (v instanceof ImageView && !(((ImageView) v).getDrawable() instanceof OutlineShadowDrawable))) {
+                // Defer wrapper swaps out of onLayoutChange so setImageDrawable never mutates
+                // the view hierarchy synchronously mid-layout pass.
+                v.post(() -> {
+                    try {
+                        View cur = ref.get();
+                        if (cur != null && cur.isAttachedToWindow() && isActive()) {
+                            applyShadowToTabTree(cur);
+                        }
+                    } catch (Throwable ex) {
+                        Logger.printException(() -> "NavIconShadow deferred layout sync failure", ex);
+                    }
+                });
+            }
+        });
     }
 
     static void syncNavBarFromDecor(
@@ -191,6 +287,7 @@ final class YouTubeNavIconShadowHelper {
 
     static void refreshFromSettings() {
         settingsRevision++;
+        lastDebugSignature = "";
         YouTubeFullscreenFilter.MAIN_HANDLER.post(() -> {
             try {
                 if (!isActive()) {
@@ -324,84 +421,112 @@ final class YouTubeNavIconShadowHelper {
         if (navBar == null) {
             return;
         }
-        scanAndApply(navBar, navBar, 0);
+        observeTabLifecycle(navBar);
+        ScanStats stats = new ScanStats();
+        scanAndApply(navBar, navBar, 0, stats);
+        String summary = stats.summary();
+        logDebugOnce("nav_" + navBar.getClass().getSimpleName() + "_" + summary,
+                "NavBar scan cls=" + navBar.getClass().getSimpleName() + " " + summary);
     }
 
     private static void applyShadowToTabTree(View tabRoot) {
         if (tabRoot == null) {
             return;
         }
-        scanAndApply(tabRoot, tabRoot, 0);
+        ScanStats stats = new ScanStats();
+        scanAndApply(tabRoot, tabRoot, 0, stats);
+        if (stats.wrapped > 0 || stats.nullDrawable > 0 || stats.badSize > 0
+                || (stats.alreadyWrapped == 0 && stats.customViews == 0)) {
+            String summary = stats.summary();
+            logDebugOnce("tab_" + tabRoot.getClass().getSimpleName() + "_" + summary,
+                    "Tab scan cls=" + tabRoot.getClass().getSimpleName() + " " + summary);
+        }
     }
 
-    private static void scanAndApply(View node, View stopRoot, int depth) {
+    private static void scanAndApply(View node, View stopRoot, int depth, ScanStats stats) {
         if (node == null || depth > MAX_SCAN_DEPTH || node.getVisibility() == View.GONE) {
             return;
         }
         if (node instanceof ImageView) {
-            maybeWrapIconImageView((ImageView) node, stopRoot);
+            maybeWrapIconImageView((ImageView) node, stopRoot, stats);
             return;
         }
         if (node instanceof TextView) {
-            maybeApplyLabelShadow((TextView) node);
+            if (maybeApplyLabelShadow((TextView) node)) {
+                stats.labels++;
+            }
             return;
         }
         if (TRACKED_CUSTOM_ICON_VIEWS.contains(node)) {
             unclipAncestorsForShadow(node, stopRoot);
             node.invalidate();
+            stats.customViews++;
             return;
         }
         if (node instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) node;
             final int count = vg.getChildCount();
             for (int i = 0; i < count; i++) {
-                scanAndApply(vg.getChildAt(i), stopRoot, depth + 1);
+                scanAndApply(vg.getChildAt(i), stopRoot, depth + 1, stats);
             }
         }
     }
 
-    private static void maybeWrapIconImageView(ImageView iv, View stopRoot) {
+    private static void maybeWrapIconImageView(ImageView iv, View stopRoot, ScanStats stats) {
+        observeTabLifecycle(iv);
         if (iv.getVisibility() != View.VISIBLE || iv.getAlpha() <= MIN_VISIBLE_ALPHA) {
+            stats.invisibleOrFaded++;
             return;
         }
         Drawable current = iv.getDrawable();
         if (current == null) {
+            stats.nullDrawable++;
+            stats.note("null:" + iv.getClass().getSimpleName());
             return;
         }
         if (isExcludedNavView(iv)) {
+            stats.excluded++;
             return;
         }
         if (!isIconSizedImageView(iv, current)) {
+            stats.badSize++;
+            stats.note("size:" + iv.getClass().getSimpleName()
+                    + "=" + iv.getWidth() + "x" + iv.getHeight()
+                    + "/d=" + current.getIntrinsicWidth() + "x" + current.getIntrinsicHeight());
             return;
         }
         unclipAncestorsForShadow(iv, stopRoot);
         if (current instanceof OutlineShadowDrawable) {
             OutlineShadowDrawable existing = (OutlineShadowDrawable) current;
             existing.attachHost(iv);
-            existing.invalidateShadowCache();
+            if (existing.cachedRevision != settingsRevision) {
+                existing.invalidateShadowCache();
+                iv.invalidate();
+            }
             WRAPPED_IMAGE_VIEWS.add(iv);
-            iv.invalidate();
+            stats.alreadyWrapped++;
             return;
         }
         OutlineShadowDrawable wrapper = new OutlineShadowDrawable(current, iv);
         WRAPPED_IMAGE_VIEWS.add(iv);
         iv.setImageDrawable(wrapper);
+        stats.wrapped++;
     }
 
-    private static void maybeApplyLabelShadow(TextView tv) {
+    private static boolean maybeApplyLabelShadow(TextView tv) {
         if (!YouTubeAddonSettings.NAV_ICON_SHADOW_LABELS.get()) {
             LabelShadowState orig = MODIFIED_LABELS.remove(tv);
             if (orig != null) {
                 tv.setShadowLayer(orig.radius, orig.dx, orig.dy, orig.color);
             }
-            return;
+            return false;
         }
         if (tv.getVisibility() != View.VISIBLE || isExcludedNavView(tv)) {
-            return;
+            return false;
         }
         CharSequence text = tv.getText();
         if (text == null || text.length() == 0) {
-            return;
+            return false;
         }
         if (!MODIFIED_LABELS.containsKey(tv)) {
             MODIFIED_LABELS.put(tv, new LabelShadowState(
@@ -419,6 +544,7 @@ final class YouTubeNavIconShadowHelper {
         final boolean lightForeground = isLightColor(textColor, tv.getContext());
         final int shadowColor = resolveShadowColor(lightForeground, style);
         tv.setShadowLayer(radiusPx, 0f, dy, shadowColor);
+        return true;
     }
 
     private static boolean isExcludedNavView(View view) {
@@ -813,40 +939,44 @@ final class YouTubeNavIconShadowHelper {
                 inner.draw(canvas);
                 return;
             }
-            Rect bounds = getBounds();
-            final int w = bounds.width();
-            final int h = bounds.height();
-            if (w <= 0 || h <= 0) {
-                inner.draw(canvas);
-                return;
-            }
+            try {
+                Rect bounds = getBounds();
+                final int w = bounds.width();
+                final int h = bounds.height();
+                if (w <= 0 || h <= 0) {
+                    inner.draw(canvas);
+                    return;
+                }
 
-            ImageView host = hostRef != null ? hostRef.get() : null;
-            Context ctx = host != null ? host.getContext() : null;
-            Resources res = host != null ? host.getResources() : null;
-            final boolean darkMode = isDarkUiMode(ctx);
-            final int rev = settingsRevision;
-            final int stateHash = Arrays.hashCode(getState());
-            Drawable currentFrame = inner.getCurrent();
-            final int currentId = System.identityHashCode(currentFrame);
-            final boolean animating = (inner instanceof Animatable && ((Animatable) inner).isRunning())
-                    || (currentFrame instanceof Animatable && ((Animatable) currentFrame).isRunning());
+                ImageView host = hostRef != null ? hostRef.get() : null;
+                Context ctx = host != null ? host.getContext() : null;
+                Resources res = host != null ? host.getResources() : null;
+                final boolean darkMode = isDarkUiMode(ctx);
+                final int rev = settingsRevision;
+                final int stateHash = Arrays.hashCode(getState());
+                Drawable currentFrame = inner.getCurrent();
+                final int currentId = System.identityHashCode(currentFrame);
+                final boolean animating = (inner instanceof Animatable && ((Animatable) inner).isRunning())
+                        || (currentFrame instanceof Animatable && ((Animatable) currentFrame).isRunning());
 
-            if (cacheDirty
-                    || animating
-                    || cachedShadow == null
-                    || cachedShadow.isRecycled()
-                    || cachedWidth != w
-                    || cachedHeight != h
-                    || cachedRevision != rev
-                    || cachedStateHash != stateHash
-                    || cachedCurrentId != currentId
-                    || cachedDarkMode != darkMode) {
-                rebuildShadowCache(inner, bounds, w, h, res, ctx, rev, stateHash, currentId, darkMode);
-            }
+                if (cacheDirty
+                        || animating
+                        || cachedShadow == null
+                        || cachedShadow.isRecycled()
+                        || cachedWidth != w
+                        || cachedHeight != h
+                        || cachedRevision != rev
+                        || cachedStateHash != stateHash
+                        || cachedCurrentId != currentId
+                        || cachedDarkMode != darkMode) {
+                    rebuildShadowCache(inner, bounds, w, h, res, ctx, rev, stateHash, currentId, darkMode);
+                }
 
-            if (cachedShadow != null && !cachedShadow.isRecycled()) {
-                canvas.drawBitmap(cachedShadow, bounds.left - cachedPadPx, bounds.top - cachedPadPx, null);
+                if (cachedShadow != null && !cachedShadow.isRecycled()) {
+                    canvas.drawBitmap(cachedShadow, bounds.left - cachedPadPx, bounds.top - cachedPadPx, null);
+                }
+            } catch (Throwable t) {
+                Logger.printDebug(() -> "OutlineShadowDrawable draw skipped: " + t.getMessage());
             }
             inner.draw(canvas);
         }
@@ -870,7 +1000,10 @@ final class YouTubeNavIconShadowHelper {
             final int pad = (int) Math.ceil(radiusPx * 1.4f) + EXTRA_PADDING_PX;
             final int totalW = w + pad * 2;
             final int totalH = h + pad * 2;
-            if (totalW <= 0 || totalH <= 0 || totalW > 512 || totalH > 512) {
+            if (totalW <= 0 || totalH <= 0 || totalW > 768 || totalH > 768) {
+                logDebugOnce("skip_cache_bounds_" + totalW + "x" + totalH,
+                        "Skipped shadow cache bounds=" + totalW + "x" + totalH
+                                + " inner=" + inner.getClass().getSimpleName());
                 return;
             }
 

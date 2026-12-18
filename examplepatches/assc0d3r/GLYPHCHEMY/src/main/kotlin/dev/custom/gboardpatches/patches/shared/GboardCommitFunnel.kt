@@ -14,7 +14,7 @@ internal const val COMMITTED_TEXT_TYPE = "Ljava/lang/CharSequence;"
  * every build keeps the same nine static wrappers over InputConnection, and only `f` — the
  * `commitText` one — is hooked.
  */
-private val COMMIT_FUNNEL_CLASSES = listOf("Lowy;", "Laerl;")
+private val COMMIT_FUNNEL_CLASSES = listOf("Lowy;", "Laerl;", "Lpfu;")
 
 /**
  * The build's single `commitText` wrapper: `f(InputConnection, CharSequence, int)V`, the funnel

@@ -29,6 +29,7 @@ final class AnrMainThreadSampler {
     private final File directory;
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean acknowledged = true;
+    private final Runnable acknowledge = () -> acknowledged = true;
     private long postedAt;
     private long sampledAt;
 
@@ -68,7 +69,7 @@ final class AnrMainThreadSampler {
             postedAt = now;
             sampledAt = 0;
             acknowledged = false;
-            main.post(() -> acknowledged = true);
+            main.post(acknowledge);
             return;
         }
         long delay = now - postedAt;

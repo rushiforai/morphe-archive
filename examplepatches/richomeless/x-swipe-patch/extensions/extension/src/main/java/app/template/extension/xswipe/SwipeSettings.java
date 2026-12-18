@@ -32,6 +32,7 @@ public final class SwipeSettings {
     private static final String CATEGORY = "swipepatches";
     private static final String GROUP_VIDEO = "swipepatches.video";
     private static final String GROUP_AUDIO = "swipepatches.audio";
+    private static final String GROUP_ACCOUNT = "swipepatches.account";
     private static final String ICON = "ic_vector_settings_stroke";
 
     private static Class<?> registry;
@@ -72,6 +73,14 @@ public final class SwipeSettings {
 
             group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
             toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
+
+            group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary", 300);
+            action(reg, GROUP_ACCOUNT, "swipepatches.account.export_token",
+                    "swipepatches_export_token_title", "swipepatches_export_token_summary", 100,
+                    "Lapp/template/extension/xswipe/LoginTokenActions$Export;");
+            action(reg, GROUP_ACCOUNT, "swipepatches.account.import_token",
+                    "swipepatches_import_token_title", "swipepatches_import_token_summary", 200,
+                    "Lapp/template/extension/xswipe/LoginTokenActions$Import;");
         } catch (Throwable t) {
             try { android.util.Log.d("XSwipe", "settings: register failed: " + t); } catch (Throwable ignored) { }
         }
@@ -87,6 +96,13 @@ public final class SwipeSettings {
                 parent, id, title, summary, order);
         // default on (the patch was chosen), no app restart needed
         call(reg, "configureToggle", new Class<?>[]{String.class, boolean.class, boolean.class}, id, Boolean.TRUE, Boolean.FALSE);
+    }
+
+    private static void action(Class<?> reg, String parent, String id, String title, String summary,
+                               int order, String handlerDescriptor) throws Exception {
+        call(reg, "registerAction", new Class<?>[]{String.class, String.class, String.class, String.class, int.class},
+                parent, id, title, summary, order);
+        call(reg, "configureAction", new Class<?>[]{String.class, String.class}, id, handlerDescriptor);
     }
 
     private static void call(Class<?> reg, String name, Class<?>[] types, Object... args) throws Exception {
@@ -107,6 +123,9 @@ public final class SwipeSettings {
             "swipepatches_ambient_title", "swipepatches_ambient_summary",
             "swipepatches_rotation_title", "swipepatches_rotation_summary",
             "swipepatches_audio_title", "swipepatches_audio_summary",
+            "swipepatches_group_account_title", "swipepatches_group_account_summary",
+            "swipepatches_export_token_title", "swipepatches_export_token_summary",
+            "swipepatches_import_token_title", "swipepatches_import_token_summary",
     };
 
     /** Same check Piko makes when it freezes the registry, done first so a problem cannot break startup. */

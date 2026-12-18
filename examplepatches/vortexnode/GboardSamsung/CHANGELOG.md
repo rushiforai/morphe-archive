@@ -1,3 +1,59 @@
+## [4.25.1](https://github.com/vortexnode/GboardSamsung/compare/v4.25.0...v4.25.1) (2026-12-17)
+
+### Hotfix
+
+* **Hide Top Row Number Hints (#72):** Fixed the issue where native Gboard 0-9 digit hints stayed visible when toggled. The patch and setting have been renamed to **Hide Top Row Number Hints** across all 20 locales and the toggle logic is now inverted for clarity: off by default (stock Gboard behavior with digit hints visible), and turning it on hides only the top-row 0-9 digit hints while keeping all other symbol hints on the second and third rows unchanged. The What's New dialog also shows once on update from 4.25.0.
+
+## [4.25.0](https://github.com/vortexnode/GboardSamsung/compare/v4.24.0...v4.25.0) (2026-12-17)
+
+### ✨ New Features
+
+* **Liquid Glass:** Requested by M@D--->M@X, integrated a completely new translucent glass-style key design with crisp edge highlights, soft refraction, centered suggestion chips, glass second toolbar buttons, and translucent long-press popups (off by default)
+* **Translate Glow:** Standalone animated glow patch for the active Translate mode, independent of Liquid Glass (off by default)
+* **Shift Case Cycling:** Microsoft SwiftKey port to cycle word case (`word -> Word -> WORD -> word`) directly with the Shift key
+* **Hide Long-Press Accents:** Removes diacritic popups on letters while keeping digits, punctuation, and Cyrillic ё/й (#70)
+* **Hide Top Row Number Hints:** Hides native 0-9 digit hints on the top letter row while keeping all other symbol hints unchanged (#72)
+* **Patches Settings Redesign:** Airy standalone cards, smooth entrance animation, clearer section names, standalone AMOLED Black toggle, duplicated stock vibration strength slider, and 3 distinct row styles showing which settings have sub-options inside
+* **Highlight Dots:** Teal indicator dots now stay visible until their timer expires or you mark all items as viewed
+
+### 🐛 Bug Fixes
+
+* **Emoji Fast-Access Bar:** Lifted the app restriction for the emoji fast-access bar (#61)
+* **Circle to Search:** Fixed the search action key behavior in Circle to Search (#64)
+* **Clipboard:** Fixed clipboard card transparency on Frosted Glass (#71)
+* **Toolbar Localization:** Toolbar icon labels now match the active keyboard layout language
+* **Spacebar Gestures:** Smoother cursor movement and more accurate edge auto-repeat
+* **Quick Paste:** Fixed quick-paste detection on matching buttons across all layouts
+
+### Closed Issues
+
+* #61, #64, #65, #70, #71, #72, #73
+
+## [4.25.0](https://github.com/vortexnode/GboardSamsung/compare/v4.24.0...v4.25.0) (2026-12-17)
+
+### Features
+
+* **Liquid Glass:** Requested by M@D--->M@X, integrated a completely new translucent glass-style key design with crisp edge highlights, soft refraction, centered suggestion chips, glass second toolbar buttons, and translucent long-press popups (off by default)
+* **Translate Glow:** Standalone animated glow patch for the active Translate mode, independent of Liquid Glass (off by default)
+* **Shift Case Cycling:** Microsoft SwiftKey port to cycle word case (`word -> Word -> WORD -> word`) directly with the Shift key
+* **Hide Long-Press Accents:** Removes diacritic popups on letters while keeping digits, punctuation, and Cyrillic ё/й (#70)
+* **Top Row Number Hints:** Adds clean corner digit hints with long-press 0-9 without duplicating stock hints (#72)
+* **Patches Settings Redesign:** Airy standalone cards, smooth entrance animation, clearer section names, standalone AMOLED Black toggle, duplicated stock vibration strength slider, and 3 distinct row styles showing which settings have sub-options inside
+* **Highlight Dots:** Teal indicator dots now stay visible until their timer expires or you mark all items as viewed
+
+### Bug Fixes
+
+* **Emoji Fast-Access Bar:** Lifted the app restriction for the emoji fast-access bar (#61)
+* **Circle to Search:** Fixed the search action key behavior in Circle to Search (#64)
+* **Clipboard:** Fixed clipboard card transparency on Frosted Glass (#71)
+* **Toolbar Localization:** Toolbar icon labels now match the active keyboard layout language
+* **Spacebar Gestures:** Smoother cursor movement and more accurate edge auto-repeat
+* **Quick Paste:** Fixed quick-paste detection on matching buttons across all layouts
+
+### Closed Issues
+
+* #61, #64, #65, #70, #71, #72, #73
+
 ## [4.24.0](https://github.com/vortexnode/GboardSamsung/compare/v4.23.0...v4.24.0) (2026-12-11)
 
 ### ✨ New Features

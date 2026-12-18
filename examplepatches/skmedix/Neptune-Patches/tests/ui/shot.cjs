@@ -1,4 +1,4 @@
-// Draws Venus pages with the real bootstrap.js and saves screenshots (see AGENTS.md, "Seeing the UI").
+// Draws Venus pages with the real bootstrap.js and saves screenshots.
 //   node tests/ui/shot.cjs <name> '<query>' [<name> '<query>' ...]     -> work/ui/shots/<name>.png
 //   node tests/ui/shot.cjs --all [suffix] ['<extra query>']              -> every page, off and on
 //   node tests/ui/shot.cjs --scenes [suffix] ['<extra query>']           -> every Discord scene (scenes.jsx)
@@ -22,11 +22,13 @@ function build() {
     fs.copyFileSync(path.join(ROOT, "patches/src/main/resources/venus/i18n", f), path.join(UI, "i18n", f));
   // installed= reads published themes from work/themes (python3 tests/themes_fetch.py).
   try { fs.rmSync(path.join(UI, "themes"), { force: true, recursive: true }); fs.symlinkSync(path.join(ROOT, "work/themes"), path.join(UI, "themes")); } catch (_) {}
-  fs.writeFileSync(path.join(UI, "bootstrap.gen.js"), fs.readFileSync(path.join(ROOT, "patches/src/main/resources/venus/bootstrap.js"), "utf8")
-    .replace("/*__FEATURES__*/", "window.__FEATURES"));
+  const bootstrap = fs.readFileSync(path.join(ROOT, "patches/src/main/resources/venus/bootstrap.js"), "utf8");
+  fs.writeFileSync(path.join(UI, "bootstrap.gen.js"), bootstrap.replace("/*__FEATURES__*/", "window.__FEATURES"));
+  // The stand-ins name Discord's modules as bootstrap.js does, from its table for the pinned build.
+  const moduleIds = Object.fromEntries([.../^ *const M = \{\n([\s\S]*?)\n *\};$/m.exec(bootstrap)[1].matchAll(/([\w$]+): (\d+),/g)].map(m => [m[1], +m[2]]));
   // Two-layer icons (XIconPrimary + XIconSecondary) are drawn as one.
   const layered = fs.readdirSync(path.join(UI, "icons")).map(f => /images_(.+)primary\.png$/.exec(f)).filter(Boolean).map(m => m[1]);
-  fs.writeFileSync(path.join(UI, "main.jsx"), `window.__venusLayered = new Set(${JSON.stringify(layered)});\n` +
+  fs.writeFileSync(path.join(UI, "main.jsx"), `window.__venusLayered = new Set(${JSON.stringify(layered)});\nwindow.__venusModules = new Proxy(${JSON.stringify(moduleIds)}, { get: (t, k) => { if (typeof k === "string" && !(k in t)) throw new Error("No Metro module named " + k); return t[k]; } });\n` +
     `import(${JSON.stringify(path.join(__dirname, "entry.jsx"))}).then(() => import("./bootstrap.gen.js")).then(() => window.__venusStart());\n`);
   execFileSync(path.join(UI, "node_modules/.bin/esbuild"), ["main.jsx", "--bundle", "--outfile=out.js", "--loader:.js=jsx", "--define:global=window",
     "--define:process.env.NODE_ENV=\"development\"", "--log-level=error", "--format=iife"], { cwd: UI, stdio: "inherit", env: Object.assign({}, process.env, { NODE_PATH: path.join(UI, "node_modules") }) });
@@ -58,7 +60,11 @@ function build() {
     // On Android, an image uri that's a bare name (no scheme, no extension) is a drawable from the APK, e.g. Nitro links'
     // sample "modules_guilds_bar_native_images_wumpus_wave". Serve those from the icons tests/ui/setup.sh extracted.
     if (/^\/[a-z0-9_]+$/.test(want)) file = path.join(UI, "icons", want.slice(1) + ".png");
-    fs.readFile(file, (e, data) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" }); res.end(data); });
+    // Only synchronous fs calls here and for screenshots: on WSL's /mnt/c, libuv's io_uring reads and writes at the file
+    // position never move it, so anything past the first 512 KiB chunk repeats or overwrites the start of the file.
+    let data;
+    try { data = fs.readFileSync(file); } catch (_) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" }); res.end(data);
   }).listen(0);
   fs.mkdirSync(path.join(UI, "shots"), { recursive: true });
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
@@ -82,7 +88,7 @@ function build() {
     await page.setViewportSize({ width, height: Math.min(Math.max(height, 200), 8000) });
     await page.waitForTimeout(100);
     const out = path.join(UI, "shots", name + ".png");
-    await page.screenshot({ path: out, fullPage: true });
+    fs.writeFileSync(out, await page.screenshot({ fullPage: true }));
     // MONET=1 also saves the native color tables Material You sent, next to the screenshot.
     if (process.env.MONET) fs.writeFileSync(out.replace(/\.png$/, ".monet.json"), JSON.stringify(await page.evaluate(() => window.__monet || [])));
     console.log(path.relative(ROOT, out) + (logs.length ? "\n  " + [...new Set(logs)].slice(0, 8).join("\n  ") : ""));

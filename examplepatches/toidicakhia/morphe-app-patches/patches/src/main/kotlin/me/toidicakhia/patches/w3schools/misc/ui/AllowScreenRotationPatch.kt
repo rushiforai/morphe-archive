@@ -3,7 +3,7 @@ package me.toidicakhia.patches.w3schools.misc.ui
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
+import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
@@ -38,7 +38,7 @@ val allowScreenRotationPatch = resourcePatch(
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
 
-    val rotationMode by stringOption(
+    val rotationMode by choiceOption(
         key = "rotationMode",
         default = "unspecified",
         values = mapOf(
@@ -53,7 +53,7 @@ val allowScreenRotationPatch = resourcePatch(
     dependsOn(pairipLicenseBypassPatch)
 
     execute {
-        val mode = rotationMode?.trim()?.takeIf { it in VALID_ROTATION_MODES } ?: "unspecified"
+        val mode = rotationMode
         val updated = document("AndroidManifest.xml").use { manifest ->
             applyScreenRotationToManifest(manifest, mode)
         }

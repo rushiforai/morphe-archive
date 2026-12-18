@@ -172,13 +172,22 @@ public final class ZaloDynamicIsland {
                     || notification.fullScreenIntent != null;
             CharSequence rawTitle = extras.getCharSequence(Notification.EXTRA_TITLE);
             CharSequence rawText = extras.getCharSequence(Notification.EXTRA_TEXT);
+            CharSequence rawBigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
             String title = stealthMasked ? "Zalo" : safeTrim(rawTitle, "Zalo");
             String body = stealthMasked
                     ? (isCall ? "Incoming call" : "New message")
-                    : safeTrim(rawText, isCall ? "Incoming call" : "New message");
+                    : safeTrim(rawText != null && rawText.length() > 0 ? rawText : rawBigText,
+                            isCall ? "Incoming call" : "New message");
 
-            // Issue #222: If this notification signals an ended/missed/cancelled call, immediately
+            // Issue #222: If this notification signals an ended/cancelled call, immediately
             // dismiss any lingering in-app call capsule instead of leaving it stuck on screen.
+            // Issue #242: Missed-call notifications (including Vietnamese "bỏ lỡ cuộc gọi" /
+            // "cuộc gọi thoại nhỡ" / "cuộc gọi video nhỡ" / "gọi nhỡ") are allowed back into the
+            // Dynamic Island capsule as a promoted notification (never ringing).
+            String channelId = Build.VERSION.SDK_INT >= 26 ? notification.getChannelId() : "";
+            boolean isMissedCall = isMissedCallText(title, body)
+                    || isMissedCallText(title, rawBigText != null ? rawBigText.toString() : "")
+                    || isMissedCallChannel(channelId);
             if (isCallEndedText(title, body)) {
                 MAIN.post(ZaloDynamicIsland::dismissActiveCapsuleNow);
                 return notification;
@@ -187,7 +196,7 @@ public final class ZaloDynamicIsland {
             // #242: Keep ringing incoming calls untouched (never attach promoted metadata or
             // in-app capsule during ringing) so MagicOS never pops a touch-locked permission prompt
             // over full-screen incoming call UIs.
-            boolean isRingingCall = isCall && (notification.fullScreenIntent != null
+            boolean isRingingCall = !isMissedCall && isCall && (notification.fullScreenIntent != null
                     || !isOngoingCallStatus(notification, title, body));
             if (isRingingCall) {
                 MAIN.post(ZaloDynamicIsland::dismissActiveCapsuleNow);
@@ -198,9 +207,12 @@ public final class ZaloDynamicIsland {
             // notifications that carry Inline Reply (RemoteInput) actions, because MagicOS /
             // Android 16+ Live Update templates strip Quick Reply buttons from promoted notifications.
             boolean inlineReply = hasInlineReply(notification);
-            if (!inlineReply) {
+            if (!inlineReply || isMissedCall) {
                 extras.putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true);
-                extras.putCharSequence(EXTRA_SHORT_CRITICAL_TEXT, buildShortCriticalText(title, isCall));
+                extras.putCharSequence(EXTRA_SHORT_CRITICAL_TEXT, buildShortCriticalText(title, isCall || isMissedCall));
+                if (isMissedCall) {
+                    notification.flags |= Notification.FLAG_ONGOING_EVENT;
+                }
                 if (notification.tickerText == null || notification.tickerText.length() == 0) {
                     notification.tickerText = title + ": " + body;
                 }
@@ -264,12 +276,31 @@ public final class ZaloDynamicIsland {
         return ongoingFlag && notification.fullScreenIntent == null;
     }
 
-    static boolean isCallEndedText(String title, String body) {
+    static boolean isMissedCallChannel(String channelId) {
+        if (channelId == null || channelId.isEmpty()) return false;
+        String low = channelId.toLowerCase(Locale.ROOT);
+        return low.contains("miss_call") || low.contains("missed") || low.contains("miss");
+    }
+
+    static boolean isMissedCallText(String title, String body) {
         String combined = ((title != null ? title : "") + " " + (body != null ? body : "")).toLowerCase(Locale.ROOT);
         return combined.contains("cuộc gọi nhỡ")
-                || combined.contains("đã kết thúc")
-                || combined.contains("kết thúc cuộc gọi")
+                || combined.contains("gọi nhỡ")
+                || combined.contains("bỏ lỡ cuộc gọi")
+                || combined.contains("bỏ lỡ một cuộc gọi")
+                || combined.contains("nhỡ cuộc gọi")
+                || combined.contains("cuộc gọi thoại nhỡ")
+                || combined.contains("cuộc gọi video nhỡ")
                 || combined.contains("missed call")
+                || combined.contains("missed a call")
+                || combined.contains("missed voice call")
+                || combined.contains("missed video call");
+    }
+
+    static boolean isCallEndedText(String title, String body) {
+        String combined = ((title != null ? title : "") + " " + (body != null ? body : "")).toLowerCase(Locale.ROOT);
+        return combined.contains("đã kết thúc")
+                || combined.contains("kết thúc cuộc gọi")
                 || combined.contains("call ended")
                 || combined.contains("ended call")
                 || combined.contains("declined");

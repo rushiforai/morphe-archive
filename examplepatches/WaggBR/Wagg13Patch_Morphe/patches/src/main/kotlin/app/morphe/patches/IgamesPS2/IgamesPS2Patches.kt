@@ -31,6 +31,111 @@ private val IGAMES_PS2_COMPATIBILITY = Compatibility(
 )
 
 // ============================================================================
+// PATCH 4: Fix install stuck on "Waiting"
+// ============================================================================
+// (Declarado antes do PATCH 1 porque o PATCH 1 depende dele via dependsOn;
+// vals top-level são inicializados na ordem do arquivo.)
+//
+// Causa raiz (confirmada no Poco X6, Android 16, com a pasta redirecionada para
+// /storage/emulated/0): a extração termina, o callback de sucesso
+// (prepareExtract$lambda$5) renomeia o arquivo extraído para
+// "<id>_<lang>.<ext>", grava status 2 (INSTALLED) e APAGA o .rar dentro do
+// callback; só então o Unzip2 fecha o RandomAccessFile desse .rar. Em
+// armazenamento compartilhado (FUSE) fechar um arquivo já apagado devolve
+// "close failed: EIO (I/O error)", que o Unzip2 converte em
+// ExtractionException("Error closing archive file") e entrega ao onError.
+// prepareExtract$lambda$6 então grava status 8 (FILE_CORRUPTED) por cima do
+// status 2, e o card fica em "Waiting" mesmo com o ISO completo na pasta.
+// Na pasta privada do app (ext4) o close não falha, por isso o app funciona
+// sem o patch que muda a pasta.
+//
+// Duas correções pontuais:
+// 1. prepareExtract(): instalação já concluída (status 2 e arquivo final
+//    existente) não é reiniciada — evita que um segundo GameInstallerV5
+//    rebaixe o status para 6 e nunca extraia (o .rar já foi apagado).
+// 2. prepareExtract$lambda$6(): se o jogo já está com status 2, o erro de
+//    close é ignorado (a instalação já terminou com sucesso).
+private const val GAME_INSTALLER_CLASS = "Lapp/igames/ps2/igames/GameInstallerV5;"
+private const val GAME_MANAGER_CLASS = "Lapp/igames/ps2/igames/models/GameManager;"
+private const val GAME_INSTALL_MANAGER_COMPANION_CLASS = "Lapp/igames/ps2/igames/GameInstallManager\$Companion;"
+private const val PREPARE_EXTRACT_METHOD = "prepareExtract"
+private const val PREPARE_EXTRACT_ERROR_METHOD = "prepareExtract\$lambda\$6"
+
+@Suppress("unused")
+val igamesPs2FixStuckInstallPatch = bytecodePatch(
+    description = "Keeps a finished install from going back to \"Waiting\".",
+    default = true,
+) {
+    compatibleWith(IGAMES_PS2_COMPATIBILITY)
+
+    execute {
+        val installer = mutableClassDefBy(classDefBy(GAME_INSTALLER_CLASS))
+
+        // 1) prepareExtract(): instalação já concluída não é reiniciada.
+        val prepareExtractMethod = installer.methods.firstOrNull {
+            it.name == PREPARE_EXTRACT_METHOD && it.returnType == "V" && it.parameters.isEmpty()
+        } ?: throw IllegalStateException(
+            "Method $PREPARE_EXTRACT_METHOD()V not found in GameInstallerV5 (different app version?)"
+        )
+        // A inserção acontece depois de "move-object/from16 v0, p0", para usar v0 em vez de
+        // p0 (p0 é um registrador alto nesta versão e não cabe em todas as instruções).
+        prepareExtractMethod.addInstructionsWithLabels(
+            1,
+            """
+                sget-object v1, Lapp/igames/ps2/igames/GameInstallManager;->Companion:$GAME_INSTALL_MANAGER_COMPANION_CLASS
+                iget-object v2, v0, $GAME_INSTALLER_CLASS->game:$GAME_MANAGER_CLASS
+                invoke-virtual {v2}, $GAME_MANAGER_CLASS->getId()I
+                move-result v2
+                invoke-virtual {v1, v2}, $GAME_INSTALL_MANAGER_COMPANION_CLASS->getGameById(I)$GAME_MANAGER_CLASS
+                move-result-object v1
+                if-eqz v1, :igamesps2_inst_run
+                invoke-virtual {v1}, $GAME_MANAGER_CLASS->getStatus()I
+                move-result v2
+                const/4 v3, 0x2
+                if-ne v2, v3, :igamesps2_inst_run
+                invoke-virtual {v1}, $GAME_MANAGER_CLASS->getGameFileName()Ljava/lang/String;
+                move-result-object v3
+                if-eqz v3, :igamesps2_inst_run
+                invoke-virtual {v3}, Ljava/lang/String;->length()I
+                move-result v4
+                if-eqz v4, :igamesps2_inst_run
+                iget-object v4, v0, $GAME_INSTALLER_CLASS->location:Ljava/lang/String;
+                invoke-virtual {v4, v3}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v4
+                new-instance v5, Ljava/io/File;
+                invoke-direct {v5, v4}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+                invoke-virtual {v5}, Ljava/io/File;->exists()Z
+                move-result v5
+                if-eqz v5, :igamesps2_inst_run
+                return-void
+                :igamesps2_inst_run
+                nop
+            """,
+        )
+
+        // 2) prepareExtract$lambda$6(): erro de close depois de instalação concluída é ignorado.
+        val errorMethod = installer.methods.firstOrNull {
+            it.name == PREPARE_EXTRACT_ERROR_METHOD && it.returnType == "Lkotlin/Unit;" && it.parameters.size == 3
+        } ?: throw IllegalStateException(
+            "Method $PREPARE_EXTRACT_ERROR_METHOD(...)Lkotlin/Unit; not found in GameInstallerV5 (different app version?)"
+        )
+        errorMethod.addInstructionsWithLabels(
+            4,
+            """
+                invoke-virtual {p1}, $GAME_MANAGER_CLASS->getStatus()I
+                move-result v0
+                const/4 v1, 0x2
+                if-ne v0, v1, :igamesps2_err_continue
+                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+                return-object v0
+                :igamesps2_err_continue
+                nop
+            """,
+        )
+    }
+}
+
+// ============================================================================
 // PATCH 1: Change games folder
 // ============================================================================
 
@@ -72,11 +177,12 @@ internal val externalStorageAccessPatch = resourcePatch(
 @Suppress("unused")
 val igamesPs2ChangeIsoFolderPatch = bytecodePatch(
     name = "Change games folder",
-    description = "Saves downloaded games to Download/IGAMESPS2/ISO so the ISO files can be copied out and played in an emulator or with Open PS2 Loader (OPL) on a real PS2. It also keeps a finished install from going back to \"Waiting\".",
-    default = true,
+    description = "Saves downloaded games to Download/IGAMESPS2/ISO so the ISO files can be copied out and played in an emulator or with Open PS2 Loader (OPL) on a real PS2.",
+    default = false,
 ) {
     compatibleWith(IGAMES_PS2_COMPATIBILITY)
-    // Sem dependsOn: patches independentes, aplicados separadamente pelo usuário.
+    dependsOn(igamesPs2FixStuckInstallPatch)
+    dependsOn(externalStorageAccessPatch)
 
     execute {
         // 0) PairIP license check → no-op para não fechar o app após re-sign.
@@ -413,7 +519,6 @@ val igamesPs2UnlockPremiumPatch = bytecodePatch(
 // reassinado, a verificação falha, abre LicenseActivity e o app é encerrado com
 // System.exit(0).
 //
-// Padrão usado no repositório de referência Doom-morphe-patches (shared/PairIp.kt):
 // neutralizar o ponto de entrada (checkLicense) em vez de remendar o efeito.
 // Fazemos checkLicense() virar no-op e, como rede de segurança, exitApp() também,
 // caso a LicenseActivity seja aberta por outro caminho.
@@ -422,140 +527,3 @@ private const val CHECK_LICENSE_METHOD = "checkLicense"
 private const val LICENSE_ACTIVITY_CLASS = "Lcom/pairip/licensecheck/LicenseActivity;"
 private const val EXIT_APP_METHOD = "exitApp"
 
-@Suppress("unused")
-val igamesPs2DisablePairipExitPatch = bytecodePatch(
-    description = "Stops the Play Store license check from closing the app after re-signing.",
-    default = true,
-) {
-    compatibleWith(IGAMES_PS2_COMPATIBILITY)
-
-    execute {
-        // 1) LicenseClient.checkLicense(Context) → não faz nada.
-        val licenseClient = mutableClassDefBy(classDefBy(LICENSE_CLIENT_CLASS))
-        val checkLicenseMethod = licenseClient.methods.firstOrNull {
-            it.name == CHECK_LICENSE_METHOD && it.returnType == "V" && it.parameters.size == 1
-        } ?: throw IllegalStateException(
-            "Method $CHECK_LICENSE_METHOD(Landroid/content/Context;)V not found in LicenseClient (different app version?)"
-        )
-        checkLicenseMethod.addInstructions(
-            0,
-            """
-                return-void
-            """,
-        )
-
-        // 2) LicenseActivity.exitApp() → não mata o processo (rede de segurança).
-        val licenseActivity = mutableClassDefBy(classDefBy(LICENSE_ACTIVITY_CLASS))
-        licenseActivity.methods.firstOrNull {
-            it.name == EXIT_APP_METHOD && it.returnType == "V" && it.parameters.isEmpty()
-        }?.addInstructions(
-            0,
-            """
-                return-void
-            """,
-        )
-    }
-}
-
-// ============================================================================
-// PATCH 4: Fix install stuck on "Waiting"
-// ============================================================================
-//
-// Causa raiz (confirmada no Poco X6, Android 16, com a pasta redirecionada para
-// /storage/emulated/0): a extração termina, o callback de sucesso
-// (prepareExtract$lambda$5) renomeia o arquivo extraído para
-// "<id>_<lang>.<ext>", grava status 2 (INSTALLED) e APAGA o .rar dentro do
-// callback; só então o Unzip2 fecha o RandomAccessFile desse .rar. Em
-// armazenamento compartilhado (FUSE) fechar um arquivo já apagado devolve
-// "close failed: EIO (I/O error)", que o Unzip2 converte em
-// ExtractionException("Error closing archive file") e entrega ao onError.
-// prepareExtract$lambda$6 então grava status 8 (FILE_CORRUPTED) por cima do
-// status 2, e o card fica em "Waiting" mesmo com o ISO completo na pasta.
-// Na pasta privada do app (ext4) o close não falha, por isso o app funciona
-// sem o patch que muda a pasta.
-//
-// Duas correções pontuais:
-// 1. prepareExtract(): instalação já concluída (status 2 e arquivo final
-//    existente) não é reiniciada — evita que um segundo GameInstallerV5
-//    rebaixe o status para 6 e nunca extraia (o .rar já foi apagado).
-// 2. prepareExtract$lambda$6(): se o jogo já está com status 2, o erro de
-//    close é ignorado (a instalação já terminou com sucesso).
-private const val GAME_INSTALLER_CLASS = "Lapp/igames/ps2/igames/GameInstallerV5;"
-private const val GAME_MANAGER_CLASS = "Lapp/igames/ps2/igames/models/GameManager;"
-private const val GAME_INSTALL_MANAGER_COMPANION_CLASS = "Lapp/igames/ps2/igames/GameInstallManager\$Companion;"
-private const val PREPARE_EXTRACT_METHOD = "prepareExtract"
-private const val PREPARE_EXTRACT_ERROR_METHOD = "prepareExtract\$lambda\$6"
-
-@Suppress("unused")
-val igamesPs2FixStuckInstallPatch = bytecodePatch(
-    description = "Keeps a finished install from going back to \"Waiting\".",
-    default = true,
-) {
-    compatibleWith(IGAMES_PS2_COMPATIBILITY)
-
-    execute {
-        val installer = mutableClassDefBy(classDefBy(GAME_INSTALLER_CLASS))
-
-        // 1) prepareExtract(): instalação já concluída não é reiniciada.
-        val prepareExtractMethod = installer.methods.firstOrNull {
-            it.name == PREPARE_EXTRACT_METHOD && it.returnType == "V" && it.parameters.isEmpty()
-        } ?: throw IllegalStateException(
-            "Method $PREPARE_EXTRACT_METHOD()V not found in GameInstallerV5 (different app version?)"
-        )
-        // A inserção acontece depois de "move-object/from16 v0, p0", para usar v0 em vez de
-        // p0 (p0 é um registrador alto nesta versão e não cabe em todas as instruções).
-        prepareExtractMethod.addInstructionsWithLabels(
-            1,
-            """
-                sget-object v1, Lapp/igames/ps2/igames/GameInstallManager;->Companion:$GAME_INSTALL_MANAGER_COMPANION_CLASS
-                iget-object v2, v0, $GAME_INSTALLER_CLASS->game:$GAME_MANAGER_CLASS
-                invoke-virtual {v2}, $GAME_MANAGER_CLASS->getId()I
-                move-result v2
-                invoke-virtual {v1, v2}, $GAME_INSTALL_MANAGER_COMPANION_CLASS->getGameById(I)$GAME_MANAGER_CLASS
-                move-result-object v1
-                if-eqz v1, :igamesps2_inst_run
-                invoke-virtual {v1}, $GAME_MANAGER_CLASS->getStatus()I
-                move-result v2
-                const/4 v3, 0x2
-                if-ne v2, v3, :igamesps2_inst_run
-                invoke-virtual {v1}, $GAME_MANAGER_CLASS->getGameFileName()Ljava/lang/String;
-                move-result-object v3
-                if-eqz v3, :igamesps2_inst_run
-                invoke-virtual {v3}, Ljava/lang/String;->length()I
-                move-result v4
-                if-eqz v4, :igamesps2_inst_run
-                iget-object v4, v0, $GAME_INSTALLER_CLASS->location:Ljava/lang/String;
-                invoke-virtual {v4, v3}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v4
-                new-instance v5, Ljava/io/File;
-                invoke-direct {v5, v4}, Ljava/io/File;-><init>(Ljava/lang/String;)V
-                invoke-virtual {v5}, Ljava/io/File;->exists()Z
-                move-result v5
-                if-eqz v5, :igamesps2_inst_run
-                return-void
-                :igamesps2_inst_run
-                nop
-            """,
-        )
-
-        // 2) prepareExtract$lambda$6(): erro de close depois de instalação concluída é ignorado.
-        val errorMethod = installer.methods.firstOrNull {
-            it.name == PREPARE_EXTRACT_ERROR_METHOD && it.returnType == "Lkotlin/Unit;" && it.parameters.size == 3
-        } ?: throw IllegalStateException(
-            "Method $PREPARE_EXTRACT_ERROR_METHOD(...)Lkotlin/Unit; not found in GameInstallerV5 (different app version?)"
-        )
-        errorMethod.addInstructionsWithLabels(
-            4,
-            """
-                invoke-virtual {p1}, $GAME_MANAGER_CLASS->getStatus()I
-                move-result v0
-                const/4 v1, 0x2
-                if-ne v0, v1, :igamesps2_err_continue
-                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-                return-object v0
-                :igamesps2_err_continue
-                nop
-            """,
-        )
-    }
-}

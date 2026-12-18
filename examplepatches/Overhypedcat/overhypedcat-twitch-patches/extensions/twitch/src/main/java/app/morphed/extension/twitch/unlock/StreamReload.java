@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 import app.morphed.extension.twitch.App;
 import app.morphed.extension.twitch.Messages;
 import app.morphed.extension.twitch.adblock.AccessTokenClient;
+import app.morphed.extension.twitch.adblock.AdBlocker;
 import app.morphed.extension.twitch.adblock.BackupStreamFinder;
 import app.morphed.extension.twitch.adblock.UrlConnectionHttp;
 import app.morphed.extension.twitch.patches.DebugLog;
@@ -25,7 +26,8 @@ import app.morphed.extension.twitch.settings.PatchSettings;
  * The quality unlock switched on: the stream on screen is loaded again, so its list of qualities is asked for anew
  * and comes through the unlock (otherwise it would only change once the stream is opened again). Its own address is
  * loaded while its token has time left; a token about to run out (they last 20 minutes) is asked anew first, as the
- * same player type with the viewer's login.
+ * same player type with the viewer's login. A stream that goes on in its preview's player (tapped on Home) is asked
+ * anew as the app's own player: previews are left alone by the unlock.
  */
 final class StreamReload {
     /** Switched on and left on this long: a quick on and off loads nothing, and many switches load once. */
@@ -34,6 +36,8 @@ final class StreamReload {
     static final long[] RETRY_MS = {2_000, 6_000};
     /** A token with less than this left is asked anew. */
     static final long MIN_LEFT_S = 60;
+    /** The player type Twitch's app asks for a stream opened to watch. */
+    static final String WATCHED_TYPE = "mobile_player@android";
 
     private static final Pattern TOKEN = Pattern.compile("[?&]token=([^&]+)");
     private static final Pattern EXPIRES = Pattern.compile("\"expires\"\\s*:\\s*(\\d+)");
@@ -64,17 +68,45 @@ final class StreamReload {
     private static void attempt(ScheduledExecutorService background, int mine, int tries, long afterMs, String orElse) {
         background.schedule(() -> {
             if (!current(mine)) return;
-            try {
-                reload(mine, orElse);
-            } catch (Throwable t) {
-                DebugLog.log("Quality unlock: reloading the stream failed: " + t);
-                if (tries < RETRY_MS.length) {
-                    attempt(background, mine, tries + 1, RETRY_MS[tries], orElse);
-                } else if (current(mine)) {
-                    QualityUnlock.reloadFailed("Couldn't load the stream again (" + Messages.of(t) + "), " + orElse);
+            App.onMain(() -> { // (the app uses its players there)
+                if (!current(mine)) return;
+                Player player = PlayerRefresher.shownPlayer();
+                if (player == null) { // (the next stream opened goes through the unlock anyway)
+                    DebugLog.log("Quality unlock: no stream on screen to load again");
+                    return;
                 }
-            }
+                String url = urlOf(player);
+                if (url == null) {
+                    DebugLog.log("Quality unlock: the player on screen isn't known to have loaded a stream");
+                    QualityUnlock.reloadFailed("Couldn't tell which stream is playing, " + orElse);
+                    return;
+                }
+                String channel = QualityUnlock.channelOf(url);
+                if (channel == null) {
+                    DebugLog.log("Quality unlock: a past broadcast is on screen, not loaded again");
+                    return;
+                }
+                background.execute(() -> {
+                    if (!current(mine)) return;
+                    try {
+                        reload(mine, url, channel, orElse);
+                    } catch (Throwable t) {
+                        DebugLog.log("Quality unlock: reloading the stream failed: " + t);
+                        if (tries < RETRY_MS.length) {
+                            attempt(background, mine, tries + 1, RETRY_MS[tries], orElse);
+                        } else if (current(mine)) {
+                            QualityUnlock.reloadFailed("Couldn't load the stream again (" + Messages.of(t) + "), " + orElse);
+                        }
+                    }
+                });
+            });
         }, afterMs, TimeUnit.MILLISECONDS);
+    }
+
+    /** What the player has loaded; a player whose own address isn't known: the stream opened to watch. */
+    private static String urlOf(Player player) {
+        String loaded = PlayerRefresher.loadedUrl(player);
+        return loaded != null ? loaded : Watching.watchedUrl();
     }
 
     /** Still the last switch, and on. */
@@ -86,35 +118,24 @@ final class StreamReload {
         SWITCHES.incrementAndGet();
     }
 
-    private static void reload(int mine, String orElse) throws java.io.IOException {
-        String url = Watching.watchedUrl();
-        String channel = url == null ? null : QualityUnlock.channelOf(url);
-        if (channel == null) { // (nothing live on screen: the next stream opened goes through the unlock anyway)
-            DebugLog.log("Quality unlock: no live stream on screen to load again");
-            return;
-        }
-        String token = tokenJson(url);
+    private static void reload(int mine, String url, String channel, String orElse) throws java.io.IOException {
         String load = url;
-        if (secondsLeft(token, System.currentTimeMillis() / 1000) < MIN_LEFT_S) {
-            String type = tokenType(token);
+        String type = newTokenType(url, System.currentTimeMillis() / 1000);
+        if (type != null) {
             AccessTokenClient.Token fresh = new AccessTokenClient(new UrlConnectionHttp(), TwitchLogin::token,
                     DebugLog::log).fetch(channel, type);
             // (refused for now: tried again like a failed ask)
             if (fresh == null) throw new java.io.IOException("Twitch gave no new token for " + channel);
             load = BackupStreamFinder.usherUrl(url, fresh);
-            DebugLog.log("Quality unlock: the stream's token ran out, a new one asked as " + type);
+            DebugLog.log("Quality unlock: a new token asked for the stream, as " + type);
         }
         String address = load;
         App.onMain(() -> {
             if (!current(mine)) return; // (switched again while the token was asked for: that switch decides)
             // (another stream opened while the token was asked for: it isn't this one's to load)
-            if (!channel.equals(QualityUnlock.channelOf(String.valueOf(Watching.watchedUrl())))) {
-                DebugLog.log("Quality unlock: another stream is on screen now, " + channel + " not loaded again");
-                return;
-            }
             Player player = PlayerRefresher.shownPlayer();
-            if (player == null) {
-                DebugLog.log("Quality unlock: no player on screen to load the stream again");
+            if (player == null || !channel.equals(QualityUnlock.channelOf(urlOf(player)))) {
+                DebugLog.log("Quality unlock: " + channel + " isn't on screen any more, not loaded again");
                 return;
             }
             try {
@@ -131,6 +152,13 @@ final class StreamReload {
                 QualityUnlock.reloadFailed("Couldn't load the stream again (" + Messages.of(t) + "), " + orElse);
             }
         });
+    }
+
+    /** The type to ask a new token as before url is loaded again at nowS, or null: its own token still serves. */
+    static String newTokenType(String url, long nowS) {
+        if (AdBlocker.isPreview(url)) return WATCHED_TYPE;
+        String token = tokenJson(url);
+        return secondsLeft(token, nowS) < MIN_LEFT_S ? tokenType(token) : null;
     }
 
     /** The token's JSON in an usher address, or "" when it has none. */

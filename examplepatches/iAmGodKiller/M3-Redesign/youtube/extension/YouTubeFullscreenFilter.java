@@ -448,6 +448,7 @@ public final class YouTubeFullscreenFilter {
             return;
         }
         currentActivityRef = new WeakReference<>(activity);
+        YouTubeAddonSettings.ensureRegisteredAndListening();
         try {
             Resources res = activity.getResources();
             if (res != null) {
@@ -1105,6 +1106,7 @@ public final class YouTubeFullscreenFilter {
             return;
         }
         resolveResourceIdsOnce(activity.getResources(), activity.getPackageName());
+        YouTubeAddonSettings.ensureRegisteredAndListening();
         if (glassBlurEnabled) {
             YouTubeGlassBlurHelper.ensureGlassBlurPrefLoaded(activity);
         }

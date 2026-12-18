@@ -97,12 +97,12 @@ public final class GboardFlagGetterFastPathTest {
         for (String name : new String[] {"config_proofread", "writing_tools",
                 "enable_writing_tools_cooperative_mode", "writing_helper_on_selected_text",
                 "writing_helper_enable_text_stylization_internal", "writing_helper",
-                "enable_writing_tools_for_minors", "enable_nga_lab_modeless_smartedit",
+                "enable_writing_tools_for_minors",
                 "enable_writing_tools_voice_commands"}) {
             assertEquals(name, Boolean.TRUE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                     new FlagCarrier(name), Boolean.FALSE));
         }
-        for (String name : new String[] {"writing_tools_enable_hybrid", "enable_on_device_proofread"}) {
+        for (String name : new String[] {"writing_tools_enable_hybrid", "enable_on_device_proofread", "enable_writing_tools_v2", "enable_nga_lab_modeless_smartedit"}) {
             assertEquals(name, Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                     new FlagCarrier(name), Boolean.TRUE));
         }
@@ -111,7 +111,7 @@ public final class GboardFlagGetterFastPathTest {
             assertEquals(name, "202408051448_prod_sd_config",
                     GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), "stock"));
         }
-        assertEquals("writing_helper_text_stylization_model_version", "composer_stylization_base",
+        assertEquals("writing_helper_text_stylization_model_version", "202504090000_writing_tools_config",
                 GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                         new FlagCarrier("writing_helper_text_stylization_model_version"), "stock"));
         for (String name : new String[] {"writing_helper_supported_language_tags", "llm_pc_supported_language_tags"}) {

@@ -1,3 +1,36 @@
+## [1.8.0](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.7.0...v1.8.0) (2026-12-17)
+
+### ✨ New Features
+
+* **obdeleven:** drop the legacy patches, ship the mount module ([002f3d5](https://github.com/Parideboy/morphe-patch-bundle/commit/002f3d5f611018b75824757e5f951e41ebde0116))
+* **obdeleven:** two mount modules, one per app ([a8ed2f1](https://github.com/Parideboy/morphe-patch-bundle/commit/a8ed2f1a73ec47b88f9fe294b9cea5fb72e690ed))
+* **obdeleven:** unlock PRO on both installed OBDeleven apps ([c427b7d](https://github.com/Parideboy/morphe-patch-bundle/commit/c427b7d4aea1ea8b851bb4aa36520f4942a4ff25))
+* **targapp:** support 4.10.1 and 4.10.2 ([2b7e3e0](https://github.com/Parideboy/morphe-patch-bundle/commit/2b7e3e0291c854a25ad3642f434f4e5bdf927c9c))
+
+## [1.8.0-dev.4](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.0-dev.3...v1.8.0-dev.4) (2026-12-17)
+
+### ✨ New Features
+
+* **targapp:** support 4.10.1 and 4.10.2 ([2b7e3e0](https://github.com/Parideboy/morphe-patch-bundle/commit/2b7e3e0291c854a25ad3642f434f4e5bdf927c9c))
+
+## [1.8.0-dev.3](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.0-dev.2...v1.8.0-dev.3) (2026-12-17)
+
+### ✨ New Features
+
+* **obdeleven:** two mount modules, one per app ([a8ed2f1](https://github.com/Parideboy/morphe-patch-bundle/commit/a8ed2f1a73ec47b88f9fe294b9cea5fb72e690ed))
+
+## [1.8.0-dev.2](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-17)
+
+### ✨ New Features
+
+* **obdeleven:** drop the legacy patches, ship the mount module ([002f3d5](https://github.com/Parideboy/morphe-patch-bundle/commit/002f3d5f611018b75824757e5f951e41ebde0116))
+
+## [1.8.0-dev.1](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.7.0...v1.8.0-dev.1) (2026-12-16)
+
+### ✨ New Features
+
+* **obdeleven:** unlock PRO on both installed OBDeleven apps ([c427b7d](https://github.com/Parideboy/morphe-patch-bundle/commit/c427b7d4aea1ea8b851bb4aa36520f4942a4ff25))
+
 ## [1.7.0](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3...v1.7.0) (2026-12-15)
 
 ### ✨ New Features

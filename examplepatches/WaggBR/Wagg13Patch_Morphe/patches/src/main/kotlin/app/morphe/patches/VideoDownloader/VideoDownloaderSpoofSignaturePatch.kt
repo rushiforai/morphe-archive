@@ -2,10 +2,8 @@
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Substitui o "Spoof App Signature" do FTL-Patches (repositório removido do GitHub), que o
  * Video Downloader precisava para abrir sem o erro de integridade comprometida.
  * A mecânica é a mesma do FTL (trocar PackageInfo.CREATOR por um proxy que devolve o
- * certificado original; origem: L-JINBIN/ApkSignatureKillerEx), mas aqui reaproveita a
  * extensão e o encaixe que o repo já usa no Telegraph (Telegraph/SpoofSignatureSupport.kt):
  *  - a extensão é a Lapp/morphe/extension/telegraph/SpoofSignature; (genérica: só tem os
  *    placeholders <package-name> e <certificate> no <clinit>);

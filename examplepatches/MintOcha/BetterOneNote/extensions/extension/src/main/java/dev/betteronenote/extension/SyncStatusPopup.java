@@ -1,9 +1,6 @@
 package dev.betteronenote.extension;
 
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -18,20 +15,20 @@ import android.widget.TextView;
 
 /**
  * Compact Liquid Glass popover showing real OneNote sync state with Fluent UI icons,
- * last synced time, exact failure/conflict/pending explanation, and Copy Error / Details / Sync Now actions.
+ * last synced time, exact failure/conflict/pending explanation, and Details / Sync Now actions.
  */
 public final class SyncStatusPopup {
     private SyncStatusPopup() {}
 
     public static PopupWindow show(Activity activity, View anchor) {
-        boolean dark = TablePopups.isDark(activity);
+        boolean dark = BetterTheme.isDark(activity);
         int fg = dark ? 0xFFF3F3F8 : 0xFF1A1A20;
         int muted = dark ? 0xFFA2A2B2 : 0xFF606070;
         int chipBg = dark ? 0x26FFFFFF : 0x12000000;
         int chipBorder = dark ? 0x33FFFFFF : 0x22000000;
-        int accent = dark ? 0xFF9B51E0 : 0xFF7719AA;
+        int accent = BetterTheme.accent(dark);
 
-        int cardW = TablePopups.dp(activity, 312);
+        int cardW = TablePopups.dp(activity, 304);
         int padH = TablePopups.dp(activity, 14);
         int padV = TablePopups.dp(activity, 12);
 
@@ -73,24 +70,19 @@ public final class SyncStatusPopup {
         detailView.setLineSpacing(0f, 1.18f);
         root.addView(detailView, TablePopups.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, TablePopups.dp(activity, 12)));
 
-        // Action buttons
+        // Action buttons (strictly single-line so "Retry Sync" never wraps!)
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
 
         Button detailsBtn = TablePopups.chipButton(activity, "Details", fg, chipBg, chipBorder);
-        LinearLayout.LayoutParams detailsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, TablePopups.dp(activity, 34));
-        detailsLp.setMarginEnd(TablePopups.dp(activity, 6));
+        LinearLayout.LayoutParams detailsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, TablePopups.dp(activity, 36));
+        detailsLp.setMarginEnd(TablePopups.dp(activity, 8));
         actions.addView(detailsBtn, detailsLp);
 
-        Button copyErrBtn = TablePopups.chipButton(activity, "Copy Error", fg, chipBg, chipBorder);
-        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, TablePopups.dp(activity, 34));
-        copyLp.setMarginEnd(TablePopups.dp(activity, 6));
-        actions.addView(copyErrBtn, copyLp);
-
-        Button syncBtn = TablePopups.chipButton(activity, "Sync Now", Color.WHITE, accent, accent);
+        Button syncBtn = TablePopups.chipButton(activity, "Sync Now", BetterTheme.onAccent(dark), accent, accent);
         syncBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        actions.addView(syncBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, TablePopups.dp(activity, 34)));
+        actions.addView(syncBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, TablePopups.dp(activity, 36)));
 
         root.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -100,7 +92,6 @@ public final class SyncStatusPopup {
         popup.setElevation(TablePopups.dp(activity, 14));
 
         final String[] notebookIdHolder = {null};
-        final String[] copyPayloadHolder = {null};
         final Runnable render = () -> {
             BetterPageBridge.SyncSnapshot snap = BetterPageBridge.getSyncSnapshot(activity);
             notebookIdHolder[0] = snap.notebookObjectId;
@@ -125,31 +116,10 @@ public final class SyncStatusPopup {
 
             detailView.setText(snap.detail);
 
-            boolean hasError = snap.state == BetterPageBridge.SYNC_ERROR
-                || snap.state == BetterPageBridge.SYNC_CONFLICT
-                || snap.hasNativeErrors;
             boolean showDetails = snap.hasNativeErrors
                 && snap.notebookObjectId != null
                 && !snap.notebookObjectId.isEmpty();
             detailsBtn.setVisibility(showDetails ? View.VISIBLE : View.GONE);
-            copyErrBtn.setVisibility(hasError ? View.VISIBLE : View.GONE);
-            if (hasError) {
-                copyErrBtn.setText("Copy Error");
-                StringBuilder payload = new StringBuilder();
-                payload.append(snap.headline);
-                if (snap.location != null && !snap.location.isEmpty()) {
-                    payload.append(" (").append(snap.location).append(")");
-                }
-                if (snap.lastSynced != null && !snap.lastSynced.isEmpty()) {
-                    payload.append("\nLast synced: ").append(snap.lastSynced);
-                }
-                if (snap.detail != null && !snap.detail.isEmpty()) {
-                    payload.append("\n").append(snap.detail);
-                }
-                copyPayloadHolder[0] = payload.toString();
-            } else {
-                copyPayloadHolder[0] = null;
-            }
 
             if (snap.state == BetterPageBridge.SYNC_ACTIVE) {
                 syncBtn.setVisibility(View.VISIBLE);
@@ -172,20 +142,6 @@ public final class SyncStatusPopup {
         detailsBtn.setOnClickListener(v -> {
             popup.dismiss();
             BetterPageBridge.openNativeSyncErrors(activity, notebookIdHolder[0]);
-        });
-        copyErrBtn.setOnClickListener(v -> {
-            String text = copyPayloadHolder[0];
-            if (text == null || text.isEmpty()) return;
-            try {
-                ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("OneNote Sync Error", text));
-                    copyErrBtn.setText("Copied!");
-                    copyErrBtn.postDelayed(() -> {
-                        if (popup.isShowing()) copyErrBtn.setText("Copy Error");
-                    }, 1500L);
-                }
-            } catch (Throwable ignored) {}
         });
         syncBtn.setOnClickListener(v -> BetterPageBridge.triggerManualSync(activity));
 

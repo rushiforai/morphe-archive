@@ -33,6 +33,7 @@ internal val MORPHE_MANAGER_COMPATIBILITY = Compatibility(
         AppTarget(version = "2.7.1"),
         AppTarget(version = "2.8.0"),
         AppTarget(version = "2.10.2"),
+        AppTarget(version = "2.11.0"),
     ),
 )
 

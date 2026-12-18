@@ -83,6 +83,7 @@ DISABLE_FLAGS = (
 
 PORTRAIT_SEGMENTER = "1c33c30c31a74d99b66f54c22014a27a/1c33c30c31a74d99b66f54c22014a27a.uncompressed"
 PORTRAIT_DEPTH_MODEL = "midasnet_mobilenetv2_dptmqn_dec256_sep_082421_384_384_fp16_opt.tflite.uncompressed"
+PORTRAIT_DEPTH_POSTPROCESSOR = "de8bc16ea114427d88425742785fccac/de8bc16ea114427d88425742785fccac.uncompressed"
 PORTRAIT_MATTING_MODEL = "portrait_matting_mask_1024_768.tflite.uncompressed"
 PORTRAIT_HAIR_MODEL = "matting_v2_768.f16.tflite.uncompressed"
 
@@ -404,6 +405,23 @@ def port_looks_helper(decoded):
     move-result v0
     if-eqz v0, :stock
     invoke-static {{}}, {HELPER}->getNoiseReductionMode()I
+    move-result v0
+    const/4 v1, 0x2
+    if-ge v0, v1, :stock
+    return v0
+    :stock
+    return p0
+.end method"""
+    methods["filterPhotoEdgeMode(I)I"] = f""".method public static filterPhotoEdgeMode(I)I
+    .locals 2
+    sget v0, {HELPER}->sCurrentModeOrdinal:I
+    # Keep the Portrait request on its original ISP path.
+    const/4 v1, 0x6
+    if-eq v0, v1, :stock
+    invoke-static {{v0}}, {HELPER}->isPhotoSettingsMode(I)Z
+    move-result v0
+    if-eqz v0, :stock
+    invoke-static {{}}, {HELPER}->getEdgeMode()I
     move-result v0
     const/4 v1, 0x2
     if-ge v0, v1, :stock
@@ -927,6 +945,7 @@ def port_looks_helper(decoded):
         "isManualLensActive", "isFocalLengthCyclingEnabled", "getSavedFocalLength", "saveFocalLength",
         "ensureProjection", "getAdditionalCameraResultsKey",
         "resolveFixed60FpsRange", "resolve60FpsPreviewRange", "setFacing", "shortenFrontPhotoBurst",
+        "filterPhotoEdgeMode",
         "gradeCapturedYuv", "captureLookTypeForNative", "captureVectorForNative",
         "jpegSpecialType", "fillJpegSpecialType",
         "registerLookManager", "getOrCreateCustomLook", "appendCustomLooksToList",
@@ -936,7 +955,7 @@ def port_looks_helper(decoded):
         "getLastSelectedLook", "refreshLooksIfDirty", "launchLutManager", "addLutManagerPreference", "safeLookMapGet",
         "resolveLookDisplayNameCtx", "pickCustomNameOrFallback", "isCustomLook",
         "inflatePolishSliderContainers", "setLooksButtonText", "resolveControlTitle", "formatControlSliderDesc",
-        "resolveCaptureLookName", "resolveCaptureLookTag", "applyLookTagToExif", "applyLookExifTag", "restoreLookTagToExif",
+        "resolveCaptureLookName", "resolveCaptureLookTag", "applyLookTagToExif", "applyLookExifTag", "restoreLookTagToExif", "refreshExifThumbnail",
     }
     pending = [name for name in methods if name.split("(")[0] in entry_points]
     selected = {}
@@ -975,8 +994,9 @@ def port_looks_helper(decoded):
     (class_directory / "TomteInitHelper.smali").write_text(
         header + remap(declarations) + "\n\n" + remap(body) + "\n", encoding="utf-8",
     )
-    for name in ("TomteProPatcherLoader", "TomtePhotoTimestamp"):
-        copyfile(ROOT / f"smali_patches/{name}.smali", class_directory / f"{name}.smali")
+    copyfile(ROOT / "smali_patches/TomteProPatcherLoader.smali", class_directory / "TomteProPatcherLoader.smali")
+    for ts_smali in sorted((ROOT / "smali_patches").glob("TomtePhotoTimestamp*.smali")):
+        copyfile(ts_smali, class_directory / ts_smali.name)
     for lut_smali in sorted((ROOT / "smali_patches").glob("TomteLut*.smali")):
         copyfile(lut_smali, class_directory / lut_smali.name)
     zoom = (ROOT / "smali_patches/TomteVideoZoom.smali").read_text(encoding="utf-8")
@@ -1966,7 +1986,30 @@ def patch_capture(decoded):
         f"    iget-object v4, v3, Lmzw;->j:{METADATA}\n\n"
         "    const/4 v5, 0x0\n\n"
         f"    invoke-static {{v13, v4, v5}}, {HELPER}->applyLookExifTag(Lcom/google/android/libraries/camera/exif/ExifInterface;{METADATA}Luhf;)V\n\n"
+        "    iget-object v6, v0, Lpjv;->b:[B\n\n"
+        f"    invoke-static {{v13, v6, v4, v5}}, {HELPER}->refreshExifThumbnail(Lcom/google/android/libraries/camera/exif/ExifInterface;[B{METADATA}Luhf;)V\n\n"
         "    invoke-static {}, Lj$/util/Optional;->empty()Lj$/util/Optional;",
+    )
+    replace_once(
+        decoded / "smali/rrw.smali",
+        f"    invoke-virtual/range {{v0 .. v5}}, Lmxu;->e(Lcom/google/android/libraries/camera/exif/ExifInterface;{METADATA}Luhf;Ljava/lang/String;Lmxs;)V\n\n"
+        "    invoke-virtual {v6}, Lmxt;->b()V",
+        f"    invoke-virtual/range {{v0 .. v5}}, Lmxu;->e(Lcom/google/android/libraries/camera/exif/ExifInterface;{METADATA}Luhf;Ljava/lang/String;Lmxs;)V\n\n"
+        f"    invoke-static {{v1, v12, v2, v3}}, {HELPER}->refreshExifThumbnail(Lcom/google/android/libraries/camera/exif/ExifInterface;[B{METADATA}Luhf;)V\n\n"
+        "    invoke-virtual {v6}, Lmxt;->b()V",
+        ".method public final Z(Lmzs;Lmxs;)V",
+    )
+    replace_once(
+        decoded / "smali_classes2/lox.smali",
+        f"    invoke-virtual/range {{v18 .. v23}}, Lmxu;->e(Lcom/google/android/libraries/camera/exif/ExifInterface;{METADATA}Luhf;Ljava/lang/String;Lmxs;)V\n\n"
+        "    move-object/from16 v12, v19\n\n"
+        "    invoke-virtual {v11}, Lmxt;->b()V",
+        f"    invoke-virtual/range {{v18 .. v23}}, Lmxu;->e(Lcom/google/android/libraries/camera/exif/ExifInterface;{METADATA}Luhf;Ljava/lang/String;Lmxs;)V\n\n"
+        "    move-object/from16 v12, v19\n\n"
+        "    move-object/from16 v18, v12\n\n"
+        "    move-object/from16 v19, v5\n\n"
+        f"    invoke-static/range {{v18 .. v21}}, {HELPER}->refreshExifThumbnail(Lcom/google/android/libraries/camera/exif/ExifInterface;[B{METADATA}Luhf;)V\n\n"
+        "    invoke-virtual {v11}, Lmxt;->b()V",
     )
     replace_once(
         decoded / "smali_classes2/pkd.smali",
@@ -2041,7 +2084,8 @@ def patch_capture(decoded):
                  "    new-instance v10, Lvex;\n\n"
                  "    invoke-direct {v10, v8, v3}, Lvex;-><init>(Landroid/hardware/camera2/CaptureRequest$Key;Ljava/lang/Object;)V",
                  "    sget-object v7, Ltrx;->a:Landroid/hardware/camera2/CaptureRequest$Key;\n\n"
-                 f"    invoke-static {{}}, {HELPER}->getCamera2EdgeMode()I\n    move-result v11\n"
+                 "    invoke-virtual {v3}, Ljava/lang/Integer;->intValue()I\n    move-result v11\n"
+                 f"    invoke-static {{v11}}, {HELPER}->filterPhotoEdgeMode(I)I\n    move-result v11\n"
                  "    invoke-static {v11}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n    move-result-object v11\n"
                  "    invoke-virtual {v3}, Ljava/lang/Integer;->intValue()I\n    move-result v13\n"
                  f"    invoke-static {{v13}}, {HELPER}->filterPhotoNoiseReductionMode(I)I\n    move-result v13\n"
@@ -2086,7 +2130,7 @@ def patch_capture(decoded):
                  "    new-instance v7, Lvex;",
                  "    if-ne v7, v8, :cond_5\n\n"
                  "    sget-object v2, Landroid/hardware/camera2/CaptureRequest;->EDGE_MODE:Landroid/hardware/camera2/CaptureRequest$Key;\n\n"
-                 f"    invoke-static {{}}, {HELPER}->getCamera2EdgeMode()I\n    move-result v7\n"
+                 f"    invoke-static {{v8}}, {HELPER}->filterPhotoEdgeMode(I)I\n    move-result v7\n"
                  "    invoke-static {v7}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n    move-result-object v13\n\n"
                  "    new-instance v7, Lvex;")
 
@@ -2326,7 +2370,9 @@ def patch_portrait(decoded):
     # Port the 1.1.5 software models to 11.3's Portrait asset provider.
     for flag, field, model in (
         ("o", "f", PORTRAIT_DEPTH_MODEL),
-        ("p", "g", ""),
+        # The monocular pipeline still refines depth after inference and fails
+        # with fd=-1 when this asset is missing. Use the bundled CPU model.
+        ("p", "g", PORTRAIT_DEPTH_POSTPROCESSOR),
         ("q", "h", PORTRAIT_MATTING_MODEL),
         ("e", "i", PORTRAIT_SEGMENTER),
         ("u", "l", PORTRAIT_HAIR_MODEL),
@@ -2393,6 +2439,95 @@ def patch_portrait(decoded):
         "    sget-object v3, Lkrv;->R:Lkqi;"
     ))
     patch_front_portrait_depth_backend(request)
+    patch_telephoto_portrait_processing(request)
+
+
+def patch_telephoto_portrait_processing(request):
+    edge_cleanup = (
+        f"    invoke-static {{v2, v3, v11, v0}}, {GCAM}GcamModuleJNI;"
+        f"->PortraitRequest_enable_edge_cleanup_set(J{GCAM}PortraitRequest;Z)V"
+    )
+    replace_once(request, edge_cleanup, edge_cleanup + (
+        "\n\n    move-object/from16 v0, v26\n\n"
+        "    iget-object v0, v0, Lqjd;->b:Ljava/lang/String;\n\n"
+        f"    invoke-static {{v11, v0}}, Lngi;->tuneTelephotoPortrait({GCAM}PortraitRequest;Ljava/lang/String;)V"
+    ))
+    with request.open("a", encoding="utf-8") as smali:
+        smali.write("\n" + Path(__file__).with_name("telephoto_portrait_processing_113.smali").read_text())
+
+
+def patch_telephoto_portrait(decoded):
+    config = decoded / "smali/qiq.smali"
+    field = ".field private static final R:Lzbb;"
+    replace_once(config, field, field + "\n.field public static final backportTelephotoPortrait:Z")
+    init = "    sput-object v0, Lqiq;->R:Lzbb;"
+    replace_once(config, init, init + """
+
+    invoke-static {}, Lqiq;->enableTelephotoPortraitExperiment()Z
+
+    move-result v0
+
+    sput-boolean v0, Lqiq;->backportTelephotoPortrait:Z""", ".method static constructor <clinit>()V")
+
+    experiment = """.method private static enableTelephotoPortraitExperiment()Z
+    .locals 2
+
+    const-string v0, "TelephotoPortrait"
+    const/4 v1, 0x3
+    invoke-static {v0, v1}, Landroid/util/Log;->isLoggable(Ljava/lang/String;I)Z
+    move-result v1
+    if-eqz v1, :unsupported
+    sget-object v0, Landroid/os/Build;->DEVICE:Ljava/lang/String;
+"""
+    for device in ("cheetah", "husky", "caiman", "komodo", "blazer", "mustang"):
+        experiment += f"""
+    const-string v1, "{device}"
+    invoke-virtual {{v1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-nez v1, :enabled
+"""
+    experiment += """
+    :unsupported
+    const/4 v0, 0x0
+    return v0
+
+    :enabled
+    const/4 v0, 0x1
+    return v0
+.end method
+"""
+    with config.open("a", encoding="utf-8") as smali:
+        smali.write("\n" + experiment)
+
+    # Enable the lens route without making Gcam synthesize Pixel 11 sensor metadata.
+    for field, value in (("f", 1), ("i", 0)):
+        store = f"    iput-boolean v0, p0, Lqiq;->{field}:Z"
+        replace_once(config, store, (
+            "    sget-boolean v1, Lqiq;->backportTelephotoPortrait:Z\n\n"
+            f"    if-eqz v1, :stock_portrait_{field}\n\n"
+            f"    const/4 v0, {value:#x}\n\n"
+            f"    :stock_portrait_{field}\n"
+            + store
+        ))
+
+    # Rear Portrait uses the existing monocular processor. Avoid requesting
+    # the additional telephoto phase-detection surface on the backport.
+    streams = decoded / "smali/qfh.smali"
+    route = "    sget-object v0, Lqjs;->d:Lqjs;\n\n    if-ne v8, v0, :cond_4"
+    replace_once(streams, route, route + """
+
+    sget-boolean v0, Lqiq;->backportTelephotoPortrait:Z
+
+    if-nez v0, :cond_6""")
+
+    zoom = decoded / "smali/knd.smali"
+    purge = "    :cond_purge_portrait_5x_knd\n"
+    replace_once(zoom, purge, purge + """
+    sget-boolean v4, Lqiq;->backportTelephotoPortrait:Z
+
+    if-nez v4, :cond_skip_10x_knd
+
+""")
 
 
 def patch_front_portrait_depth_backend(request):
@@ -3360,7 +3495,7 @@ def patch_content_provider_and_pro_and_creator(decoded, package_name="com.google
         "    const/4 v1, 0x0\n\n"
         "    invoke-virtual {p2, v1}, Landroid/view/View;->setVisibility(I)V\n\n"
         # The result tracks the Photos transition, which an external viewer
-        # or the pending-image message has already handled without it.
+        # has already handled without it.
         "    return v1\n\n"
         "    :default_review\n"
         '    const-string v0, "processing_uri_intent_extra"\n\n'

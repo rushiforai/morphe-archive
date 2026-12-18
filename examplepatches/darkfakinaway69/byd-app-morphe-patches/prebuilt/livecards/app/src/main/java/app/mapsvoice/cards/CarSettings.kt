@@ -63,7 +63,7 @@ internal fun CarSettings(values: Bundle, fonts: Fonts, action: (String) -> Unit)
                     Spacer(Modifier.width(16.dp))
                     Column {
                         Text("Car info", style = MaterialTheme.typography.titleLarge)
-                        if (own != null) Text("BYD Destroyer 05", style = MaterialTheme.typography.bodyMedium,
+                        if (own != null) Text(listOfNotNull("BYD Destroyer 05", own.getString("trim")).joinToString(" "), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -107,7 +107,7 @@ private fun Car(own: Bundle, dark: Boolean, action: (String) -> Unit, modifier: 
             for ((i, id) in pair) Colour(id, names[i], id == colour, Modifier.weight(1f)) { action("colour:$id") }
         }
     }
-    SwitchRow("Sunroof", "On the drawing of the car", sunroof, OUTER, OUTER) { action("sunroof:$it") }
+    SwitchRow("Sunroof", "On the drawing of the car. Follows your trim until you change it", sunroof, OUTER, OUTER) { action("sunroof:$it") }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

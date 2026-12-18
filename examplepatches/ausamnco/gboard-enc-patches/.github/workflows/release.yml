@@ -54,22 +54,39 @@ jobs:
       - name: Prepare Release Notes
         run: |
           cat << 'EOF' > release-notes.md
-          ### Encarnian Gboard Patches Suite (`v2.1.2`)
+          ### Encarnian Gboard Patches Suite (`v2.3.1`)
 
-          #### 🛡️ Stability Fixes in `v2.1.2`
-          - **Read-Only `KeyboardHolder.onMeasure()` (Coalesced `post()` Updates)**: Eliminated all synchronous `setPadding()` (`requestLayout()`), `setOutlineProvider()`, `setClipToOutline()`, and `invalidateOutline()` calls from inside `KeyboardHolder.onMeasure()`, deferring changes via a single coalesced `View.post()` runnable so `ViewRootImpl` / OEM layout passes never hit re-entrant measure/layout crashes.
-          - **Frosted Glass & Theme Drawable Compatibility**: Stopped mutating ancestor `GradientDrawable` instances (`gd.mutate()` / `setCornerRadii()`) and calling `outlineContainer.invalidate()` inside measure so stacked `Frosted Glass` (`ThemeBlurBackground`) and theme backgrounds never clash with panel rounding.
-          - **Hardened Outline & Style-Sheet Hooks**: Wrapped `EncarnianOutlineProvider.getOutline()` and `StylePropertyManager.encarnianApplyRoundedRadii()` in full `try/catch (Throwable)` guards (with explicit `outline.setEmpty()` on zero-sized views and safe fallback on `outline.setPath()`), and stopped appending synthetic `RadiiWrapper` items to style lists that don't carry one.
-          - **Constructor Hook Placement Fix**: Fixed `ModernKeypressHapticsPatch` and `DisableOneHandedEnterPatch` to inject `rememberContext()` strictly after `super.<init>()` rather than after the first `invoke-direct` in constructors.
+          #### ✨ Top Edge & Shadow Polish (`v2.3.1`)
+          - **Eliminated Top Lighter Sliver**: Automatically hides Gboard's stock 1dp opaque horizontal top divider (`.divider.horizontal.top.for-keyboard-base-area`) whenever rounded top corners or Frosted Glass are active, removing the bright 3px horizontal line along the top edge.
+          - **Continuous Top Elevation Shadow**: Disables `clipChildren` on `InputView` / `inputArea` ancestors (without changing layout height, padding, or touch regions) so Gboard's native 8dp elevation shadow wraps smoothly across the entire flat top edge just like it does around the rounded side curves.
+
+          #### 🧊 Proven Frosted Glass Engine + Seamless Toolbar Height & Custom Colors (from `v2.3.0`)
+          - **Ported `jasonwu1994/Gboard-patches` (`v5.1.0`) Frosted Glass Engine (GPLv3)**:
+            - Real-time behind-keyboard `BackgroundBlurDrawable` with collision-free repackaged `HiddenApiBypass`, `CopyImageView` software-canvas crash guard, hide-animation delay, first-frame commit redraw, Xiaomi/HyperOS RenderNode fallback, and **Seamless Navigation Bar** (dynamically hooked across both Gboard `18.8.3` and `18.0.3` with zero hardcoded obfuscated names!).
+            - Full controls right inside **Encarnian Patches -> Frosted Glass**: Enable toggle, Blur strength (`1–100`), Custom background transparency (`0–100%`), independent Custom keycap transparency (`0–100%`), Seamless navigation bar toggle, and live **Try keyboard** preview.
+            - Named **"Encarnian Frosted Glass"** in Morphe so it never collides with Jason's "Frosted Glass" when stacking both repositories.
+          - **Seamless Top Toolbar Clearance + Exact Rounded Corner Sync**:
+            - Top toolbar clearance lives directly inside `.keyboard-header-area`, eliminating the lighter top horizontal strip completely under Frosted Glass.
+            - `GboardFrostedGlassShape` directly reads exact corner geometry from `RoundedPanelRuntime` — so asymmetric top-only corners (`0–80 dp`), distinct top+bottom corners, AND Seamless Navigation Bar joins all match pixel-for-pixel.
+          - **Upgraded Custom Keyboard Colors (Live + Frosted Glass Compatible)**:
+            - Live-tints Gboard's `GradientDrawable`, `ColorDrawable`, `ThemeBlurBackground`'s theme layer (never touching `BackgroundBlurDrawable`), `TranslucentKeytopDrawable`, Material 3 pill keycaps, `RippleDrawable` tint wrappers, and action-key pills while preserving Frosted Glass alpha.
+            - Supports instant live **Reset to Theme** / disable without restarting Gboard, and syncs Seamless Navigation Bar color automatically to your custom background color.
 
           #### 🧩 Included Patches (All Independently Selectable)
-          - **Dedicated "Encarnian Patches" Settings Hub** in Gboard's main settings menu
+          - **Dedicated Multi-Page "Encarnian Patches" Settings Hub** in Gboard's main settings menu
+          - **Encarnian Frosted Glass** (live behind-keyboard blur + Seamless Navigation Bar)
+          - **Custom Keyboard Colors** (8 customizable Color Wheel + Hex slots)
+          - **Rounded Keyboard Panel + Toolbar Clearance** (`0–80 dp` corners + seamless header clearance)
           - **Modern Keypress Haptics** (live-toggleable `PRIMITIVE_CLICK`, conflict-free)
           - **Backspace Repeat Haptic Feedback** (all styles working at any Gboard slider value)
           - **Glide Trail Customization** (Color Wheel + Hex, Rainbow RGB, Opacity, Fade, Width, Length)
-          - **Rounded Keyboard Panel + Toolbar Clearance** (`0–80 dp` corners + auto/manual clearance)
           - **Disable One-Handed Mode on Long-Press Enter**
           - **Enter Key Tasker Event**
+
+          > **Stacking tip with `jasonwu1994/Gboard-patches`**: Untick Jason's *Rounded Keyboard Panel* and *Frosted Glass*, and keep our *Rounded Keyboard Panel + Toolbar Clearance* and *Encarnian Frosted Glass* ticked. All other patches (*Package Rename*, *Second Toolbar Row*, *Keypress Vibration Intensity Control*, etc.) stack cleanly with zero class collisions!
+
+          #### Credits & License
+          Licensed under **GPLv3**. Frosted Glass & Seamless Navigation Bar engine ported from [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches) (`v5.1.0`, GPLv3); hidden API exemption adapted from [LSPosed/AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (`v4.3`, Apache-2.0).
 
           #### 📱 Add to Morphe App
           1. Open the **Morphe** app on your Android device.

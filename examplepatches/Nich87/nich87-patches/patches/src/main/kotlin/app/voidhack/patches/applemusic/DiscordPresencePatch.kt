@@ -8,14 +8,11 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val SESSION = "Landroid/media/session/MediaSession;"
 private const val CONTEXT_TYPE = "Landroid/content/Context;"
 private const val PRESENCE = "Lapp/voidhack/extension/applemusic/discord/DiscordPresence;"
-private const val SETTINGS = "Lapp/voidhack/extension/applemusic/library/DiscordSettings;"
 private const val ARTWORK = "Lapp/voidhack/extension/applemusic/discord/DiscordArtwork;"
 
 // Media3 has separate platform session factories for the two Android constructor signatures.
@@ -26,7 +23,7 @@ private class PlaybackSessionFactory(constructorParameters: List<String>) : Fing
 )
 
 private val discordPresenceHooks = bytecodePatch {
-    dependsOn(appleMusicLibraryBindings)
+    dependsOn(appleMusicSettingsPatch)
     execute {
         val provider = mutableClassDefBy("Lcom/apple/android/music/provider/ArtworkContentProvider;")
         val artwork = mutableClassDefBy(ARTWORK)
@@ -39,7 +36,6 @@ private val discordPresenceHooks = bytecodePatch {
                 return-object p0
             """)
         }
-        bindSettingsMutableState(SETTINGS)
         val parameters = listOf(CONTEXT_TYPE, "Ljava/lang/String;")
         for (signature in listOf(parameters, parameters + "Landroid/os/Bundle;")) {
             val factories = PlaybackSessionFactory(signature).matchAll()
@@ -52,17 +48,7 @@ private val discordPresenceHooks = bytecodePatch {
                     "invoke-static {v${call.registerD}, v${call.registerC}}, $PRESENCE->observe(${CONTEXT_TYPE}$SESSION)V")
             }
         }
-        LibrarySettingsCreated.method.addInstruction(0,
-            "invoke-static/range {p0 .. p0}, Lapp/voidhack/extension/applemusic/library/LibrarySettings;->attach(Ljava/lang/Object;)V")
-        LibrarySettingsItems.method.apply {
-            instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.reversed().forEach { (i, insn) ->
-                val register = (insn as OneRegisterInstruction).registerA
-                addInstructions(i, """
-                    invoke-static/range {v$register .. v$register}, $SETTINGS->withPreferences(Ljava/util/List;)Ljava/util/List;
-                    move-result-object v$register
-                """)
-            }
-        }
+        enableSettingsEntry("discord")
     }
 }
 

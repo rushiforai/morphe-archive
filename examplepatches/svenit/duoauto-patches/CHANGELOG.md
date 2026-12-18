@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/svenit/duoauto-patches/compare/v1.7.0...v1.8.0) (2026-12-17)
+
+### ✨ New Features
+
+* support DuoAuto guidance ([177ca2f](https://github.com/svenit/duoauto-patches/commit/177ca2ff27a0f4b4aa1d18fcb41a053ae5ca83a2))
+
 ## [1.7.0](https://github.com/svenit/duoauto-patches/compare/v1.6.1...v1.7.0) (2026-12-11)
 
 ### ✨ New Features

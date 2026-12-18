@@ -133,12 +133,17 @@ public final class AuroraFlagLabStore {
     private static final int MAX_OBSERVED_PER_APP = 2048;
 
     private static final String[] SENSITIVE_KEY_TOKENS = {
-        "token", "secret", "password", "passwd", "pwd", "cookie", "session",
-        "auth", "oauth", "bearer", "jwt", "credential", "private_key", "privatekey",
+        "token", "secret", "password", "passwd", "cookie", "session",
+        "oauth", "bearer", "credential", "private_key", "privatekey",
         "apikey", "api_key", "csrftoken", "csrf_token", "fb_dtsg", "c_user", "datr",
-        "email", "phone", "imei", "android_id", "gaid", "advertising_id", "fcm",
+        "email", "phone", "imei", "android_id", "gaid", "advertising_id",
         "push_token", "access_token", "refresh_token", "id_token", "signature",
-        "pin_hash", "passcode", "biometric", "account_id", "user_id", "uid", "sid"
+        "pin_hash", "passcode", "biometric", "account_id", "user_id"
+    };
+
+    /** Short tokens matched only as whole delimiter-separated segments to avoid false positives like "guidance" ("uid") or "sidebar" ("sid"). */
+    private static final String[] SENSITIVE_SEGMENT_TOKENS = {
+        "uid", "sid", "pwd", "jwt", "fcm", "auth"
     };
 
     private static final String[] INTERNAL_PREF_PREFIXES = {
@@ -179,6 +184,23 @@ public final class AuroraFlagLabStore {
         for (String tok : SENSITIVE_KEY_TOKENS) {
             if (lower.contains(tok)) {
                 return true;
+            }
+        }
+        int len = lower.length();
+        int segStart = -1;
+        for (int i = 0; i <= len; i++) {
+            boolean isAlnum = i < len && ((lower.charAt(i) >= 'a' && lower.charAt(i) <= 'z')
+                    || (lower.charAt(i) >= '0' && lower.charAt(i) <= '9'));
+            if (isAlnum) {
+                if (segStart < 0) segStart = i;
+            } else if (segStart >= 0) {
+                String seg = lower.substring(segStart, i);
+                for (String tok : SENSITIVE_SEGMENT_TOKENS) {
+                    if (tok.equals(seg)) {
+                        return true;
+                    }
+                }
+                segStart = -1;
             }
         }
         return false;

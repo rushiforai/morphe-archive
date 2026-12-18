@@ -85,8 +85,10 @@ final class StreamSession {
      * player's): no backup for it, and it never stands for the stream watched when a stream moves server.
      */
     boolean standalone;
-    /** Standalone and not the stream watched (another player, another stream): it shows no label. */
-    boolean quiet;
+    /** Not the stream watched (another player, another stream, a preview muted again): it shows no label. */
+    volatile boolean quiet;
+    /** The break on was told (label, status line): its end is told too, even if the session went quiet since. */
+    volatile boolean breakTold;
 
     /** The playlist carries ad markers (with or without ad segments). */
     volatile boolean inAdBreak; // (read by asking ahead, on its own thread)

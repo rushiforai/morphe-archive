@@ -8,10 +8,15 @@ import java.nio.ByteBuffer;
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -464,6 +469,151 @@ public final class GboardRamblerBanglaLM {
     public static int confusableCount() { Snapshot s = snapshot; return s != null ? s.confusableEntries.length : GboardRamblerBanglaLMData.CONFUSABLE_COUNT; }
 
     static double unigramLogP(String word) { return unigramLogP(ensureSnapshotNonBlocking(), word); }
+
+    /** Public unigram log-probability helper (negative logP; smaller magnitude = more frequent). */
+    public static double wordUnigramLogP(String word) {
+        if (word == null || word.isEmpty()) return UNK_UNIGRAM_LOG_P;
+        String nfc = Normalizer.normalize(word.trim(), Normalizer.Form.NFC);
+        return unigramLogP(ensureSnapshotNonBlocking(), nfc);
+    }
+
+    /**
+     * Predicts top next Bengali words using O(log N) trigram/bigram binary search,
+     * falling back to vocabulary prefix completions when {@code partialPrefix} is provided.
+     */
+    public static List<String> predictNextWords(
+            String prev2, String prev1, String partialPrefix, int limit) {
+        if (limit <= 0) return Collections.emptyList();
+        Snapshot s = ensureSnapshotNonBlocking();
+        if (s == null || s.vocabCount <= 0) return Collections.emptyList();
+
+        String p2 = normalizePredictToken(prev2);
+        String p1 = normalizePredictToken(prev1);
+        String prefix = normalizePredictToken(partialPrefix);
+        byte[] prefixUtf8 = null;
+        int prefixLen = 0;
+        if (prefix != null && !prefix.isEmpty()) {
+            byte[] scratch = encodeScratchUtf8(prefix);
+            prefixLen = GboardRamblerPayloadCodec.appendUtf8(scratch, 0, prefix);
+            prefixUtf8 = Arrays.copyOf(scratch, prefixLen);
+        }
+
+        int idPrev2 = p2 == null ? -1 : wordId(s, p2);
+        int idPrev1 = p1 == null ? -1 : wordId(s, p1);
+        HashMap<Integer, Double> scores = new HashMap<>(32);
+
+        if (idPrev2 >= 0 && idPrev1 >= 0 && s.trigramEntries.length > 0) {
+            long targetPrefix = (((long) idPrev2) << 16) | (idPrev1 & 0xFFFFL);
+            int idx = lowerBoundTrigram(s.trigramEntries, targetPrefix);
+            if (idx >= 0) {
+                for (int i = idx; i < s.trigramEntries.length; i++) {
+                    long entry = s.trigramEntries[i];
+                    if ((entry >>> 24) != targetPrefix) break;
+                    int w3 = (int) ((entry >>> 8) & 0xFFFFL);
+                    if (w3 < 0 || w3 >= s.vocabCount) continue;
+                    if (prefixLen > 0 && !wordStartsWithUtf8(s, w3, prefixUtf8, prefixLen)) continue;
+                    int q = (int) (entry & 0xFFL);
+                    double sc = -(q / 32.0) + 0.75 + 0.05 * unigramIdLogP(s, w3);
+                    Double cur = scores.get(w3);
+                    if (cur == null || sc > cur) scores.put(w3, sc);
+                }
+            }
+        }
+
+        if (idPrev1 >= 0 && s.bigramEntries.length > 0) {
+            int idx = lowerBoundBigram(s.bigramEntries, idPrev1);
+            if (idx >= 0) {
+                for (int i = idx; i < s.bigramEntries.length; i++) {
+                    long entry = s.bigramEntries[i];
+                    if ((int) (entry >>> 24) != idPrev1) break;
+                    int w2 = (int) ((entry >>> 8) & 0xFFFFL);
+                    if (w2 < 0 || w2 >= s.vocabCount) continue;
+                    if (prefixLen > 0 && !wordStartsWithUtf8(s, w2, prefixUtf8, prefixLen)) continue;
+                    int q = (int) (entry & 0xFFL);
+                    double sc = -(q / 32.0) + 0.05 * unigramIdLogP(s, w2);
+                    Double cur = scores.get(w2);
+                    scores.put(w2, cur == null ? sc : (cur + 0.10));
+                }
+            }
+        }
+
+        if (prefixLen > 0 && scores.size() < limit) {
+            for (int wid = 0; wid < s.vocabCount; wid++) {
+                if (scores.containsKey(wid)) continue;
+                if (wordStartsWithUtf8(s, wid, prefixUtf8, prefixLen)) {
+                    scores.put(wid, unigramIdLogP(s, wid) - BACKOFF_PENALTY);
+                }
+            }
+        }
+
+        if (scores.isEmpty()) return Collections.emptyList();
+        ArrayList<Map.Entry<Integer, Double>> ranked = new ArrayList<>(scores.entrySet());
+        Collections.sort(ranked, new Comparator<Map.Entry<Integer, Double>>() {
+            @Override
+            public int compare(Map.Entry<Integer, Double> a, Map.Entry<Integer, Double> b) {
+                int cmp = Double.compare(b.getValue(), a.getValue());
+                return cmp != 0 ? cmp : Integer.compare(a.getKey(), b.getKey());
+            }
+        });
+
+        ArrayList<String> out = new ArrayList<>(Math.min(limit, ranked.size()));
+        for (int i = 0; i < ranked.size() && out.size() < limit; i++) {
+            String w = wordAt(s, ranked.get(i).getKey());
+            if (isValidPredictedBanglaWord(w)) out.add(w);
+        }
+        return out.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(out);
+    }
+
+    private static String normalizePredictToken(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return null;
+        return Normalizer.normalize(trimmed, Normalizer.Form.NFC);
+    }
+
+    private static double unigramIdLogP(Snapshot s, int id) {
+        if (s == null || id < 0 || id >= s.unigramQ.length) return UNK_UNIGRAM_LOG_P;
+        return -((s.unigramQ[id] & 0xFF) / 32.0);
+    }
+
+    private static boolean wordStartsWithUtf8(Snapshot s, int id, byte[] prefixUtf8, int prefixLen) {
+        int start = s.vocabOffsets[id];
+        int len = s.vocabOffsets[id + 1] - start;
+        if (len <= prefixLen) return false;
+        return GboardRamblerLoanRepair.bytesEqual(s.vocabBlob, start, prefixUtf8, 0, prefixLen);
+    }
+
+    private static int lowerBoundBigram(long[] arr, int w1Id) {
+        int lo = 0, hi = arr.length - 1, ans = -1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            int w1 = (int) (arr[mid] >>> 24);
+            if (w1 < w1Id) lo = mid + 1;
+            else if (w1 > w1Id) hi = mid - 1;
+            else { ans = mid; hi = mid - 1; }
+        }
+        return ans;
+    }
+
+    private static int lowerBoundTrigram(long[] arr, long targetPrefix) {
+        int lo = 0, hi = arr.length - 1, ans = -1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            long key = arr[mid] >>> 24;
+            if (key < targetPrefix) lo = mid + 1;
+            else if (key > targetPrefix) hi = mid - 1;
+            else { ans = mid; hi = mid - 1; }
+        }
+        return ans;
+    }
+
+    private static boolean isValidPredictedBanglaWord(String w) {
+        if (w == null || w.isEmpty() || !GboardRamblerPayloadCodec.containsBengali(w)) return false;
+        for (int i = 0; i < w.length(); i++) {
+            if (!GboardRamblerPayloadCodec.isBengaliWordChar(w.charAt(i))) return false;
+        }
+        return true;
+    }
 
     private static double unigramLogP(Snapshot s, String word) {
         if (s == null || word == null) return UNK_UNIGRAM_LOG_P;

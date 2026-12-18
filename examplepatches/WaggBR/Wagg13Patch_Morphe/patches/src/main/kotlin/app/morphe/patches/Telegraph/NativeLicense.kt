@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 hxreborn
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/patches/
  * graphmessenger/shared/NativeLicense.kt):
- * https://github.com/hxreborn/morphe-patches
  *
  * O Graph Messenger tem, além do isPremium() do Telegram, um sistema de
  * licença PRÓPRIO: três métodos nativos em ConnectionsManager —
@@ -15,7 +12,6 @@
  * isPremium() do Telegram forçado, e os anúncios continuam aparecendo.
  *
  * Reescrito para não depender de app.morphe.util.findInstructionIndicesReversed
- * (privado ao build do hxreborn); a mesma varredura reversa está reimplementada
  * aqui com dexlib2 puro.
  */
 package app.morphe.patches.telegraph.shared

@@ -352,8 +352,8 @@ public final class InstantsGoBack {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         boolean show;
         synchronized (InstantsGoBack.class) {
-            show = InstantsGalleryHelper.isHomeRoute() && viewerOnScreen && currentId != null
-                    && last != null && !consumed;
+            show = Wagg13Settings.isGoBackEnabled() && InstantsGalleryHelper.isHomeRoute()
+                    && viewerOnScreen && currentId != null && last != null && !consumed;
         }
         View view = pill;
         if (view == null || view.getParent() == null) {

@@ -586,8 +586,9 @@ final class HaiagaruSyncSnapshot {
         JSONObject values = new JSONObject();
         SharedPreferences preferences = context.getSharedPreferences(ProgrammableNgController.PREFS,
                 Context.MODE_PRIVATE);
+        Map<String, ?> original = preferences.getAll();
         for (String key : new String[]{ProgrammableNgController.RULES_KEY, ProgrammableNgController.ENABLED_KEY}) {
-            Object value = preferences.getAll().get(key);
+            Object value = original.get(key);
             if (value != null) values.put(key, encodePreference(value));
         }
         return values;

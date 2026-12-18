@@ -10,6 +10,8 @@ import org.jsoup.nodes.*;
 
 /** Converts site records into the existing native subject/DAT protocol. */
 final class SiteNativeData {
+    private static final Pattern DAT_REFERENCE = Pattern.compile("&gt;(?:&gt;|No\\.)([0-9]+)(?:-([0-9]+))?");
+    private static final Pattern NATIVE_QUOTE = Pattern.compile(">>([1-9][0-9]{0,5})(?:-([1-9][0-9]{0,5}))?");
     static byte[] subject(List<SiteBoardProtocol.Topic> topics){
         return subject(topics,false);
     }
@@ -34,7 +36,7 @@ final class SiteNativeData {
             }
             String body=doc.body().html().replace("\r\n","<br>").replace("\r","<br>").replace("\n","<br>");
             if(board.kind.equals("animanch"))body=body.trim();
-            Pattern references=Pattern.compile("&gt;(?:&gt;|No\\.)([0-9]+)(?:-([0-9]+))?");Matcher matches=references.matcher(body);StringBuffer fixed=new StringBuffer();
+            Matcher matches=DAT_REFERENCE.matcher(body);StringBuffer fixed=new StringBuffer();
             while(matches.find()){
                 Integer begin=numbers.get(matches.group(1)),end=matches.group(2)==null?null:numbers.get(matches.group(2));
                 String replacement=begin!=null&&(matches.group(2)==null||end!=null)?"&gt;&gt;"+begin+(end==null?"":"-"+end):matches.group();
@@ -76,7 +78,7 @@ final class SiteNativeData {
     }
     /** Native quote numbers must be translated before submitting to board-global numbering sites. */
     static String originalQuotes(String body,SiteBoardProtocol.ThreadPage page){
-        Matcher matcher=Pattern.compile(">>([1-9][0-9]{0,5})(?:-([1-9][0-9]{0,5}))?").matcher(body);StringBuffer out=new StringBuffer();
+        Matcher matcher=NATIVE_QUOTE.matcher(body);StringBuffer out=new StringBuffer();
         while(matcher.find()){
             int n=Integer.parseInt(matcher.group(1)),end=matcher.group(2)==null?0:Integer.parseInt(matcher.group(2));String replace=matcher.group();
             if(n<=page.entries.size()&&(end==0||end<=page.entries.size()))replace=">>"+page.entries.get(n-1).original+(end==0?"":"-"+page.entries.get(end-1).original);

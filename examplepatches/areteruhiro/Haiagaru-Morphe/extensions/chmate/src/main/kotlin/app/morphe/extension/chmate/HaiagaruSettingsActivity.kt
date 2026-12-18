@@ -194,7 +194,9 @@ internal class SettingsScreenController(
                 settingsRows(body(currentCategory.source))
             else emptyList()
         }
-        val customized = remember(invalidation, categoryRows, matches) {
+        // New category bodies can declare defaults. Recheck them once indexing finishes,
+        // not for every partial result. Preference changes still invalidate immediately.
+        val customized = remember(invalidation, categoryRows, matches.isNotEmpty(), searching) {
             if (categoryRows.isNotEmpty() || matches.isNotEmpty()) SettingsProfiles.customizedKeys(activity)
             else emptySet()
         }
@@ -207,18 +209,22 @@ internal class SettingsScreenController(
         }
         // Snapshot native toggle values on every preference refresh, even while the
         // asynchronous search index is being rebuilt. Keep the same controls/listeners.
-        val visibleMatches = if (indexedScope == selected && indexedQuery == searchQuery) matches.filter { (_, option) ->
-            option.control.visibility == android.view.View.VISIBLE && option.available()
-        }.map { (group, option) -> group to option.refreshed() } else emptyList()
+        val visibleMatches = remember(matches, indexedScope, selected, indexedQuery, searchQuery, invalidation) {
+            if (indexedScope == selected && indexedQuery == searchQuery) matches.filter { (_, option) ->
+                option.control.visibility == android.view.View.VISIBLE && option.available()
+            }.map { (group, option) -> group to option.refreshed() } else emptyList()
+        }
         val homeSearchActions = if (searchQuery.isBlank()) emptyList() else
             remember(activity, english, embedded) {
                 settingsHomeSearchActions(activity, english) {
                     if (embedded) SettingsImportActivity.chooseFile(activity) else SettingsProfiles.open(activity)
                 }
             }
-        val homeMatches = if (selected < 0 && searchQuery.isNotBlank()) homeSearchActions
-            .mapNotNull { action -> action.searchRank(searchQuery)?.let { it to action } }
-            .sortedBy { it.first }.map { it.second } else emptyList()
+        val homeMatches = remember(selected, searchQuery, homeSearchActions, invalidation) {
+            if (selected < 0 && searchQuery.isNotBlank()) homeSearchActions
+                .mapNotNull { action -> action.searchRank(searchQuery)?.let { it to action } }
+                .sortedBy { it.first }.map { it.second } else emptyList()
+        }
         val update: () -> Unit = { revision++ }
         val appearanceTitle = if (english) "Settings interface" else "設定画面の表示方式"
         val appearanceResult = !embedded && selected < 0 && searchQuery.isNotBlank() &&
@@ -279,14 +285,25 @@ internal class SettingsScreenController(
             indexedQuery = searchQuery
             indexedScope = selected
             if (newSearch) matches = emptyList()
-            for (group in searchGroups) {
+            val groupOrder = groups.withIndex().associate { it.value to it.index }
+            var published = false
+            var frameStart = android.os.SystemClock.uptimeMillis()
+            for ((index, group) in searchGroups.withIndex()) {
                 flattenedSettingsRows(body(group.source)).forEach {
                     it.searchRank(terms, searchTexts)?.let { rank -> results[rank].add(group to it) }
                 }
-                if (newSearch) matches = results.flatMap { ranked -> ranked.sortedBy { groups.indexOf(it.first) } }
-                withFrameNanos { }
+                if (index == searchGroups.lastIndex) break
+                val firstHit = newSearch && !published && results.any { it.isNotEmpty() }
+                if (firstHit) {
+                    matches = results.flatten()
+                    published = true
+                }
+                if (firstHit || android.os.SystemClock.uptimeMillis() - frameStart >= 6L) {
+                    withFrameNanos { }
+                    frameStart = android.os.SystemClock.uptimeMillis()
+                }
             }
-            if (!newSearch) matches = results.flatMap { ranked -> ranked.sortedBy { groups.indexOf(it.first) } }
+            matches = results.flatMap { ranked -> ranked.sortedBy { groupOrder.getValue(it.first) } }
             searching = false
         }
         Scaffold(topBar = {
@@ -319,14 +336,21 @@ internal class SettingsScreenController(
                 LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (selected < 0 && query.isBlank()) {
-                        if (!embedded) SettingsArea.entries.forEach { area ->
-                            item("area:${area.name}") {
+                        item("updates") {
+                            SettingsFrame {
+                                SettingsHomeAction(if (english) "Haiagaru update history" else "Haiagaru更新履歴") {
+                                    UpdateHistory.show(activity)
+                                }
+                            }
+                        }
+                        if (!embedded) haiagaruHomeSections.forEach { section ->
+                            item("area:${section.sources.first()}") {
                                 Column {
-                                    Text(if (english) area.en else area.ja, style = MaterialTheme.typography.titleSmall,
+                                    Text(if (english) section.en else section.ja, style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
                                     SettingsFrame(padded = false) {
-                                        groups.filter { it.area == area }.forEachIndexed { index, group ->
+                                        section.sources.mapNotNull { source -> groups.firstOrNull { it.source == source } }.forEachIndexed { index, group ->
                                             if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
                                             ListItem(headlineContent = { Text(group.title(english), style = MaterialTheme.typography.titleMedium,
                                                 color = HaiagaruUi.settingsCategoryColor) },
@@ -341,13 +365,6 @@ internal class SettingsScreenController(
                                                 })
                                         }
                                     }
-                                }
-                            }
-                        }
-                        item {
-                            SettingsFrame {
-                                SettingsHomeAction(if (english) "Haiagaru update history" else "Haiagaru更新履歴") {
-                                    UpdateHistory.show(activity)
                                 }
                             }
                         }
@@ -383,7 +400,10 @@ internal class SettingsScreenController(
                         }
                 } else if (searchQuery.isNotBlank()) {
                         val matchCount = visibleMatches.size + homeMatches.size + if (appearanceResult) 1 else 0
-                        item { Text(if (searching || indexedScope != selected) (if (english) "Searching…" else "検索中…") else if (matchCount == 0)
+                        item { Text(if (searching || indexedScope != selected) (if (english) "Searching…" else "検索中…") else if (matchCount == 0 && selected >= 0)
+                            (if (english) "No matches here. Go back to search all settings."
+                            else "このカテゴリに該当する設定はありません。戻ると全カテゴリを検索できます。")
+                            else if (matchCount == 0)
                             (if (english) "No settings found. Try a shorter word." else "見つかりませんでした。短い言葉で探してみてください。")
                             else if (english) "$matchCount settings" else "${matchCount}件の設定") }
                         if (appearanceResult) item("settings-appearance") {
@@ -410,6 +430,9 @@ internal class SettingsScreenController(
                                 SettingsFrame(padded = false) {
                                     Text(group.title(english), style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp, top = 10.dp))
+                                    TextButton(onClick = openSetting, modifier = Modifier.padding(start = 4.dp)) {
+                                        Text(if (english) "Go to setting" else "設定項目へ移動")
+                                    }
                                     // Search-result long press navigates to and highlights the
                                     // setting. Text selection would otherwise consume the gesture.
                                     CompositionLocalProvider(LocalSettingCopyPath provides emptyList(),
@@ -453,6 +476,25 @@ internal fun sectionTitle(source: String, english: Boolean) = (when (source) {
     "THEME" -> "テーマ" to "Themes"
     else -> "通信・外部板" to "Network and external boards"
 }).let { if (english) it.second else it.first }
+
+private data class SettingsHomeSection(val ja: String, val en: String, val sources: List<String>)
+
+private val haiagaruHomeSections = listOf(
+    SettingsHomeSection("スレ・HOMEの操作", "Thread and HOME controls",
+        listOf("DISPLAY", "TABLET")),
+    SettingsHomeSection("書き込み・アップロード", "Posting and uploads",
+        listOf("POSTING", "UPLOAD")),
+    SettingsHomeSection("画像・動画・リンク", "Media and links",
+        listOf("MEDIA", "SOCIAL")),
+    SettingsHomeSection("NG・通知", "Blocking and notifications",
+        listOf("NG", "NOTIFICATIONS")),
+    SettingsHomeSection("検索・履歴", "Search and history",
+        listOf("ARCHIVE", "CHECKER", "HISTORY")),
+    SettingsHomeSection("外部板・通信", "External boards and network",
+        listOf("EXTERNAL", "ADVANCED")),
+    SettingsHomeSection("アプリの設定・バックアップ", "App settings and backup",
+        listOf("THEME", "LANGUAGE", "GENERAL", "BACKUP", "EXPERT")),
+)
 
 internal enum class SettingsArea(val ja: String, val en: String) {
     THREADS("閲覧・書き込み", "Reading and posting"),

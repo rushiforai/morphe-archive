@@ -34,9 +34,11 @@ import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
+import app.fakh.extension.shared.AppRuntime;
 import app.fakh.extension.shared.Features;
 import app.fakh.extension.shared.I18n;
 import app.fakh.extension.shared.RestartBar;
@@ -56,6 +58,8 @@ public final class CustomFont {
     private static final String SYSTEM_KEY = "fakh_custom_font_system";
     private static final String FILE = "fakh_custom_font";
     private static final SparseArray<Typeface> CACHE = new SparseArray<>();
+    /** The text views whose setup is running, per thread, the innermost last. */
+    private static final ThreadLocal<ArrayList<TextView>> WAITING = ThreadLocal.withInitial(ArrayList::new);
     private static Typeface base;
     private static boolean loaded;
     private static WeakReference<TextView> title = new WeakReference<>(null);
@@ -78,27 +82,149 @@ public final class CustomFont {
             String path = value.string.toString();
             String name = path.substring(path.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
             if (!name.startsWith("proximanova") && !name.contains("copernicus")) return null;
-            if (!loaded) {
-                loaded = true;
-                File file = new File(context.getFilesDir(), FILE);
-                base = !system() && file.exists() ? new Typeface.Builder(file).build() : null;
-            }
-            Typeface face = system() ? Typeface.DEFAULT : base;
+            Typeface face = face(context);
             if (face == null) return null;
             // A family file lists its fonts, so the text style says which one is wanted.
             boolean family = name.endsWith(".xml");
             boolean italic = family ? (style & Typeface.ITALIC) != 0 : name.contains("italic");
             int weight = family ? ((style & Typeface.BOLD) != 0 ? 700 : 400) : weight(name);
-            int key = weight * 2 + (italic ? 1 : 0);
-            Typeface typeface = CACHE.get(key);
-            if (typeface == null) {
-                typeface = Typeface.create(face, weight, italic);
-                CACHE.put(key, typeface);
-            }
-            return typeface;
+            return variant(face, weight, italic);
         } catch (RuntimeException failure) {
             return null;
         }
+    }
+
+    /**
+     * Injected at the start of AppCompat's text setup, which runs when a TextView is inflated and when it gets a text
+     * appearance. The view waits here for {@link #end}, because the setup's own registers are reused by the end.
+     *
+     * @param view the text view that is set up
+     */
+    public static void begin(TextView view) {
+        ArrayList<TextView> views = WAITING.get();
+        if (views.size() > 16) views.clear();
+        views.add(view);
+    }
+
+    /** Injected at the end of that text setup: gives the view that {@link #begin} kept the picked font. */
+    public static void end() {
+        ArrayList<TextView> views = WAITING.get();
+        if (!views.isEmpty()) apply(views.remove(views.size() - 1));
+    }
+
+    /**
+     * Most of the app's text names no font, so it is drawn in the system font; this gives it the picked font in the
+     * weight and slant it already has. A font the app sets later, such as its icon font, still wins.
+     *
+     * @param view the text view that was just set up
+     */
+    private static synchronized void apply(TextView view) {
+        watch(view.getContext());
+        if (restyleView(view)) return;
+        view.post(() -> restyleView(view));
+    }
+
+    private static boolean watching;
+
+    /**
+     * Starts watching the screens of the app once, because the app also builds text views in code (the series line on a
+     * book page) that never go through the layout inflater.
+     *
+     * @param context any context of the app
+     */
+    private static void watch(Context context) {
+        if (watching || !(context.getApplicationContext() instanceof android.app.Application)) return;
+        watching = true;
+        ((android.app.Application) context.getApplicationContext()).registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(android.app.Activity activity) {
+                View root = activity.getWindow().getDecorView();
+                root.getViewTreeObserver().addOnGlobalLayoutListener(() -> walk(root));
+            }
+            @Override public void onActivityCreated(android.app.Activity a, android.os.Bundle b) { }
+            @Override public void onActivityStarted(android.app.Activity a) { }
+            @Override public void onActivityPaused(android.app.Activity a) { }
+            @Override public void onActivityStopped(android.app.Activity a) { }
+            @Override public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) { }
+            @Override public void onActivityDestroyed(android.app.Activity a) { }
+        });
+    }
+
+    /**
+     * Gives the plain text views under a view the picked font. Only the platform and AppCompat text views are touched:
+     * the app's own text view classes carry its icon font.
+     *
+     * @param view the view to look through
+     */
+    private static void walk(View view) {
+        String name = view.getClass().getName();
+        if (view instanceof TextView
+                && (name.equals("android.widget.TextView") || name.equals("androidx.appcompat.widget.AppCompatTextView")
+                || name.startsWith("com.goodreads.kindle.ui.widgets.") && name.endsWith("TextView") && !name.contains("Symbol")
+                && !name.contains("Header"))) {
+            restyleView((TextView) view);
+        } else if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) walk(group.getChildAt(i));
+        }
+    }
+
+    /**
+     * Gives a text view the picked font in the weight and slant it already has.
+     *
+     * @param view the text view
+     * @return true when the view got the font, false when it kept its own
+     */
+    private static boolean restyleView(TextView view) {
+        try {
+            if (system()) return true;
+            Typeface face = face(view.getContext());
+            Typeface current = view.getTypeface();
+            if (face == null || CACHE.indexOfValue(current) >= 0) return true;
+            view.setTypeface(variant(face, current == null ? 400 : current.getWeight(), current != null && current.isItalic()));
+            return false;
+        } catch (RuntimeException ignored) {
+            return true;
+        }
+    }
+
+    /**
+     * Injected into the app's text appearance span, which sets the font of a part of a text (user names, book titles in
+     * the feed) over the font of the view when the text is drawn.
+     *
+     * @param current the font the span is about to set, or null for the default font
+     * @return the picked font in the weight and slant of that font, or the font itself when none is picked
+     */
+    public static synchronized Typeface restyle(Typeface current) {
+        try {
+            Context context = AppRuntime.application();
+            Typeface face = system() || context == null ? null : face(context);
+            if (face == null || CACHE.indexOfValue(current) >= 0) return current;
+            return variant(face, current == null ? 400 : current.getWeight(), current != null && current.isItalic());
+        } catch (RuntimeException failure) {
+            return current;
+        }
+    }
+
+    /** The font the choice stands for: the picked file, the system font, or null to leave the app's fonts alone. */
+    private static Typeface face(Context context) {
+        if (system()) return Typeface.DEFAULT;
+        if (!loaded) {
+            loaded = true;
+            File file = new File(context.getFilesDir(), FILE);
+            base = file.exists() ? new Typeface.Builder(file).build() : null;
+        }
+        return base;
+    }
+
+    /** The font in a weight and slant, made once. */
+    private static Typeface variant(Typeface face, int weight, boolean italic) {
+        int key = weight * 2 + (italic ? 1 : 0);
+        Typeface typeface = CACHE.get(key);
+        if (typeface == null) {
+            typeface = Typeface.create(face, weight, italic);
+            CACHE.put(key, typeface);
+        }
+        return typeface;
     }
 
     /** The label of the font file choice: its file name while it is chosen, like the summary under the row. */
@@ -197,6 +323,7 @@ public final class CustomFont {
             column.addView(item, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         dialog.setContentView(column);
+        walk(column);
         dialog.getWindow().setBackgroundDrawable(new ColorDrawable(0));
         dialog.show();
         int width = Math.min(activity.getResources().getDisplayMetrics().widthPixels - Math.round(48 * density), Math.round(360 * density));
@@ -228,6 +355,7 @@ public final class CustomFont {
             rows.addView(row);
         }
         dialog.setContentView(root);
+        walk(root);
         dialog.show();
     }
 

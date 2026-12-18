@@ -21,7 +21,6 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.content.Context;
-
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -82,7 +81,9 @@ public final class LocketDraftStore {
     private static boolean loaded;
     private static volatile int cachedDraftCount;
 
-    /** Immutable snapshot describing one locally saved Moment draft. */
+    /**
+     * Immutable snapshot describing one locally saved Moment draft.
+     */
     public static final class DraftRecord {
         public final String id;
         public final String mediaType;
@@ -155,7 +156,9 @@ public final class LocketDraftStore {
         }
     }
 
-    /** Package-private directory initializer for deterministic pure-JVM unit tests. */
+    /**
+     * Package-private directory initializer for deterministic pure-JVM unit tests.
+     */
     static void initDir(File dir) {
         synchronized (LOCK) {
             draftsDir = dir;
@@ -165,7 +168,9 @@ public final class LocketDraftStore {
         }
     }
 
-    /** Returns an unmodifiable snapshot of saved drafts ordered newest-first. */
+    /**
+     * Returns an unmodifiable snapshot of saved drafts ordered newest-first.
+     */
     public static List<DraftRecord> listDrafts() {
         synchronized (LOCK) {
             if (loaded) {
@@ -183,7 +188,9 @@ public final class LocketDraftStore {
         }
     }
 
-    /** Returns the number of saved drafts currently stored (blocking load if not yet loaded). */
+    /**
+     * Returns the number of saved drafts currently stored (blocking load if not yet loaded).
+     */
     public static int getDraftCount() {
         synchronized (LOCK) {
             if (loaded) {
@@ -196,12 +203,16 @@ public final class LocketDraftStore {
         }
     }
 
-    /** Lock-free cached draft count safe to read inside UI draw passes (e.g. viewfinder pill). */
+    /**
+     * Lock-free cached draft count safe to read inside UI draw passes (e.g. viewfinder pill).
+     */
     public static int getDraftCountFast() {
         return cachedDraftCount;
     }
 
-    /** Resolves the persistent image/poster file on disk for {@code record}, or {@code null}. */
+    /**
+     * Resolves the persistent image/poster file on disk for {@code record}, or {@code null}.
+     */
     public static File getImageFile(DraftRecord record) {
         File dir = draftsDir;
         if (dir == null || record == null || !isSafeFileName(record.imageFileName)) {
@@ -210,7 +221,9 @@ public final class LocketDraftStore {
         return new File(dir, record.imageFileName);
     }
 
-    /** Resolves the persistent video file on disk for a video {@code record}, or {@code null}. */
+    /**
+     * Resolves the persistent video file on disk for a video {@code record}, or {@code null}.
+     */
     public static File getVideoFile(DraftRecord record) {
         File dir = draftsDir;
         if (dir == null || record == null || !record.isVideo()
@@ -342,7 +355,9 @@ public final class LocketDraftStore {
         }
     }
 
-    /** Asynchronous wrapper around {@link #saveFilesSync} on {@link #IO_EXECUTOR}. */
+    /**
+     * Asynchronous wrapper around {@link #saveFilesSync} on {@link #IO_EXECUTOR}.
+     */
     public static void saveCurrentAsync(
             final Context context,
             final File imageFile,
@@ -370,7 +385,9 @@ public final class LocketDraftStore {
         });
     }
 
-    /** Updates a draft's caption in place without changing its media files or ID. */
+    /**
+     * Updates a draft's caption in place without changing its media files or ID.
+     */
     public static boolean updateCaption(String draftId, String caption) {
         if (draftId == null || draftId.trim().isEmpty()) {
             return false;
@@ -424,7 +441,9 @@ public final class LocketDraftStore {
         }
     }
 
-    /** Deletes a single draft by ID (index entry plus image and optional video files on disk). */
+    /**
+     * Deletes a single draft by ID (index entry plus image and optional video files on disk).
+     */
     public static boolean deleteDraft(String draftId) {
         if (draftId == null || draftId.trim().isEmpty()) {
             return false;
@@ -484,14 +503,18 @@ public final class LocketDraftStore {
         }
     }
 
-    /** Runs a store I/O task on the single-threaded {@link #IO_EXECUTOR}. */
+    /**
+     * Runs a store I/O task on the single-threaded {@link #IO_EXECUTOR}.
+     */
     static void executeIo(Runnable task) {
         if (task != null) {
             IO_EXECUTOR.execute(task);
         }
     }
 
-    /** Deletes a draft asynchronously on {@link #IO_EXECUTOR} and invokes {@code onDone}. */
+    /**
+     * Deletes a draft asynchronously on {@link #IO_EXECUTOR} and invokes {@code onDone}.
+     */
     public static void deleteDraftAsync(final String draftId, final Runnable onDone) {
         IO_EXECUTOR.execute(() -> {
             deleteDraft(draftId);
@@ -499,7 +522,9 @@ public final class LocketDraftStore {
         });
     }
 
-    /** Deletes all saved drafts and all files inside the drafts directory. */
+    /**
+     * Deletes all saved drafts and all files inside the drafts directory.
+     */
     public static void clearAll() {
         synchronized (IO_LOCK) {
             File dir = draftsDir;
@@ -521,7 +546,9 @@ public final class LocketDraftStore {
         }
     }
 
-    /** Clears all drafts asynchronously on {@link #IO_EXECUTOR} and invokes {@code onDone}. */
+    /**
+     * Clears all drafts asynchronously on {@link #IO_EXECUTOR} and invokes {@code onDone}.
+     */
     public static void clearAllAsync(final Runnable onDone) {
         IO_EXECUTOR.execute(() -> {
             clearAll();
@@ -529,7 +556,9 @@ public final class LocketDraftStore {
         });
     }
 
-    /** Validates that a persisted file name cannot traverse outside {@code draftsDir}. */
+    /**
+     * Validates that a persisted file name cannot traverse outside {@code draftsDir}.
+     */
     public static boolean isSafeFileName(String fileName) {
         return fileName != null
                 && !fileName.isEmpty()
@@ -620,7 +649,9 @@ public final class LocketDraftStore {
         }
     }
 
-    /** Must be called while holding {@link #IO_LOCK} (lock order: IO_LOCK -> LOCK). */
+    /**
+     * Must be called while holding {@link #IO_LOCK} (lock order: IO_LOCK -> LOCK).
+     */
     private static void ensureLoadedIoLocked() {
         File dir;
         synchronized (LOCK) {
@@ -721,7 +752,9 @@ public final class LocketDraftStore {
         return arr.toString();
     }
 
-    /** Must be called while holding {@link #IO_LOCK}. */
+    /**
+     * Must be called while holding {@link #IO_LOCK}.
+     */
     private static boolean writeIndexIoLocked(File dir, long gen, String content, boolean empty) {
         if (gen != PERSIST_GEN.get()) {
             return true;

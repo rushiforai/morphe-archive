@@ -24,6 +24,7 @@ body:
         - 1.1.1.1
         - Claude
         - EZVIZ
+        - G Navigation
         - HTTP Sniffer
         - Locket Widget
         - NetMonster

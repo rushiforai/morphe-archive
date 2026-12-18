@@ -4,16 +4,10 @@ package me.toidicakhia.patches.w3schools.misc.ui
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
-import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
-import me.toidicakhia.patches.w3schools.shared.AkiraSubOptionSpec
-import me.toidicakhia.patches.w3schools.shared.AkiraToggleSpec
-import me.toidicakhia.patches.w3schools.shared.ChunkRule
+import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import me.toidicakhia.patches.w3schools.shared.CssWorkspace
-import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
-import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
 private const val PATCH_NAME = "Reduce motion"
 private const val REDUCE_MOTION_MARKER = "html.akira-reduce-motion "
@@ -24,8 +18,8 @@ private val MAP_AUTO_MOVE_REGEX = Regex(
 
 internal const val REDUCE_MOTION_CSS =
     "html.akira-reduce-motion{scroll-behavior:auto!important}" +
-        "html.akira-reduce-motion *:not(.animate-spin),html.akira-reduce-motion ::before,html.akira-reduce-motion ::after{" +
-        "animation-duration:0.001ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:0.001ms!important;transition-delay:0ms!important;scroll-behavior:auto!important}"
+            "html.akira-reduce-motion *:not(.animate-spin),html.akira-reduce-motion ::before,html.akira-reduce-motion ::after{" +
+            "animation-duration:0.001ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:0.001ms!important;transition-delay:0ms!important;scroll-behavior:auto!important}"
 
 internal val REDUCE_MOTION_BOOTSTRAP_SNIPPET: String = """
 const runtime = globalThis.${AkiraRuntime.HELPER_GLOBAL};
@@ -232,8 +226,8 @@ internal fun reduceMotionRules(
             id = "ReduceMotion.instantMapSnap",
             prefilter = {
                 it.contains("sceneBridge") &&
-                    it.contains("autoMoveToLesson") &&
-                    it.contains("snapLynxToLesson")
+                        it.contains("autoMoveToLesson") &&
+                        it.contains("snapLynxToLesson")
             },
             regex = MAP_AUTO_MOVE_REGEX,
             ownerPatch = PATCH_NAME,

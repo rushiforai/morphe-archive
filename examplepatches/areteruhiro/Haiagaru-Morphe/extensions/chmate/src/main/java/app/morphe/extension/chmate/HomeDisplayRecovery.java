@@ -51,7 +51,8 @@ public final class HomeDisplayRecovery {
         SharedPreferences features=FeatureSwitches.prefs(context);
         try{
             JSONObject saved=new JSONObject();
-            for(String key:NATIVE)if(nativePrefs.contains(key))saved.put(key,nativePrefs.getAll().get(key));
+            Map<String,?> original=nativePrefs.getAll();
+            for(String key:NATIVE)if(original.containsKey(key))saved.put(key,original.get(key));
             saved.put("automaticFoldModePresent",features.contains("automaticFoldMode"));
             saved.put("automaticFoldMode",features.getBoolean("automaticFoldMode",false));
             SharedPreferences archive=context.getSharedPreferences(STORE,0);

@@ -1,6 +1,8 @@
 package dev.jason.gboardpatches.extension.manualincognito;
 
 import android.content.Context;
+import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
@@ -71,7 +73,9 @@ final class GboardManualIncognitoAccessPointSupport {
             activeHandles.builderIconResourceMethod.invoke(
                     builder, OFFICIAL_INCOGNITO_ICON_RESOURCE_ID);
         }
-        activeHandles.builderLabelTextField.set(builder, LABEL);
+        activeHandles.builderLabelTextField.set(builder,
+                GboardAccessPointContributionsRuntime.resolveKeyboardTileLabel(
+                        safeContext, R.string.gboard_patches_manual_incognito_tile_label));
         activeHandles.builderRunnableMethod.invoke(
                 builder, new ToggleAction(controller, safeContext));
         Object descriptor = activeHandles.builderBuildMethod.invoke(builder);

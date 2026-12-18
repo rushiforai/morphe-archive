@@ -34,7 +34,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketDefaultBackCameraPatch = bytecodePatch(
     name = "Default to back camera",
     description = "Starts the camera with the rear lens when Locket opens. A Locket Extra " +
-        "switch can start with the front camera instead.",
+            "switch can start with the front camera instead.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -44,7 +44,7 @@ val locketDefaultBackCameraPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 default-back-camera-ae9a24
+        // 🐉 default-back-camera-ae9a24
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markBackCameraPatchApplied()V")

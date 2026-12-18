@@ -1,3 +1,15 @@
+## [1.7.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.6.1...v1.7.0) (2026-12-17)
+
+### New Features
+
+* **mtools:** add Pro unlock patch for tk.toolkeys.mtools ([c957b40](https://github.com/logm1lo/logm1lo-patches/commit/c957b40cab1bbaea1ec7dc9da011d548876680db))
+
+## [1.7.0-dev.1](https://github.com/logm1lo/logm1lo-patches/compare/v1.6.1...v1.7.0-dev.1) (2026-12-17)
+
+### New Features
+
+* **mtools:** add Pro unlock patch for tk.toolkeys.mtools ([c957b40](https://github.com/logm1lo/logm1lo-patches/commit/c957b40cab1bbaea1ec7dc9da011d548876680db))
+
 ## [1.6.1](https://github.com/logm1lo/logm1lo-patches/compare/v1.6.0...v1.6.1) (2026-12-17)
 
 ### Bug Fixes

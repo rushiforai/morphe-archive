@@ -42,6 +42,7 @@ val pvzFreeCustomSunPatch = rawResourcePatch(
     ) { it == null || it in 1..9990 }
 
     compatibleWith(PVZ_FREE_COMPATIBILITY)
+    dependsOn(pvzFreeFixNotificationPatch)
 
     execute {
         val start = startingSun ?: 50

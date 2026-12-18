@@ -9,17 +9,14 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
-import com.android.tools.smali.dexlib2.immutable.ImmutableDexFile
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.ImmutableTryBlock
+import com.android.tools.smali.dexlib2.immutable.*
 import com.android.tools.smali.dexlib2.immutable.debug.ImmutableDebugItem
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import me.toidicakhia.patches.httpmock.HttpMockPayloadWorkspace.lock
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -166,15 +163,16 @@ private fun replacementMethod(
 
     if (enableVip && classDef.type == VIP_CONFIG_CLASS && method.parameterTypes.isEmpty()) {
         val isPublicFinal = AccessFlags.PUBLIC.isSet(method.accessFlags) &&
-            AccessFlags.FINAL.isSet(method.accessFlags)
+                AccessFlags.FINAL.isSet(method.accessFlags)
         if (isPublicFinal && method.returnType == "Z") {
             val fields = fieldNames(method)
             val noMethodCall = !hasMethodCall(method)
             val vipKind = when {
                 fields == listOf("isVipUser") && noMethodCall -> PayloadReplacement.VIP_IS_USER
                 noMethodCall &&
-                    "isVipUser" in fields && "vipType" in fields &&
-                    "PERMANENT" in fields && "vipExpireTime" !in fields -> PayloadReplacement.VIP_IS_PERMANENT_VALID
+                        "isVipUser" in fields && "vipType" in fields &&
+                        "PERMANENT" in fields && "vipExpireTime" !in fields -> PayloadReplacement.VIP_IS_PERMANENT_VALID
+
                 "isVipUser" in fields && "vipType" in fields && "vipExpireTime" in fields -> PayloadReplacement.VIP_IS_VALID
                 else -> null
             }
@@ -188,14 +186,14 @@ private fun replacementMethod(
     }
 
     val isSecurityCheck = enableSecurityCheck && method.returnType == "Z" &&
-        AccessFlags.PUBLIC.isSet(method.accessFlags) &&
-        AccessFlags.STATIC.isSet(method.accessFlags) &&
-        method.parameterTypes.firstOrNull() == "Landroid/app/Activity;" &&
-        implementation.instructions.any { instruction ->
-            instruction is ReferenceInstruction &&
-                (instruction.reference as? StringReference)?.string
-                    ?.contains("SecurityCheckManager not initialized") == true
-        }
+            AccessFlags.PUBLIC.isSet(method.accessFlags) &&
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.parameterTypes.firstOrNull() == "Landroid/app/Activity;" &&
+            implementation.instructions.any { instruction ->
+                instruction is ReferenceInstruction &&
+                        (instruction.reference as? StringReference)?.string
+                            ?.contains("SecurityCheckManager not initialized") == true
+            }
     if (isSecurityCheck) {
         return booleanMethod(method, 0) to PayloadReplacement.SECURITY_CHECK
     }
@@ -276,7 +274,7 @@ internal object HttpMockPayloadWorkspace {
     private fun currentLocked(): Session =
         session ?: throw PatchException(
             "HttpMockPayloadWorkspace accessed outside an active patch run " +
-                "(httpMockPayloadWorkspacePatch did not execute).",
+                    "(httpMockPayloadWorkspacePatch did not execute).",
         )
 
     fun reset() = synchronized(lock) {

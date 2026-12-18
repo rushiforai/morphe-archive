@@ -3,10 +3,10 @@ package me.toidicakhia.patches.vtvgo
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
+import me.toidicakhia.patches.shared.option.certSha1Option
 
 private const val CERT_SPOOF_CLASS = "Lme/toidicakhia/extension/shared/CertSpoof;"
 
@@ -28,7 +28,7 @@ val vtvgoSpoofFirebaseCertPatch = bytecodePatch(
     compatibleWith(VTVGO_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
 
-    val originalCert by stringOption(
+    val originalCert by certSha1Option(
         key = "originalCertSha1",
         default = VTVGO_ORIGINAL_CERT_SHA1.uppercase(),
         title = "Original Firebase SHA-1",
@@ -38,7 +38,7 @@ val vtvgoSpoofFirebaseCertPatch = bytecodePatch(
     )
 
     execute {
-        val sha1 = originalCert?.trim()?.uppercase()
+        val sha1 = originalCert
             ?: throw PatchException("Enter the original Firebase SHA-1.")
         if (!isValidSha1Hex(sha1)) {
             throw PatchException("The certificate SHA-1 must be exactly 40 hex characters.")

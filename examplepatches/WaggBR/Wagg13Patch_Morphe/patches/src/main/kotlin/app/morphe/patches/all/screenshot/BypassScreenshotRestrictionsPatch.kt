@@ -1,7 +1,7 @@
 package app.morphe.patches.all.screenshot
 
 // Universal patch (no compatibleWith): merges "Remove screenshot restriction" and "Prevent screenshot
-// detection" from Ri-Vanced Universal Morphe Patches (GPL-3.0) into one.
+// detection" into one.
 //
 //  1) Restriction: every Window.addFlags / Window.setFlags call goes through the extension, which clears
 //     FLAG_SECURE; every store into WindowManager.LayoutParams.flags is masked; SurfaceView.setSecure is

@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import java.util.Locale;
 import java.util.Map;
 
+import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /**
@@ -117,7 +118,11 @@ public final class GboardKeyEffectsSettings {
     }
 
     public static boolean writeEffectsMasterEnabled(Context context, boolean enabled) {
-        return writeBoolean(context, PREF_EFFECTS_MASTER_ENABLED, enabled);
+        boolean ok = writeBoolean(context, PREF_EFFECTS_MASTER_ENABLED, enabled);
+        if (ok && enabled) {
+            GboardLiquidGlassSettings.writeEnabledInternal(context, false);
+        }
+        return ok;
     }
 
     public static int getEffectMode(Context context) {

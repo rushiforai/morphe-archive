@@ -371,7 +371,7 @@ final class LrclibUi {
                 page.dismiss();
             });
             utilCard.addView(page.separator(), page.sepParams());
-            String openSettingsKey = (LyricsFeatures.localLyrics() && LyricsFeatures.lrclib())
+            String openSettingsKey = LyricsFeatures.frameRateLimit() || (LyricsFeatures.localLyrics() && LyricsFeatures.lrclib())
                     ? "open_settings_lyrics"
                     : (LyricsFeatures.localLyrics() ? "open_settings_local" : "open_settings");
             page.addActionRow(utilCard, LrclibStrings.text(activity, openSettingsKey), page.primary, () -> {
@@ -1114,10 +1114,11 @@ final class LrclibUi {
         final boolean hasPron = LyricsFeatures.pronunciation();
         final boolean hasEditor = LyricsFeatures.editor();
         final boolean hasBlur = LyricsFeatures.blur() && LyricsBlur.isSupported();
+        final boolean hasFrameRateLimit = LyricsFeatures.frameRateLimit();
         final boolean hasSizeSlider = LyricsFeatures.landscapeLyricSize();
         int enabledCount = (hasLrclib ? 1 : 0) + (hasLocal ? 1 : 0) + (hasPron ? 1 : 0) + (hasEditor ? 1 : 0);
         String titleKey;
-        if (hasBlur || hasSizeSlider || enabledCount > 1) {
+        if (hasBlur || hasFrameRateLimit || hasSizeSlider || enabledCount > 1) {
             titleKey = "settings_title_lyrics";
         } else if (hasLrclib) {
             titleKey = "settings_title";
@@ -1152,6 +1153,28 @@ final class LrclibUi {
                         checked -> LyricsBlur.setEnabled(activity, checked)
                 );
                 content.addView(blurCard, page.cardParams());
+            }
+
+            if (hasFrameRateLimit) {
+                content.addView(page.sectionHeader(LrclibStrings.text(activity, "frame_rate_limit")));
+                LinearLayout rateCard = page.card();
+                int currentLimit = LyricsFrameRate.getLimit(activity);
+                for (int limit : new int[]{0, 60, 90}) {
+                    if (limit != 0) rateCard.addView(page.separator(), page.sepParams());
+                    String label = limit == 0 ? LrclibStrings.text(activity, "frame_rate_off")
+                            : LrclibStrings.text(activity, "frame_rate_fps", limit);
+                    page.addRadioRow(rateCard, label, null, currentLimit == limit, true, () -> {
+                        if (currentLimit == limit) return;
+                        LyricsFrameRate.setLimit(activity, limit);
+                        rebuild[0].run();
+                    });
+                }
+                content.addView(rateCard, page.cardParams());
+                TextView summary = page.text(LrclibStrings.text(activity, "frame_rate_limit_summary"),
+                        13, false, page.secondary);
+                summary.setLineSpacing(page.dp(2), 1f);
+                summary.setPadding(page.dp(4), page.dp(4), page.dp(4), page.dp(4));
+                content.addView(summary);
             }
 
             if (hasBothExternal) {

@@ -26,7 +26,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
+import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketSentryAttachScreenshotFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -38,7 +41,7 @@ private const val SCREENSHOT_PRIVACY =
 val locketScreenshotPrivacyPatch = bytecodePatch(
     name = "Screenshot privacy",
     description = "Lets you screenshot and screen-record Locket. Clears FLAG_SECURE " +
-        "and disables Sentry screenshot capture. Live switch.",
+            "and disables Sentry screenshot capture. Live switch.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -47,7 +50,7 @@ val locketScreenshotPrivacyPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-    // 🐉 screenshot-privacy-patch-575206
+        // 🐉 screenshot-privacy-patch-575206
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markScreenshotPrivacyPatchApplied()V")

@@ -26,7 +26,7 @@ val postDownloadAllPatch = bytecodePatch(
                 "Menu list end point does not match original smali."
             }
             requireRegisters(returnIndex, 0)
-            // At method end only v0 (list) and v10 (Lf8/m2 flag) need to be preserved.
+            // At method end only v0 (list) and v10 (Lh8/m2 flag) need to be preserved.
             // Clone list then insert right after Download; skip if missing (generating, error, moderated).
             addInstructionsWithLabels(
                 returnIndex,
@@ -64,7 +64,7 @@ val postDownloadAllPatch = bytecodePatch(
         }
 
         PostMenuLabelFingerprint.method.apply {
-            requireRegisterCount(15)
+            requireRegisterCount(10)
             // Fingerprint stores indices on original code; other label patches may have inserted at start.
             // Keep ID looked up by resource name, but re-locate index on current mutable code.
             val saveStringId = (PostMenuLabelFingerprint.instructionMatches.single().instruction as NarrowLiteralInstruction).narrowLiteral
@@ -74,6 +74,7 @@ val postDownloadAllPatch = bytecodePatch(
             }.index
             requireRegisters(labelIndex, 4)
             // Original constant has been looked up by resource name via fingerprint.
+            // Llc/a;-><init>(III, Integer, Icon)V takes subtitle in v7 and icon in v8.
             addInstructionsWithLabels(
                 labelIndex + 1,
                 """
@@ -82,7 +83,7 @@ val postDownloadAllPatch = bytecodePatch(
                     iget-boolean v0, v0, ${GrokNames.DOWNLOAD_ALL_FLAG}
                     if-eqz v0, :original_label
                     const v4, $downloadAllStringId
-                    sget-object v7, ${GrokNames.DOWNLOAD_ALL_ICON}
+                    sget-object v8, ${GrokNames.DOWNLOAD_ALL_ICON}
                     :original_label
                     nop
                 """,
@@ -93,7 +94,7 @@ val postDownloadAllPatch = bytecodePatch(
             requireRegisterCount(22)
             val sendIndex = indexOfReference(Opcode.SGET_OBJECT, GrokNames.POST_DOWNLOAD_SINGLETON)
             requireRegisters(sendIndex, 0)
-            // Preserve verified registers and download callback discriminator 0x3.
+            // Preserve verified registers and download callback discriminator 0x19.
             // Current media still passes through original branch after dispatching remaining media.
             addInstructionsWithLabels(
                 sendIndex,

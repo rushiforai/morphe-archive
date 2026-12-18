@@ -1,3 +1,83 @@
+## [1.2.0](https://github.com/WaggBR/Wagg13Patch_Morphe/compare/v1.1.0...v1.2.0) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **all:** update screenshot restrictions patch ([5d5ce81](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/5d5ce817b7a6bb3649746278ae98c45f378e9799))
+* **Claude:** update patches for new app versions ([189dbd9](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/189dbd9c2b2df5f7f531a38c6be72967077dfd66))
+* **IGAMES+PS2:** update install and premium patches ([1345a66](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/1345a66e9a45217f940bb445e160fd9377951163))
+* **Instagram:** update story and watch history patches ([8594b0f](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/8594b0ff7663da58113989602161bc958a7fd87a))
+* **InstaPrime:** rewrite core patch ([1c54251](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/1c54251f99dadd9e7dfd7238ca20989b4b156d15))
+* **Morphe Manager:** update manager patches ([284608d](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/284608d4db1c4f486ae18f6f0137ecd3b6e4d66e))
+* **Privary:** update Privary patch ([f79294a](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/f79294a0b00574952024bd84cdddaefd60e73db3))
+* **Snaptube:** update Snaptube patches ([3adcbd9](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/3adcbd935fbd92348293bb769313ada802b99014))
+* **Sticker.ly:** update unlock plus patch ([7ebba63](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/7ebba63d6c836167b15a064d322b3685ef082dfa))
+* **Telegraph:** update Telegraph patches ([bf75db6](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/bf75db636b837e793fd251b0cb9fab89f92374a1))
+* **Video Downloader:** update patches ([57f8181](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/57f818145a9c1a19a48389832b50a948920a180c))
+
+### ✨ New Features
+
+* **DevCheck:** add DevCheck support ([5e9159a](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/5e9159ab780f573e32c79ca08dd8cebe8b6e3d73))
+* **Drivvo:** add Drivvo support ([d74d4d4](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/d74d4d46479698df4f44b73c482b19db6a185142))
+* **F-Droid:** add F-Droid support ([2607024](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/26070247203e9d900689186044e8ca550fe61a6e))
+* **GB Clube:** add GB Clube support ([7affc48](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/7affc481a05baa0be4dc078c46d7030b6e729342))
+* **Google Translate:** add Google Translate support ([c2fe3e0](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/c2fe3e07c4d0b322a9af3f7074c7a0ef40228bbb))
+* **GPS SpeedoMeter:** add GPS SpeedoMeter support ([7a59640](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/7a59640bb3a8e6e1ec7ee5d2339c3c7f9e73372b))
+* **HappyMod:** add HappyMod support ([7f9bd6d](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/7f9bd6d147bc07e0dad5cf77115a670b618fc18a))
+* **HTTP Injector:** add HTTP Injector support ([046bf6b](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/046bf6bd68190196d1a7633443e9c20600d72f7f))
+* **Instagram Instants:** migrate Instants mod to 457 ([33e50ae](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/33e50ae21bdcd3e0d4820ea05880638b20f29f53))
+* **Lightroom:** add Lightroom support ([fd75660](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/fd75660d56db0c6083c8de49307ae122c78d68d1))
+* **Mi File Manager:** add Mi File Manager support ([9076583](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/90765838cb9bb8bfbec716cf11d1f4af42233d4f))
+* **PicsArt:** update to 31.2.6 and add skip onboarding ([99310ed](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/99310ed185db4de48e5a9a05ed4efa81a67fe6b3))
+* **Pinterest:** add glass navigation bar ([58c3800](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/58c38002a81782ba1226b69d718cc81213fb1620))
+* **Pixel Launcher:** add customization prefs ([d05c31f](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/d05c31f2ee1b790d2f690fc54b61013bc3ed25d5))
+* **Plants vs. Zombies FREE:** add initial plant damage patch ([3752dab](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/3752dabfa5d1d066a3d634b9b256ef592849a5f0))
+* **Root Checker:** add Root Checker support ([f8a72b9](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/f8a72b9daba2d771f1c69e5faf80b11075fe3761))
+* **shared:** add PairIP, smali and binary support ([19feedd](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/19feedd3911a2d4f5262079000bca0ade3166929))
+* **Speedtest:** add Speedtest support ([7ef3508](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/7ef3508f5904cde66c50906ddb0b9623c0b60c15))
+* **Telegraph:** add anti-screenshot notification and expand GhostMode gates ([bb6eb7b](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/bb6eb7bab6401fd19a3ebf9510380c3d6b2a61f5))
+* **Tinder:** add new patches and 17.46.1 support ([56fd086](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/56fd0863db11368f2a2219ff5dbfa32c81b7b66a))
+* **Xiaomi Camera:** add Xiaomi Camera support ([bbd64c2](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/bbd64c2b2a579f3f57d0695120d367cdf13cac49))
+
+## [1.2.0-dev.1](https://github.com/WaggBR/Wagg13Patch_Morphe/compare/v1.1.0...v1.2.0-dev.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **all:** update screenshot restrictions patch ([5d5ce81](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/5d5ce817b7a6bb3649746278ae98c45f378e9799))
+* **Claude:** update patches for new app versions ([189dbd9](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/189dbd9c2b2df5f7f531a38c6be72967077dfd66))
+* **IGAMES+PS2:** update install and premium patches ([1345a66](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/1345a66e9a45217f940bb445e160fd9377951163))
+* **Instagram:** update story and watch history patches ([8594b0f](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/8594b0ff7663da58113989602161bc958a7fd87a))
+* **InstaPrime:** rewrite core patch ([1c54251](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/1c54251f99dadd9e7dfd7238ca20989b4b156d15))
+* **Morphe Manager:** update manager patches ([284608d](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/284608d4db1c4f486ae18f6f0137ecd3b6e4d66e))
+* **Privary:** update Privary patch ([f79294a](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/f79294a0b00574952024bd84cdddaefd60e73db3))
+* **Snaptube:** update Snaptube patches ([3adcbd9](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/3adcbd935fbd92348293bb769313ada802b99014))
+* **Sticker.ly:** update unlock plus patch ([7ebba63](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/7ebba63d6c836167b15a064d322b3685ef082dfa))
+* **Telegraph:** update Telegraph patches ([bf75db6](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/bf75db636b837e793fd251b0cb9fab89f92374a1))
+* **Video Downloader:** update patches ([57f8181](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/57f818145a9c1a19a48389832b50a948920a180c))
+
+### ✨ New Features
+
+* **DevCheck:** add DevCheck support ([5e9159a](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/5e9159ab780f573e32c79ca08dd8cebe8b6e3d73))
+* **Drivvo:** add Drivvo support ([d74d4d4](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/d74d4d46479698df4f44b73c482b19db6a185142))
+* **F-Droid:** add F-Droid support ([2607024](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/26070247203e9d900689186044e8ca550fe61a6e))
+* **GB Clube:** add GB Clube support ([7affc48](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/7affc481a05baa0be4dc078c46d7030b6e729342))
+* **Google Translate:** add Google Translate support ([c2fe3e0](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/c2fe3e07c4d0b322a9af3f7074c7a0ef40228bbb))
+* **GPS SpeedoMeter:** add GPS SpeedoMeter support ([7a59640](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/7a59640bb3a8e6e1ec7ee5d2339c3c7f9e73372b))
+* **HappyMod:** add HappyMod support ([7f9bd6d](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/7f9bd6d147bc07e0dad5cf77115a670b618fc18a))
+* **HTTP Injector:** add HTTP Injector support ([046bf6b](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/046bf6bd68190196d1a7633443e9c20600d72f7f))
+* **Instagram Instants:** migrate Instants mod to 457 ([33e50ae](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/33e50ae21bdcd3e0d4820ea05880638b20f29f53))
+* **Lightroom:** add Lightroom support ([fd75660](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/fd75660d56db0c6083c8de49307ae122c78d68d1))
+* **Mi File Manager:** add Mi File Manager support ([9076583](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/90765838cb9bb8bfbec716cf11d1f4af42233d4f))
+* **PicsArt:** update to 31.2.6 and add skip onboarding ([99310ed](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/99310ed185db4de48e5a9a05ed4efa81a67fe6b3))
+* **Pinterest:** add glass navigation bar ([58c3800](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/58c38002a81782ba1226b69d718cc81213fb1620))
+* **Pixel Launcher:** add customization prefs ([d05c31f](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/d05c31f2ee1b790d2f690fc54b61013bc3ed25d5))
+* **Plants vs. Zombies FREE:** add initial plant damage patch ([3752dab](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/3752dabfa5d1d066a3d634b9b256ef592849a5f0))
+* **Root Checker:** add Root Checker support ([f8a72b9](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/f8a72b9daba2d771f1c69e5faf80b11075fe3761))
+* **shared:** add PairIP, smali and binary support ([19feedd](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/19feedd3911a2d4f5262079000bca0ade3166929))
+* **Speedtest:** add Speedtest support ([7ef3508](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/7ef3508f5904cde66c50906ddb0b9623c0b60c15))
+* **Telegraph:** add anti-screenshot notification and expand GhostMode gates ([bb6eb7b](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/bb6eb7bab6401fd19a3ebf9510380c3d6b2a61f5))
+* **Tinder:** add new patches and 17.46.1 support ([56fd086](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/56fd0863db11368f2a2219ff5dbfa32c81b7b66a))
+* **Xiaomi Camera:** add Xiaomi Camera support ([bbd64c2](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/bbd64c2b2a579f3f57d0695120d367cdf13cac49))
+
 ## [1.1.0](https://github.com/WaggBR/Wagg13Patch_Morphe/compare/v1.0.1...v1.1.0) (2026-12-10)
 
 ### 🐛 Bug Fixes

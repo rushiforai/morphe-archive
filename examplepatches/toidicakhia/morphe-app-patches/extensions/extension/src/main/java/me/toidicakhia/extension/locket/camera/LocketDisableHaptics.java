@@ -23,7 +23,6 @@ package me.toidicakhia.extension.locket.camera;
 import android.app.Activity;
 import android.util.Log;
 import android.view.View;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 
 public final class LocketDisableHaptics {
@@ -39,7 +38,7 @@ public final class LocketDisableHaptics {
         if (decor == null) {
             return;
         }
-        boolean disabled = !LocketSettings.isPaused() && LocketSettings.isDisableHapticsEnabled();
+        boolean disabled = !LocketSettings.isPaused() && LocketSettings.DISABLE_HAPTICS.get();
         decor.setHapticFeedbackEnabled(!disabled);
         Log.i("LocketExtra", "Haptic feedback "
                 + (disabled ? "disabled" : "enabled") + " on decor view");

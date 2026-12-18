@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -44,6 +44,70 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow custom Android Auto hosts",
+      "description": "Lets any car app host complete the Android Auto handshake instead of only Google's allow-listed hosts, so ABRP also runs on third-party head units and projection bridges. This relaxes a host-certificate check; enable it only when you use such a host.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.iternio.abrpapp",
+          "name": "ABRP",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B41C1C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 6151,
+                "ARMEABI_V7A": 6151,
+                "X86_64": 6151,
+                "X86": 6151
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Developer role selector",
+      "description": "Keeps the Developer options entry visible in Settings and adds a new Developer/Role text row to the Developer options screen (devel, tester, a5, auto, referral, premium; comma-separated for multiple; empty = devel). Allows testing role-gated ABRP UI without overwriting any existing developer setting.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.iternio.abrpapp",
+          "name": "ABRP",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B41C1C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 6151,
+                "ARMEABI_V7A": 6151,
+                "X86_64": 6151,
+                "X86": 6151
+              },
+              "isExperimental": true,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -132,6 +196,39 @@
       "options": []
     },
     {
+      "name": "Disable analytics collection",
+      "description": "Turns off Firebase/Google Analytics manifest collection, ad-ID/SSAID and ad-personalization flags, replaces the JS analytics event/update wrappers with no-ops in the Hermes bundle, and disables Sentry initialization (crash/error/performance telemetry). Push messaging stays enabled.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.iternio.abrpapp",
+          "name": "ABRP",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B41C1C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 6151,
+                "ARMEABI_V7A": 6151,
+                "X86_64": 6151,
+                "X86": 6151
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable consent popup",
       "description": "Disables the OneTrust consent/cookies popup and collapses banner views.",
       "default": true,
@@ -181,6 +278,37 @@
       "options": []
     },
     {
+      "name": "Disable expo-updates",
+      "description": "Stops ABRP from downloading OTA JavaScript bundles over the embedded one. Required for patches that change assets/index.android.bundle.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.iternio.abrpapp",
+          "name": "ABRP",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B41C1C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 6151,
+                "ARMEABI_V7A": 6151,
+                "X86_64": 6151,
+                "X86": 6151
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable SoundCloud Go",
       "description": "Enables the local SoundCloud Go plan controls and the offline_sync, no_audio_ads and hq_audio feature switches, hides Go upsells and fan plan-transition screens, and disables client ad requests and display placements. SoundCloud's servers still decide which streams, downloads and audio quality the account may fetch: high-bitrate audio and encrypted offline copies require a real Go+ subscription.",
       "default": true,
@@ -220,6 +348,39 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force dark theme",
+      "description": "Forces ABRP's isDarkModeSelector to true in the embedded Hermes bundle so the app uses its dark UI palette and dark map styling regardless of the Appearance setting. Cosmetic and optional.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.iternio.abrpapp",
+          "name": "ABRP",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B41C1C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 6151,
+                "ARMEABI_V7A": 6151,
+                "X86_64": 6151,
+                "X86": 6151
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -298,6 +459,39 @@
               },
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Forces ABRP's isPremiumUserSelector result and the isPremiumUser option reads to true in the embedded Hermes bundle, unlocking local Premium features and removing paywalls. Server-authorized per-account data (live telemetry, traffic, weather) stays subject to ABRP's servers.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.iternio.abrpapp",
+          "name": "ABRP",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B41C1C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 6151,
+                "ARMEABI_V7A": 6151,
+                "X86_64": 6151,
+                "X86": 6151
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]

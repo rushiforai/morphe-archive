@@ -258,6 +258,7 @@ public final class LocketPhotobooth {
         FrameLayout overlay = new FrameLayout(activity);
         overlay.setClickable(false);
         overlay.setFocusable(false);
+        LocketCameraHud.clipToViewfinderCorners(overlay);
 
         View flashView = new View(activity);
         flashView.setBackgroundColor(Color.WHITE);

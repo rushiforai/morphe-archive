@@ -1,7 +1,7 @@
 {
-  "version": "1.4.5",
-  "created_at": "2026-12-17T10:00:00",
-  "description": "### Panta-Morphe (v1.4.5)\n\n* **Picks kept with automatic English detection**: A candidate picked for a segment (＞ for dainari) stays when typing goes on after it.\n* **Back from the full candidate list**: Tapping the selected segment again with Gboard's full candidate list open brings the keyboard back.\n* **No text written twice**: Moving the cursor out of the sentence no longer writes it again at the new place.\n* **Cursor after corrections**: A correction of the part after the cursor (着て → 来て) no longer moves the cursor to the end, and a quick tap right after typing puts the cursor where text goes in.\n",
+  "version": "1.5.1",
+  "created_at": "2026-12-17T13:00:00",
+  "description": "### Panta-Morphe (v1.5.1)\n\n* **長押しで括弧を入れる**: 長押しポップアップの中身が括弧の組（（）【】「」など）のとき、入れたあとカーソルを括弧の中に置けます。マスごとに「カーソルを括弧の中に入れる」で切り替えられます（既定オン）。\n* **候補選択から戻れない問題を修正**: 文が「()」のような英字・記号の 1 文節だけのとき、その文節の候補を選ぶとキーボードが候補選択のまま止まる問題を直しました。\n* **パッチの説明を日本語に**: Morphe アプリに表示されるパッチとオプションの説明を日本語にしました。\n",
   "download_url": "https://github.com/nanbeimerco/Panta-Morphe/releases/latest/download/Panta-Morphe.mpp",
   "signature_download_url": ""
 }

@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 hxreborn
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Adaptado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/patches/
  * graphmessenger/misc/timedmedia/{KeepTimedMediaPatch,Fingerprints}.kt):
- * https://github.com/hxreborn/morphe-patches
  *
  * Além de forçar os booleanos que classificam a mídia como "temporária"
  * (isSecretMedia/isVoiceOnce/isRoundOnce/needDrawBluredPreview/
@@ -14,7 +11,6 @@
  * de aberta — os booleanos sozinhos não bastam para "manter" a mídia.
  *
  * O complemento de SecretMediaViewer.closePhoto (zerar a leitura do campo
- * onClose) veio de Doom-morphe-patches (patches/src/main/kotlin/app/template/
  * patches/telegram/content/TelegramAntiDisappearingMediaPatch.kt) e evita o
  * callback de destruição local ao fechar o visualizador.
  */
@@ -26,8 +22,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.telegraph.signature.spoofSignaturePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -50,6 +48,7 @@ val keepTimedMediaPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(TelegraphCompatibility.TELEGRAPH)
+    dependsOn(spoofSignaturePatch)
 
     val messageParam = MESSAGE_CLASS
 
@@ -58,7 +57,14 @@ val keepTimedMediaPatch = bytecodePatch(
         Fingerprint(name = "isSecretMedia", returnType = "Z", parameters = listOf(messageParam)),
         Fingerprint(name = "isSecretPhotoOrVideo", returnType = "Z", parameters = listOf(messageParam)),
         Fingerprint(name = "shouldEncryptPhotoOrVideo", returnType = "Z", parameters = listOf("I", messageParam)),
-        Fingerprint(name = "isVoiceOnce", returnType = "Z", parameters = listOf()),
+        // Em 13.4.6.2 existe também ChatActivityEnterView.isVoiceOnce()Z (campo voiceOnce),
+        // não relacionado a mídia temporária. O método do MessageObject chama isVoice()Z.
+        Fingerprint(
+            name = "isVoiceOnce",
+            returnType = "Z",
+            parameters = listOf(),
+            filters = listOf(methodCall(name = "isVoice", returnType = "Z")),
+        ),
         Fingerprint(name = "isRoundOnce", returnType = "Z", parameters = listOf()),
         Fingerprint(name = "needDrawBluredPreview", returnType = "Z", parameters = listOf()),
     )

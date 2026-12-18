@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketUsernameSuggestionsPatch = locketConfigTogglePatch(
     name = "Username suggestions",
     description = "Shows username suggestions while claiming a username. " +
-        "Applies after restart.",
+            "Applies after restart.",
     category = LocketCategories.FRIENDS,
     markMethod = "markUsernameSuggestionsPatchApplied",
 )

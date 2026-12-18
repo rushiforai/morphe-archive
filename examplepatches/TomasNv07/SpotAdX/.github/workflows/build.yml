@@ -1,0 +1,48 @@
+name: Build SpotAdX patches
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build patches bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          chmod +x gradlew
+          ./gradlew buildAndroid --no-daemon
+
+      - name: Rename bundle
+        run: |
+          ls -la patches/build/libs
+          cp patches/build/libs/patches-*.mpp spotadx-patches.mpp
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" spotadx-patches.mpp \
+            --title "SpotAdX patches $TAG" \
+            --notes "Spicetify Android patches 1.4.0 + Block audio ads. Spotify 9.2.4.2644 ARM64 only." \
+            --latest

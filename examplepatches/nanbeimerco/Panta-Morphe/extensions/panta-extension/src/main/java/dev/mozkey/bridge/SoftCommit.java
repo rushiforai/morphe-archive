@@ -435,6 +435,9 @@ public final class SoftCommit extends InputConnectionWrapper {
                     SegmentStrip.onSentenceClosed();
                 }
                 native_ = false;
+                // Gboard's own editor handles Enter and Space itself: the engine's marks for this
+                // commit are dropped here, else the next commit elsewhere would act on them
+                dropCommitMarks();
                 return super.commitText(text, newCursorPosition);
             }
             boolean enter = MozkeyBridge.takeEnterCommit();
@@ -626,6 +629,17 @@ public final class SoftCommit extends InputConnectionWrapper {
         // Japanese, full-width punctuation, a line break or nothing: full width.
         boolean half = (prev > ' ' && prev < 0x7F) || prev == ' ' || (prev >= 0xFF61 && prev <= 0xFF9F);
         return half ? " " : "\u3000";
+    }
+
+    /** A sentence is open in the editor (soft-committed, still Mozkey's). */
+    static boolean sentenceOpen() {
+        synchronized (LOCK) {
+            return current != null && current.start >= 0;
+        }
+    }
+
+    static boolean inPasswordField() {
+        return passwordField();
     }
 
     private static boolean passwordField() {
@@ -869,6 +883,17 @@ public final class SoftCommit extends InputConnectionWrapper {
     private static boolean bracketCursorOn() {
         android.inputmethodservice.InputMethodService ims = SegmentStrip.service();
         return ims == null || Settings.bool(ims, Settings.BRACKET_CURSOR, true);
+    }
+
+    /**
+     * Drops what the engine marked for the next commit (it came by Enter or Space, where the
+     * cursor goes, Meltype's English): for a commit that is not the engine's.
+     */
+    static void dropCommitMarks() {
+        MozkeyBridge.takeEnterCommit();
+        MozkeyBridge.takeSpaceCommit();
+        MozkeyBridge.takeCommitCursor();
+        MozkeyBridge.takeMeltypeEnglishCommit();
     }
 
     /** Lets the editor handle Enter: a new line, or its action (search, send...) when single-line. */

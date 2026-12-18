@@ -1,7 +1,7 @@
 #!/bin/sh
 # Every check this repository has, in order, against the real Discord APKM (developer-only; output in work/).
-#   sh tests/test_all.sh [Discord.apkm]          # setup (idempotent), build, port check, UI, cold boot, patch + VerifyApk
-#   SKIP=verify,boot sh tests/test_all.sh        # leave steps out: setup build port ui boot verify
+#   sh tests/test_all.sh [Discord.apkm]          # setup (idempotent), build, pin check, UI, cold boot, patch + VerifyApk
+#   SKIP=verify,boot sh tests/test_all.sh        # leave steps out: setup build pin ui boot verify
 #   ONLY=ui sh tests/test_all.sh                 # run just these steps (comma-separated)
 #   REUSE=1 sh tests/test_all.sh                 # VerifyApk on the last work/verify/patched.apk instead of patching again
 # Runs one step at a time (a 1 GB sandbox can't hold Morphe and Chromium at once), keeps going after a failure, and ends
@@ -38,8 +38,8 @@ boot() {
   sh tests/bench/cold_boot.sh patches/build/bootstrap.js patches/build/bootstrap.js 4
 }
 step setup setup
-step build python3 scripts/build.py
-step port python3 scripts/hbc/port_check.py
+step build ./gradlew build
+step pin python3 scripts/hbc/pin_build.py --check
 step ui ui
 step boot boot
 step verify sh scripts/verify_apk.sh "$APKM"

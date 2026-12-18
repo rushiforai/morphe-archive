@@ -1,11 +1,8 @@
 /*
- * Copyright (C) 2026 hxreborn
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Portado de hxreborn/morphe-patches (patches/src/main/kotlin/app/morphe/patches/
  * netanalyzer/shared/Arm64ElfReader.kt — objeto Arm64 extraído sozinho, sem o
  * leitor de ELF completo, que não é usado por este patch):
- * https://github.com/hxreborn/morphe-patches
  *
  * Decodificador mínimo de instruções AArch64 usado para localizar e reescrever
  * as rotinas nativas de checagem de certificado dentro de libtmessages.49.so.

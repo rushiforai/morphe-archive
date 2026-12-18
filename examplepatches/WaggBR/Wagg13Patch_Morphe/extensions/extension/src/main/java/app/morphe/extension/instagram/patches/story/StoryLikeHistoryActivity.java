@@ -453,19 +453,24 @@ public final class StoryLikeHistoryActivity extends Activity implements StoryLik
 
     // ---- "..." menu hooks (called from the patched story options dialog) -----------------
 
-    /** Label of the entry added to the story "..." menu. */
+    /** Label of the entry appended to the story "..." menu. */
     private static String menuLabel() {
-        return StoryMenuEntries.likesLabel();
+        return pt() ? "Curtidas em Stories" : "Story likes";
     }
 
-    /** Adds our entry to the labels of the story "..." menu and returns the new array. */
+    /** Appends our entry to the labels of the story "..." menu and returns the new array. */
     public static CharSequence[] addButtons(CharSequence[] items) {
         try {
+            Log.i(TAG, "addButtons items=" + (items == null ? "null" : items.length));
             if (items == null) {
                 Log.e(TAG, "addButtons items was null");
                 return null;
             }
-            return StoryMenuEntries.insert(items, menuLabel(), StoryMenuEntries.RANK_LIKES);
+            CharSequence[] out = new CharSequence[items.length + 1];
+            System.arraycopy(items, 0, out, 0, items.length);
+            out[items.length] = menuLabel();
+            Log.i(TAG, "addButtons appended -> len=" + out.length + " label=" + menuLabel());
+            return out;
         } catch (Throwable t) {
             Log.e(TAG, "addButtons failed", t);
             return items;

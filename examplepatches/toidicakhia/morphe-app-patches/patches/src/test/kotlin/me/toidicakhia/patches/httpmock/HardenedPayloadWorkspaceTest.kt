@@ -5,12 +5,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
-import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
-import com.android.tools.smali.dexlib2.immutable.ImmutableDexFile
-import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.*
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
@@ -27,7 +22,8 @@ import kotlin.test.assertTrue
 class HardenedPayloadWorkspaceTest {
     @Test
     fun `rewriteMetadataJson updates every entry and rejects missing or duplicate names`() {
-        val raw = """{"dexes":[{"name":"classes.dex","sha256":"00","bytes":1},{"name":"classes2.dex","sha256":"00","bytes":1}]}"""
+        val raw =
+            """{"dexes":[{"name":"classes.dex","sha256":"00","bytes":1},{"name":"classes2.dex","sha256":"00","bytes":1}]}"""
         val bytes1 = byteArrayOf(1, 2, 3)
         val bytes2 = byteArrayOf(4, 5)
         val patched = mapOf("classes.dex" to bytes1, "classes2.dex" to bytes2)
@@ -37,11 +33,13 @@ class HardenedPayloadWorkspaceTest {
         assertTrue(updated.contains(""""bytes":2"""))
 
         // Duplicate classes.dex must NOT mask missing classes2.dex
-        val dup = """{"dexes":[{"name":"classes.dex","sha256":"00","bytes":1},{"name":"classes.dex","sha256":"00","bytes":1}]}"""
+        val dup =
+            """{"dexes":[{"name":"classes.dex","sha256":"00","bytes":1},{"name":"classes.dex","sha256":"00","bytes":1}]}"""
         assertFailsWith<PatchException> { rewriteMetadataJson(dup, patched) }
 
         // Duplicate classes.dex even alongside classes2.dex must still be rejected
-        val dupWithAll = """{"dexes":[{"name":"classes.dex","sha256":"00","bytes":1},{"name":"classes.dex","sha256":"00","bytes":1},{"name":"classes2.dex","sha256":"00","bytes":1}]}"""
+        val dupWithAll =
+            """{"dexes":[{"name":"classes.dex","sha256":"00","bytes":1},{"name":"classes.dex","sha256":"00","bytes":1},{"name":"classes2.dex","sha256":"00","bytes":1}]}"""
         assertFailsWith<PatchException> { rewriteMetadataJson(dupWithAll, patched) }
 
         // Missing entry must also fail
@@ -117,8 +115,24 @@ class HardenedPayloadWorkspaceTest {
             emptySet(),
             listOf(
                 ImmutableField(VIP_CONFIG_CLASS, "isVipUser", "Z", AccessFlags.PRIVATE.value, null, emptySet(), null),
-                ImmutableField(VIP_CONFIG_CLASS, "vipType", vipTypeDesc, AccessFlags.PRIVATE.value, null, emptySet(), null),
-                ImmutableField(VIP_CONFIG_CLASS, "vipExpireTime", "J", AccessFlags.PRIVATE.value, null, emptySet(), null),
+                ImmutableField(
+                    VIP_CONFIG_CLASS,
+                    "vipType",
+                    vipTypeDesc,
+                    AccessFlags.PRIVATE.value,
+                    null,
+                    emptySet(),
+                    null
+                ),
+                ImmutableField(
+                    VIP_CONFIG_CLASS,
+                    "vipExpireTime",
+                    "J",
+                    AccessFlags.PRIVATE.value,
+                    null,
+                    emptySet(),
+                    null
+                ),
             ),
             listOf(
                 ImmutableMethod(

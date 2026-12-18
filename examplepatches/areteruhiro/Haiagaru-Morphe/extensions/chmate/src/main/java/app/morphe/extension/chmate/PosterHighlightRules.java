@@ -14,6 +14,11 @@ final class PosterHighlightRules {
     private static final Pattern SLIP = Pattern.compile("(?<![^\\s()（）\\[\\]<>])([^\\s()（）\\[\\]<>]{4}-[^\\s()（）\\[\\]<>]{4})(?=$|[\\s()（）\\[\\]<>])");
     private static final Pattern TRIP = Pattern.compile("◆[\\s\\p{Z}\\p{Cf}\\p{Cc}]*([^\\s\\p{Z}\\p{Cf}\\p{Cc}◆◇()（）<>]+)");
     private static final Pattern EDGE_SPACE = Pattern.compile("^[\\s\\p{Z}\\p{Cf}\\p{Cc}]+|[\\s\\p{Z}\\p{Cf}\\p{Cc}]+$");
+    private static final Pattern EMPTY_ID = Pattern.compile("[?？!！*＊\\-]+");
+    private static final Pattern READ_THREAD = Pattern.compile("^/(?:test|bbs)/read\\.cgi/([^/]+)/([0-9]+)(?:/(?:[0-9]+|l[0-9]+)?)?/?$");
+    private static final Pattern TALK_THREAD = Pattern.compile("^/boards/([^/]+)/([0-9]+)(?:/.*)?$");
+    private static final Pattern RESPONSE_SUFFIX = Pattern.compile("/[0-9]+/?$");
+    private static final Pattern TRAILING_SLASH = Pattern.compile("/$");
 
     static String tripValue(String value) {
         if (value == null) return "";
@@ -27,7 +32,7 @@ final class PosterHighlightRules {
         Poster(String id, String name, String date) {
             String candidate = id == null ? "" : id.trim();
             if (candidate.startsWith("ID:")) candidate = candidate.substring(3);
-            this.id = candidate.isEmpty() || candidate.matches("[?？!！*＊\\-]+") ? "" : candidate;
+            this.id = candidate.isEmpty() || EMPTY_ID.matcher(candidate).matches() ? "" : candidate;
             String header = (name == null ? "" : name) + " " + (date == null ? "" : date);
             Matcher matcher = SLIP.matcher(header);
             slip = matcher.find() ? matcher.group(1) : "";
@@ -95,12 +100,13 @@ final class PosterHighlightRules {
             URI uri = URI.create(url);
             if (uri.getHost() == null || uri.getRawUserInfo() != null) return "";
             String path=uri.getPath();
-            Matcher read=Pattern.compile("^/(?:test|bbs)/read\\.cgi/([^/]+)/([0-9]+)(?:/(?:[0-9]+|l[0-9]+)?)?/?$").matcher(path);
+            Matcher read=READ_THREAD.matcher(path);
             if (read.matches()) return uri.getHost().toLowerCase(java.util.Locale.ROOT) + "/" + read.group(1) + "/" + read.group(2);
-            Matcher talk=Pattern.compile("^/boards/([^/]+)/([0-9]+)(?:/.*)?$").matcher(path);
+            Matcher talk=TALK_THREAD.matcher(path);
             if (talk.matches()) return uri.getHost().toLowerCase(java.util.Locale.ROOT) + "/" + talk.group(1) + "/" + talk.group(2);
             // External boards may use their own canonical response URL. Strip only its last response number.
-            return uri.getHost().toLowerCase(java.util.Locale.ROOT) + path.replaceFirst("/[0-9]+/?$", "").replaceFirst("/$", "");
+            return uri.getHost().toLowerCase(java.util.Locale.ROOT) + TRAILING_SLASH.matcher(
+                    RESPONSE_SUFFIX.matcher(path).replaceFirst("")).replaceFirst("");
         } catch (RuntimeException error) { return ""; }
     }
     static String board(String thread) {

@@ -22,13 +22,6 @@ internal object FbFragmentActivityOnDestroyFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
-internal object FbFragmentActivityDispatchTouchFingerprint : Fingerprint(
-    definingClass = "Lcom/facebook/base/activity/FbFragmentActivity;",
-    name = "dispatchTouchEvent",
-    returnType = "Z",
-    parameters = listOf("Landroid/view/MotionEvent;"),
-)
-
 internal object FbFragmentActivityStartActivityFingerprint : Fingerprint(
     definingClass = "Lcom/facebook/base/activity/FbFragmentActivity;",
     name = "startActivity",
@@ -138,27 +131,4 @@ internal fun ensureFacebookCoreHooks() {
 
     // 6. Restore self-trust on re-signed builds (fixes opening profiles/Pages/groups from Search)
     applyFacebookResignedTrustHook()
-}
-
-/** Wires FbFragmentActivity.dispatchTouchEvent() once for Anti-Stalk & Copy Everything patches. */
-internal fun ensureFacebookTouchHook() {
-    val dispatch = FbFragmentActivityDispatchTouchFingerprint.method
-    val touchCall = "$FB_INTERACTIONS->onDispatchTouchEvent(Landroid/app/Activity;Landroid/view/MotionEvent;)Z"
-    if (dispatch.implementation!!.instructions.any {
-            (it as? ReferenceInstruction)?.reference?.toString() == touchCall
-        }
-    ) return
-
-    dispatch.addInstructions(
-        0,
-        """
-            invoke-static {p0, p1}, $touchCall
-            move-result v0
-            if-eqz v0, :aqua_continue_touch
-            const/4 v0, 0x1
-            return v0
-            :aqua_continue_touch
-            nop
-        """.trimIndent(),
-    )
 }

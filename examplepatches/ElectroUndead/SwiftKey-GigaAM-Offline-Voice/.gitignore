@@ -1,0 +1,23 @@
+.gradle/
+**/build/
+inputs/
+artifacts/
+analysis/
+upstream/
+tools/
+local.properties
+*.apk
+*.apkm
+*.keystore
+*.jks
+*.key
+.DS_Store
+__pycache__/
+
+# Local build/test artifacts
+*.apk
+*.idsig
+*.png
+classes*.dex
+artifacts/
+tools/morphe-data/tmp/

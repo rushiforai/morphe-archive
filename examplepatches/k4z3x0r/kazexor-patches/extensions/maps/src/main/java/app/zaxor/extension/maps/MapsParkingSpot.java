@@ -9,10 +9,13 @@
 package app.zaxor.extension.maps;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.text.InputType;
+import android.widget.EditText;
 import android.widget.Toast;
 import java.util.Locale;
 
@@ -71,6 +74,156 @@ public final class MapsParkingSpot {
         ed.commit();
         ZaxorMapsPrefs.recordHit("parking.saved");
         return true;
+    }
+
+    /** Updates only the expiration timer of an existing parked spot without altering coordinates or note. */
+    public static boolean updateTimerMinutes(Context ctx, int timerMinutes) {
+        if (ctx == null || !hasSpot(ctx) || ZaxorMapsPrefs.isMasterPaused()) return false;
+        int clampedMin = clampTimerMinutes(timerMinutes);
+        long expiresAt = clampedMin > 0 ? (System.currentTimeMillis() + (clampedMin * 60_000L)) : 0L;
+        ZaxorMapsPrefs.prefs(ctx).edit().putLong(KEY_EXPIRES_AT_MS, expiresAt).commit();
+        ZaxorMapsPrefs.recordHit("parking.timer_updated");
+        return true;
+    }
+
+    /** Extends an existing parked spot timer by addMinutes (from current expiry or now if expired/unlimited). */
+    public static boolean extendTimerMinutes(Context ctx, int addMinutes) {
+        if (ctx == null || !hasSpot(ctx) || ZaxorMapsPrefs.isMasterPaused() || addMinutes <= 0) return false;
+        long now = System.currentTimeMillis();
+        long cur = getExpiresAtMs(ctx);
+        long base = (cur > now) ? cur : now;
+        long maxExpiry = now + (MAX_TIMER_MIN * 60_000L);
+        long next = Math.min(maxExpiry, base + (addMinutes * 60_000L));
+        ZaxorMapsPrefs.prefs(ctx).edit().putLong(KEY_EXPIRES_AT_MS, next).commit();
+        ZaxorMapsPrefs.recordHit("parking.timer_extended");
+        return true;
+    }
+
+    /** Interactive picker to save a parked car with a dynamically chosen timer or Unlimited (no timer). */
+    public static void showSaveSpotTimerDialog(final Activity activity, final double lat, final double lng, final Runnable onUpdated) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        String[] labels = new String[] {
+                MapsI18n.t(activity, "Không giới hạn (Không hẹn giờ)", "Unlimited (No timer)"),
+                MapsI18n.t(activity, "30 phút", "30 minutes"),
+                MapsI18n.t(activity, "1 giờ (60 phút)", "1 hour (60m)"),
+                MapsI18n.t(activity, "2 giờ (120 phút)", "2 hours (120m)"),
+                MapsI18n.t(activity, "4 giờ (240 phút)", "4 hours (240m)"),
+                MapsI18n.t(activity, "Nhập số phút tùy chỉnh…", "Custom duration (minutes)…")
+        };
+        final int[] presets = new int[] { 0, 30, 60, 120, 240, -1 };
+        AlertDialog dlg = new AlertDialog.Builder(activity)
+                .setTitle(MapsI18n.t(activity, "Lưu vị trí đỗ xe — Chọn thời gian", "Save Parked Car — Choose Timer"))
+                .setItems(labels, (d, which) -> {
+                    if (which < 0 || which >= presets.length) return;
+                    int mins = presets[which];
+                    if (mins < 0) {
+                        showCustomMinutesPrompt(activity, true, lat, lng, onUpdated);
+                        return;
+                    }
+                    saveSpot(activity, lat, lng, "", mins);
+                    Toast.makeText(activity,
+                            mins == 0
+                                    ? MapsI18n.t(activity, "Đã lưu vị trí đỗ xe (Không giới hạn)!", "Parked car saved (Unlimited)!")
+                                    : MapsI18n.t(activity, "Đã lưu vị trí đỗ xe (" + mins + " phút)!", "Parked car saved (" + mins + "m timer)!"),
+                            Toast.LENGTH_SHORT).show();
+                    if (onUpdated != null) onUpdated.run();
+                })
+                .setNegativeButton(MapsI18n.t(activity, "Hủy", "Cancel"), null)
+                .create();
+        MapsWindowSecurity.secureDialog(activity, dlg);
+        dlg.show();
+    }
+
+    /** Interactive dialog to edit or extend the timer on an already-saved parked car spot. */
+    public static void showEditTimerDialog(final Activity activity, final Runnable onUpdated) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || !hasSpot(activity)) return;
+        String[] labels = new String[] {
+                MapsI18n.t(activity, "Đổi sang Không giới hạn (Bỏ hẹn giờ)", "Switch to Unlimited (No timer)"),
+                MapsI18n.t(activity, "Gia hạn thêm +15 phút", "Extend by +15 minutes"),
+                MapsI18n.t(activity, "Gia hạn thêm +30 phút", "Extend by +30 minutes"),
+                MapsI18n.t(activity, "Gia hạn thêm +1 giờ", "Extend by +1 hour"),
+                MapsI18n.t(activity, "Đặt lại thành 30 phút từ bây giờ", "Reset to 30 minutes from now"),
+                MapsI18n.t(activity, "Đặt lại thành 1 giờ từ bây giờ", "Reset to 1 hour from now"),
+                MapsI18n.t(activity, "Đặt lại thành 2 giờ từ bây giờ", "Reset to 2 hours from now"),
+                MapsI18n.t(activity, "Nhập số phút tùy chỉnh…", "Set custom duration (minutes)…")
+        };
+        AlertDialog dlg = new AlertDialog.Builder(activity)
+                .setTitle(MapsI18n.t(activity, "Sửa đồng hồ đỗ xe (" + hudBadge(activity) + ")",
+                        "Edit Parked-Car Timer (" + hudBadge(activity) + ")"))
+                .setItems(labels, (d, which) -> {
+                    switch (which) {
+                        case 0:
+                            updateTimerMinutes(activity, 0);
+                            break;
+                        case 1:
+                            extendTimerMinutes(activity, 15);
+                            break;
+                        case 2:
+                            extendTimerMinutes(activity, 30);
+                            break;
+                        case 3:
+                            extendTimerMinutes(activity, 60);
+                            break;
+                        case 4:
+                            updateTimerMinutes(activity, 30);
+                            break;
+                        case 5:
+                            updateTimerMinutes(activity, 60);
+                            break;
+                        case 6:
+                            updateTimerMinutes(activity, 120);
+                            break;
+                        case 7:
+                            showCustomMinutesPrompt(activity, false, 0.0, 0.0, onUpdated);
+                            return;
+                        default:
+                            return;
+                    }
+                    Toast.makeText(activity,
+                            MapsI18n.t(activity, "Đã cập nhật đồng hồ đỗ xe (" + hudBadge(activity) + ")",
+                                    "Updated parking timer (" + hudBadge(activity) + ")"),
+                            Toast.LENGTH_SHORT).show();
+                    if (onUpdated != null) onUpdated.run();
+                })
+                .setNegativeButton(MapsI18n.t(activity, "Đóng", "Close"), null)
+                .create();
+        MapsWindowSecurity.secureDialog(activity, dlg);
+        dlg.show();
+    }
+
+    private static void showCustomMinutesPrompt(final Activity activity, final boolean createNew,
+            final double lat, final double lng, final Runnable onUpdated) {
+        final EditText input = new EditText(activity);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setHint(MapsI18n.t(activity, "Số phút (0 = Không giới hạn, tối đa 1440)", "Minutes (0 = Unlimited, max 1440)"));
+        AlertDialog dlg = new AlertDialog.Builder(activity)
+                .setTitle(MapsI18n.t(activity, "Thời gian đỗ xe tùy chỉnh", "Custom Parking Timer"))
+                .setView(input)
+                .setPositiveButton(MapsI18n.t(activity, "Lưu", "Save"), (d, w) -> {
+                    int mins = 0;
+                    try {
+                        String raw = input.getText() != null ? input.getText().toString().trim() : "";
+                        if (!raw.isEmpty()) mins = Integer.parseInt(raw);
+                    } catch (Throwable ignored) {
+                        mins = 0;
+                    }
+                    int clamped = clampTimerMinutes(mins);
+                    if (createNew) {
+                        saveSpot(activity, lat, lng, "", clamped);
+                    } else {
+                        updateTimerMinutes(activity, clamped);
+                    }
+                    Toast.makeText(activity,
+                            clamped == 0
+                                    ? MapsI18n.t(activity, "Đã đặt đỗ xe Không giới hạn!", "Parking timer set to Unlimited!")
+                                    : MapsI18n.t(activity, "Đã đặt đồng hồ đỗ xe " + clamped + " phút!", "Parking timer set to " + clamped + "m!"),
+                            Toast.LENGTH_SHORT).show();
+                    if (onUpdated != null) onUpdated.run();
+                })
+                .setNegativeButton(MapsI18n.t(activity, "Hủy", "Cancel"), null)
+                .create();
+        MapsWindowSecurity.secureDialog(activity, dlg);
+        dlg.show();
     }
 
     public static void clearSpot(Context ctx) {

@@ -1,5 +1,7 @@
 package app.streamiocast.extension;
 
+import android.util.Log;
+
 /**
  * The cast button's click handler. Stremio's icon button takes Kotlin's {@code Function0}, which
  * R8 renamed in the app, so the patch replaces {@link Function0Placeholder} in this class's
@@ -16,7 +18,7 @@ public final class CastClick implements Function0Placeholder {
         try {
             CastButton.onClick();
         } catch (Throwable t) {
-            android.util.Log.e(CastHook.TAG, "Cast button failed", t);
+            Log.e(CastHook.TAG, "Cast button failed", t);
         }
         // Kotlin's Unit; Stremio's button ignores the result.
         return null;

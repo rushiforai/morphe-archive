@@ -1,6 +1,6 @@
 tiny	2	0	venus	discord
-	discord_version	357017
-	discord_release	357.17 - Stable
+	discord_version	358015
+	discord_release	358.15 - Stable
 c	androidx/metrics/performance/JankStatsApi24Impl	g6/m
 	m	(Z)V	setupFrameTimer	q
 c	com/discord/analytics/touch/TouchEventDetails	y8/c
@@ -18,38 +18,38 @@ c	com/discord/audio/DiscordAudioManager2	e9/m
 	m	(Z)V	setCommunicationModeOn	g
 c	com/discord/audio/DiscordAudioManager2$setupAudioDeviceCallback$1	e9/l
 c	com/discord/audio/SimpleDeviceType	e9/q
-c	com/discord/bundle_updater/BundleUpdater$OtaBundle	q9/w
-c	com/discord/bundle_updater/BundleUpdater	q9/a0
+c	com/discord/bundle_updater/BundleUpdater$OtaBundle	q9/v
+c	com/discord/bundle_updater/BundleUpdater	q9/z
 	m	()Lcom/discord/bundle_updater/BundleUpdater$OtaBundle;	getBundle	i
 c	com/discord/chat/bridge/ctabutton/CtaButton	ea/c
 c	com/discord/chat/databinding/AudioPlayerViewBinding	kb/c
-c	com/discord/chat/databinding/MessageViewReplyPreviewBinding	kb/b0
+c	com/discord/chat/databinding/MessageViewReplyPreviewBinding	kb/c0
 	f	Ljava/lang/Object;	replyText	O
-c	com/discord/chat/presentation/message/MessageTapCallbacks	bk/c
+c	com/discord/chat/presentation/message/MessageTapCallbacks	ck/c
 c	com/discord/chat/presentation/message/MessageViewReplyPreview	com/discord/chat/presentation/message/MessageViewReplyPreview
 	f	Lcom/discord/chat/databinding/MessageViewReplyPreviewBinding;	binding	W
-c	com/discord/chat/presentation/message/decorations/HighlightedMessageDrawer	com/discord/nativeapp/voice/e1
+c	com/discord/chat/presentation/message/decorations/HighlightedMessageDrawer	com/discord/nativeapp/voice/c1
 	f	Ljava/lang/Object;	gutterPaintColor	i
 	f	I	gutterWidth	b
 	m	(Landroid/graphics/Canvas;Landroid/view/View;)V	drawHighlight	c
 c	com/discord/chat/presentation/message/view/CtaButtonView	kc/l
 	m	(Lcom/discord/core/DCDButton;Lcom/discord/chat/bridge/ctabutton/CtaButton;JLjava/lang/String;Lcom/discord/chat/presentation/message/MessageTapCallbacks;)V	configureButton-CMNjcK4	v
-c	com/discord/chat/presentation/message/view/ForumPostActionBarView	kc/d0
+c	com/discord/chat/presentation/message/view/ForumPostActionBarView	kc/c0
 c	com/discord/chat/presentation/message/view/MediaView	com/discord/chat/presentation/message/view/MediaView
 	f	Lcom/discord/media_player/MediaPlayer;	mediaPlayer	v
 	f	Lcom/discord/media_player/MediaPlayerView;	mediaPlayerView	e
-c	com/discord/chat/presentation/message/view/voicemessages/AudioPlayerManager	xc/d
+c	com/discord/chat/presentation/message/view/voicemessages/AudioPlayerManager	yc/d
 	f	Lcom/discord/chat/presentation/message/view/voicemessages/AudioPlayerManager;	INSTANCE	a
 	f	Lkotlinx/coroutines/flow/StateFlowImpl;	_currentPlayerSourceFlow	p
 	f	Lcom/discord/media_player/MediaPlayer;	mediaPlayer	o
 	f	Z	wasPlayingBeforePause	r
 	m	()Z	requestAudioFocus	i
 	m	(Lcom/discord/chat/presentation/message/view/voicemessages/AudioPlayerManager$AudioSource;)V	storeDuration	j
-c	com/discord/chat/presentation/message/view/voicemessages/AudioPlayerManager$AudioSource	xc/b
+c	com/discord/chat/presentation/message/view/voicemessages/AudioPlayerManager$AudioSource	yc/b
 c	com/discord/chat/presentation/message/view/voicemessages/AudioPlayerView	com/discord/chat/presentation/message/view/voicemessages/AudioPlayerView
 	m	(Lcom/discord/chat/presentation/message/view/voicemessages/AudioPlayerViewState;)V	configureAudioProgressView	h
-c	com/discord/chat/presentation/message/view/voicemessages/AudioPlayerViewState	xc/j
-c	com/discord/chat/presentation/message/view/voicemessages/AudioPlayerWipeAnimatorManager	xc/m
+c	com/discord/chat/presentation/message/view/voicemessages/AudioPlayerViewState	yc/j
+c	com/discord/chat/presentation/message/view/voicemessages/AudioPlayerWipeAnimatorManager	yc/m
 c	com/discord/crash_reporting/CrashPersistence$LastCrashInfo	com/discord/crash_reporting/c
 c	com/discord/crash_reporting/CrashPersistence	com/discord/crash_reporting/d
 	m	()Lcom/discord/crash_reporting/CrashPersistence$LastCrashInfo;	getLastCrashInfo	a
@@ -68,91 +68,91 @@ c	com/discord/crash_reporting/TelemetryRing	com/discord/crash_reporting/t
 	m	(Ljava/lang/String;JLjava/lang/String;Ljava/util/Map;Ljava/util/List;)V	append	a
 	m	(Landroid/content/ContextWrapper;Lcom/discord/crash_reporting/TelemetryRingTypes$Budget;)V	init	e
 c	com/discord/crash_reporting/TelemetryRingTypes$Budget	com/discord/crash_reporting/z
-c	com/discord/emoji/Surrogates	h7/t
-	m	(Ljava/lang/String;)Ljava/lang/String;	toAssetUrl-impl	D
-c	com/discord/foreground_service/utils/ForegroundServiceUtilsKt	a10/c
+c	com/discord/emoji/Surrogates	com/facebook/imagepipeline/nativecode/b
+	m	(Ljava/lang/String;)Ljava/lang/String;	toAssetUrl-impl	a0
+c	com/discord/foreground_service/utils/ForegroundServiceUtilsKt	b10/c
 	m	(Lcom/discord/foreground_service/ForegroundService;Lcom/discord/foreground_service/ForegroundService;Landroid/app/Notification;)V	startForegroundCompat	k
-c	com/discord/jank_stats/JankSessionRecorder	mf/h
+c	com/discord/jank_stats/JankSessionRecorder	nf/h
 	m	(Ljava/lang/String;Ljava/lang/String;)V	openSegment	g
-c	com/discord/media_player/ExoMediaPlayer	kg/q
+c	com/discord/media_player/ExoMediaPlayer	lg/s
 	f	Lcom/google/android/exoplayer2/SimpleExoPlayer;	exoPlayer	a
 	f	Z	hasVideoTrack	h
-c	com/discord/media_player/MediaPlayer	kg/f0
-	m	()J	currentPositionMs	z
-	m	()J	durationMs	F
-	m	()Lcom/discord/media_player/MediaSource;	getMediaSource	E
-	m	()Z	hasEnded	y
+c	com/discord/media_player/MediaPlayer	lg/g0
+	m	()J	currentPositionMs	s
+	m	()J	durationMs	x
+	m	()Lcom/discord/media_player/MediaSource;	getMediaSource	D
+	m	()Z	hasEnded	B
 	m	()Z	isMuted	a
-	m	()Z	isPlaying	n
+	m	()Z	isPlaying	k
 	m	()V	pause	b
-	m	()V	play	p
-	m	()V	playOrReset	H
-	m	(Lcom/discord/media_player/MediaPlayerView;)V	reattachSurface	s
+	m	()V	play	n
+	m	()V	playOrReset	F
+	m	(Lcom/discord/media_player/MediaPlayerView;)V	reattachSurface	t
 	m	(J)V	seekTo	h
-c	com/discord/media_player/MediaPlayerManager	kg/s
+c	com/discord/media_player/MediaPlayerManager	lg/u
 	f	Ljava/lang/ref/WeakReference;	activePlayerRef	d
-c	com/discord/media_player/MediaPlayerView	kg/b0
+c	com/discord/media_player/MediaPlayerView	lg/c0
 	f	Landroid/widget/FrameLayout;	view	a
-c	com/discord/media_player/MediaSource	kg/c0
+c	com/discord/media_player/MediaSource	lg/d0
 	f	Lcom/discord/primitives/ChannelId;	channelId	h
 	f	Z	isGifv	m
 	f	Z	isVideo	n
 	f	Ljava/lang/String;	messageId	i
 	f	Ljava/lang/String;	sourceUrl	a
-c	com/discord/metric_monitor/MetricEvent	mg/c
-c	com/discord/notifications/api/NotificationData	xh/e0
+c	com/discord/metric_monitor/MetricEvent	ng/c
+c	com/discord/notifications/api/NotificationData	yh/f0
 	f	Lcom/discord/primitives/UserId;	receivingUserId	L
-c	com/discord/notifications/client/NotificationClient	yh/h
-	m	(Landroid/content/ContextWrapper;Lcom/discord/notifications/api/NotificationData;Ljava/util/Map;ZZ)V	showNotification	f
+c	com/discord/notifications/client/NotificationClient	zh/h
+	m	(Lcom/discord/notifications/client/NotificationClient;Landroid/content/ContextWrapper;Lcom/discord/notifications/api/NotificationData;Ljava/util/Map;ZLag/a;I)V	showNotification	f
 	f	Lkotlin/jvm/functions/Function0;	shouldDisplayNotification	a
 c	com/discord/primitives/ChannelId	com/discord/primitives/ChannelId
 	f	J	snowflake	d
 c	com/discord/primitives/UserId	com/discord/primitives/UserId
 	f	J	snowflake	d
-c	com/discord/react_activities/ReactActivity	zi/g
-c	com/discord/theme/DiscordTheme	bl/t
-c	com/discord/theme/DiscordThemeObject	bl/i
+c	com/discord/react_activities/ReactActivity	aj/k
+c	com/discord/theme/DiscordTheme	cl/t
+c	com/discord/theme/DiscordThemeObject	cl/i
 	m	()I	getInteractiveTextDefault	F
-c	com/discord/theme/ThemeManager	bl/l0
+c	com/discord/theme/ThemeManager	cl/l0
 	f	Z	showSplashImage	d
 	f	Ljava/util/EnumMap;	themes	a
 	m	()Lcom/discord/theme/DiscordThemeObject;	getTheme	a
 	m	(Lcom/discord/theme/DiscordTheme;)Lcom/discord/theme/DiscordThemeObject;	initThemeObject	c
 	m	(Landroid/content/Context;Z)V	updateWindowBackground	g
-c	com/discord/theme/utils/ColorUtilsKt	cl/c
+c	com/discord/theme/utils/ColorUtilsKt	dl/c
 	m	(I)I	applySaturationFactor	a
 	m	(ILandroid/content/res/Resources$Theme;Landroid/content/res/Resources;)I	getColorCompat	c
 	m	(Landroid/content/Context;I)I	getColorCompat	d
-c	com/discord/tti_manager/TTIMetrics	com/discord/tti_manager/TTIMetrics
-	m	(JLjava/lang/String;Ljava/lang/String;Z)V	record	a
-c	com/discord/tti_manager/react/ReactMarkerListener	il/a
-c	com/facebook/react/common/assets/ReactFontManager$TypefaceStyle	qo/b
+c	com/discord/tti_manager/TTIMetrics	il/l
+	m	(ZLjava/lang/String;Ljava/lang/String;J)V	record	a
+c	com/discord/tti_manager/react/ReactMarkerListener	jl/a
+c	com/facebook/react/common/assets/ReactFontManager$TypefaceStyle	ro/b
 	f	Z	italic	a
 	f	I	weight	b
-c	com/facebook/react/common/assets/ReactFontManager	qo/c
+c	com/facebook/react/common/assets/ReactFontManager	ro/c
 	f	Lcom/facebook/react/common/assets/ReactFontManager;	_instance	e
 	f	Ljava/util/LinkedHashMap;	customTypefaceCache	b
 	m	(Ljava/lang/String;Lcom/facebook/react/common/assets/ReactFontManager$TypefaceStyle;Landroid/content/res/AssetManager;)Landroid/graphics/Typeface;	getTypeface	a
-c	com/google/android/exoplayer2/SimpleExoPlayer	es/x1
-	m	()Lcom/google/android/exoplayer2/video/VideoSize;	z	t
-c	com/google/android/exoplayer2/video/VideoSize	ju/x
-c	com/google/android/gms/ads/identifier/AdvertisingIdClient$Info	nu/a
-c	com/google/android/gms/ads/identifier/AdvertisingIdClient	nu/b
+c	com/google/android/exoplayer2/SimpleExoPlayer	fs/x1
+	m	()Lcom/google/android/exoplayer2/video/VideoSize;	z	L
+c	com/google/android/exoplayer2/video/VideoSize	ku/x
+c	com/google/android/gms/ads/identifier/AdvertisingIdClient$Info	ou/a
+c	com/google/android/gms/ads/identifier/AdvertisingIdClient	ou/b
 	m	(Landroid/content/Context;)Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;	getAdvertisingIdInfo	a
-c	com/swmansion/rnscreens/ScreenTransitionNotifier	p7/f
-	m	(Ljava/lang/String;)V	notifyScreenDidAppear	O
+c	com/swmansion/rnscreens/ScreenTransitionNotifier	h7/t
+	m	(Ljava/lang/String;)V	notifyScreenDidAppear	J
 c	io/sentry/android/core/AndroidLogger	io/sentry/android/core/j0
 c	io/sentry/android/core/SentryAndroid	io/sentry/android/core/d1
 	m	(Landroid/content/Context;Lio/sentry/android/core/AndroidLogger;Lio/sentry/c4;)V	init	b
-c	kotlin/Unit	u40/a0
+c	kotlin/Unit	v40/b0
 	f	Lkotlin/Unit;	INSTANCE	a
-c	okhttp3/Headers	k90/w
+c	okhttp3/Headers	l90/w
 	m	(Ljava/lang/String;)Ljava/lang/String;	get	a
-c	okhttp3/Interceptor$Chain	k90/y
-	m	(Lokhttp3/Request;)Lokhttp3/Response;	proceed	c
+c	okhttp3/Interceptor$Chain	l90/y
+	m	(Lokhttp3/Request;)Lokhttp3/Response;	proceed	d
 	m	()Lokhttp3/Request;	request	a
-c	kotlinx/coroutines/flow/StateFlowImpl	l80/r0
-c	okhttp3/Interceptor	k90/z
-c	okhttp3/Request	k90/h0
+c	kotlinx/coroutines/flow/StateFlowImpl	m80/r0
+c	okhttp3/Interceptor	l90/z
+c	okhttp3/Request	l90/h0
 	f	Lokhttp3/Headers;	headers	c
-c	okhttp3/Response	k90/n0
+c	okhttp3/Response	l90/n0

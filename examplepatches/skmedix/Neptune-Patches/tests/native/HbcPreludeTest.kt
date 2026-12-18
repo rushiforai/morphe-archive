@@ -1,5 +1,6 @@
 package app.venus.patches
 
+import app.neptune.patches.DiscordBuild
 import java.io.File
 import java.io.RandomAccessFile
 import java.security.MessageDigest
@@ -45,7 +46,7 @@ fun main(args: Array<String>) {
         check(headerBytes.getInt(expanded + 52) == result.prefixSize - 6)
         check(bytes.copyOfRange(result.codeOffset + result.prefixSize,
             result.codeOffset + result.prefixSize + result.originalCodeSize)
-            .contentEquals(original.copyOfRange(HbcPrelude.GLOBAL_OFFSET, HbcPrelude.GLOBAL_OFFSET + HbcPrelude.GLOBAL_SIZE)))
+            .contentEquals(original.copyOfRange(DiscordBuild.GLOBAL_OFFSET, DiscordBuild.GLOBAL_OFFSET + DiscordBuild.GLOBAL_SIZE)))
         val unchanged = bytes.copyOf(original.size - 20)
         for (range in listOf(32..35, 128..135)) for (index in range) unchanged[index] = original[index]
         check(unchanged.contentEquals(original.copyOf(original.size - 20))) { "Unrelated original HBC bytes changed" }

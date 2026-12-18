@@ -29,6 +29,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xC62828,
         targets = listOf(
+            // Added automatically when a new release appeared (not hand-tested).
+            AppTarget(version = "15.4"),
             // Developed and verified against this version.
             AppTarget(version = "14.32"),
             // The patched classes are unobfuscated; likely fine on nearby versions.

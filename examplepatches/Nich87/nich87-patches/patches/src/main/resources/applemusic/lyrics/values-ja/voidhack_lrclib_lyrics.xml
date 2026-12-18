@@ -291,6 +291,10 @@
     <string name="voidhack_lrclib_settings_title_lyrics">歌詞設定</string>
     <string name="voidhack_lrclib_blur_unfocused_lyrics">フォーカス外の歌詞をぼかす</string>
     <string name="voidhack_lrclib_blur_unfocused_lyrics_summary">フォーカスされている行以外の歌詞にブラーをかけます。</string>
+    <string name="voidhack_lrclib_frame_rate_limit">歌詞のフレームレート上限</string>
+    <string name="voidhack_lrclib_frame_rate_off">オフ（デフォルト）</string>
+    <string name="voidhack_lrclib_frame_rate_fps">%1$d fps</string>
+    <string name="voidhack_lrclib_frame_rate_limit_summary">オンにすると、音節同期の歌詞は選択した値、行同期の歌詞は 60 fps が上限になります。上限を下げると消費電力を抑えられる場合があります。</string>
     <string name="voidhack_lrclib_settings_category_pronunciation">発音ガイド</string>
     <string name="voidhack_lrclib_settings_entry_pronunciation">発音ガイド設定</string>
     <string name="voidhack_lrclib_settings_title_pronunciation">発音ガイド</string>

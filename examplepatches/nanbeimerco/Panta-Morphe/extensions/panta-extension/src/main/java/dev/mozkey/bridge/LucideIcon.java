@@ -19,6 +19,10 @@ final class LucideIcon extends Drawable {
     static final int UNDO = 1;    // lucide "undo-2"
     static final int CHECK = 2;   // lucide "check"
     static final int ARROW_LEFT = 3;  // lucide "arrow-left"
+    static final int ARROW_UP_RIGHT = 4;  // lucide "arrow-up-right"
+    static final int TRASH = 5;       // lucide "trash-2" (without the inner lines)
+    static final int CHEVRON_UP = 6;  // lucide "chevron-up"
+    static final int CHEVRON_DOWN = 7;  // lucide "chevron-down"
 
     private final Path path = new Path();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -47,6 +51,27 @@ final class LucideIcon extends Drawable {
                 // m12 19-7-7 7-7  M19 12H5
                 path.moveTo(12, 19); path.lineTo(5, 12); path.lineTo(12, 5);
                 path.moveTo(19, 12); path.lineTo(5, 12);
+                break;
+            case ARROW_UP_RIGHT:
+                // M7 7h10v10  M7 17 17 7
+                path.moveTo(7, 7); path.lineTo(17, 7); path.lineTo(17, 17);
+                path.moveTo(7, 17); path.lineTo(17, 7);
+                break;
+            case TRASH:
+                // M3 6h18  M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6  M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2
+                path.moveTo(3, 6); path.lineTo(21, 6);
+                path.moveTo(19, 6); path.lineTo(19, 20); path.cubicTo(19, 21, 18, 22, 17, 22);
+                path.lineTo(7, 22); path.cubicTo(6, 22, 5, 21, 5, 20); path.lineTo(5, 6);
+                path.moveTo(8, 6); path.lineTo(8, 4); path.cubicTo(8, 3, 9, 2, 10, 2);
+                path.lineTo(14, 2); path.cubicTo(15, 2, 16, 3, 16, 4); path.lineTo(16, 6);
+                break;
+            case CHEVRON_UP:
+                // m18 15-6-6-6 6
+                path.moveTo(18, 15); path.lineTo(12, 9); path.lineTo(6, 15);
+                break;
+            case CHEVRON_DOWN:
+                // m6 9 6 6 6-6
+                path.moveTo(6, 9); path.lineTo(12, 15); path.lineTo(18, 9);
                 break;
             default:
                 // M20 6 9 17l-5-5

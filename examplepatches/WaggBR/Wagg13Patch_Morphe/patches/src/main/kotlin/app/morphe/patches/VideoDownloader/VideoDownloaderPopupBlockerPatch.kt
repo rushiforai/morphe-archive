@@ -2,7 +2,6 @@
  * Copyright (C) 2026 Wagg13
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Portado de FTL-Patches (VideoDownLoader/PopupBlockerPatch.kt; GPL-3.0, repositório
  * removido do GitHub). Alvos reconferidos no bytecode do 2.7.9 (nomes ofuscados só para
  * referência): Ley3.shouldOverrideUrlLoading(WebView, WebResourceRequest),
  * Lox3.onCreateWindow(WebView, Z, Z, Message), BrowserActivity.onCreateOptionsMenu(Menu) e

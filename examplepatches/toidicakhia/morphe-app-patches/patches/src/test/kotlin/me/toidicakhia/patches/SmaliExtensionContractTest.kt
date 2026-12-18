@@ -55,7 +55,11 @@ class SmaliExtensionContractTest {
             val javaFile = verifyClass(relPatchPath, classPath) ?: return
             val javaSrc = readStrippedJava(javaFile)
             val methodDeclRegex = Regex(
-                """\b(?:public|protected|private|static|final|synchronized|native|abstract)\b[^{;=]*\b${Regex.escape(methodName)}\s*\(""",
+                """\b(?:public|protected|private|static|final|synchronized|native|abstract)\b[^{;=]*\b${
+                    Regex.escape(
+                        methodName
+                    )
+                }\s*\(""",
             )
             if (!methodDeclRegex.containsMatchIn(javaSrc)) {
                 failures.add(
@@ -87,7 +91,8 @@ class SmaliExtensionContractTest {
             val constDescriptors = constDescriptorRegex.findAll(text)
                 .associate { it.groupValues[1] to it.groupValues[2] }
             for ((constName, classPath) in constDescriptors) {
-                val callRegex = Regex("""(?:\$${Regex.escape(constName)}|\$\{${Regex.escape(constName)}\})->([A-Za-z0-9_]+)\(""")
+                val callRegex =
+                    Regex("""(?:\$${Regex.escape(constName)}|\$\{${Regex.escape(constName)}\})->([A-Za-z0-9_]+)\(""")
                 for (match in callRegex.findAll(text)) {
                     verifyMethod(relPath, classPath, match.groupValues[1])
                 }

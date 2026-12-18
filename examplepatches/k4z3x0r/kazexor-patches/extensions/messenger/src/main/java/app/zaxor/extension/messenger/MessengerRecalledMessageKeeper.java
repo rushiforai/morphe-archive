@@ -644,10 +644,16 @@ public final class MessengerRecalledMessageKeeper {
 
         if (liveVsb == null && stored == null) {
             String claimId = !msgId.isEmpty() ? msgId : offlineId;
-            stored = MessengerRecalledVaultStore.claimInboxFallbackForThread(safeCurrentThreadKey(), claimId);
+            String senderHint = extractSenderNameFromVsbOrTombstone(tombstoneVsb);
+            stored = MessengerRecalledVaultStore.claimInboxFallbackForThread(safeCurrentThreadKey(), senderHint, claimId);
         }
 
         if (liveVsb == null && stored == null) {
+            MessengerLogger.w("Recall miss in ThreadView: msgId="
+                    + (!msgId.isEmpty()) + ", offlineId=" + (!offlineId.isEmpty())
+                    + ", isSelf=" + isSelf
+                    + ", thread=" + (!safeCurrentThreadKey().isEmpty())
+                    + ", vaultCount=" + MessengerRecalledVaultStore.getCount());
             return tombstoneVsb;
         }
 
@@ -1896,19 +1902,20 @@ public final class MessengerRecalledMessageKeeper {
                 }
             }
             if (text.isEmpty()) {
-                // Fallback to notification preview string fields
+                // Fallback to notification preview string fields (skipping generic E2EE placeholders like "sent a message" / "đã gửi 1 tin nhắn")
                 for (Field f : notif.getClass().getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers()) || f.getType() != String.class) continue;
                     f.setAccessible(true);
                     String s = (String) f.get(notif);
                     if (s != null && s.length() > text.length() && !s.startsWith("http")
-                            && !s.contains("com.facebook.") && !isUnsentSnippetText(s)) {
+                            && !s.contains("com.facebook.") && !isUnsentSnippetText(s)
+                            && !isGenericNotificationPlaceholder(s)) {
                         text = s;
                     }
                 }
             }
             if (msgId.isEmpty() && offlineId.isEmpty()) return;
-            if (text.isEmpty() || isUnsentSnippetText(text)) return;
+            if (text.isEmpty() || isUnsentSnippetText(text) || isGenericNotificationPlaceholder(text)) return;
 
             MessengerRecalledVaultStore.VaultEntry snap = new MessengerRecalledVaultStore.VaultEntry(
                     msgId, offlineId, threadKey, "", senderName, false,
@@ -2482,6 +2489,41 @@ public final class MessengerRecalledMessageKeeper {
         return s.contains("ĐÃ THU HỒI") || s.contains("RECALLED")
                 || s.contains("⊘ Đã thu hồi") || s.contains("⊘ Recalled") || s.contains("⊘ Geri alındı")
                 || s.contains("[Đã thu hồi") || s.contains("[Recalled") || s.contains("[Geri alındı");
+    }
+
+    /**
+     * Issue #279: Messenger 590.x E2EE notifications emit generic placeholders ("<Sender> đã gửi 1 tin nhắn",
+     * "<Sender> sent a message", "New message") before decryption. Never store or promote these placeholders
+     * over real decrypted message text.
+     */
+    public static boolean isGenericNotificationPlaceholder(String text) {
+        if (text == null || text.trim().isEmpty()) return true;
+        String low = text.trim().toLowerCase(Locale.ROOT);
+        if (low.equals("new message")
+                || low.equals("you have a new message")
+                || low.equals("tin nhắn mới")
+                || low.equals("bạn có tin nhắn mới")
+                || low.endsWith("sent a message")
+                || low.endsWith("sent a message.")
+                || low.endsWith("sent you a message")
+                || low.endsWith("sent you a message.")
+                || low.endsWith("sent 1 message")
+                || low.endsWith("đã gửi 1 tin nhắn")
+                || low.endsWith("đã gửi 1 tin nhắn.")
+                || low.endsWith("đã gửi một tin nhắn")
+                || low.endsWith("đã gửi một tin nhắn.")
+                || low.endsWith("đã gửi tin nhắn")
+                || low.endsWith("đã gửi tin nhắn.")) {
+            return true;
+        }
+        String folded = MessengerI18n.fold(low);
+        return folded.endsWith("da gui 1 tin nhan")
+                || folded.endsWith("da gui 1 tin nhan.")
+                || folded.endsWith("da gui mot tin nhan")
+                || folded.endsWith("da gui mot tin nhan.")
+                || folded.endsWith("da gui tin nhan")
+                || folded.equals("tin nhan moi")
+                || folded.equals("ban co tin nhan moi");
     }
 
     public static boolean isUnsentSnippetText(String text) {

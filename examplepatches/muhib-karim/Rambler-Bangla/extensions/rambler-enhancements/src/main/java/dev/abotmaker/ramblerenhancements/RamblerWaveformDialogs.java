@@ -210,9 +210,9 @@ final class RamblerWaveformDialogs {
         LinearLayout iosCard = optionCard(context, "iOS halo", "Soft side edge lobes and outer halo glow.",
                 10, 9, 13, 11, RamblerWaveformSettings.GLOW_LOOK_IOS_HALO.equals(glowLook[0]));
         LinearLayout.LayoutParams leftP = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        leftP.rightMargin = dp(context, 4);
+        leftP.setMarginEnd(dp(context, 4));
         LinearLayout.LayoutParams rightP = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        rightP.leftMargin = dp(context, 4);
+        rightP.setMarginStart(dp(context, 4));
         lookRow.addView(stripCard, leftP);
         lookRow.addView(iosCard, rightP);
 
@@ -580,10 +580,10 @@ final class RamblerWaveformDialogs {
         return tile;
     }
 
-    private static LinearLayout newVertical(Context ctx, int l, int t, int r, int b) {
+    private static LinearLayout newVertical(Context ctx, int s, int t, int e, int b) {
         LinearLayout ll = new LinearLayout(ctx);
         ll.setOrientation(LinearLayout.VERTICAL);
-        if ((l | t | r | b) != 0) ll.setPadding(dp(ctx, l), dp(ctx, t), dp(ctx, r), dp(ctx, b));
+        if ((s | t | e | b) != 0) ll.setPaddingRelative(dp(ctx, s), dp(ctx, t), dp(ctx, e), dp(ctx, b));
         return ll;
     }
 

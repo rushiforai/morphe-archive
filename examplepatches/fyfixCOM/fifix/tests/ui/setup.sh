@@ -5,6 +5,8 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); W=$ROOT/work; U=$W/ui
 APKM="${1:-$(python3 "$ROOT/scripts/hbc/find_apkm.py")}"
+# The script changes directory below; resolve caller-supplied relative paths first.
+case "$APKM" in /*) ;; *) APKM="$(pwd)/$APKM" ;; esac
 mkdir -p "$U/icons" "$U/fonts" "$U/shots" "$W/new"
 cd "$U"
 [ -f package.json ] || echo '{"private":true}' > package.json

@@ -1,0 +1,131 @@
+name: Web Agent E2E (Docs Site & Web Clipboard SPA)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+    inputs:
+      docs_base_url:
+        description: "Optional override URL for docs site (defaults to PR/push ephemeral server, or live GitHub Pages on schedule)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  docs-website-personas:
+    name: Docs site personas (Chromium, WebKit, Firefox)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Start ephemeral docs preview or target live GitHub Pages
+        id: target
+        shell: bash
+        env:
+          INPUT_URL: ${{ inputs.docs_base_url }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$INPUT_URL" ]]; then
+            if [[ "$INPUT_URL" != */ && "$INPUT_URL" != *.html ]]; then
+              INPUT_URL="${INPUT_URL}/"
+            fi
+            echo "url=$INPUT_URL" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+            echo "url=https://muhib-karim.github.io/Rambler-Bangla/" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory docs </dev/null >/tmp/docs-preview.log 2>&1 &
+          for i in $(seq 30); do
+            if curl -sf http://127.0.0.1:4173/ >/dev/null; then
+              echo "Docs preview ready on http://127.0.0.1:4173/"
+              echo "url=http://127.0.0.1:4173/" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/docs-preview.log || true
+          exit 1
+
+      - name: Replay persona Playwright journeys on docs site
+        uses: pierridotite/web-agent-testers@32ddb3108e8a6b622a5a1beeb5187e1a526b26dd # v0.2.0
+        with:
+          base-url: ${{ steps.target.outputs.url }}
+          tests: tests/e2e/web-docs
+          browsers: "chromium, webkit, firefox"
+          artifact-name: web-agent-testers-docs-${{ github.run_id }}
+          comment: "true"
+
+  web-clipboard-portal-personas:
+    name: Web Clipboard SPA personas (Chromium, WebKit, Firefox)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Start ephemeral Web Clipboard HTTP/SSE preview server
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/web_clipboard_preview_server.py \
+            --port 4174 \
+            --assets patches/src/main/resources/web-clipboard-assets \
+            --pairing-code 4242 </dev/null >/tmp/web-clipboard-preview.log 2>&1 &
+          for i in $(seq 30); do
+            if curl -sf http://127.0.0.1:4174/__health >/dev/null; then
+              echo "Web Clipboard SPA preview ready on http://127.0.0.1:4174"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/web-clipboard-preview.log || true
+          exit 1
+
+      - name: Replay persona Playwright journeys on Web Clipboard SPA
+        uses: pierridotite/web-agent-testers@32ddb3108e8a6b622a5a1beeb5187e1a526b26dd # v0.2.0
+        with:
+          base-url: http://127.0.0.1:4174
+          tests: tests/e2e/web-clipboard
+          browsers: "chromium, webkit, firefox"
+          artifact-name: web-agent-testers-clipboard-${{ github.run_id }}
+          comment: "true"

@@ -75,7 +75,9 @@ public final class MessengerSystemAndCallsHelpers {
     private static OutputStream nearPcmOut;
     private static long farPcmBytes;
     private static long nearPcmBytes;
+    private static volatile long recordingStartMs;
     private static volatile int detectedSampleRate = 48000;
+    private static volatile int detectedNearSampleRate = 0;
     private static volatile long callStartMs;
     private static volatile boolean callInProgress;
     private static final java.util.Map<View, Boolean> ATTACHED_OVERLAYS =
@@ -228,6 +230,10 @@ public final class MessengerSystemAndCallsHelpers {
 
     public static void onNearEndPcm(ByteBuffer buf, int bytes) {
         if (buf == null || bytes <= 0 || !RECORDING_ACTIVE.get()) return;
+        if (bytes == 960 || bytes == 1920) detectedNearSampleRate = 48000;
+        else if (bytes == 640 || bytes == 1280) detectedNearSampleRate = 32000;
+        else if (bytes == 480) detectedNearSampleRate = 24000;
+        else if (bytes == 320) detectedNearSampleRate = 16000;
         byte[] copy = copyBuffer(buf, bytes);
         synchronized (AUDIO_LOCK) {
             if (nearPcmOut != null && nearPcmBytes < 96L * 1024L * 1024L) {
@@ -350,6 +356,8 @@ public final class MessengerSystemAndCallsHelpers {
             nearPcmOut = new java.io.BufferedOutputStream(new FileOutputStream(nearPcmFile), 32768);
             farPcmBytes = 0L;
             nearPcmBytes = 0L;
+            detectedNearSampleRate = 0;
+            recordingStartMs = stamp;
             return true;
         } catch (Throwable t) {
             closeTempPcmStreamsLocked(true);
@@ -413,7 +421,9 @@ public final class MessengerSystemAndCallsHelpers {
         final File videoFile = MessengerCallVideoRecorder.stopAndDetachVideoFile();
         final File farFile;
         final File nearFile;
-        final int rate = detectedSampleRate;
+        final long elapsedMs = Math.max(500L, System.currentTimeMillis() - recordingStartMs);
+        final int farFallbackRate = detectedSampleRate;
+        final int nearFallbackRate = detectedNearSampleRate > 0 ? detectedNearSampleRate : detectedSampleRate;
         synchronized (AUDIO_LOCK) {
             farFile = farPcmFile;
             nearFile = nearPcmFile;
@@ -421,6 +431,17 @@ public final class MessengerSystemAndCallsHelpers {
             nearPcmFile = null;
             closeTempPcmStreamsLocked(false);
         }
+        final long farBytes = (farFile != null && farFile.isFile()) ? farFile.length() : 0L;
+        final long nearBytes = (nearFile != null && nearFile.isFile()) ? nearFile.length() : 0L;
+        final int farRate = farBytes > 0L
+                ? MessengerCallVideoRecorder.inferSampleRateFromBytesAndDuration(farBytes, elapsedMs, farFallbackRate)
+                : farFallbackRate;
+        final int nearRate = nearBytes > 0L
+                ? MessengerCallVideoRecorder.inferSampleRateFromBytesAndDuration(nearBytes, elapsedMs, nearFallbackRate)
+                : nearFallbackRate;
+        final int rate = (farBytes > 0L && nearBytes > 0L)
+                ? Math.max(farRate, nearRate)
+                : (nearBytes > 0L ? nearRate : farRate);
         boolean hasAudio = (farFile != null && farFile.isFile() && farFile.length() > 0)
                 || (nearFile != null && nearFile.isFile() && nearFile.length() > 0);
         boolean hasVideo = videoFile != null && videoFile.isFile() && videoFile.length() > 0;
@@ -455,7 +476,7 @@ public final class MessengerSystemAndCallsHelpers {
                 if (hasVideo) {
                     String mp4Name = "MessengerCallVideo_" + stamp + ".mp4";
                     boolean savedMp4 = MessengerCallVideoRecorder.muxAndSaveMp4NonRoot(
-                            ctx, mp4Name, videoFile, farFile, nearFile, rate, stereo);
+                            ctx, mp4Name, videoFile, farFile, nearFile, farRate, nearRate, stereo);
                     if (savedMp4) {
                         MAIN.post(() -> Toast.makeText(ctx, MessengerI18n.t(
                                 "Đã lưu video cuộc gọi: Movies/MessengerAurora/" + mp4Name,

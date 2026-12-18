@@ -1724,6 +1724,106 @@ final class LocketPatchesDialog extends Dialog {
                                     && LocketPatchesSettings.isActive(LocketPatchFeature.MOMENT_TIME_SPOOFER)
                     );
                 }
+                if (feature == LocketPatchFeature.PORTRAIT_SKIN_GLOW) {
+                    TextView glowSub = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("✨ Chỉnh Cường Độ Làm Đẹp Da & Bù Sáng", "✨ Adjust Soft-Skin & Portrait Glow"),
+                            LocketI18n.tr("Cường độ hiện tại: ", "Current intensity: ") + LocketWave16ApexEngine.getPortraitGlowIntensity() + "%",
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketWave16ApexEngine.showPortraitGlowDialog(hostActivity)
+                    );
+                    registerSearchEntry(
+                            (View) glowSub.getParent().getParent(),
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " beauty soft skin portrait glow lam dep da",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.PORTRAIT_SKIN_GLOW)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.PORTRAIT_SKIN_GLOW)
+                    );
+                }
+                if (feature == LocketPatchFeature.GRADIENT_CAPTION_STUDIO) {
+                    TextView capSub = ui.addActionRow(
+                            card,
+                            "ic_palette",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🎨 Mở Studio Khung Caption Gradient", "🎨 Open Gradient & Glass Caption Studio"),
+                            LocketI18n.tr("8 mẫu màu gradient/neon/kính mờ + icon đầu dòng kiểu WebApp", "8 gradient/neon/glass caption pills with custom emoji"),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketWave16ApexEngine.showGradientCaptionStudioDialog(hostActivity)
+                    );
+                    registerSearchEntry(
+                            (View) capSub.getParent().getParent(),
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " gradient glass caption pill studio webapp",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.GRADIENT_CAPTION_STUDIO)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.GRADIENT_CAPTION_STUDIO)
+                    );
+                }
+                if (feature == LocketPatchFeature.SEND_CIRCLES_PRESETS) {
+                    TextView circSub = ui.addActionRow(
+                            card,
+                            "ic_friends",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("👥 Quản Lý Nhóm Gửi Nhanh 1 Chạm", "👥 Manage One-Tap Send Circles"),
+                            LocketI18n.tr("Tạo và chọn nhanh danh sách bạn thân, người yêu, gia đình", "Create & trigger saved close-friend recipient circles"),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketWave16ApexEngine.showSendCirclesDialog(hostActivity)
+                    );
+                    registerSearchEntry(
+                            (View) circSub.getParent().getParent(),
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " send circles nhom ban than preset",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.SEND_CIRCLES_PRESETS)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.SEND_CIRCLES_PRESETS)
+                    );
+                }
+                if (feature == LocketPatchFeature.SMART_CAPTION_CHIPS) {
+                    TextView chipSub = ui.addActionRow(
+                            card,
+                            "ic_sparkle",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("⚡ Mở Chip Chèn Nhanh Caption", "⚡ Open Smart Quick-Fill Chips"),
+                            LocketI18n.tr("Chèn 1 chạm bài hát đang phát, giờ, % pin & trạng thái", "1-tap insert Now Playing, time, battery %, or vibe"),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketWave16ApexEngine.showSmartChipsDialog(hostActivity)
+                    );
+                    registerSearchEntry(
+                            (View) chipSub.getParent().getParent(),
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " smart chips quick fill music time battery",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.SMART_CAPTION_CHIPS)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.SMART_CAPTION_CHIPS)
+                    );
+                }
+                if (feature == LocketPatchFeature.ON_THIS_DAY_MEMORIES) {
+                    TextView otdSub = ui.addActionRow(
+                            card,
+                            "ic_clock",
+                            LocketTheme.COLOR_GOLD,
+                            LocketTheme.COLOR_GOLD_TINT,
+                            LocketI18n.tr("🗓️ Xem Kỷ Niệm Ngày Này (Offline)", "🗓️ Open On This Day Memory Deck"),
+                            LocketI18n.tr("Quét offline ảnh Locket lưu cùng ngày tháng/năm trước", "Browse local Locket photos captured on this day"),
+                            LocketTheme.COLOR_WHITE,
+                            () -> LocketWave16ApexEngine.showOnThisDayDialog(hostActivity)
+                    );
+                    registerSearchEntry(
+                            (View) otdSub.getParent().getParent(),
+                            null,
+                            LocketI18n.sectionHeader(section) + " " + featTitle + " on this day memories ky niem ngay nay offline",
+                            "",
+                            () -> LocketPatchesSettings.isApplied(LocketPatchFeature.ON_THIS_DAY_MEMORIES)
+                                    && LocketPatchesSettings.isActive(LocketPatchFeature.ON_THIS_DAY_MEMORIES)
+                    );
+                }
                 if (feature == LocketPatchFeature.CAMERA_ROLL_VIDEO_UPLOAD) {
                     TextView vrSub = ui.addActionRow(
                             card,

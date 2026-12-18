@@ -159,10 +159,11 @@ private const val SEARCH_RESULT_MERGE = "SearchResult#merge called with deserial
 @Suppress("unused")
 val sponsoredResultsPatch = bytecodePatch(
     name = "Hide sponsored results",
-    description = "Hides the \"Sponsored\" cards that bearinmind's Hide ads and clutter (2.10.4) still lets through " +
-        "at the top of search results (often with a \"Visit Site\" ad). Their pin on the map stays: Maps' map engine " +
-        "draws it from its own data. Follows the Customization screen's Hide sponsored content switch and needs Hide ads " +
-        "and clutter. Untick it once bearinmind hides these itself. Built for bearinmind 2.10.4 and Maps 26.44.06.1006895251.",
+    description = "Hides the sponsored places that bearinmind's Hide ads and clutter (2.10.4) still lets through: " +
+        "the \"Sponsored\" card at the top of search results (often with a \"Visit Site\" ad) and its square pin on the " +
+        "map, whose tap opens a \"Sponsored\" place sheet. Follows the Customization screen's Hide sponsored content " +
+        "switch and needs Hide ads and clutter. Untick it once bearinmind hides these itself. Built for bearinmind " +
+        "2.10.4 and Maps 26.44.06.1006895251.",
     default = true,
 ) {
     compatibleWith(maps)
@@ -265,5 +266,112 @@ val sponsoredResultsPatch = bytecodePatch(
                 move-result-object v$reg
             """)
         }
+        hideSponsoredPins(shapes)
     }
+}
+
+/** The map label extension that marks a label as a local ad (field 25000003 of the label style). */
+private const val AD_LABEL_EXTENSION = 25000003
+
+/**
+ * The sponsored listing's map pin (a square pin, its tap opens a "Sponsored" place sheet) is an ordinary map label:
+ * the labeler hands each label proto to one factory, which builds the drawn label and returns null for a label it
+ * can't draw; every caller then drops it. Labels carrying the local-ad style extension get null while hiding ads.
+ */
+private fun BytecodePatchContext.hideSponsoredPins(shapes: String) {
+    // The extension: `ext = newSingularGeneratedExtension(container, default, ..., 25000003, ...)` in a static initializer.
+    var adExtension: FieldReference? = null
+    var container: String? = null
+    var adExtensions = 0
+    classDefForEach { c ->
+        val init = c.methods.firstOrNull { it.name == "<clinit>" } ?: return@classDefForEach
+        val code = init.implementation?.instructions?.toList() ?: return@classDefForEach
+        for (i in code.indices) {
+            if ((code[i] as? NarrowLiteralInstruction)?.narrowLiteral != AD_LABEL_EXTENSION || code[i].opcode != Opcode.CONST) continue
+            val call = (i + 1 until minOf(code.size, i + 4)).firstOrNull { j ->
+                ((code[j] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "newSingularGeneratedExtension"
+            } ?: continue
+            val store = code.getOrNull(call + 2)?.takeIf { it.opcode == Opcode.SPUT_OBJECT } ?: continue
+            adExtension = (store as ReferenceInstruction).reference as FieldReference
+            // (its first argument, the style's default instance, is read first)
+            container = (i - 6 until i).firstNotNullOfOrNull { j ->
+                ((code.getOrNull(j) as? ReferenceInstruction)?.reference as? FieldReference)
+                    ?.takeIf { code[j].opcode == Opcode.SGET_OBJECT && it.definingClass == it.type }?.type
+            }
+            adExtensions++
+        }
+    }
+    requireCompatible(adExtensions == 1 && container != null, "Maps' local-ad label style changed (found $adExtensions)")
+    val ext = adExtension!!
+    // Maps' own has-extension test on a label style: `checkIsLite(ext); style.verify(ext); style.extensions.has(ext.descriptor)`.
+    data class HasExtension(val checkIsLite: MethodReference, val verify: MethodReference, val extensions: FieldReference,
+                            val descriptor: FieldReference, val has: MethodReference)
+    val tests = mutableSetOf<HasExtension>()
+    val readers = mutableListOf<Pair<String, Method>>()
+    classDefForEach { c ->
+        for (m in c.methods) {
+            val code = m.implementation?.instructions?.toList() ?: continue
+            for (i in 0 until code.size - 6) {
+                val read = (code[i] as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                if (code[i].opcode != Opcode.SGET_OBJECT || read.definingClass != ext.definingClass || read.name != ext.name) continue
+                val refs = (1..6).map { (code[i + it] as? ReferenceInstruction)?.reference }
+                val ops = (1..6).map { code[i + it].opcode }
+                if (ops != listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.IGET_OBJECT,
+                        Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL)) continue
+                val has = refs[5] as MethodReference
+                if (has.returnType != "Z") continue
+                tests += HasExtension(refs[0] as MethodReference, refs[2] as MethodReference, refs[3] as FieldReference,
+                    refs[4] as FieldReference, has)
+                readers += c.type to m
+            }
+        }
+    }
+    requireCompatible(tests.size == 1, "Maps' label style extension test changed (found ${tests.size})")
+    val test = tests.single()
+    // The drawn label that styles a local ad: its constructor takes the label proto first and tests the extension.
+    val wrappers = readers.filter { (_, m) -> m.name == "<init>" && m.parameterTypes.isNotEmpty() }.map { it.first }.distinct()
+    requireCompatible(wrappers.size == 1, "Maps' ad label style reader changed (found $wrappers)")
+    val wrapper = wrappers.single()
+    val label = classDefByOrNull(wrapper)!!.methods.single { it.name == "<init>" && it.implementation?.instructions?.any { insn ->
+        ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.let { it.definingClass == ext.definingClass && it.name == ext.name } == true
+    } == true }.parameterTypes[0].toString()
+    // The label's style: its field of the extension's container type.
+    val styles = classDefByOrNull(label)!!.fields.filter { f -> f.type == container }
+    requireCompatible(styles.size == 1, "Maps' label style field changed (found ${styles.size})")
+    val style = styles.single()
+    // The factory: builds the drawn label (this one among others) from the label proto, null when it can't.
+    val factories = mutableListOf<Pair<String, Method>>()
+    classDefForEach { c ->
+        for (m in c.methods) {
+            if (AccessFlags.STATIC.isSet(m.accessFlags) || m.parameterTypes.firstOrNull()?.toString() != label || !m.returnType.startsWith("L")) continue
+            if (m.implementation?.instructions?.any { it.opcode == Opcode.NEW_INSTANCE &&
+                    ((it as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.TypeReference).type == wrapper } == true)
+                factories += c.type to m
+        }
+    }
+    requireCompatible(factories.size == 1, "Maps' map label factory changed (found ${factories.size})")
+    val (owner, found) = factories.single()
+    val factory = mutableClassDefBy(owner).methods.single { it.name == found.name && it.parameterTypes == found.parameterTypes && it.returnType == found.returnType }
+    val impl = factory.implementation!!
+    requireCompatible(impl.registerCount - (factory.parameterTypes.size + 1) >= 2, "Maps' map label factory has no free registers")
+    requireCompatible(impl.instructions.none { insn -> ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.name == "HIDE_ADS" },
+        "The input already contains our enhancements; start from the original APK")
+    factory.addInstructionsWithLabels(0, """
+        sget-boolean v0, $shapes->HIDE_ADS:Z
+        if-eqz v0, :tutto_draw
+        move-object/from16 v0, p1
+        iget-object v0, v0, $label->${style.name}:${style.type}
+        if-eqz v0, :tutto_draw
+        sget-object v1, ${ext.definingClass}->${ext.name}:${ext.type}
+        invoke-static { v1 }, ${test.checkIsLite.definingClass}->${test.checkIsLite.name}(${test.checkIsLite.parameterTypes.joinToString("")})${test.checkIsLite.returnType}
+        move-result-object v1
+        invoke-virtual { v0, v1 }, ${test.verify.definingClass}->${test.verify.name}(${test.verify.parameterTypes.joinToString("")})${test.verify.returnType}
+        iget-object v0, v0, ${test.extensions.definingClass}->${test.extensions.name}:${test.extensions.type}
+        iget-object v1, v1, ${test.descriptor.definingClass}->${test.descriptor.name}:${test.descriptor.type}
+        invoke-virtual { v0, v1 }, ${test.has.definingClass}->${test.has.name}(${test.has.parameterTypes.joinToString("")})Z
+        move-result v0
+        if-eqz v0, :tutto_draw
+        const/4 v0, 0x0
+        return-object v0
+    """, ExternalLabel("tutto_draw", impl.instructions.first()))
 }

@@ -44,6 +44,7 @@ public final class RamblerWaveformRuntime {
     private static volatile Context applicationContext;
     private static volatile RamblerWaveformSettings.SettingsSnapshot snapshotOverrideForTesting;
     private static volatile long commitSweepStartMs;
+    private static volatile WeakReference<View> lastAttachedHostView = new WeakReference<>(null);
     private static final Map<Class<?>, ReflectionHandles> handlesByDrawableClass = new ConcurrentHashMap<>();
 
     private RamblerWaveformRuntime() {
@@ -73,6 +74,7 @@ public final class RamblerWaveformRuntime {
         snapshotOverrideForTesting = null;
         applicationContext = null;
         commitSweepStartMs = 0L;
+        lastAttachedHostView = new WeakReference<>(null);
         handlesByDrawableClass.clear();
         synchronized (LOCK) {
             SESSIONS.clear();
@@ -113,6 +115,7 @@ public final class RamblerWaveformRuntime {
         try {
             if (view != null) {
                 seedApplicationContext(view.getContext());
+                lastAttachedHostView = new WeakReference<>(view);
             }
             if (drawable != null) {
                 synchronized (LOCK) {
@@ -127,8 +130,11 @@ public final class RamblerWaveformRuntime {
     public static void onSpeechLevel(int level, Drawable drawable, View view) {
         try {
             RamblerVoiceOrbRuntime.onVoiceSpeechLevel(level);
-            if (view != null && applicationContext == null) {
-                seedApplicationContext(view.getContext());
+            if (view != null) {
+                lastAttachedHostView = new WeakReference<>(view);
+                if (applicationContext == null) {
+                    seedApplicationContext(view.getContext());
+                }
             }
             if (drawable == null) {
                 return;
@@ -186,7 +192,8 @@ public final class RamblerWaveformRuntime {
             float density = RamblerWaveformPrimitives.densityOrDefault(context, 3.0f);
 
             if (settings.isGboardDefault()) {
-                if (!RamblerLegacyWaveformRuntime.usesLegacyPath()) {
+                if (!RamblerLegacyWaveformRuntime.usesLegacyPath()
+                        && !(drawable instanceof RamblerLegacyWaveformDrawable)) {
                     return false;
                 }
                 Rect stockBounds = drawable.getBounds();
@@ -264,6 +271,24 @@ public final class RamblerWaveformRuntime {
 
     static RamblerWaveformSettings.SettingsSnapshot resolveSettingsForLegacy(Context context) {
         return resolveSettingsCached(context, SystemClock.uptimeMillis());
+    }
+
+    static View getActiveHostView() {
+        View last = lastAttachedHostView.get();
+        if (last != null && last.getVisibility() == View.VISIBLE && last.isShown()) {
+            return last;
+        }
+        synchronized (LOCK) {
+            for (Session session : SESSIONS.values()) {
+                if (session != null && session.hostView != null) {
+                    View candidate = session.hostView.get();
+                    if (candidate != null && candidate.getVisibility() == View.VISIBLE && candidate.isShown()) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     static boolean isReduceMotionForDrawable(Drawable drawable) {
