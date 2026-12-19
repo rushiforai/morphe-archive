@@ -4603,14 +4603,6 @@
                 "updatedAt": 1794464961658
             },
             {
-                "name": "kanye-morphe-patches",
-                "source": "https://raw.githubusercontent.com/zimza1abim/kanye-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 692,
-                "createdAt": 1794464966675,
-                "updatedAt": 1794464966675
-            },
-            {
                 "name": "Pixel-Camera",
                 "source": "https://raw.githubusercontent.com/Akshayykadam/Pixel-Camera/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -7699,14 +7691,6 @@
                 "updatedAt": 1797360303832
             },
             {
-                "name": "Hushgram",
-                "source": "https://raw.githubusercontent.com/Muthu1203-abi/Hushgram/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1106,
-                "createdAt": 1797360304154,
-                "updatedAt": 1797360304154
-            },
-            {
                 "name": "facebook-lite-morphe",
                 "source": "https://raw.githubusercontent.com/ngkbthg/facebook-lite-morphe/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -7793,14 +7777,6 @@
                 "sortOrder": 1117,
                 "createdAt": 1797360310791,
                 "updatedAt": 1797360310791
-            },
-            {
-                "name": "blue-morphe-patches",
-                "source": "https://raw.githubusercontent.com/zimza1abim/blue-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1118,
-                "createdAt": 1797360311479,
-                "updatedAt": 1797360311479
             },
             {
                 "name": "streamio-cast",
@@ -7977,6 +7953,382 @@
                 "sortOrder": 1141,
                 "createdAt": 1797568310576,
                 "updatedAt": 1797568310576
+            },
+            {
+                "name": "moto-iconpack-patches",
+                "source": "https://raw.githubusercontent.com/3d33p/moto-iconpack-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1142,
+                "createdAt": 1797653878974,
+                "updatedAt": 1797653878974
+            },
+            {
+                "name": "Media-Patches",
+                "source": "https://raw.githubusercontent.com/AbShaheen184/Media-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1143,
+                "createdAt": 1797653879564,
+                "updatedAt": 1797653879564
+            },
+            {
+                "name": "maps-ev-patches",
+                "source": "https://raw.githubusercontent.com/BatteryPlug/maps-ev-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1144,
+                "createdAt": 1797653880617,
+                "updatedAt": 1797653880617
+            },
+            {
+                "name": "MorphePatches",
+                "source": "https://raw.githubusercontent.com/CasketPizza/MorphePatches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1145,
+                "createdAt": 1797653881385,
+                "updatedAt": 1797653881385
+            },
+            {
+                "name": "cricfy-patches",
+                "source": "https://raw.githubusercontent.com/CursedXenxz/cricfy-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1146,
+                "createdAt": 1797653881957,
+                "updatedAt": 1797653881957
+            },
+            {
+                "name": "Twitch-Proxy-Patches",
+                "source": "https://raw.githubusercontent.com/Dabrogost/Twitch-Proxy-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1147,
+                "createdAt": 1797653882209,
+                "updatedAt": 1797653882209
+            },
+            {
+                "name": "parsec-patches",
+                "source": "https://raw.githubusercontent.com/JEF1056/parsec-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1148,
+                "createdAt": 1797653884241,
+                "updatedAt": 1797653884241
+            },
+            {
+                "name": "Google-phone-enhancement",
+                "source": "https://raw.githubusercontent.com/MoHamed-B-M/Google-phone-enhancement/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1149,
+                "createdAt": 1797653886335,
+                "updatedAt": 1797653886335
+            },
+            {
+                "name": "morphe-patches-MailRu",
+                "source": "https://raw.githubusercontent.com/PerfLite/morphe-patches-MailRu/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1150,
+                "createdAt": 1797653887479,
+                "updatedAt": 1797653887479
+            },
+            {
+                "name": "morphe-patches-RuStoreTV",
+                "source": "https://raw.githubusercontent.com/PerfLite/morphe-patches-RuStoreTV/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1151,
+                "createdAt": 1797653887720,
+                "updatedAt": 1797653887720
+            },
+            {
+                "name": "morphe-patches-YandexMail",
+                "source": "https://raw.githubusercontent.com/PerfLite/morphe-patches-YandexMail/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1152,
+                "createdAt": 1797653887963,
+                "updatedAt": 1797653887963
+            },
+            {
+                "name": "morphe-patches-vk-video-tv",
+                "source": "https://raw.githubusercontent.com/PerfLite/morphe-patches-vk-video-tv/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1153,
+                "createdAt": 1797653888198,
+                "updatedAt": 1797653888198
+            },
+            {
+                "name": "firefox-accent-patches",
+                "source": "https://raw.githubusercontent.com/RainbowGravity/firefox-accent-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1154,
+                "createdAt": 1797653888605,
+                "updatedAt": 1797653888605
+            },
+            {
+                "name": "renato-androidtv-patches",
+                "source": "https://raw.githubusercontent.com/RenatoKR/renato-androidtv-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1155,
+                "createdAt": 1797653888820,
+                "updatedAt": 1797653888820
+            },
+            {
+                "name": "morphe-youtube-xr-patches",
+                "source": "https://raw.githubusercontent.com/RikuKunMS2/morphe-youtube-xr-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1156,
+                "createdAt": 1797653889027,
+                "updatedAt": 1797653889027
+            },
+            {
+                "name": "morphe-patches-adblockify",
+                "source": "https://raw.githubusercontent.com/Seregaosm66pon/morphe-patches-adblockify/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1157,
+                "createdAt": 1797653889458,
+                "updatedAt": 1797653889458
+            },
+            {
+                "name": "mattermost-trust-patches",
+                "source": "https://raw.githubusercontent.com/Sergeydigl3/mattermost-trust-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1158,
+                "createdAt": 1797653889640,
+                "updatedAt": 1797653889640
+            },
+            {
+                "name": "caves-patches",
+                "source": "https://raw.githubusercontent.com/Sevoni/caves-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1159,
+                "createdAt": 1797653889948,
+                "updatedAt": 1797653889948
+            },
+            {
+                "name": "Rainbow-Condo-Patches",
+                "source": "https://raw.githubusercontent.com/SharkyA7/Rainbow-Condo-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1160,
+                "createdAt": 1797653890131,
+                "updatedAt": 1797653890131
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/TRESPSSR/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1161,
+                "createdAt": 1797653890316,
+                "updatedAt": 1797653890316
+            },
+            {
+                "name": "TobiasZero-patches",
+                "source": "https://raw.githubusercontent.com/TobiasZero/TobiasZero-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1162,
+                "createdAt": 1797653890979,
+                "updatedAt": 1797653890979
+            },
+            {
+                "name": "dual-screen-patches",
+                "source": "https://raw.githubusercontent.com/Voltagia/dual-screen-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1163,
+                "createdAt": 1797653891443,
+                "updatedAt": 1797653891443
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/WunderWungiel/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1164,
+                "createdAt": 1797653891752,
+                "updatedAt": 1797653891752
+            },
+            {
+                "name": "gemini-task-mode-unlock",
+                "source": "https://raw.githubusercontent.com/Zioyre/gemini-task-mode-unlock/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1165,
+                "createdAt": 1797653892080,
+                "updatedAt": 1797653892080
+            },
+            {
+                "name": "Larptok",
+                "source": "https://raw.githubusercontent.com/aquaxs1/Larptok/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1166,
+                "createdAt": 1797653893291,
+                "updatedAt": 1797653893291
+            },
+            {
+                "name": "Cat-s-Patches",
+                "source": "https://raw.githubusercontent.com/chriskim121225-ui/Cat-s-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1167,
+                "createdAt": 1797653894531,
+                "updatedAt": 1797653894531
+            },
+            {
+                "name": "Voice-Patches",
+                "source": "https://raw.githubusercontent.com/deltaxsingh/Voice-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1168,
+                "createdAt": 1797653895214,
+                "updatedAt": 1797653895214
+            },
+            {
+                "name": "Fujifilm-app",
+                "source": "https://raw.githubusercontent.com/henry10100/Fujifilm-app/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1169,
+                "createdAt": 1797653898137,
+                "updatedAt": 1797653898137
+            },
+            {
+                "name": "cinemana-morphe-patches",
+                "source": "https://raw.githubusercontent.com/iSoFe/cinemana-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1170,
+                "createdAt": 1797653898955,
+                "updatedAt": 1797653898955
+            },
+            {
+                "name": "tweakbox-patches",
+                "source": "https://raw.githubusercontent.com/kryptobolt07/tweakbox-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1171,
+                "createdAt": 1797653900245,
+                "updatedAt": 1797653900245
+            },
+            {
+                "name": "michal-morphe-patches",
+                "source": "https://raw.githubusercontent.com/michalzembron/michal-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1172,
+                "createdAt": 1797653902088,
+                "updatedAt": 1797653902088
+            },
+            {
+                "name": "tracker-neutralizer",
+                "source": "https://raw.githubusercontent.com/miercolesv/tracker-neutralizer/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1173,
+                "createdAt": 1797653902322,
+                "updatedAt": 1797653902322
+            },
+            {
+                "name": "nexyr-morphe-patches",
+                "source": "https://raw.githubusercontent.com/n3xyr/nexyr-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1174,
+                "createdAt": 1797653902798,
+                "updatedAt": 1797653902798
+            },
+            {
+                "name": "Jigar-Morphe",
+                "source": "https://raw.githubusercontent.com/official-Arvind/Jigar-Morphe/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1175,
+                "createdAt": 1797653903604,
+                "updatedAt": 1797653903604
+            },
+            {
+                "name": "spicetify-israel-theme-mobile",
+                "source": "https://raw.githubusercontent.com/pitxyqq/spicetify-israel-theme-mobile/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1176,
+                "createdAt": 1797653904102,
+                "updatedAt": 1797653904102
+            },
+            {
+                "name": "Widgetify-Patches",
+                "source": "https://raw.githubusercontent.com/prat89/Widgetify-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1177,
+                "createdAt": 1797653904625,
+                "updatedAt": 1797653904625
+            },
+            {
+                "name": "shopping-morphe-patches",
+                "source": "https://raw.githubusercontent.com/quantavil/shopping-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1178,
+                "createdAt": 1797653904850,
+                "updatedAt": 1797653904850
+            },
+            {
+                "name": "Dialer",
+                "source": "https://raw.githubusercontent.com/richomeless/Dialer/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1179,
+                "createdAt": 1797653905161,
+                "updatedAt": 1797653905161
+            },
+            {
+                "name": "oneplus-ir-patches",
+                "source": "https://raw.githubusercontent.com/saleh536000/oneplus-ir-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1180,
+                "createdAt": 1797653905734,
+                "updatedAt": 1797653905734
+            },
+            {
+                "name": "moje-pmdp-patches",
+                "source": "https://raw.githubusercontent.com/salivo/moje-pmdp-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1181,
+                "createdAt": 1797653905900,
+                "updatedAt": 1797653905900
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/senatorhaa/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1182,
+                "createdAt": 1797653906091,
+                "updatedAt": 1797653906091
+            },
+            {
+                "name": "morphe-tg-bandwidth",
+                "source": "https://raw.githubusercontent.com/showfor/morphe-tg-bandwidth/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1183,
+                "createdAt": 1797653906394,
+                "updatedAt": 1797653906394
+            },
+            {
+                "name": "euthopiar-patches",
+                "source": "https://raw.githubusercontent.com/sofianeO1/euthopiar-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1184,
+                "createdAt": 1797653906712,
+                "updatedAt": 1797653906712
+            },
+            {
+                "name": "twitcasting-patches",
+                "source": "https://raw.githubusercontent.com/t1224-dev/twitcasting-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1185,
+                "createdAt": 1797653907449,
+                "updatedAt": 1797653907449
+            },
+            {
+                "name": "pebble-patches",
+                "source": "https://raw.githubusercontent.com/tedcook94/pebble-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1186,
+                "createdAt": 1797653907856,
+                "updatedAt": 1797653907856
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/trustosas/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1187,
+                "createdAt": 1797653908512,
+                "updatedAt": 1797653908512
+            },
+            {
+                "name": "super-duper-octo-enigma",
+                "source": "https://raw.githubusercontent.com/xneonnick/super-duper-octo-enigma/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1188,
+                "createdAt": 1797653909330,
+                "updatedAt": 1797653909330
             }
         ]
     }
